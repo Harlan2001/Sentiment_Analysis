@@ -57,7 +57,7 @@ export default function ChinaGovernmentDataPage() {
         <div>
           <p>中国国债</p>
           <h1>收益率曲线与期限走势</h1>
-          <span>数据截至 {data.yields.update_date} · 现有国债数据轻量整合</span>
+          <span>数据截至 {current.latest_trade_date} · 现有国债数据轻量整合</span>
         </div>
         <div className="market-data-term-tabs" aria-label="中国国债期限">
           {items.map((item) => (
@@ -80,7 +80,7 @@ export default function ChinaGovernmentDataPage() {
 
       <div className="market-data-secondary-grid">
         <section className="market-data-secondary-chart">
-          <header><h2>当前收益率曲线</h2><span>{data.yields.update_date}</span></header>
+          <header><h2>当前收益率曲线</h2><span>{data.yields.data_as_of ?? '暂无有效日期'}</span></header>
           <ReactECharts opts={{ renderer: 'svg' }} option={curveOption} style={{ height: 250 }} />
         </section>
         <section className="market-data-secondary-chart market-data-table-card">

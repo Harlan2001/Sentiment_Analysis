@@ -7,26 +7,9 @@
  * 所有测试只验证路由配置，不操作数据库。
  */
 import { describe, it, expect } from 'vitest'
+import { LOGIN_REQUIRED_ROUTES } from '@/routes'
 
-// LOGIN_REQUIRED_ROUTES 从 routes.tsx 中提取
-// 由于 routes.tsx 包含 JSX 且依赖 React，这里直接复制路由集合做纯数据验证
-const LOGIN_REQUIRED_ROUTES = new Set([
-  '/watchlist',
-  '/portfolio',
-  '/workflow',
-  '/computer/reports',
-  '/computer/reports/library',
-  '/computer/reports/:taskId',
-  '/strategy',
-  '/strategy/prompt',
-  '/computer/news',
-  '/computer/news/:taskId',
-  '/custom/mcp',
-  '/custom/skills',
-  '/custom/memory',
-  '/projects/new',
-  '/projects/:projectId',
-])
+// 直接验证真实路由集合，避免测试复制配置后发生漂移。
 
 const PUBLIC_ROUTES = [
   '/market',
@@ -81,7 +64,8 @@ describe('LOGIN_REQUIRED_ROUTES', () => {
     }
   })
 
-  it('should have exactly 15 login-required routes', () => {
-    expect(LOGIN_REQUIRED_ROUTES.size).toBe(15)
+  it('covers portfolio detail and file library without a brittle count assertion', () => {
+    expect(LOGIN_REQUIRED_ROUTES.has('/portfolio/:portfolioId')).toBe(true)
+    expect(LOGIN_REQUIRED_ROUTES.has('/file-library')).toBe(true)
   })
 })

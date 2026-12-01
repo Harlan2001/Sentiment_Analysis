@@ -105,6 +105,8 @@ DROP TABLE IF EXISTS `workbench_feishu_mcp_audit_logs`;
 
 DROP TABLE IF EXISTS `workbench_feishu_oauth_states`;
 
+DROP TABLE IF EXISTS `workbench_home_layouts`;
+
 DROP TABLE IF EXISTS `workbench_message_skills`;
 
 DROP TABLE IF EXISTS `workbench_messages`;
@@ -1341,6 +1343,15 @@ CREATE TABLE `workbench_users` (
   UNIQUE KEY `uq_workbench_users_username` (`username`),
   KEY `idx_workbench_users_workspace` (`workspace_id`,`role`),
   CONSTRAINT `fk_workbench_users_workspace` FOREIGN KEY (`workspace_id`) REFERENCES `workbench_workspaces` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `workbench_home_layouts` (
+  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `config_json` json NOT NULL,
+  `revision` bigint(20) unsigned NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`owner_username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `workbench_watchlist_items` (

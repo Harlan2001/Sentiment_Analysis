@@ -39,6 +39,16 @@ export function invalidateAuthentication(status: number, detail = ''): void {
   }
 }
 
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 /**
  * 统一请求封装：
  * - 合并 authHeaders 与调用方传入的 headers
@@ -54,7 +64,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   if (!response.ok) {
     const detail = payload?.error?.message || payload?.detail || payload?.message
     invalidateAuthentication(response.status, detail)
-    throw new Error(detail || '请求失败')
+    throw new ApiError(response.status, detail || '请求失败')
   }
   return payload?.data as T
 }

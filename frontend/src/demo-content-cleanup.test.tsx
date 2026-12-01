@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { AuthProvider } from '@/contexts/AuthContext'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { McpPage } from '@/features/custom/McpPage'
 import { HomePage } from '@/features/home/HomePage'
@@ -21,7 +22,7 @@ describe('demo content cleanup', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { container } = render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>{page}</MemoryRouter>
+        <MemoryRouter><AuthProvider>{page}</AuthProvider></MemoryRouter>
       </QueryClientProvider>,
     )
 

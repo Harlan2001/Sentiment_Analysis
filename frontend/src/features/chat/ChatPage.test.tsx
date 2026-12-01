@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatPage } from './ChatPage'
 import * as chat from '@/api/chat'
@@ -18,10 +18,40 @@ vi.mock('@/api/skills', () => ({ getChatSkills: vi.fn() }))
 vi.mock('@/api/fileLibrary', () => ({ fetchFileLibrary: vi.fn() }))
 vi.mock('@/features/market/components/WatchlistAction', () => ({ WatchlistAction: () => null }))
 
+function LocationProbe() {
+  const location = useLocation()
+  return <><span data-testid="location-pathname">{location.pathname}</span><span data-testid="location-search">{location.search}</span></>
+}
+
+function currentSearchParams() {
+  return new URLSearchParams(screen.getByTestId('location-search').textContent || '')
+}
+
+function makeConversation(id = 'conversation-1'): chat.Conversation {
+  return {
+    id, owner_username: 'alice', project_id: null, title: '测试会话',
+    module_type: 'chat', source: 'home', status: 'active', created_at: '2026-09-08T00:00:00',
+    updated_at: '2026-09-08T00:00:00', last_message_at: null,
+  }
+}
+
 function renderVisitorChat(initialEntry = '/chat') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
+      <LocationProbe />
       <Routes><Route path="/chat" element={<ChatPage />} /></Routes>
+    </MemoryRouter>,
+  )
+}
+
+function renderAuthenticatedChat(initialEntry = '/chat/conversation-1') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <LocationProbe />
+      <Routes>
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/:conversationId" element={<ChatPage />} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -306,5 +336,127 @@ describe('visitor chat', () => {
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('先核对利率走势与资金面变化')).toBeInTheDocument()
+  })
+
+  it('prefills the authenticated composer without sending and preserves unrelated query parameters', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.getConversation).mockResolvedValue({ conversation: makeConversation(), messages: [] })
+
+    renderAuthenticatedChat(`/chat/conversation-1?prefill=${encodeURIComponent('  分析十年期国债  ')}&keep=home`)
+
+    const composer = screen.getByPlaceholderText('输入你的债券分析问题…')
+    await waitFor(() => expect(composer).toHaveValue('分析十年期国债'))
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+    expect(chat.sendVisitorMessage).not.toHaveBeenCalled()
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(currentSearchParams().get('keep')).toBe('home')
+
+    fireEvent.change(composer, { target: { value: '用户后续输入' } })
+    expect(composer).toHaveValue('用户后续输入')
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('prefills the visitor composer without sending and consumes the URL parameter once', async () => {
+    renderVisitorChat(`/chat?prefill=${encodeURIComponent('访客预填问题')}&keep=visitor`)
+
+    const composer = screen.getByPlaceholderText('输入你的债券分析问题…')
+    await waitFor(() => expect(composer).toHaveValue('访客预填问题'))
+    expect(chat.sendVisitorMessage).not.toHaveBeenCalled()
+    expect(screen.getByText('我们要一起做些什么？')).toBeInTheDocument()
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(currentSearchParams().get('keep')).toBe('visitor')
+
+    fireEvent.change(composer, { target: { value: '访客自行修改' } })
+    expect(composer).toHaveValue('访客自行修改')
+    expect(chat.sendVisitorMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps prefill through new conversation navigation and consumes it only after the conversation loads', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.createConversation).mockResolvedValue(makeConversation('created-conversation'))
+    let resolveConversation!: (value: Awaited<ReturnType<typeof chat.getConversation>>) => void
+    vi.mocked(chat.getConversation).mockImplementation(() => new Promise(resolve => { resolveConversation = resolve }))
+
+    renderAuthenticatedChat(`/chat/new?prefill=${encodeURIComponent('新会话预填')}&keep=dashboard`)
+
+    await waitFor(() => expect(screen.getByTestId('location-pathname')).toHaveTextContent('/chat/created-conversation'))
+    expect(currentSearchParams().get('prefill')).toBe('新会话预填')
+    expect(currentSearchParams().get('keep')).toBe('dashboard')
+    await waitFor(() => expect(chat.getConversation).toHaveBeenCalledWith('created-conversation'))
+
+    resolveConversation({ conversation: makeConversation('created-conversation'), messages: [] })
+    const composer = screen.getByPlaceholderText('输入你的债券分析问题…')
+    await waitFor(() => expect(composer).toHaveValue('新会话预填'))
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(currentSearchParams().get('keep')).toBe('dashboard')
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+
+    fireEvent.change(composer, { target: { value: '消费后的用户输入' } })
+    expect(composer).toHaveValue('消费后的用户输入')
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps authenticated draft auto-submit behavior and removes only consumed parameters', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.getConversation).mockResolvedValue({ conversation: makeConversation(), messages: [] })
+
+    renderAuthenticatedChat(`/chat/conversation-1?draft=${encodeURIComponent('旧草稿自动发送')}&keep=home`)
+
+    await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledWith(
+      'conversation-1', '旧草稿自动发送', expect.any(String), expect.any(Function), [],
+    ))
+    await waitFor(() => expect(currentSearchParams().has('draft')).toBe(false))
+    expect(currentSearchParams().get('keep')).toBe('home')
+    expect(chat.sendVisitorMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps visitor draft auto-submit behavior', async () => {
+    renderVisitorChat(`/chat?draft=${encodeURIComponent('访客旧草稿自动发送')}`)
+
+    await waitFor(() => expect(chat.sendVisitorMessage).toHaveBeenCalledWith(
+      '访客旧草稿自动发送', [], expect.any(Function),
+    ))
+    expect(screen.getByText('访客旧草稿自动发送')).toBeInTheDocument()
+    expect(chat.createConversation).not.toHaveBeenCalled()
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('prioritizes draft over prefill for authenticated chat', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.getConversation).mockResolvedValue({ conversation: makeConversation(), messages: [] })
+
+    renderAuthenticatedChat(`/chat/conversation-1?draft=${encodeURIComponent('发送草稿')}&prefill=${encodeURIComponent('不得填入')}&keep=home`)
+
+    await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledWith(
+      'conversation-1', '发送草稿', expect.any(String), expect.any(Function), [],
+    ))
+    expect(chat.sendMessage).toHaveBeenCalledOnce()
+    expect(screen.getByPlaceholderText('输入你的债券分析问题…')).toHaveValue('')
+    await waitFor(() => expect(currentSearchParams().has('draft')).toBe(false))
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(currentSearchParams().get('keep')).toBe('home')
+  })
+
+  it('prioritizes draft over prefill for visitor chat', async () => {
+    renderVisitorChat(`/chat?draft=${encodeURIComponent('发送访客草稿')}&prefill=${encodeURIComponent('不得填入访客输入框')}&keep=visitor`)
+
+    await waitFor(() => expect(chat.sendVisitorMessage).toHaveBeenCalledWith(
+      '发送访客草稿', [], expect.any(Function),
+    ))
+    expect(chat.sendVisitorMessage).toHaveBeenCalledOnce()
+    expect(screen.getByPlaceholderText('输入你的债券分析问题…')).toHaveValue('')
+    expect(screen.queryByText('不得填入访客输入框')).not.toBeInTheDocument()
+    await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
+    expect(currentSearchParams().get('draft')).toBe('发送访客草稿')
+    expect(currentSearchParams().get('keep')).toBe('visitor')
   })
 })
