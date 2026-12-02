@@ -3,7 +3,7 @@
  * A1 卡片 + A2 7日趋势堆叠柱状图 + A3 各源占比环形图 + A4 数据表格
  */
 import React from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import type { NewsModuleData } from '@/types'
 import { PanelTitle, MetricCard } from './Widgets'
 import { NEWS_SOURCES } from './constants'

@@ -2,7 +2,7 @@
  * 单用户画像面板：雷达图 + 偏好细节 + 用户对比
  */
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import { useUserProfiles, useUserProfile, useUserCompare } from '@/features/monitor/hooks/useSimpleBehavior'
 import { triggerProfileCompute, fetchActiveUsers } from '@/api/monitor'
 import type { UserBehaviorProfile, ActiveUser } from '@/types'

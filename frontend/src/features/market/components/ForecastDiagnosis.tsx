@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { useForecastDiagnosis } from '@/features/market/hooks/useForecastApi'
 import { Skeleton } from '@/components/ui'
 import type { ForecastHorizonDiagnosis, ForecastQuality } from '@/types'

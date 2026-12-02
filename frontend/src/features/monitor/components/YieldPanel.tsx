@@ -2,7 +2,7 @@
  * 模块E：收益率数据
  */
 import React from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import type { YieldModuleData } from '@/types'
 import { PanelTitle, MetricCard } from './Widgets'
 import { PERIOD_COLORS } from './constants'

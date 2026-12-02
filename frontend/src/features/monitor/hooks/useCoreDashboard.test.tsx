@@ -27,5 +27,5 @@ describe('useCoreDashboard', () => {
     const { result } = renderHook(() => useCoreDashboard(), { wrapper })
     // hook 内 retry: 2 —— isError 要等重试耗尽(指数退避 ~3s)才成立
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 8000 })
-  })
+  }, 15000)
 })
