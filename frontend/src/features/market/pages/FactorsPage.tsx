@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { useQuery } from '@tanstack/react-query'
 import { fetchFactorActivityOverview, fetchMacroData, fetchMacroIndicators } from '@/api/market'
 import type { FactorDefinition } from '@/api/market'

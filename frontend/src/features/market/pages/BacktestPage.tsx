@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { fetchBacktestOverview } from '@/api/market'
 import { Skeleton } from '@/components/ui'
 import type { BacktestOverviewItem, BacktestOverviewResponse } from '@/types'

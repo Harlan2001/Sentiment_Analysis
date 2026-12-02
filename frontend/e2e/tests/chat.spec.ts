@@ -12,7 +12,9 @@ test('访客对话可发送问题并收到流式回复', async ({ page }) => {
   await expect(input).toBeVisible({ timeout: 15_000 })
   await input.fill('如何看待当前债市？')
 
-  await page.getByRole('button', { name: '发送消息' }).first().click()
+  const sendButton = page.getByRole('button', { name: '发送消息' }).first()
+  await expect(sendButton).toBeEnabled()
+  await sendButton.click()
 
   // mock_llm 流式回复三段内容, 期待聚合后的文案出现
   await expect(page.getByText('当前债市情绪以')).toBeVisible({ timeout: 20_000 })

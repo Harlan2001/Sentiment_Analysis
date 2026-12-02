@@ -242,7 +242,11 @@ function AuthenticatedChatPage() {
   }
 
   async function submitMessage(content: string, skillIds = selectedSkillIds, files = pendingFiles, libraryItems = pendingLibraryFiles) {
-    if (!conversation || isReplying || isReadOnlyProjectConversation) return
+    if (!conversation) {
+      setError('会话正在加载，请稍后发送')
+      return
+    }
+    if (isReplying || isReadOnlyProjectConversation) return
     const targetConversationId = conversation.id
     const isCurrentConversation = () => activeConversationId.current === targetConversationId
     setError('')
@@ -429,7 +433,7 @@ function AuthenticatedChatPage() {
           <button type="button" className="chat-library-trigger" onClick={() => { setLibraryPage(1); setLibraryError(''); setLibraryPickerOpen(true); setSkillPickerOpen(false) }} disabled={isReplying || pendingFiles.length + pendingLibraryFiles.length >= 3} aria-label="从文件库添加">▤ <span>文件库</span></button>
         </div>
         <span className="composer-status">{isDraggingFile ? '松开以挂载文件' : isReplying ? '正在回复，可继续输入下一条消息' : 'BondSense · Agent 对话'}</span>
-        <button type="submit" disabled={(!draft.trim() && !pendingFiles.length && !pendingLibraryFiles.length) || isReplying} aria-label="发送消息">→</button>
+        <button type="submit" disabled={!conversation || ((!draft.trim() && !pendingFiles.length && !pendingLibraryFiles.length) || isReplying)} title={!conversation ? '会话加载中' : undefined} aria-label="发送消息">→</button>
       </div>
     </form>}
     {skillPickerOpen && createPortal(<div className="chat-skill-modal-layer">

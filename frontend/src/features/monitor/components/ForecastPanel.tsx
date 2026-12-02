@@ -2,7 +2,7 @@
  * 模块F：每日预测报告
  */
 import React from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import type { ForecastModuleData } from '@/types'
 import { PanelTitle, MetricCard } from './Widgets'
 import { ALERT } from './constants'

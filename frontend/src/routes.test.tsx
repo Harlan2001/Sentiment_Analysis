@@ -12,29 +12,24 @@ vi.mock('@/features/home/HomePage', () => ({
   HomePage: () => <main data-testid="home-route">研究首页</main>,
 }))
 
-vi.mock('@/features/market', () => ({
-  MarketPage: () => <main data-testid="market-route">完整市场</main>,
-  FactorsPage: () => <div />,
-  ReturnsPage: () => <div />,
-  ForecastPage: () => <div />,
-  WatchlistPage: () => <div />,
-  PortfolioPage: () => <div />,
+vi.mock('@/features/market/pages/MarketPage', () => ({
+  default: () => <main data-testid="market-route">完整市场</main>,
 }))
 
 describe('AppRoutes default and legacy entries', () => {
-  it('redirects root to the research home', () => {
+  it('redirects root to the research home', async () => {
     renderWithProviders(<AppRoutes />, { route: '/', withAuth: false })
-    expect(screen.getByTestId('home-route')).toBeInTheDocument()
+    expect(await screen.findByTestId('home-route')).toBeInTheDocument()
   })
 
-  it('redirects unknown routes to the research home', () => {
+  it('redirects unknown routes to the research home', async () => {
     renderWithProviders(<AppRoutes />, { route: '/not-a-real-route', withAuth: false })
-    expect(screen.getByTestId('home-route')).toBeInTheDocument()
+    expect(await screen.findByTestId('home-route')).toBeInTheDocument()
   })
 
-  it('keeps the full market page directly accessible', () => {
+  it('keeps the full market page directly accessible', async () => {
     renderWithProviders(<AppRoutes />, { route: '/market', withAuth: false })
-    expect(screen.getByTestId('market-route')).toBeInTheDocument()
+    expect(await screen.findByTestId('market-route')).toBeInTheDocument()
     expect(screen.queryByTestId('home-route')).not.toBeInTheDocument()
   })
 })
