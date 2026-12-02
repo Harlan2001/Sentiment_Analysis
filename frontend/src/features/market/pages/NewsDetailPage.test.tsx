@@ -32,6 +32,7 @@ function renderDetail(route: string) {
       <Route path="/returns" element={<LocationProbe />} />
       <Route path="/forecast" element={<LocationProbe />} />
       <Route path="/market" element={<LocationProbe />} />
+      <Route path="/home" element={<LocationProbe />} />
       <Route path="/strategy/prompt" element={<LocationProbe />} />
     </Routes>,
     { route, withAuth: false },
@@ -80,6 +81,15 @@ describe('NewsDetailPage — 来源上下文', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/news/99?strategyId=7')
     await userEvent.click(screen.getByRole('button', { name: '返回策略生成' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/strategy/prompt?id=7&view=strategy-news')
+  })
+
+  it('研究首页新闻和相似新闻均保留首页返回上下文', async () => {
+    renderDetail('/news/1?from=home')
+
+    await userEvent.click(screen.getByRole('button', { name: '打开相似新闻' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/news/99?from=home')
+    await userEvent.click(screen.getByRole('button', { name: '返回研究首页' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/home')
   })
 
   it('无来源上下文时仍返回发现页', async () => {

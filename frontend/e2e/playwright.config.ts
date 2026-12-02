@@ -36,7 +36,7 @@ export default defineConfig({
     },
     {
       command:
-        'bash -c "source ~/.bashrc 2>/dev/null; cd ../.. && uv run uvicorn main:app --host 127.0.0.1 --port 8000"',
+        'bash -c "source ~/.bashrc 2>/dev/null; cd ../.. && uv run python scripts/run_e2e_backend.py"',
       url: 'http://127.0.0.1:8000/health',
       reuseExistingServer: true,
       timeout: 60_000,

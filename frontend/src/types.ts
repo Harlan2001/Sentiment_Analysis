@@ -1399,6 +1399,7 @@ export interface YieldRateItem {
   value: number;
   diff_bp: number;
   direction: 'up' | 'down' | 'flat';
+  latest_trade_date: string;
   sparkline: { dates: string[]; values: number[] };
 }
 
@@ -1411,7 +1412,9 @@ export interface SpreadData {
 export interface MarketPanelYields {
   items: YieldRateItem[];
   spread_10y2y: SpreadData | null;
-  update_date: string;
+  data_as_of: string | null;
+  /** @deprecated Use data_as_of or each item's latest_trade_date. */
+  update_date: string | null;
 }
 
 export interface FactorActivity {
@@ -1444,6 +1447,9 @@ export interface YieldDetailData {
     direction: 'up' | 'down' | 'flat';
     news: { id: number; title: string; direction: string | null }[];
   }[];
+  latest_trade_date: string;
+  generated_at: string;
+  /** @deprecated Use latest_trade_date. */
   update_date: string;
 }
 
@@ -1483,6 +1489,7 @@ export interface FactorDetailData {
 }
 
 export interface MarketPanelResponse {
+  generated_at: string;
   yields: MarketPanelYields;
   factors: FactorActivity[];
   ai_summary: AIMarketSummaryData | null;

@@ -165,7 +165,7 @@ function PerformanceOverview({ onOpen }: { onOpen: Props['onOpen'] }) {
       <div className="performance-snapshot-grid">
         <PerformanceCard
           asset="cgb" metric="10Y收益率日变动" value={cgb10y ? `${cgb10y.value.toFixed(3)}%` : '—'}
-          change={cgb10y?.diff_bp ?? null} unit="bp" date={cgb.data?.yields.update_date ?? null}
+          change={cgb10y?.diff_bp ?? null} unit="bp" date={cgb10y?.latest_trade_date ?? null}
           status="收益率变化，不等于债券投资收益" loading={cgb.isLoading} error={cgb.isError} onOpen={() => onOpen('cgb')}
         />
         <PerformanceCard

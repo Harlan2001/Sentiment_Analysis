@@ -9,7 +9,8 @@ import { test, expect } from '@playwright/test'
 
 test('前端首页可达并展示导航', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle(/.+/)
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.locator('.research-home')).toBeVisible({ timeout: 15_000 })
 })
 
 test('市场页渲染主容器（骨架或空态）', async ({ page }) => {

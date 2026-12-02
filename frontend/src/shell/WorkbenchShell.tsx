@@ -30,6 +30,7 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 const HOME_CHAT_PLACEHOLDERS: Record<string, string> = {
+  '/home': '询问当前市场、新闻证据或下一步研究…',
   '/backtest': '询问事件研究结果、因子命中率或有效样本…',
   '/info': '询问中国国债、信用利差、期货持仓或美债数据…',
   '/factors': '\u8be2\u95ee\u56e0\u5b50\u8868\u73b0\u3001\u7b5b\u9009\u6761\u4ef6\u6216\u56e0\u5b50\u89e3\u8bfb\u2026',
@@ -61,6 +62,7 @@ export function WorkbenchShell() {
   const [monitorPanelOpen, setMonitorPanelOpen] = useState(false)
   const [userManagementOpen, setUserManagementOpen] = useState(false)
   const isHome = HOME_PATHS.has(location.pathname)
+  const isResearchHome = location.pathname === '/home'
   const visitorBlockedHomePage = authEnabled && !isAuthenticated && (location.pathname === '/watchlist' || location.pathname === '/portfolio')
   const homeChatPlaceholder = visitorBlockedHomePage ? undefined : HOME_CHAT_PLACEHOLDERS[location.pathname]
   const topbarTitle = shellTitle(location.pathname, conversationTopic)
@@ -167,7 +169,7 @@ export function WorkbenchShell() {
     <div className="workbench-shell">
       <aside className="sidebar">
         <div className="sidebar-top">
-          <NavLink className="brand" to="/market" onClick={() => setMonitorPanelOpen(false)}><span className="brand-mark">B</span><span className="brand-text"><strong>视界</strong><small>首页</small></span></NavLink>
+          <NavLink className="brand" to="/home" onClick={() => setMonitorPanelOpen(false)}><span className="brand-mark">B</span><span className="brand-text"><strong>视界</strong><small>首页</small></span></NavLink>
           <nav className="primary-nav" aria-label="主要功能">
             <NavLink className="new-chat" to="/chat"><span>＋</span><span>新建对话</span></NavLink>
             {PRODUCT_LINKS.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}><span>{item.icon}</span>{item.label}</NavLink>)}
@@ -218,12 +220,12 @@ export function WorkbenchShell() {
             {showWorkflowBack && <button className="topbar-back-button" onClick={() => navigate('/workflow')} aria-label="返回工作流">←</button>}
             <span>{isWorkflowChild ? workflowChildTitle : topbarTitle}</span>
           </div>
-          {isHome ? (
+          {isHome && !isResearchHome ? (
             <label className="global-search"><span>⌕</span><input placeholder="搜索债券、新闻、因子或策略…" /></label>
           ) : (
             <span style={{ flex: 1 }} />
           )}
-          <button className="topbar-action">通知</button>
+          {!isResearchHome && <button className="topbar-action">通知</button>}
         </header>}
         {isHome && (
           <div className="workspace-navigation">
@@ -232,7 +234,7 @@ export function WorkbenchShell() {
                 <NavLink
                   key={group.id}
                   to={group.routes[0]}
-                  className={`workspace-group-tab${group.id === activeSectionGroup.id ? ' active' : ''}`}
+                  className={`workspace-group-tab${!isResearchHome && group.id === activeSectionGroup.id ? ' active' : ''}`}
                 >
                   {group.label}
                 </NavLink>

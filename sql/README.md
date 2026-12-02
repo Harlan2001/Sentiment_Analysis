@@ -12,6 +12,8 @@
 - `031_strategy_paper_skill.sql` —— “金融论文审阅”系统 Skill 种子；结构迁移后手工执行，
   用户还需在 Skills 页面启用。两者均不匹配后端启动时自动执行的 `*_workbench_*.sql`。
 - `032_workbench_message_thinking.sql` —— 为 `workbench_messages` 增加 `thinking` 字段以持久化助手思维链（已同步至 `schema_full.sql`）；部署前需手工执行。
+- `033_home_layout.sql` —— 新增账号级首页自由栅格布局表，保存双断点配置和乐观锁 revision；
+  已同步结构快照。文件名刻意不匹配启动自动迁移 glob，部署前需审核并手工执行。
 - 已合并进快照的历史结构迁移不再保留。后续新增结构迁移使用 `NNN_*.sql`，
   生产执行并重新导出 `schema_full.sql` 后，可在后续变更中清理已合并的迁移文件。
 

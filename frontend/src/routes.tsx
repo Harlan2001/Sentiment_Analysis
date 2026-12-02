@@ -81,7 +81,7 @@ const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/factor/:factorId': <FactorDetailPage />,
 }
 
-const LOGIN_REQUIRED_ROUTES = new Set([
+export const LOGIN_REQUIRED_ROUTES = new Set([
   '/watchlist',
   '/portfolio',
   '/portfolio/:portfolioId',
@@ -101,7 +101,7 @@ const LOGIN_REQUIRED_ROUTES = new Set([
   '/projects/:projectId',
 ])
 
-/** 壳内路由：由 config/routes.ts 驱动（含重定向），未匹配路径兜底到 /market */
+/** 壳内路由：由 config/routes.ts 驱动（含重定向），未匹配路径兜底到 /home */
 export function AppRoutes() {
   const shellRoutes = ROUTES.filter((r) => r.inShell !== false)
   return (
@@ -119,7 +119,7 @@ export function AppRoutes() {
           ) : null
         )}
       </Route>
-      <Route path="*" element={<Navigate to="/market" replace />} />
+      <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   )
 }

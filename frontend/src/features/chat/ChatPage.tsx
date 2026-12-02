@@ -68,7 +68,7 @@ function AuthenticatedChatPage() {
   const { username } = useAuth()
   const navigate = useNavigate()
   const { conversationId = 'new' } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -95,6 +95,7 @@ function AuthenticatedChatPage() {
   const [memoryNotice, setMemoryNotice] = useState('')
   const creationStarted = useRef(false)
   const submittedDraft = useRef('')
+  const consumedPrefill = useRef('')
   const formRef = useRef<HTMLFormElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadedFilesRef = useRef(new Map<File, { conversationId: string; id: string }>())
@@ -133,9 +134,10 @@ function AuthenticatedChatPage() {
     createConversation({ project_id: projectId, source: projectId ? 'project' : 'home' })
       .then((created) => {
         refreshSidebar()
-        const draftValue = searchParams.get('draft')
-        const suffix = draftValue ? `?draft=${encodeURIComponent(draftValue)}` : ''
-        navigate(`/chat/${created.id}${suffix}`, { replace: true })
+        const nextSearchParams = new URLSearchParams(searchParams)
+        nextSearchParams.delete('project')
+        const query = nextSearchParams.toString()
+        navigate(`/chat/${created.id}${query ? `?${query}` : ''}`, { replace: true })
       })
       .catch((requestError: Error) => setError(requestError.message))
   }, [conversationId, navigate, searchParams])
@@ -183,11 +185,25 @@ function AuthenticatedChatPage() {
   useEffect(() => {
     const question = searchParams.get('draft')?.trim()
     const key = `${conversationId}:${question}`
-    if (!question || !conversation || submittedDraft.current === key) return
+    if (!question || !conversation || conversation.id !== conversationId || submittedDraft.current === key) return
     submittedDraft.current = key
-    navigate(`/chat/${conversationId}`, { replace: true })
+    const nextSearchParams = new URLSearchParams(searchParams)
+    nextSearchParams.delete('draft')
+    nextSearchParams.delete('prefill')
+    setSearchParams(nextSearchParams, { replace: true })
     void submitMessage(question)
-  }, [conversation, conversationId, navigate, searchParams])
+  }, [conversation, conversationId, searchParams, setSearchParams])
+
+  useEffect(() => {
+    const prefill = searchParams.get('prefill')?.trim()
+    const key = `${conversationId}:${prefill}`
+    if (!prefill || searchParams.has('draft') || !conversation || conversation.id !== conversationId || consumedPrefill.current === key) return
+    consumedPrefill.current = key
+    setDraft(current => current || prefill)
+    const nextSearchParams = new URLSearchParams(searchParams)
+    nextSearchParams.delete('prefill')
+    setSearchParams(nextSearchParams, { replace: true })
+  }, [conversation, conversationId, searchParams, setSearchParams])
 
   const selectedSkills = useMemo(() => availableSkills.filter(skill => selectedSkillIds.includes(skill.id)), [availableSkills, selectedSkillIds])
   const visibleSkills = useMemo(() => availableSkills.filter(skill => (
@@ -446,19 +462,36 @@ function AuthenticatedChatPage() {
 type VisitorMessage = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
 
 function VisitorChatPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<VisitorMessage[]>([])
   const [isReplying, setIsReplying] = useState(false)
   const [error, setError] = useState('')
   const initialSubmitted = useRef(false)
+  const initialPrefillConsumed = useRef(false)
 
   useEffect(() => {
     const initialQuestion = searchParams.get('draft')?.trim()
     if (!initialQuestion || initialSubmitted.current) return
     initialSubmitted.current = true
+    if (searchParams.has('prefill')) {
+      initialPrefillConsumed.current = true
+      const nextSearchParams = new URLSearchParams(searchParams)
+      nextSearchParams.delete('prefill')
+      setSearchParams(nextSearchParams, { replace: true })
+    }
     void submitMessage(initialQuestion)
-  }, [searchParams])
+  }, [searchParams, setSearchParams])
+
+  useEffect(() => {
+    const prefill = searchParams.get('prefill')?.trim()
+    if (!prefill || searchParams.has('draft') || initialPrefillConsumed.current) return
+    initialPrefillConsumed.current = true
+    setDraft(current => current || prefill)
+    const nextSearchParams = new URLSearchParams(searchParams)
+    nextSearchParams.delete('prefill')
+    setSearchParams(nextSearchParams, { replace: true })
+  }, [searchParams, setSearchParams])
 
   async function submitMessage(content: string) {
     if (isReplying) return

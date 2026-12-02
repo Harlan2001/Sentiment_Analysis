@@ -125,7 +125,7 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
               <span className="text-[2.8rem] font-mono font-semibold text-white tracking-tight leading-none">{data.value?.toFixed(3)}<span className="text-[1.4rem] text-[#6b7280]">%</span></span>
               <span className={`flex items-center gap-1 text-[15px] font-mono font-medium ${dCol}`}><span>{dArrow}</span>{(data.diff_bp ?? 0) > 0 ? '+' : ''}{data.diff_bp}BP</span>
             </div>
-            <div className="text-[12px] text-[#6b7280] mt-1">收盘：{data.update_date} · {data.label} · 滚轮缩放</div>
+            <div className="text-[12px] text-[#6b7280] mt-1">收盘：{data.latest_trade_date} · {data.label} · 滚轮缩放</div>
           </div>
 
           {/* Chart */}

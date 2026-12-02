@@ -48,6 +48,7 @@ from backend.routers.treasury import router as treasury_router
 from backend.routers.watchlist import router as watchlist_router
 from backend.routers.workbench_computer import router as workbench_computer_router
 from backend.routers.workbench_conversations import router as workbench_conversations_router
+from backend.routers.workbench_home import router as workbench_home_router
 from backend.routers.workbench_memories import router as workbench_memories_router
 from backend.routers.workbench_memories import settings_router as workbench_memory_settings_router
 from backend.routers.workbench_project_management import (
@@ -109,6 +110,7 @@ app.include_router(daily_news_summary_router)
 app.include_router(workbench_sidebar_router)
 app.include_router(workbench_projects_router)
 app.include_router(workbench_conversations_router)
+app.include_router(workbench_home_router)
 app.include_router(workbench_memories_router)
 app.include_router(workbench_memory_settings_router)
 app.include_router(workbench_project_management_router)

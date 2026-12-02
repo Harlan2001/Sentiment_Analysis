@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
@@ -38,6 +38,15 @@ router = APIRouter(prefix=API_PREFIX, tags=["discover"])
 
 def _forecast_repository() -> ForecastReportRepository:
     return ForecastReportRepository.from_environment()
+
+
+def _date_key(value: Any) -> str:
+    """Return an ISO business date without confusing it with response time."""
+    return value.strftime("%Y-%m-%d") if hasattr(value, "strftime") else str(value)
+
+
+def _generated_at() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def _map_direction(d, default=None):
@@ -286,6 +295,7 @@ def market_panel():
         yields.append({
             "period": p, "label": labels.get(p, p),
             "value": latest["value"], "diff_bp": diff, "direction": dir_,
+            "latest_trade_date": _date_key(latest["date"]),
             "sparkline": {
                 "dates": [sp["date"].strftime("%m-%d") if hasattr(sp["date"], "strftime") else str(sp["date"]) for sp in spark_pts],
                 "values": [sp["value"] for sp in spark_pts],
@@ -376,8 +386,16 @@ def market_panel():
 
     # 策略信号（已下线：AI 策略推荐业务整体移除，market-panel 不再返回 strategy_signals）
 
+    data_as_of = max((item["latest_trade_date"] for item in yields), default=None)
     return ok({
-        "yields": {"items": yields, "spread_10y2y": spread, "update_date": datetime.now().strftime("%Y-%m-%d")},
+        "generated_at": _generated_at(),
+        "yields": {
+            "items": yields,
+            "spread_10y2y": spread,
+            "data_as_of": data_as_of,
+            # Backward-compatible alias; it now means the real business date.
+            "update_date": data_as_of,
+        },
         "factors": factors,
         "ai_summary": ai_summary,
     })
@@ -484,16 +502,20 @@ def yield_detail(period: str = Query("10Y")):
                 filtered.append({"id": r[0], "title": r[1] or "", "direction": md})
             tc["news"] = filtered
 
+    latest_trade_date = _date_key(pts[0][0])
     return ok({
         "period": period,
         "label": p_label,
         "value": latest,
         "diff_bp": diff,
         "direction": direction,
+        "latest_trade_date": latest_trade_date,
+        "generated_at": _generated_at(),
         "sparkline": {"dates": spark_dates, "values": spark_vals},
         "key_metrics": key_metrics,
         "significant_dates": top_changes,
-        "update_date": datetime.now().strftime("%Y-%m-%d"),
+        # Backward-compatible alias with corrected business-date semantics.
+        "update_date": latest_trade_date,
     })
 
 

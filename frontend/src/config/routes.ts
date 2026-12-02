@@ -27,7 +27,7 @@ export const BRAND_TITLE = '债券市场智能分析'
 
 /** 路由表（静态路由必须声明在其同路径的动态路由之前，findRoute 取首个匹配） */
 export const ROUTES: RouteMeta[] = [
-  { path: '/', title: '市场', redirect: '/market' },
+  { path: '/', title: '首页', redirect: '/home' },
 
   // ── 债券市场智能分析页面（视觉上由 SECTION_GROUPS 二级分组） ──
   { path: '/market', title: '市场', tabLabel: '市场', brandTitle: true, group: '市场板块', track: true },

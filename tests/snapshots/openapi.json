@@ -7333,6 +7333,62 @@
         }
       }
     },
+    "/sapi/workbench/home/layout": {
+      "get": {
+        "tags": [
+          "workbench-home"
+        ],
+        "summary": "Get Home Layout",
+        "operationId": "get_home_layout_sapi_workbench_home_layout_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "workbench-home"
+        ],
+        "summary": "Put Home Layout",
+        "operationId": "put_home_layout_sapi_workbench_home_layout_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeLayoutUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/workbench/memories": {
       "get": {
         "tags": [
@@ -10366,6 +10422,127 @@
           "expected_version"
         ],
         "title": "HoldingPatchRequest"
+      },
+      "HomeBreakpoints": {
+        "properties": {
+          "desktop": {
+            "$ref": "#/components/schemas/HomeLayoutSection"
+          },
+          "mobile": {
+            "$ref": "#/components/schemas/HomeLayoutSection"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "desktop",
+          "mobile"
+        ],
+        "title": "HomeBreakpoints"
+      },
+      "HomeLayoutConfig": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version"
+          },
+          "layouts": {
+            "$ref": "#/components/schemas/HomeBreakpoints"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "layouts"
+        ],
+        "title": "HomeLayoutConfig"
+      },
+      "HomeLayoutItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "market_snapshot",
+              "top_news",
+              "research_rankings",
+              "forecast_summary",
+              "watchlist",
+              "portfolio",
+              "tasks"
+            ],
+            "title": "Id"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "W"
+          },
+          "h": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "H"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "HomeLayoutItem"
+      },
+      "HomeLayoutSection": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLayoutItem"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "HomeLayoutSection"
+      },
+      "HomeLayoutUpdateRequest": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "config": {
+            "$ref": "#/components/schemas/HomeLayoutConfig"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "config"
+        ],
+        "title": "HomeLayoutUpdateRequest"
       },
       "InitialMemberRequest": {
         "properties": {
