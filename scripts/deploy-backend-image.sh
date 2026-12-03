@@ -69,13 +69,24 @@ deploy_images_to() {
     # docker-compose
     cp docker-compose.yml "$TMPDIR/"
 
-    # 定时任务脚本（去掉环境后缀）
-    mkdir -p "$TMPDIR/scripts"
-    for f in scripts/deploy/*_${TARGET}.sh; do
+    # 服务器脚本整体来自 scripts/deploy/，目录内容直接映射为服务器 scripts/。
+    cp -r scripts/deploy "$TMPDIR/scripts"
+
+    # 去掉另一套环境的 cron 模板，并将目标环境模板改为实际名称。
+    local OTHER_TARGET="bigfrontend"
+    if [ "$TARGET" = "bigfrontend" ]; then
+        OTHER_TARGET="saas"
+    fi
+    rm -f "$TMPDIR/scripts/"*_"${OTHER_TARGET}.sh"
+    for f in "$TMPDIR/scripts/"*_"${TARGET}.sh"; do
         local basename="${f##*/}"
         local newname="${basename%_${TARGET}.sh}.sh"
-        cp "$f" "$TMPDIR/scripts/$newname"
+        mv "$f" "$TMPDIR/scripts/$newname"
     done
+
+    # 部署包不携带本地生成的 Python 缓存。
+    find "$TMPDIR/scripts" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
+    find "$TMPDIR/scripts" -type f -name '*.pyc' -delete 2>/dev/null || true
 
     local CONFIG_TAR="/tmp/sentiment-config-${TARGET}.tar.gz"
     tar -czf "$CONFIG_TAR" -C "$TMPDIR" .
@@ -99,6 +110,7 @@ deploy_images_to() {
     echo "  [3/5] 加载镜像..."
 
     "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
+set -e
 cd ${SERVER_PATH}
 echo "  加载后端镜像..."
 gunzip -c ${BE_TAR} | docker load
@@ -112,6 +124,7 @@ REMOTE_EOF
     echo "  [4/5] 解包配置文件..."
 
     "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
+set -e
 cd ${SERVER_PATH}
 # 先删旧配置/脚本再解压 —— 被删除的配置/脚本才会同步移除
 # data/ logs/ models/（挂载卷）不在此包内，保留不动
@@ -127,8 +140,10 @@ REMOTE_EOF
     echo "  [5/5] 重启服务..."
 
     "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
+set -e
 cd ${SERVER_PATH}
 docker compose up -d --no-deps --force-recreate backend
+docker compose exec -T backend test -r /app/scripts/recompute_news_importance.py
 echo ""
 echo "  容器状态:"
 docker compose ps

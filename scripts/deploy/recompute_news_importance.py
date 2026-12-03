@@ -1,9 +1,9 @@
 """批量（重新）计算新闻重要性静态分并落库（S3-2）。
 
-用法：
-    uv run python -m scripts.recompute_news_importance --all              # 全量回算
-    uv run python -m scripts.recompute_news_importance --window 30        # 仅近 30 天
-    uv run python -m scripts.recompute_news_importance --all --version v1 # 指定公式版本
+开发环境用法（部署后模块名为 scripts.recompute_news_importance）：
+    uv run python -m scripts.deploy.recompute_news_importance --all              # 全量回算
+    uv run python -m scripts.deploy.recompute_news_importance --window 30        # 仅近 30 天
+    uv run python -m scripts.deploy.recompute_news_importance --all --version v1 # 指定公式版本
 
 为什么预计算：静态分量在新闻分析完成后基本不再变化，实时聚合 news_factor /
 news_content_blocks / 多模型 analysis 会让分页接口承担多 JOIN + filesort 成本；

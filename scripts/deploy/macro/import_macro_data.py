@@ -1,9 +1,9 @@
 """
 批量导入宏观经济指标 CSV 文件
 
-用法：
-  python scripts/import_macro_data.py            # 直接导入
-  python scripts/import_macro_data.py --preview  # 仅预览并检查代码唯一性
+开发环境用法（部署后模块名为 scripts.macro.import_macro_data）：
+  uv run python -m scripts.deploy.macro.import_macro_data            # 直接导入
+  uv run python -m scripts.deploy.macro.import_macro_data --preview  # 仅预览并检查代码唯一性
 
 时间窗口：202407 ~ 202606（最近24个月）
 """
@@ -13,8 +13,6 @@ import glob
 import re
 import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.common.database import DatabaseConfig, execute_update, init_database
 from backend.config.config import MYSQL_CONFIG
