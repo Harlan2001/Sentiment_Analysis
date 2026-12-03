@@ -20,6 +20,12 @@ import type { BacktestOverviewItem, BacktestOverviewResponse } from '@/types'
  */
 
 const HOLDINGS = [1, 5, 20]
+const RESEARCH_ASSETS = [
+  { key: 'cgb', label: '中国国债' },
+  { key: 'credit', label: '信用债' },
+  { key: 'futures', label: '国债期货' },
+  { key: 'ust', label: '美债' },
+] as const
 const UP = '#f87171'
 const DOWN = '#4ade80'
 
@@ -35,6 +41,7 @@ function bp(value: number | null | undefined): string {
 
 export default function BacktestPage() {
   const navigate = useNavigate()
+  const [asset, setAsset] = useState<(typeof RESEARCH_ASSETS)[number]['key']>('cgb')
   const [holding, setHolding] = useState(5)
   const [onlySufficient, setOnlySufficient] = useState(true)
   const [query, setQuery] = useState('')
@@ -45,6 +52,7 @@ export default function BacktestPage() {
     queryKey: ['backtest-overview', holding],
     queryFn: () => fetchBacktestOverview(holding),
     staleTime: 10 * 60 * 1000,
+    enabled: asset === 'cgb',
   })
 
   const summary = data?.summary
@@ -60,6 +68,17 @@ export default function BacktestPage() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  if (asset !== 'cgb') {
+    const boundary = asset === 'futures'
+      ? '当前只有会员持仓结构日频数据，没有期货价格序列；不能生成价格反应、收益或策略PnL事件研究。'
+      : '当前尚无通过时间对齐、证据验证和样本资格审核的历史样本；不会用模拟模型或不完整行情补齐统计。'
+    return <div className="home-section-page"><div className="home-section-grid"><main className="home-section-main space-y-4">
+      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header>
+      <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
+      <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/returns?asset=${asset}`)}>查看真实市场表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
+    </main></div></div>
+  }
 
   if (isLoading) {
     return (
@@ -90,7 +109,9 @@ export default function BacktestPage() {
     return (
       <div className="home-section-page">
         <div className="home-section-grid">
-          <main className="home-section-main">
+          <main className="home-section-main space-y-4">
+            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header>
+            <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
             <Empty text="暂无回测结果，请先在服务端执行 scripts/run_factor_backtest.py" />
           </main>
         </div>
@@ -124,6 +145,7 @@ export default function BacktestPage() {
               ))}
             </div>
           </header>
+          <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
 
           {/* 概览统计：带数字滚动动画 */}
           <section className="bt-stat-row">

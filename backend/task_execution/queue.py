@@ -46,6 +46,12 @@ class TaskHandle:
 
 
 SPECS = {
+    "event_analysis": TaskSpec(
+        table="research_event_analysis_task",
+        queued="queued",
+        running="analyzing",
+        clear_on_retry="completed_at = NULL",
+    ),
     "research_report": TaskSpec(
         table="research_report",
         queued="queued",
@@ -183,7 +189,7 @@ class AITaskQueue(BaseRepository):
                     (run_id, domain_id, token),
                 )
                 requested_model = None
-                if task_type in {"research_report", "report_generation"}:
+                if task_type in {"event_analysis", "research_report", "report_generation"}:
                     cursor.execute(
                         f"SELECT requested_model FROM {spec.table} WHERE id = %s",
                         (domain_id,),

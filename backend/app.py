@@ -39,8 +39,12 @@ from backend.routers.news import router as news_router
 from backend.routers.pipeline import router as pipeline_router
 from backend.routers.policy_documents import router as policy_documents_router
 from backend.routers.portfolios import router as portfolios_router
+from backend.routers.portfolio_research import router as portfolio_research_router
 from backend.routers.report_generation import router as report_generation_router
 from backend.routers.research import router as research_router
+from backend.routers.research_market import router as research_market_router
+from backend.routers.research_events import router as research_events_router
+from backend.routers.research_factors import router as research_factors_router
 from backend.routers.returns import router as returns_router
 from backend.routers.skills import router as skills_router
 from backend.routers.strategy import router as strategy_router
@@ -94,10 +98,14 @@ app.include_router(news_router)
 app.include_router(pipeline_router)
 app.include_router(policy_documents_router)
 app.include_router(portfolios_router)
+app.include_router(portfolio_research_router)
 app.include_router(forecast_router)
 app.include_router(futures_router)
 app.include_router(graph_augment_router)
 app.include_router(report_generation_router)
+app.include_router(research_market_router)
+app.include_router(research_events_router)
+app.include_router(research_factors_router)
 app.include_router(research_router)
 app.include_router(change_router)
 app.include_router(credit_spread_router)

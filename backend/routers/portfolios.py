@@ -48,6 +48,8 @@ class PortfolioCreateRequest(BaseModel):
     target_duration: Decimal | None = Field(
         default=None, ge=0, max_digits=10, decimal_places=4
     )
+    portfolio_mode: Literal["target_allocation", "simulated_position"] = "target_allocation"
+    base_currency: str = Field(default="CNY", min_length=3, max_length=3)
 
     @field_validator("name")
     @classmethod
@@ -59,6 +61,14 @@ class PortfolioCreateRequest(BaseModel):
     def clean_description(cls, value: str | None) -> str | None:
         return _optional_text(value)
 
+    @field_validator("base_currency")
+    @classmethod
+    def clean_currency(cls, value: str) -> str:
+        value = value.strip().upper()
+        if len(value) != 3 or not value.isalpha() or not value.isascii():
+            raise ValueError("base_currency 必须是三位 ISO 币种代码")
+        return value
+
 
 class PortfolioPatchRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=128)
@@ -68,6 +78,8 @@ class PortfolioPatchRequest(BaseModel):
     target_duration: Decimal | None = Field(
         default=None, ge=0, max_digits=10, decimal_places=4
     )
+    portfolio_mode: Literal["target_allocation", "simulated_position"] | None = None
+    base_currency: str | None = Field(default=None, min_length=3, max_length=3)
     expected_version: int = Field(ge=1)
 
     @field_validator("name")
@@ -80,9 +92,19 @@ class PortfolioPatchRequest(BaseModel):
     def clean_description(cls, value: str | None) -> str | None:
         return _optional_text(value)
 
+    @field_validator("base_currency")
+    @classmethod
+    def clean_currency(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().upper()
+        if len(value) != 3 or not value.isalpha() or not value.isascii():
+            raise ValueError("base_currency 必须是三位 ISO 币种代码")
+        return value
+
     @model_validator(mode="after")
     def validate_patch(self):
-        for field in ("name", "size_amount", "as_of_date"):
+        for field in ("name", "size_amount", "as_of_date", "portfolio_mode", "base_currency"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} 不能为 null")
         if not self.model_fields_set.difference({"expected_version"}):

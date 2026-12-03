@@ -2,9 +2,7 @@ import json
 import logging
 import os
 
-import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from backend.common.database import (
     build_in_placeholders,
@@ -38,6 +36,12 @@ def get_faiss_store() -> "FaissStore":
 
 class FaissStore:
     def __init__(self, model_name="all-MiniLM-L6-v2", auto_load=True):
+        # 向量依赖体积很大（sentence-transformers 会进一步加载 torch）。
+        # 仅在实际创建向量库时导入，避免普通 API/OpenAPI/TestClient 冷启动被模型导入阻塞。
+        import faiss
+        from sentence_transformers import SentenceTransformer
+
+        self._faiss = faiss
         self.model = SentenceTransformer(
             f"{MODEL_DIR}/{model_name}", local_files_only=True
         )
@@ -62,7 +66,7 @@ class FaissStore:
 
         if os.path.exists(INDEX_PATH) and os.path.exists(ID_MAP_PATH):
             logger.info("Loading FAISS index from disk...")
-            self.index = faiss.read_index(str(INDEX_PATH))
+            self.index = self._faiss.read_index(str(INDEX_PATH))
             with open(ID_MAP_PATH, "r", encoding="utf-8") as f:
                 self.id_map = json.load(f)
             self.id_set = set(self.id_map)
@@ -165,7 +169,7 @@ class FaissStore:
         # 保存前确保目录存在
         os.makedirs(os.path.dirname(INDEX_PATH), exist_ok=True)
 
-        faiss.write_index(self.index, str(INDEX_PATH))
+        self._faiss.write_index(self.index, str(INDEX_PATH))
 
         with open(ID_MAP_PATH, "w", encoding="utf-8") as f:
             json.dump(self.id_map, f, ensure_ascii=False)

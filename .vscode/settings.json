@@ -3,5 +3,6 @@
     "python.terminal.activateEnvironment": true,
     "terminal.integrated.defaultProfile.windows": "PowerShell",
     "terminal.integrated.shellIntegration.enabled": true,
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "python-envs.pythonProjects": []
 }

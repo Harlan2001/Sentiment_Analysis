@@ -28,9 +28,12 @@ export function fetchFuturesRanking(
 export function fetchFuturesTrend(
   variety: string,
   limit = 60,
+  contract?: string,
 ): Promise<FuturesTrendResponse> {
+  const params = new URLSearchParams({ variety, limit: String(limit) })
+  if (contract) params.set('contract', contract)
   return request<FuturesTrendResponse>(
-    `${BASE}/futures/trend?variety=${encodeURIComponent(variety)}&limit=${limit}`,
+    `${BASE}/futures/trend?${params.toString()}`,
   )
 }
 

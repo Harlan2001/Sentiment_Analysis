@@ -3,6 +3,9 @@ import { API_PREFIX, authHeaders, request } from './client'
 export type PortfolioId = string | number
 export type HoldingId = string | number
 export type PortfolioStatus = 'active' | 'archived'
+export type PortfolioMode = 'target_allocation' | 'simulated_position'
+export type AssetScope = 'china_government_bond' | 'credit_bond' | 'china_government_bond_futures' | 'us_treasury'
+export type PositionDirection = 'long' | 'short' | 'neutral_or_not_applicable'
 
 export type PortfolioSummary = {
   id: PortfolioId
@@ -18,6 +21,9 @@ export type PortfolioSummary = {
   holdings_count: number
   invested_weight: number
   cash_weight: number
+  /** P6 字段可选以兼容历史组合；缺失时按目标配置展示。 */
+  portfolio_mode?: PortfolioMode
+  base_currency?: string
 }
 
 export type Holding = {
@@ -25,11 +31,22 @@ export type Holding = {
   bond_code: string
   bond_name: string
   asset_category: string
-  weight_pct: number
+  weight_pct: number | null
   yield_pct: number | null
   duration_years: number | null
   sort_order: number
   note: string | null
+  asset_scope?: AssetScope
+  instrument_id?: string
+  position_direction?: PositionDirection
+  original_currency?: string
+  quantity?: number | null
+  face_value?: number | null
+  contract_count?: number | null
+  market_value?: number | null
+  cost_basis?: number | null
+  input_source?: string | null
+  data_as_of?: string | null
 }
 
 export type AssetAllocation = {
@@ -76,16 +93,29 @@ export type PortfolioSettingsInput = {
   size_amount: number
   as_of_date: string
   target_duration?: number | null
+  portfolio_mode?: PortfolioMode
+  base_currency?: string
 }
 
 export type HoldingInput = {
   bond_code: string
   bond_name: string
   asset_category: string
-  weight_pct: number
+  weight_pct?: number
   yield_pct?: number | null
   duration_years?: number | null
   note?: string | null
+  asset_scope?: AssetScope
+  instrument_id?: string
+  position_direction?: PositionDirection
+  original_currency?: string
+  quantity?: number | null
+  face_value?: number | null
+  contract_count?: number | null
+  market_value?: number | null
+  cost_basis?: number | null
+  input_source?: string | null
+  data_as_of?: string | null
 }
 
 export type PortfolioImportError = {
@@ -100,7 +130,120 @@ export type PortfolioImportResult = {
   portfolio: PortfolioDetail
 }
 
+export type P6Position = {
+  id: HoldingId
+  asset_scope: AssetScope
+  instrument_id: string
+  position_direction: PositionDirection
+  original_currency: string
+  target_weight?: number | null
+  quantity?: number | null
+  face_value?: number | null
+  market_value?: number | null
+  cost_basis?: number | null
+  contract_count?: number | null
+  data_as_of?: string | null
+  input_source: 'manual' | 'legacy_csv' | 'versioned_csv' | 'authorized_internal'
+  data_quality: 'verified' | 'assumption' | 'stale' | 'insufficient'
+  version: number
+}
+
+export type PortfolioPositionsContract = {
+  portfolio: {
+    id: string
+    mode: PortfolioMode
+    name: string
+    base_currency: string
+    hypothetical_capital?: number | null
+    as_of: string
+    input_source: P6Position['input_source']
+    version: number
+  }
+  positions: P6Position[]
+}
+
+export type RiskCoverage = {
+  numerator: number | null
+  denominator: number | null
+  basis: string
+  covered_instrument_count: number
+  total_instrument_count: number
+  missing_reasons: string[]
+}
+
+export type ResearchRiskResult = {
+  portfolio_id: string | null
+  portfolio_version: number
+  position_id: HoldingId | null
+  asset_scope: AssetScope
+  instrument_id: string | null
+  risk_type: string
+  risk_factor: string
+  risk_direction: string
+  value: number | null
+  unit: string
+  original_currency: string
+  market: string
+  data_as_of: string | null
+  parameter_source: string | null
+  parameter_version: string | null
+  calculation_method: string
+  calculation_version: string
+  result_state: 'normal' | 'partial' | 'degraded' | 'not_calculable' | 'not_applicable' | 'not_enabled' | 'failed'
+  data_quality: string
+  coverage: RiskCoverage | null
+  missing_reason: string | null
+  assumptions: string[]
+  limitations: string[]
+}
+
+export type RiskCalculationResponse = {
+  run_id: string
+  portfolio_id: string | null
+  portfolio_version: number
+  valuation_as_of: string
+  calculation_version: string
+  results: ResearchRiskResult[]
+  summaries: ResearchRiskResult[]
+  limitations: string[]
+}
+
+export type ScenarioShock = {
+  risk_factor: string
+  shock_value: number
+  shock_unit: 'bp' | 'percent'
+  asset_scope?: AssetScope
+}
+
+export type ScenarioRunResponse = {
+  run_id: string
+  portfolio_id: string | null
+  portfolio_version: number
+  scenario_id: string | null
+  scenario_version: number
+  valuation_as_of: string
+  calculation_version: string
+  status: ResearchRiskResult['result_state']
+  results: Array<{
+    position_id: HoldingId | null
+    asset_scope: AssetScope
+    risk_factor: string
+    shock_value: number
+    shock_unit: 'bp' | 'percent'
+    calculation_method: string
+    estimated_pnl: number | null
+    currency: string
+    result_state: ResearchRiskResult['result_state']
+    coverage: RiskCoverage | null
+    missing_reason: string | null
+    limitations: string[]
+  }>
+  totals_by_currency: Record<string, number>
+  limitations: string[]
+}
+
 const BASE = `${API_PREFIX}/portfolios`
+const RESEARCH_BASE = `${API_PREFIX}/research/portfolios`
 
 export const portfolioKeys = {
   all: ['portfolios'] as const,
@@ -239,4 +382,79 @@ export function isPortfolioConflict(error: unknown): boolean {
 export function isPortfolioNotFound(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
   return /404|不存在|无权访问|not found/i.test(message)
+}
+
+export function calculatePortfolioRisk(id: PortfolioId, portfolioContract: PortfolioPositionsContract, valuationAsOf: string) {
+  return request<RiskCalculationResponse>(`${RESEARCH_BASE}/${encodeURIComponent(String(id))}/risk-calculations`, {
+    method: 'POST',
+    ...json({
+      portfolio_contract: portfolioContract,
+      valuation_as_of: valuationAsOf,
+      risk_parameters: [],
+      parameter_snapshot_id: `no-qualified-parameters:${portfolioContract.portfolio.version}`,
+    }),
+  })
+}
+
+export function runPortfolioScenario(id: PortfolioId, input: {
+  portfolio_version: number
+  valuation_as_of: string
+  risk_run_id: string
+  scenario: {
+    id?: string
+    scenario_type: 'predefined' | 'user_defined'
+    name: string
+    version: number
+    shocks: ScenarioShock[]
+    parameter_source: 'market' | 'vendor' | 'authorized_internal' | 'user_assumption'
+    validation_state: 'confirmed' | 'rule_validated'
+    effective_from: string
+  }
+  risk_parameter_snapshot_id: string
+}) {
+  return request<ScenarioRunResponse>(`${RESEARCH_BASE}/${encodeURIComponent(String(id))}/scenario-runs`, {
+    method: 'POST',
+    ...json(input),
+  })
+}
+
+export type P6PositionInput = Omit<P6Position, 'id' | 'version'>
+
+export function getResearchPortfolioContract(id: PortfolioId) {
+  return request<PortfolioPositionsContract>(`${RESEARCH_BASE}/${encodeURIComponent(String(id))}`)
+}
+
+export function addResearchPosition(id: PortfolioId, position: P6PositionInput, expectedVersion: number) {
+  return request<PortfolioPositionsContract>(`${RESEARCH_BASE}/${encodeURIComponent(String(id))}/positions`, {
+    method: 'POST',
+    ...json({ expected_version: expectedVersion, position }),
+  })
+}
+
+export function updateResearchPosition(
+  id: PortfolioId,
+  positionId: HoldingId,
+  position: P6PositionInput,
+  expectedVersion: number,
+) {
+  return request<PortfolioPositionsContract>(
+    `${RESEARCH_BASE}/${encodeURIComponent(String(id))}/positions/${encodeURIComponent(String(positionId))}`,
+    { method: 'PUT', ...json({ expected_version: expectedVersion, position }) },
+  )
+}
+
+export function deleteResearchPosition(id: PortfolioId, positionId: HoldingId, expectedVersion: number) {
+  return request<PortfolioPositionsContract>(
+    `${RESEARCH_BASE}/${encodeURIComponent(String(id))}/positions/${encodeURIComponent(String(positionId))}?expected_version=${expectedVersion}`,
+    { method: 'DELETE' },
+  )
+}
+
+export type PortfolioRunHistory = {
+  risk_runs: Array<{ id: string; portfolio_version: number; valuation_as_of: string; status: string; calculation_version: string; created_at: string }>
+  scenario_runs: Array<{ id: string; portfolio_version: number; valuation_as_of: string; status: string; calculation_version: string; scenario_version: number; created_at: string }>
+}
+
+export function getPortfolioRunHistory(id: PortfolioId) {
+  return request<PortfolioRunHistory>(`${RESEARCH_BASE}/${encodeURIComponent(String(id))}/runs`)
 }

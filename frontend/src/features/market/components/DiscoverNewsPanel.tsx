@@ -37,6 +37,13 @@ const DAYS_OPTIONS: [string, string][] = [
   ['7', '近 7 天'],
   ['30', '近 30 天'],
 ]
+const ASSET_OPTIONS: [string, string][] = [
+  ['ALL', '全部资产'],
+  ['cgb', '中国国债'],
+  ['credit', '信用债'],
+  ['futures', '国债期货'],
+  ['ust', '美债'],
+]
 
 const NewsListSkeleton: React.FC = () => (
   <div className="news-list" aria-busy="true" aria-label="新闻加载中">
@@ -68,6 +75,7 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
   const [direction, setDirection] = useState('ALL')
   const [source, setSource] = useState('ALL')
   const [days, setDays] = useState('')
+  const [assetScope, setAssetScope] = useState('ALL')
 
   // recommend 硬窗口：未选天数时兜底 7 天；latest 模式空串 = 不限窗口
   const effectiveDays = sort === 'recommend' ? Number(days || 7) : days ? Number(days) : undefined
@@ -76,6 +84,7 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
     direction: direction === 'ALL' ? undefined : direction,
     source: source === 'ALL' ? undefined : source,
     days: effectiveDays,
+    asset_scope: assetScope === 'ALL' ? undefined : assetScope as 'cgb' | 'credit' | 'futures' | 'ust',
   }
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } =
@@ -124,6 +133,7 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
         <NewsSortSegmented />
         <div className="news-toolbar-filters">
           <FilterDropdown label="方向" value={direction} options={DIRECTION_OPTIONS} onChange={setDirection} />
+          <FilterDropdown label="资产" value={assetScope} options={ASSET_OPTIONS} onChange={setAssetScope} />
           <FilterDropdown label="来源" value={source} options={SOURCE_OPTIONS} onChange={setSource} />
           <FilterDropdown label="时间" value={days} options={DAYS_OPTIONS} onChange={setDays} />
         </div>

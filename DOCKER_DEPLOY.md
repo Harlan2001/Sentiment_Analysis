@@ -195,12 +195,32 @@ curl http://localhost:8000/health
 
 ## 8. 定时任务
 
-服务器上的 Cron 配置（`crontab -e`）：
+后端代码或镜像部署时会调用`scripts/install_market_sync_cron.sh`，幂等维护
+`SENTIMENT MARKET SYNC`区块，不覆盖服务器上已有的其他Cron任务。市场数据计划为：
+
+```cron
+CRON_TZ=Asia/Shanghai
+# 中国国债、信用债、国债期货：工作日20:00，在国内市场官方文件发布后执行
+0 20 * * 1-5 /bin/bash /opt/sentiment/scripts/market_sync.sh domestic
+# 美债：周二至周六09:00，抓取前一个美国交易日已发布的数据
+0 9 * * 2-6 /bin/bash /opt/sentiment/scripts/market_sync.sh us
+```
+
+Saas环境脚本路径自动替换为`/data/sentiment/scripts/market_sync.sh`。同步任务从中债、
+中金所和美国财政部官方下载，按现有唯一键幂等写入。某个资产失败时，其余资产继续同步，
+进程最终返回非零状态并将逐资产JSON结果写入`logs/sentiment-market-sync.log`。
+
+人工补跑示例：
+
+```bash
+cd /opt/sentiment
+/bin/bash scripts/market_sync.sh all
+tail -n 100 logs/sentiment-market-sync.log
+```
+
+其他既有服务器 Cron 配置：
 
 ```
-# 每天 19:00 — 收益率数据更新
-0 19 * * * /opt/sentiment/yield_update.sh
-
 # 每天 09:00 — 生成预测报告（不生成 PDF，不推送飞书）
 0 9 * * * /opt/sentiment/report_gen.sh
 

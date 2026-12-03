@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useForecastHistory, useForecastReport } from '@/features/market/hooks/useForecastApi'
+import { useForecastCapabilities, useForecastHistory, useForecastReport } from '@/features/market/hooks/useForecastApi'
 import { Skeleton } from '@/components/ui'
 import type {
   ForecastDriver,
+  ForecastCapabilityTarget,
   ForecastHistoryItem,
   ForecastPrediction,
   FullForecastReport,
@@ -21,6 +22,16 @@ const HORIZONS: Array<{ key: HorizonKey; label: string; description: string }> =
 ]
 
 const SCENARIO_ORDER: Record<string, number> = { 基准: 0, 牛市: 1, 熊市: 2, 黑天鹅: 3 }
+
+const ASSET_OPTIONS = [
+  { value: 'cn_gov_bond', label: '中国国债' },
+  { value: 'credit_bond', label: '信用债' },
+  { value: 'cn_treasury_futures', label: '国债期货' },
+  { value: 'us_treasury', label: '美债' },
+] as const
+
+const HORIZON_LABELS: Record<string, string> = { '1D': '日度 · 1个有效观察日', '5D': '周度 · 5个有效观察日', '20D': '月度 · 20个有效观察日' }
+const METRIC_LABELS: Record<string, string> = { yield: '收益率方向', credit_yield: '整体信用收益率方向', futures_price: '具体合约价格方向' }
 
 function asReport(value: unknown): FullForecastReport | null {
   try {
@@ -77,10 +88,40 @@ function previousReport(
 
 export default function ForecastPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const assetParam = searchParams.get('asset')
+  const selectedAsset = ASSET_OPTIONS.some((item) => item.value === assetParam)
+    ? assetParam as ForecastCapabilityTarget['asset_scope']
+    : 'cn_gov_bond'
   const dateParam = searchParams.get('date')
   const selectedDate = validDateParam(dateParam) ? dateParam : null
-  const { data, isLoading, isError, refetch } = useForecastReport(selectedDate ?? undefined)
-  const { data: historyData, isError: isHistoryError } = useForecastHistory(30)
+  const capabilitiesQuery = useForecastCapabilities()
+  const assetTargets = (capabilitiesQuery.data?.targets ?? []).filter((item) => item.asset_scope === selectedAsset)
+  const requestedInstrument = searchParams.get('instrument')
+  const selectedInstrument = assetTargets.some((item) => item.instrument_id === requestedInstrument)
+    ? requestedInstrument!
+    : assetTargets[0]?.instrument_id
+  const requestedMetric = searchParams.get('metric')
+  const selectedMetric = assetTargets.some((item) => item.instrument_id === selectedInstrument && item.target_metric === requestedMetric)
+    ? requestedMetric!
+    : assetTargets.find((item) => item.instrument_id === selectedInstrument)?.target_metric
+  const requestedHorizon = searchParams.get('horizon')
+  const selectedHorizon = assetTargets.some((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === requestedHorizon)
+    ? requestedHorizon!
+    : assetTargets.find((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === '5D')?.horizon
+      ?? assetTargets.find((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric)?.horizon
+  const requestedType = searchParams.get('type')
+  const selectedType = assetTargets.some((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === selectedHorizon && item.forecast_type === requestedType)
+    ? requestedType!
+    : assetTargets.find((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === selectedHorizon)?.forecast_type
+  const selectedTarget = assetTargets.find((item) =>
+    item.instrument_id === selectedInstrument
+    && item.target_metric === selectedMetric
+    && item.horizon === selectedHorizon
+    && item.forecast_type === selectedType,
+  )
+  const legacyView = selectedAsset === 'cn_gov_bond' && (selectedTarget?.legacy_compatible ?? true)
+  const { data, isLoading, isError, refetch } = useForecastReport(selectedDate ?? undefined, legacyView)
+  const { data: historyData, isError: isHistoryError } = useForecastHistory(30, legacyView)
   const [activeHorizon, setActiveHorizon] = useState<HorizonKey>('周')
   const [historyOpen, setHistoryOpen] = useState(false)
 
@@ -111,6 +152,17 @@ export default function ForecastPage() {
   }, [setSearchParams])
   const closeHistory = useCallback(() => setHistoryOpen(false), [])
 
+  const updateContext = useCallback((updates: Record<string, string | null>) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value) next.set(key, value)
+        else next.delete(key)
+      })
+      return next
+    })
+  }, [setSearchParams])
+
   let comparison = '暂无上期对照'
   if (activePrediction && priorPrediction) {
     const sameDirection = isUp(activePrediction) === isUp(priorPrediction)
@@ -126,20 +178,46 @@ export default function ForecastPage() {
         <header className="forecast-header">
           <div>
             <div className="forecast-title-row">
-              <h1>{explicitTarget ? '10Y 国债收益率预测' : '债券市场预测'}</h1>
+              <h1>{legacyView && explicitTarget
+                ? '10Y 国债收益率预测'
+                : legacyView && report
+                  ? '债券市场预测'
+                  : `${ASSET_OPTIONS.find((item) => item.value === selectedAsset)?.label ?? '多资产'}预测`}</h1>
               <span className="forecast-research-badge">研究参考</span>
             </div>
-            <p>{explicitTarget
-              ? report?.预测标的?.方向口径 ?? '上涨/下跌均指10Y国债收益率方向'
-              : '历史报告未明确预测期限与方向口径，以下内容按原报告展示'}</p>
+            <p>{legacyView
+              ? explicitTarget
+                ? report?.预测标的?.方向口径 ?? '上涨/下跌均指10Y国债收益率方向'
+                : report
+                  ? '历史报告未明确预测期限与方向口径，以下内容按原报告展示'
+                  : selectedTarget?.label_definition ?? '选择一个资产、标的和预测目标查看能力状态'
+              : selectedTarget?.label_definition ?? '选择一个资产、标的和预测目标查看能力状态'}</p>
           </div>
           <div className="forecast-header-actions">
-            {selectedDate && <button type="button" onClick={() => selectDate(null)}>最新报告</button>}
-            <button type="button" onClick={() => setHistoryOpen(true)}>历史报告</button>
+            {legacyView && selectedDate && <button type="button" onClick={() => selectDate(null)}>最新报告</button>}
+            {legacyView && <button type="button" onClick={() => setHistoryOpen(true)}>历史报告</button>}
           </div>
         </header>
 
-        {isLoading ? <PageLoading />
+        <ForecastWorkbenchControls
+          targets={assetTargets}
+          selectedAsset={selectedAsset}
+          selectedInstrument={selectedInstrument}
+          selectedMetric={selectedMetric}
+          selectedHorizon={selectedHorizon}
+          selectedType={selectedType}
+          onAsset={(asset) => updateContext({ asset, instrument: null, metric: null, horizon: null, type: null, date: null })}
+          onInstrument={(instrument) => updateContext({ instrument, metric: null, horizon: null, type: null, date: null })}
+          onMetric={(metric) => updateContext({ metric, horizon: null, type: null, date: null })}
+          onHorizon={(horizon) => updateContext({ horizon, type: null, date: null })}
+          onType={(type) => updateContext({ type, date: null })}
+        />
+
+        {capabilitiesQuery.isLoading ? <PageLoading />
+          : capabilitiesQuery.isError ? <Empty text="预测能力登记加载失败，请稍后重试" onRetry={() => void capabilitiesQuery.refetch()} />
+            : !selectedTarget ? <Empty text="当前选择没有已登记的预测目标" />
+              : !legacyView ? <CapabilityStatePanel target={selectedTarget} />
+        : isLoading ? <PageLoading />
           : isError ? <Empty text="预测报告加载失败，请稍后重试" onRetry={() => void refetch()} />
             : noReport ? <Empty text="该日期暂无预测报告" />
               : !report || !reportMeta ? <Empty text="预测报告解析失败或缺少完整报告" />
@@ -200,7 +278,7 @@ export default function ForecastPage() {
                 </>}
       </main>
 
-      {historyOpen && <HistoryDialog
+      {legacyView && historyOpen && <HistoryDialog
         history={historyData?.history}
         isError={isHistoryError}
         selectedDate={selectedDate}
@@ -208,6 +286,67 @@ export default function ForecastPage() {
         onClose={closeHistory}
       />}
     </div>
+  )
+}
+
+function ForecastWorkbenchControls({
+  targets,
+  selectedAsset,
+  selectedInstrument,
+  selectedMetric,
+  selectedHorizon,
+  selectedType,
+  onAsset,
+  onInstrument,
+  onMetric,
+  onHorizon,
+  onType,
+}: {
+  targets: ForecastCapabilityTarget[]
+  selectedAsset: ForecastCapabilityTarget['asset_scope']
+  selectedInstrument?: string
+  selectedMetric?: string
+  selectedHorizon?: string
+  selectedType?: string
+  onAsset: (value: string) => void
+  onInstrument: (value: string) => void
+  onMetric: (value: string) => void
+  onHorizon: (value: string) => void
+  onType: (value: string) => void
+}) {
+  const unique = (values: string[]) => Array.from(new Set(values))
+  const instruments = unique(targets.map((item) => item.instrument_id))
+  const metrics = unique(targets.filter((item) => item.instrument_id === selectedInstrument).map((item) => item.target_metric))
+  const horizons = unique(targets.filter((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric).map((item) => item.horizon))
+  const types = unique(targets.filter((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === selectedHorizon).map((item) => item.forecast_type))
+  return (
+    <section className="forecast-target-controls" aria-label="预测目标选择">
+      <label>资产<select aria-label="预测资产" value={selectedAsset} onChange={(event) => onAsset(event.target.value)}>{ASSET_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+      <label>标的<select aria-label="预测标的" value={selectedInstrument ?? ''} onChange={(event) => onInstrument(event.target.value)}>{instruments.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label>目标<select aria-label="预测目标" value={selectedMetric ?? ''} onChange={(event) => onMetric(event.target.value)}>{metrics.map((value) => <option key={value} value={value}>{METRIC_LABELS[value] ?? value}</option>)}</select></label>
+      <label>周期<select aria-label="预测周期选择" value={selectedHorizon ?? ''} onChange={(event) => onHorizon(event.target.value)}>{horizons.map((value) => <option key={value} value={value}>{HORIZON_LABELS[value] ?? value}</option>)}</select></label>
+      <label>类型<select aria-label="预测类型" value={selectedType ?? ''} onChange={(event) => onType(event.target.value)}>{types.map((value) => <option key={value} value={value}>{value === 'direction' ? '方向预测' : value}</option>)}</select></label>
+    </section>
+  )
+}
+
+function CapabilityStatePanel({ target }: { target: ForecastCapabilityTarget }) {
+  const status = target.capability_status === 'blocked' ? '当前目标不具备预测资格' : '当前证据不足，尚不能生成正式预测'
+  return (
+    <section className="forecast-capability-state" role="status">
+      <span className="forecast-eyebrow">{target.instrument_id} · {HORIZON_LABELS[target.horizon]} · {METRIC_LABELS[target.target_metric] ?? target.target_metric}</span>
+      <h2>{status}</h2>
+      <p>{target.capability_reason}</p>
+      <dl>
+        <div><dt>预测类型</dt><dd>{target.forecast_type === 'direction' ? '方向' : target.forecast_type}</dd></div>
+        <div><dt>目标单位</dt><dd>{target.unit}</dd></div>
+        <div><dt>市场日历</dt><dd>{target.calendar_id}</dd></div>
+        <div><dt>当前状态</dt><dd>{target.capability_status === 'blocked' ? '业务拒绝' : '工程链路可验证'}</dd></div>
+      </dl>
+      <h3>正式开放仍需满足</h3>
+      <ul>{target.blockers.map((item) => <li key={item}>{item}</li>)}</ul>
+      <small>拒绝预测不代表市场中性；本页不会用测试模型、默认概率或虚构幅度填充结果。</small>
+    </section>
   )
 }
 

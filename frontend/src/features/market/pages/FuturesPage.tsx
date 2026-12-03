@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ReactECharts from 'echarts-for-react'
+import { useSearchParams } from 'react-router-dom'
 import {
   fetchFuturesOverview,
   fetchFuturesRanking,
@@ -51,8 +52,10 @@ function formatChange(value: number | null | undefined): string {
 
 export default function FuturesPage() {
   const queryClient = useQueryClient()
-  const [contract, setContract] = useState<string>('')
-  const [variety, setVariety] = useState<string>('T')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedVariety = searchParams.get('variety')
+  const requestedContract = searchParams.get('contract') ?? ''
+  const variety = requestedVariety && VARIETY_NAMES[requestedVariety] ? requestedVariety : 'T'
   const [notice, setNotice] = useState('')
 
   const { data: overview, isLoading: loadingOverview } = useQuery({
@@ -62,12 +65,14 @@ export default function FuturesPage() {
   })
 
   // 合约默认取主力（overview 已按品种排序，取第一个 T 系合约）
-  const activeContract = contract
+  const requestedContractItem = overview?.contracts?.find((item) => item.contract === requestedContract)
+  const activeContract = requestedContractItem?.contract
     || overview?.contracts?.find((item) => item.variety === variety)?.contract
     || overview?.contracts?.[0]?.contract
     || ''
-  const activeVariety =
-    overview?.contracts?.find((item) => item.contract === activeContract)?.variety || variety
+  const activeVariety = requestedContractItem?.variety
+    || overview?.contracts?.find((item) => item.contract === activeContract)?.variety
+    || variety
 
   const { data: ranking, isLoading: loadingRanking } = useQuery({
     queryKey: ['futures', 'ranking', activeContract],
@@ -77,9 +82,9 @@ export default function FuturesPage() {
   })
 
   const { data: trend, isLoading: loadingTrend } = useQuery({
-    queryKey: ['futures', 'trend', activeVariety],
-    queryFn: () => fetchFuturesTrend(activeVariety, 60),
-    enabled: Boolean(activeVariety),
+    queryKey: ['futures', 'trend', activeVariety, activeContract],
+    queryFn: () => fetchFuturesTrend(activeVariety, 60, activeContract),
+    enabled: Boolean(activeVariety && activeContract),
     staleTime: 5 * 60 * 1000,
   })
 
@@ -97,8 +102,14 @@ export default function FuturesPage() {
   const rows = ranking?.rows ?? []
   const summary = ranking?.summary
 
-  // 净持仓排序（多单 − 空单），供右栏 Top10
-  // 注意：不同排名口径下会员可能重名（如同时出现在多空榜），故按会员聚合并用索引兜底 key
+  function selectContract(nextContract: string, nextVariety: string) {
+    const next = new URLSearchParams(searchParams)
+    next.set('variety', nextVariety)
+    next.set('contract', nextContract)
+    setSearchParams(next)
+  }
+
+  // 榜单内多空差（多单 − 空单），供右栏 Top10。这里只使用两侧前20名公开榜单。
   const netTop = useMemo(() => {
     const byTrader = new Map<string, { trader: string; long: number; short: number }>()
     for (const row of rows) {
@@ -166,8 +177,8 @@ export default function FuturesPage() {
                       key={item.variety}
                       className={`fut-compare-item${item.variety === activeVariety ? ' active' : ''}`}
                       onClick={() => {
-                        setVariety(item.variety)
-                        setContract(overview.contracts.find((contractItem) => contractItem.variety === item.variety)?.contract ?? '')
+                        const nextContract = overview.contracts.find((contractItem) => contractItem.variety === item.variety)?.contract ?? ''
+                        selectContract(nextContract, item.variety)
                       }}
                     >
                       <span className="fut-compare-name">{varietyName(item.variety)}</span>
@@ -184,7 +195,7 @@ export default function FuturesPage() {
 
               {/* 资产详情先展示整体持仓趋势，再下钻到会员排名。 */}
               <ChartCard
-                title={`会员多空结构走势 · ${varietyName(activeVariety)}（${activeVariety}）`}
+                title={`会员多空结构走势 · ${activeContract} · ${varietyName(activeVariety)}（${activeVariety}）`}
                 action={(
                   <label className="fut-contract-select">
                     <span>选择合约</span>
@@ -192,8 +203,7 @@ export default function FuturesPage() {
                       value={activeContract}
                       onChange={(event) => {
                         const next = overview.contracts.find((item) => item.contract === event.target.value)
-                        setContract(event.target.value)
-                        if (next) setVariety(next.variety)
+                        if (next) selectContract(event.target.value, next.variety)
                       }}
                       aria-label="选择国债期货合约"
                     >
@@ -227,12 +237,12 @@ export default function FuturesPage() {
                         {(
                           [
                             ['rank', '排名'],
-                            ['trader', '会员'],
+                            ['long_trader', '多头会员'],
                             ['long', '持买单'],
                             ['long_chg', '增减'],
+                            ['short_trader', '空头会员'],
                             ['short', '持卖单'],
                             ['short_chg', '增减'],
-                            ['net', '净持仓'],
                           ] as const
                         ).map(([key, label]) => (
                           <th key={key} className="px-4 py-3 font-medium">
@@ -243,13 +253,10 @@ export default function FuturesPage() {
                     </thead>
                     <tbody>
                       {rows.map((row) => {
-                        const net = (row.long_position ?? 0) - (row.short_position ?? 0)
                         return (
                           <tr key={row.rank_no} className="border-b border-[#1e1e1e] hover:bg-[#181818]">
                             <td className="px-4 py-2.5 font-mono text-gray-500">{row.rank_no}</td>
-                            <td className="px-4 py-2.5 text-gray-200">
-                              {row.long_trader || row.short_trader || '—'}
-                            </td>
+                            <td className="px-4 py-2.5 text-gray-200">{row.long_trader || '—'}</td>
                             <td className="px-4 py-2.5 font-mono text-gray-300">
                               {formatNumber(row.long_position)}
                             </td>
@@ -258,6 +265,7 @@ export default function FuturesPage() {
                             >
                               {formatChange(row.long_change)}
                             </td>
+                            <td className="px-4 py-2.5 text-gray-200">{row.short_trader || '—'}</td>
                             <td className="px-4 py-2.5 font-mono text-gray-300">
                               {formatNumber(row.short_position)}
                             </td>
@@ -265,12 +273,6 @@ export default function FuturesPage() {
                               className={`px-4 py-2.5 font-mono ${(row.short_change ?? 0) > 0 ? 'text-red-400' : 'text-green-400'}`}
                             >
                               {formatChange(row.short_change)}
-                            </td>
-                            <td
-                              className={`px-4 py-2.5 font-mono ${net >= 0 ? 'text-red-400' : 'text-green-400'}`}
-                            >
-                              {net > 0 ? '+' : ''}
-                              {formatNumber(net)}
                             </td>
                           </tr>
                         )
@@ -281,7 +283,7 @@ export default function FuturesPage() {
               )}
 
               <p className="diag-footnote">
-                多空比为前 20 名会员多头合计 ÷ 空头合计，仅统计主力合约。
+                多空比为所选合约前 20 名会员多头合计 ÷ 空头合计。排名表的多头会员与空头会员是两套独立榜单，不在同一排名行上相减为净持仓。
                 期货市场套保盘天然偏向空头，多空比通常略低于 1，并非异常。
               </p>
             </>
@@ -294,7 +296,7 @@ export default function FuturesPage() {
               <ComparisonChart comparison={overview?.comparison ?? []} />
             </ChartCard>
 
-            <ChartCard title="净持仓 Top 10">
+            <ChartCard title="榜单内多空差 Top 10">
               {!netTop.length ? (
                 <p className="diag-caption">暂无数据</p>
               ) : (
@@ -330,7 +332,7 @@ export default function FuturesPage() {
             <p className="diag-footnote">
               数据来源：中金所成交持仓排名（每日快照）
               <br />
-              仅含 T / TF / TS / TL 四个国债期货品种
+              仅含 T / TF / TS / TL 四个国债期货品种；榜单内多空差不代表会员全市场净持仓
             </p>
           </div>
         </aside>

@@ -2,7 +2,7 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import ReactECharts from 'echarts-for-react'
 import { useQuery } from '@tanstack/react-query'
-import { fetchFactorActivityOverview, fetchMacroData, fetchMacroIndicators } from '@/api/market'
+import { fetchMacroData, fetchMacroIndicators, fetchResearchFactors } from '@/api/market'
 import type { FactorDefinition } from '@/api/market'
 import { Skeleton } from '@/components/ui'
 import { WatchlistAction } from '../components/WatchlistAction'
@@ -17,12 +17,18 @@ const DOMAINS = [
 type Factor = FactorDefinition
 type DirectionFilter = 'ALL' | Factor['current_direction']
 type ActivityPeriod = '7d' | '30d' | '365d'
+type AssetFilter = 'ALL' | 'cgb' | 'credit' | 'futures' | 'ust'
+type ScopeFilter = 'ALL' | 'public' | 'asset_specific'
 const FACTOR_PAGE_SIZE = 20
+const ASSET_LABELS: Record<string, string> = { cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' }
+const STATUS_LABELS: Record<string, string> = { candidate: '候选', reviewing: '审核中', active: '正式', dormant: '休眠', watch: '观察', paused: '暂停', merged: '合并', rejected: '拒绝', retired: '退休' }
 
 function normalizeFactor(raw: Factor): Factor {
   const activity30d = Number(raw.activity_30d ?? raw.recent_news_count ?? 0)
   return {
     ...raw,
+    news_count: Number(raw.news_count ?? raw.activity_365d ?? 0),
+    recent_news_count: activity30d,
     activity_7d: Number(raw.activity_7d ?? 0),
     activity_30d: activity30d,
     activity_365d: Number(raw.activity_365d ?? raw.news_count ?? 0),
@@ -54,38 +60,53 @@ export default function FactorsPage() {
 function FactorSignals() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [category, setCategory] = useState('ALL')
   const [direction, setDirection] = useState<DirectionFilter>('ALL')
   const [query, setQuery] = useState('')
+  const [asset, setAsset] = useState<AssetFilter>((searchParams.get('asset') as AssetFilter) || 'cgb')
+  const [scope, setScope] = useState<ScopeFilter>((searchParams.get('scope') as ScopeFilter) || 'ALL')
   const [page, setPage] = useState(1)
   const [activityPeriod, setActivityPeriod] = useState<ActivityPeriod>('7d')
-  const { data, isLoading, isError } = useQuery({ queryKey: ['factors-activity-overview'], queryFn: fetchFactorActivityOverview, staleTime: 5 * 60 * 1000 })
+  const { data, isLoading, isError } = useQuery({ queryKey: ['research-factors'], queryFn: () => fetchResearchFactors(), staleTime: 5 * 60 * 1000 })
   const allFactors = useMemo(() => ((data?.factors || []) as Factor[]).map(normalizeFactor), [data])
   const factors = useMemo(() => allFactors.filter(f =>
     (category === 'ALL' || f.category === category)
+    && (asset === 'ALL' || (f.asset_scopes || ['cgb']).includes(asset))
+    && (scope === 'ALL' || f.scope_type === scope)
     && (direction === 'ALL' || f.current_direction === direction)
     && (`${f.name}${f.code}`).toLowerCase().includes(query.toLowerCase())
-  ).sort((a, b) => b.activity_30d - a.activity_30d), [allFactors, category, direction, query])
+  ).sort((a, b) => b.activity_30d - a.activity_30d), [allFactors, asset, category, direction, query, scope])
   const categories = useMemo(() => [...new Set(allFactors.map(f => f.category))], [allFactors])
   const totalPages = Math.max(1, Math.ceil(factors.length / FACTOR_PAGE_SIZE))
   const pagedFactors = factors.slice((page - 1) * FACTOR_PAGE_SIZE, page * FACTOR_PAGE_SIZE)
-  useEffect(() => setPage(1), [category, direction, query])
+  useEffect(() => setPage(1), [asset, category, direction, query, scope])
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams)
+    if (asset === 'cgb') next.delete('asset'); else next.set('asset', asset)
+    if (scope === 'ALL') next.delete('scope'); else next.set('scope', scope)
+    setSearchParams(next, { replace: true })
+    // This effect owns the two explicit research-context keys.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asset, scope, setSearchParams])
   const openFactor = (factor: Factor) => navigate(`/factor/${factor.id}`, { state: { from: `${location.pathname}${location.search}` } })
   return <div className="home-section-grid">
     <main className="home-section-main">
       <div className="factor-library-toolbar">
         <label className="factor-library-search"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索因子名称或代码" /></label>
         <span className="factor-library-count">{factors.length} 个因子</span>
+        <FilterDropdown label="资产" value={asset} options={[["ALL", "全部资产"], ...Object.entries(ASSET_LABELS)]} onChange={(value) => setAsset(value as AssetFilter)} />
+        <FilterDropdown label="属性" value={scope} options={[["ALL", "公共与专属"], ["public", "公共核心"], ["asset_specific", "资产专属"]]} onChange={(value) => setScope(value as ScopeFilter)} />
         <FilterDropdown label="类别" value={category} options={[['ALL', '全部类别'], ...categories.map(key => [key, CATEGORIES[key] || key])]} onChange={setCategory} />
         <FilterDropdown label="当前方向" value={direction} options={[['ALL', '全部方向'], ['利多', '利多'], ['利空', '利空'], ['中性', '中性']]} onChange={(value) => setDirection(value as DirectionFilter)} />
       </div>
       {isLoading ? <Skeleton height="360px" variant="rectangular" /> : isError ? <Empty text="因子数据加载失败" /> : <><div className="factor-signal-table rounded-xl border border-[#2a2a2e] bg-[#111111] overflow-x-auto">
-        <table className="w-full min-w-[900px] table-fixed text-left"><colgroup><col className="w-[25%]" /><col className="w-[15%]" /><col className="w-[10%]" /><col className="w-[14%]" /><col className="w-[10%]" /><col className="w-[10%]" /><col className="w-[16%]" /></colgroup><thead><tr className="border-b border-[#2a2a2e] text-xs text-gray-500"><th className="px-4 py-3">因子</th><th className="px-4 py-3">类别</th><th className="px-4 py-3">当前方向</th><th className="px-4 py-3 text-center">七日走势</th><th className="px-4 py-3">热度</th><th className="px-4 py-3 text-center">事件</th><th className="px-4 py-3">更新</th></tr></thead>
-          <tbody>{pagedFactors.map(f => <tr key={f.code} role="link" tabIndex={0} onClick={() => openFactor(f)} onKeyDown={(event) => { if (event.key === 'Enter') openFactor(f) }} className="cursor-pointer border-b border-[#1e1e1e] hover:bg-[#181818]"><td className="px-4 py-3"><div className="truncate text-sm text-gray-200 font-medium">{f.name}</div><div className="truncate text-xs text-gray-600 mt-0.5">{f.code}</div></td><td className="px-4 py-3 text-sm text-gray-400"><span className="block truncate">{CATEGORIES[f.category] || f.category}</span></td><td className="px-4 py-3"><span className={f.current_direction === '利多' ? 'factor-direction up' : f.current_direction === '利空' ? 'factor-direction down' : 'factor-direction neutral'}>{f.current_direction}</span></td><td className="px-4 py-3 text-center"><FactorMiniTrend values={f.trend_7d || []} /></td><td className="px-4 py-3"><span className={`factor-heat ${f.heat_level}`}>{f.heat_level}</span></td><td className="px-4 py-3 text-center text-sm text-gray-300">{f.activity_30d}</td><td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{factorUpdated(f.latest_event_at)}</td></tr>)}</tbody>
+        <table className="w-full min-w-[1040px] table-fixed text-left"><colgroup><col className="w-[22%]" /><col className="w-[13%]" /><col className="w-[19%]" /><col className="w-[9%]" /><col className="w-[12%]" /><col className="w-[12%]" /><col className="w-[13%]" /></colgroup><thead><tr className="border-b border-[#2a2a2e] text-xs text-gray-500"><th className="px-4 py-3">因子</th><th className="px-4 py-3">公共/专属</th><th className="px-4 py-3">相关资产</th><th className="px-4 py-3">状态</th><th className="px-4 py-3 text-center">近30日活跃度</th><th className="px-4 py-3">历史有效性</th><th className="px-4 py-3">更新</th></tr></thead>
+          <tbody>{pagedFactors.map(f => <tr key={`${f.source}-${f.code}`} role="link" tabIndex={0} onClick={() => openFactor(f)} onKeyDown={(event) => { if (event.key === 'Enter') openFactor(f) }} className="cursor-pointer border-b border-[#1e1e1e] hover:bg-[#181818]"><td className="px-4 py-3"><div className="truncate text-sm text-gray-200 font-medium">{f.name}</div><div className="truncate text-xs text-gray-600 mt-0.5">{f.code}</div></td><td className="px-4 py-3 text-sm text-gray-400"><span className="block truncate">{f.scope_type === 'asset_specific' ? f.namespace : '公共核心'}</span></td><td className="px-4 py-3 text-xs text-gray-400"><span className="block truncate">{(f.asset_scopes || ['cgb']).map(item => ASSET_LABELS[item] || item).join('、')}</span></td><td className="px-4 py-3 text-sm text-gray-300">{STATUS_LABELS[f.status || 'active'] || f.status}</td><td className="px-4 py-3 text-center text-sm text-gray-300">{f.activity_30d}</td><td className="px-4 py-3 text-xs text-gray-500">{f.historical_effectiveness?.sample_count ? `${f.historical_effectiveness.sample_count} 样本` : '证据不足'}</td><td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{factorUpdated(f.latest_event_at)}</td></tr>)}</tbody>
         </table>
       </div><div className="factor-table-pagination"><span>第 {page} / {totalPages} 页 · 共 {factors.length} 个因子</span><div><button disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>上一页</button><button disabled={page === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>下一页</button></div></div></>}
     </main>
-    <aside className="home-section-sidebar factor-signal-sidebar"><FactorActivityRanking factors={allFactors} period={activityPeriod} onPeriodChange={setActivityPeriod} onOpen={openFactor} loading={isLoading} /></aside>
+    <aside className="home-section-sidebar factor-signal-sidebar"><FactorActivityRanking factors={factors} period={activityPeriod} onPeriodChange={setActivityPeriod} onOpen={openFactor} loading={isLoading} /></aside>
   </div>
 }
 

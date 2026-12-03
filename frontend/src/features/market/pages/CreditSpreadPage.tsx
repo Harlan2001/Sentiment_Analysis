@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ReactECharts from 'echarts-for-react'
+import { useSearchParams } from 'react-router-dom'
 import { fetchCreditSpreadOverview, syncCreditSpread } from '@/api/creditSpread'
 import { Skeleton } from '@/components/ui'
 
@@ -52,7 +53,14 @@ function barWidth(value: number | null | undefined, min?: number, max?: number):
 
 export default function CreditSpreadPage() {
   const queryClient = useQueryClient()
-  const [term, setTerm] = useState('10Y')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTerm = searchParams.get('term')
+  const term = requestedTerm && TERM_LABELS[requestedTerm] ? requestedTerm : '10Y'
+  const setTerm = (value: string) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('term', value)
+    setSearchParams(next)
+  }
   const [notice, setNotice] = useState('')
 
   const { data, isLoading, isError } = useQuery({
@@ -193,8 +201,8 @@ export default function CreditSpreadPage() {
             <ChartCard title="各期限利差对比">
               <TermSpreadChart items={data?.term_structure ?? []} />
             </ChartCard>
-            <ChartCard title="期限利差占比">
-              <TermSharePie items={data?.term_structure ?? []} />
+            <ChartCard title="当前整体信用曲线">
+              <CreditCurveChart items={data?.term_structure ?? []} />
             </ChartCard>
             <p className="diag-footnote">
               {data?.sample_size ? `样本 ${data.sample_size} 个交易日 · ` : ''}
@@ -299,46 +307,29 @@ function DualCurveChart({
   return <ReactECharts opts={{ renderer: 'svg' }} option={option} style={{ height: 200 }} />
 }
 
-/** 期限利差占比饼图：各期限对总利差的贡献占比。
- *
- * 说明：这是"结构占比"而非"绝对值"——回答的是"当前利差主要由哪些期限贡献"，
- * 与右侧的横向对比图（看各期限高低）互补而非重复。
- */
-function TermSharePie({
+/** 同一估值日的信用债与国债收益率曲线；不将不同期限利差误解为“贡献占比”。 */
+function CreditCurveChart({
   items,
 }: {
-  items: { term: string; spread_bp: number }[]
+  items: { term: string; credit: number; gov: number }[]
 }) {
   if (!items.length) return <p className="diag-caption">暂无数据</p>
-  const total = items.reduce((sum, item) => sum + Math.max(item.spread_bp, 0), 0)
-  if (total <= 0) return <p className="diag-caption">各期限利差均为非正值，无法计算占比</p>
-
-  const palette = ['#6f8cff', '#66cabb', '#d6a85f', '#a79bd0', '#f0a0a0', '#7fd4c1', '#8b9ae0']
   const option = {
-    tooltip: {
-      trigger: 'item',
-      formatter: (params: any) => `${params.name}<br/>${params.value}bp · ${params.percent}%`,
-    },
+    tooltip: { trigger: 'axis', valueFormatter: (value: number) => `${value.toFixed(3)}%` },
     legend: {
-      bottom: 0,
+      top: 0,
+      right: 0,
       icon: 'roundRect',
       itemWidth: 10,
       itemHeight: 6,
       textStyle: { color: '#858585', fontSize: 10 },
     },
+    grid: { left: 44, right: 14, top: 32, bottom: 24 },
+    xAxis: { type: 'category', data: items.map((item) => TERM_LABELS[item.term] ?? item.term), axisLabel: { color: '#777', fontSize: 9 }, axisLine: { lineStyle: { color: '#333' } } },
+    yAxis: { type: 'value', scale: true, axisLabel: { color: '#777', fontSize: 9, formatter: '{value}%' }, splitLine: { lineStyle: { color: '#262626' } } },
     series: [
-      {
-        type: 'pie',
-        radius: ['48%', '72%'],
-        center: ['50%', '42%'],
-        avoidLabelOverlap: true,
-        label: { show: false },
-        data: items.map((item, index) => ({
-          name: TERM_LABELS[item.term] ?? item.term,
-          value: Math.max(item.spread_bp, 0),
-          itemStyle: { color: palette[index % palette.length] },
-        })),
-      },
+      { name: '信用债', type: 'line', smooth: true, data: items.map((item) => item.credit), lineStyle: { color: CREDIT_COLOR }, itemStyle: { color: CREDIT_COLOR } },
+      { name: '国债', type: 'line', smooth: true, data: items.map((item) => item.gov), lineStyle: { color: GOV_COLOR }, itemStyle: { color: GOV_COLOR } },
     ],
   }
   return <ReactECharts opts={{ renderer: 'svg' }} option={option} style={{ height: 190 }} />

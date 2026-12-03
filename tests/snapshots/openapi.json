@@ -2902,6 +2902,442 @@
         }
       }
     },
+    "/sapi/research/portfolios/{portfolio_id}": {
+      "get": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Get Portfolio Contract",
+        "operationId": "get_portfolio_contract_sapi_research_portfolios__portfolio_id__get",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/profile": {
+      "put": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Save Portfolio Profile",
+        "operationId": "save_portfolio_profile_sapi_research_portfolios__portfolio_id__profile_put",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/positions": {
+      "post": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Add Position",
+        "operationId": "add_position_sapi_research_portfolios__portfolio_id__positions_post",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/positions/{position_id}": {
+      "put": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Update Position",
+        "operationId": "update_position_sapi_research_portfolios__portfolio_id__positions__position_id__put",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "position_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Position Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Delete Position",
+        "operationId": "delete_position_sapi_research_portfolios__portfolio_id__positions__position_id__delete",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "position_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Position Id"
+            }
+          },
+          {
+            "name": "expected_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expected Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/versions": {
+      "get": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "List Portfolio Versions",
+        "operationId": "list_portfolio_versions_sapi_research_portfolios__portfolio_id__versions_get",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/runs": {
+      "get": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "List Portfolio Runs",
+        "operationId": "list_portfolio_runs_sapi_research_portfolios__portfolio_id__runs_get",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/risk-calculations": {
+      "post": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Calculate Risk",
+        "operationId": "calculate_risk_sapi_research_portfolios__portfolio_id__risk_calculations_post",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskCalculationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/portfolios/{portfolio_id}/scenario-runs": {
+      "post": {
+        "tags": [
+          "portfolio-research"
+        ],
+        "summary": "Calculate Scenario",
+        "operationId": "calculate_scenario_sapi_research_portfolios__portfolio_id__scenario_runs_post",
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/forecast": {
       "get": {
         "tags": [
@@ -3013,6 +3449,241 @@
         }
       }
     },
+    "/sapi/forecast/capabilities": {
+      "get": {
+        "tags": [
+          "forecast"
+        ],
+        "summary": "Get Forecast Capabilities",
+        "description": "统一目标与能力登记；返回真实门槛，不触发训练或模型调用。",
+        "operationId": "get_forecast_capabilities_sapi_forecast_capabilities_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(cn_gov_bond|credit_bond|cn_treasury_futures|us_treasury)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/forecast/capabilities/{target_key}": {
+      "get": {
+        "tags": [
+          "forecast"
+        ],
+        "summary": "Get Forecast Capability",
+        "operationId": "get_forecast_capability_sapi_forecast_capabilities__target_key__get",
+        "parameters": [
+          {
+            "name": "target_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/forecast/dataset-preview": {
+      "get": {
+        "tags": [
+          "forecast"
+        ],
+        "summary": "Get Forecast Dataset Preview",
+        "description": "只读评估真实行情能否构建数据集；不训练、不写库、不补造available_at。",
+        "operationId": "get_forecast_dataset_preview_sapi_forecast_dataset_preview_get",
+        "parameters": [
+          {
+            "name": "target_key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target Key"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 30,
+              "default": 260,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/forecast/research-history": {
+      "get": {
+        "tags": [
+          "forecast"
+        ],
+        "summary": "Get Research Forecast History",
+        "description": "读取P5不可变预测/拒绝版本；未部署测试结构时明确返回空状态。",
+        "operationId": "get_research_forecast_history_sapi_forecast_research_history_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(cn_gov_bond|credit_bond|cn_treasury_futures|us_treasury)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "target_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Key"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/futures/overview": {
       "get": {
         "tags": [
@@ -3100,7 +3771,7 @@
           "futures"
         ],
         "summary": "Get Trend",
-        "description": "某品种的多空比走势（近 limit 个交易日）。",
+        "description": "某品种主力或指定合约的多空比走势。",
         "operationId": "get_trend_sapi_futures_trend_get",
         "parameters": [
           {
@@ -3114,6 +3785,24 @@
               "title": "Variety"
             },
             "description": "品种 T/TF/TS/TL"
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "具体合约代码；传入后返回该合约趋势",
+              "title": "Contract"
+            },
+            "description": "具体合约代码；传入后返回该合约趋势"
           },
           {
             "name": "limit",
@@ -3725,6 +4414,936 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/assets": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "List Assets",
+        "operationId": "list_assets_sapi_research_assets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market/overview": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Market Overview",
+        "operationId": "market_overview_sapi_research_market_overview_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 2,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/MarketOverview"
+                  },
+                  "title": "Response Market Overview Sapi Research Market Overview Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/event-study/calculate": {
+      "post": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Event Study",
+        "operationId": "event_study_sapi_research_event_study_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventStudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/historical-correlation/calculate": {
+      "post": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Historical Correlation",
+        "operationId": "historical_correlation_sapi_research_historical_correlation_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrelationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/{asset_scope}/market": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Asset Market",
+        "operationId": "asset_market_sapi_research__asset_scope__market_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "期限、期货品种或其他资产选择项",
+              "title": "Selector"
+            },
+            "description": "期限、期货品种或其他资产选择项"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 2,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/MarketSnapshot"
+                  },
+                  "title": "Response Asset Market Sapi Research  Asset Scope  Market Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/{asset_scope}/performance": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Asset Performance",
+        "operationId": "asset_performance_sapi_research__asset_scope__performance_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "期限或期货品种",
+              "title": "Selector"
+            },
+            "description": "期限或期货品种"
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(1D|5D|20D)$",
+              "default": "1D",
+              "title": "Horizon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-events/news/{news_id}/analyze": {
+      "post": {
+        "tags": [
+          "research-events"
+        ],
+        "summary": "Analyze News",
+        "operationId": "analyze_news_sapi_research_events_news__news_id__analyze_post",
+        "parameters": [
+          {
+            "name": "news_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "News Id"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-events/tasks/{task_id}": {
+      "get": {
+        "tags": [
+          "research-events"
+        ],
+        "summary": "Get Task",
+        "operationId": "get_task_sapi_research_events_tasks__task_id__get",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-events/{event_id}": {
+      "get": {
+        "tags": [
+          "research-events"
+        ],
+        "summary": "Get Event",
+        "operationId": "get_event_sapi_research_events__event_id__get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-events/{event_id}/impact-versions": {
+      "get": {
+        "tags": [
+          "research-events"
+        ],
+        "summary": "Get Impact Versions",
+        "operationId": "get_impact_versions_sapi_research_events__event_id__impact_versions_get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(cgb|credit|futures|ust)$",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-events/evidence/{evidence_id}/detail": {
+      "get": {
+        "tags": [
+          "research-events"
+        ],
+        "summary": "Get Evidence",
+        "operationId": "get_evidence_sapi_research_events_evidence__evidence_id__detail_get",
+        "parameters": [
+          {
+            "name": "evidence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Evidence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors": {
+      "get": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "List Factors",
+        "operationId": "list_factors_sapi_research_factors_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(cgb|credit|futures|ust)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "scope_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(public|asset_specific)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope Type"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/{factor_id}": {
+      "get": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Get Factor",
+        "operationId": "get_factor_sapi_research_factors__factor_id__get",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/extractions": {
+      "post": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Save Extraction",
+        "operationId": "save_extraction_sapi_research_factors_extractions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/{factor_id}/reviews": {
+      "post": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Review Factor",
+        "operationId": "review_factor_sapi_research_factors__factor_id__reviews_post",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/{factor_id}/lifecycle": {
+      "post": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Change Lifecycle",
+        "operationId": "change_lifecycle_sapi_research_factors__factor_id__lifecycle_post",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecyclePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/{factor_id}/applications": {
+      "put": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Upsert Application",
+        "operationId": "upsert_application_sapi_research_factors__factor_id__applications_put",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research-factors/{factor_id}/transmissions": {
+      "post": {
+        "tags": [
+          "research-factors"
+        ],
+        "summary": "Add Transmission",
+        "operationId": "add_transmission_sapi_research_factors__factor_id__transmissions_post",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransmissionPayload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5822,6 +7441,24 @@
               ],
               "title": "Days"
             }
+          },
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "仅筛选已有真实影响记录的 cgb/credit/futures/ust",
+              "title": "Asset Scope"
+            },
+            "description": "仅筛选已有真实影响记录的 cgb/credit/futures/ust"
           }
         ],
         "responses": {
@@ -7389,6 +9026,26 @@
         }
       }
     },
+    "/sapi/workbench/home/overview": {
+      "get": {
+        "tags": [
+          "workbench-home"
+        ],
+        "summary": "Get Home Overview",
+        "description": "首页公共研究读模型；访客可读，且绝不触发模型或写操作。",
+        "operationId": "get_home_overview_sapi_workbench_home_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/workbench/memories": {
       "get": {
         "tags": [
@@ -8103,6 +9760,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "event_analysis",
                     "research_report",
                     "policy_document",
                     "report_generation",
@@ -8220,6 +9878,7 @@
             "required": true,
             "schema": {
               "enum": [
+                "event_analysis",
                 "research_report",
                 "policy_document",
                 "report_generation",
@@ -8276,6 +9935,7 @@
             "required": true,
             "schema": {
               "enum": [
+                "event_analysis",
                 "research_report",
                 "policy_document",
                 "report_generation",
@@ -8325,12 +9985,88 @@
         ],
         "summary": "List Watchlist",
         "operationId": "list_watchlist_sapi_watchlist_get",
+        "parameters": [
+          {
+            "name": "asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cn_gov_bond",
+                    "credit_bond",
+                    "cn_treasury_futures",
+                    "us_treasury"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Type"
+            }
+          },
+          {
+            "name": "object_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "news",
+                    "event",
+                    "factor",
+                    "asset",
+                    "instrument",
+                    "macro_signal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Object Type"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 191
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -8343,17 +10079,292 @@
         "summary": "Add Watchlist Item",
         "operationId": "add_watchlist_item_sapi_watchlist_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WatchlistItemCreateRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/watchlist/monitoring-rules": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "List Monitoring Rules",
+        "operationId": "list_monitoring_rules_sapi_watchlist_monitoring_rules_get",
+        "parameters": [
+          {
+            "name": "enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enabled"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Create Monitoring Rule",
+        "operationId": "create_monitoring_rule_sapi_watchlist_monitoring_rules_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringRuleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/watchlist/monitoring-rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Revise Monitoring Rule",
+        "operationId": "revise_monitoring_rule_sapi_watchlist_monitoring_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringRuleSpec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/watchlist/monitoring-rules/{rule_id}/evaluate": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Evaluate Monitoring Rule",
+        "operationId": "evaluate_monitoring_rule_sapi_watchlist_monitoring_rules__rule_id__evaluate_post",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringObservation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/watchlist/alerts": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "List Research Alerts",
+        "operationId": "list_research_alerts_sapi_watchlist_alerts_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unread",
+                    "read"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/watchlist/alerts/{alert_id}/read": {
+      "patch": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Mark Research Alert Read",
+        "operationId": "mark_research_alert_read_sapi_watchlist_alerts__alert_id__read_patch",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -9698,6 +11709,79 @@
         ],
         "title": "AnalysisTriggerRequest"
       },
+      "ApplicationPayload": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "enum": [
+              "cgb",
+              "credit",
+              "futures",
+              "ust"
+            ],
+            "title": "Asset Scope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id",
+            "default": "ALL"
+          },
+          "target_metric": {
+            "type": "string",
+            "title": "Target Metric"
+          },
+          "horizon": {
+            "type": "string",
+            "title": "Horizon"
+          },
+          "application_status": {
+            "type": "string",
+            "title": "Application Status"
+          },
+          "research_eligible": {
+            "type": "boolean",
+            "title": "Research Eligible",
+            "default": true
+          },
+          "validation_eligible": {
+            "type": "boolean",
+            "title": "Validation Eligible",
+            "default": false
+          },
+          "forecast_eligible": {
+            "type": "boolean",
+            "title": "Forecast Eligible",
+            "default": false
+          },
+          "strategy_eligible": {
+            "type": "boolean",
+            "title": "Strategy Eligible",
+            "default": false
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "target_metric",
+          "horizon",
+          "application_status"
+        ],
+        "title": "ApplicationPayload"
+      },
       "AskSentimentRequest": {
         "properties": {
           "question": {
@@ -9712,6 +11796,16 @@
           "question"
         ],
         "title": "AskSentimentRequest"
+      },
+      "AssetScope": {
+        "type": "string",
+        "enum": [
+          "china_government_bond",
+          "credit_bond",
+          "china_government_bond_futures",
+          "us_treasury"
+        ],
+        "title": "AssetScope"
       },
       "BatchReanalyzeRequest": {
         "properties": {
@@ -9940,6 +12034,17 @@
         "type": "object",
         "title": "CompareRequest"
       },
+      "ComparisonOperator": {
+        "type": "string",
+        "enum": [
+          "gt",
+          "gte",
+          "lt",
+          "lte",
+          "eq"
+        ],
+        "title": "ComparisonOperator"
+      },
       "ConversationDraftRequest": {
         "properties": {
           "requirement": {
@@ -10026,6 +12131,46 @@
         "type": "object",
         "title": "ConversationUpdateRequest"
       },
+      "CorrelationPair": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "CorrelationPair"
+      },
+      "CorrelationRequest": {
+        "properties": {
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/CorrelationPair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "minimum_samples": {
+            "type": "integer",
+            "exclusiveMinimum": 1.0,
+            "title": "Minimum Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pairs",
+          "minimum_samples"
+        ],
+        "title": "CorrelationRequest"
+      },
       "DailyNewsSummaryCreateRequest": {
         "properties": {
           "start_date": {
@@ -10059,6 +12204,16 @@
           "end_date"
         ],
         "title": "DailyNewsSummaryCreateRequest"
+      },
+      "DataQuality": {
+        "type": "string",
+        "enum": [
+          "verified",
+          "assumption",
+          "stale",
+          "insufficient"
+        ],
+        "title": "DataQuality"
       },
       "DateRangeRequest": {
         "properties": {
@@ -10161,6 +12316,204 @@
           "end_date"
         ],
         "title": "DigestRequest"
+      },
+      "EventStudyRequest": {
+        "properties": {
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/StudyObservation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "minimum_samples": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observations",
+          "minimum_samples"
+        ],
+        "title": "EventStudyRequest"
+      },
+      "ExtractionPayload": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "impact_assessment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact Assessment Id"
+          },
+          "raw_factor_label": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Raw Factor Label"
+          },
+          "raw_category": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Raw Category"
+          },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
+          "factor_type": {
+            "type": "string",
+            "title": "Factor Type",
+            "default": "conceptual"
+          },
+          "fact_state": {
+            "type": "string",
+            "title": "Fact State"
+          },
+          "mapping_version": {
+            "type": "string",
+            "title": "Mapping Version",
+            "default": "p3-v1"
+          },
+          "asset_scope": {
+            "type": "string",
+            "enum": [
+              "cgb",
+              "credit",
+              "futures",
+              "ust"
+            ],
+            "title": "Asset Scope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id",
+            "default": "ALL"
+          },
+          "target_metric": {
+            "type": "string",
+            "title": "Target Metric"
+          },
+          "target_direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Direction"
+          },
+          "market_effect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Effect"
+          },
+          "horizon": {
+            "type": "string",
+            "title": "Horizon"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "event_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Time"
+          },
+          "available_at": {
+            "type": "string",
+            "title": "Available At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "raw_factor_label",
+          "raw_category",
+          "namespace",
+          "fact_state",
+          "asset_scope",
+          "target_metric",
+          "horizon",
+          "model_name",
+          "prompt_version",
+          "available_at"
+        ],
+        "title": "ExtractionPayload"
       },
       "ForecastRequest": {
         "properties": {
@@ -10600,6 +12953,16 @@
         ],
         "title": "InitialMemoryRequest"
       },
+      "InputSource": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "legacy_csv",
+          "versioned_csv",
+          "authorized_internal"
+        ],
+        "title": "InputSource"
+      },
       "LibraryAttachmentRequest": {
         "properties": {
           "source_key": {
@@ -10624,6 +12987,43 @@
           "source_ref"
         ],
         "title": "LibraryAttachmentRequest"
+      },
+      "LifecyclePayload": {
+        "properties": {
+          "target_status": {
+            "type": "string",
+            "title": "Target Status"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "merged_into_factor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Into Factor Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_status",
+          "reason"
+        ],
+        "title": "LifecyclePayload"
       },
       "LoginRequest": {
         "properties": {
@@ -10715,6 +13115,93 @@
         ],
         "title": "LoginResponse"
       },
+      "MarketInstrument": {
+        "properties": {
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "selector": {
+            "type": "string",
+            "title": "Selector"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Value"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/MarketObservation"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_id",
+          "label",
+          "selector",
+          "metric",
+          "unit"
+        ],
+        "title": "MarketInstrument"
+      },
       "MarketMoveRequest": {
         "properties": {
           "trade_date": {
@@ -10735,6 +13222,212 @@
           "trade_date"
         ],
         "title": "MarketMoveRequest"
+      },
+      "MarketObservation": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "title": "Observed At"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "components": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Components"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "value",
+          "unit"
+        ],
+        "title": "MarketObservation"
+      },
+      "MarketOverview": {
+        "properties": {
+          "assets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MarketSnapshot"
+            },
+            "type": "object",
+            "title": "Assets"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "generated_at"
+        ],
+        "title": "MarketOverview"
+      },
+      "MarketQuality": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale",
+              "partial",
+              "missing",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "latest_observation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Observation"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "stale_after_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale After Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "MarketQuality"
+      },
+      "MarketSnapshot": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "default_instrument": {
+            "type": "string",
+            "title": "Default Instrument"
+          },
+          "source": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Source"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "ingested_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingested At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "calendar": {
+            "type": "string",
+            "title": "Calendar"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/MarketQuality"
+          },
+          "instruments": {
+            "items": {
+              "$ref": "#/components/schemas/MarketInstrument"
+            },
+            "type": "array",
+            "title": "Instruments"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "display_name",
+          "default_instrument",
+          "source",
+          "timezone",
+          "calendar",
+          "quality"
+        ],
+        "title": "MarketSnapshot"
       },
       "MemoryCreateRequest": {
         "properties": {
@@ -10914,6 +13607,379 @@
         ],
         "title": "MessageCreateRequest"
       },
+      "MonitoringCondition": {
+        "type": "string",
+        "enum": [
+          "threshold",
+          "change",
+          "event"
+        ],
+        "title": "MonitoringCondition"
+      },
+      "MonitoringObservation": {
+        "properties": {
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Value"
+          },
+          "previous_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Value"
+          },
+          "event_occurred": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Occurred"
+          },
+          "data_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data At"
+          },
+          "acquired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Acquired At"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "data_batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Batch Id"
+          },
+          "event_family_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Family Id"
+          },
+          "source_record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Record Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_at",
+          "acquired_at",
+          "evaluated_at"
+        ],
+        "title": "MonitoringObservation"
+      },
+      "MonitoringRuleCreateRequest": {
+        "properties": {
+          "asset_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "metric_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "title": "Metric Key"
+          },
+          "condition_type": {
+            "$ref": "#/components/schemas/MonitoringCondition"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonOperator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Value"
+          },
+          "threshold_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Unit"
+          },
+          "data_source": {
+            "type": "string",
+            "maxLength": 191,
+            "minLength": 1,
+            "title": "Data Source"
+          },
+          "source_frequency_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Source Frequency Seconds"
+          },
+          "check_frequency_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Check Frequency Seconds"
+          },
+          "maximum_data_age_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Maximum Data Age Seconds"
+          },
+          "user_timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "User Timezone",
+            "default": "Asia/Shanghai"
+          },
+          "cooldown_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 0.0,
+            "title": "Cooldown Seconds",
+            "default": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "watchlist_item_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Watchlist Item Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_key",
+          "condition_type",
+          "data_source",
+          "source_frequency_seconds",
+          "check_frequency_seconds",
+          "maximum_data_age_seconds",
+          "watchlist_item_id"
+        ],
+        "title": "MonitoringRuleCreateRequest"
+      },
+      "MonitoringRuleSpec": {
+        "properties": {
+          "asset_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "metric_key": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "title": "Metric Key"
+          },
+          "condition_type": {
+            "$ref": "#/components/schemas/MonitoringCondition"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonOperator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Value"
+          },
+          "threshold_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Unit"
+          },
+          "data_source": {
+            "type": "string",
+            "maxLength": 191,
+            "minLength": 1,
+            "title": "Data Source"
+          },
+          "source_frequency_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Source Frequency Seconds"
+          },
+          "check_frequency_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Check Frequency Seconds"
+          },
+          "maximum_data_age_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 60.0,
+            "title": "Maximum Data Age Seconds"
+          },
+          "user_timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "User Timezone",
+            "default": "Asia/Shanghai"
+          },
+          "cooldown_seconds": {
+            "type": "integer",
+            "maximum": 31536000.0,
+            "minimum": 0.0,
+            "title": "Cooldown Seconds",
+            "default": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_key",
+          "condition_type",
+          "data_source",
+          "source_frequency_seconds",
+          "check_frequency_seconds",
+          "maximum_data_age_seconds"
+        ],
+        "title": "MonitoringRuleSpec"
+      },
       "PageVisitEvent": {
         "properties": {
           "page_route": {
@@ -11019,6 +14085,16 @@
         ],
         "title": "PageVisitEvent"
       },
+      "ParameterSource": {
+        "type": "string",
+        "enum": [
+          "market",
+          "vendor",
+          "authorized_internal",
+          "user_assumption"
+        ],
+        "title": "ParameterSource"
+      },
       "PhoneLoginRequest": {
         "properties": {
           "phone": {
@@ -11115,6 +14191,22 @@
               }
             ],
             "title": "Target Duration"
+          },
+          "portfolio_mode": {
+            "type": "string",
+            "enum": [
+              "target_allocation",
+              "simulated_position"
+            ],
+            "title": "Portfolio Mode",
+            "default": "target_allocation"
+          },
+          "base_currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Base Currency",
+            "default": "CNY"
           }
         },
         "type": "object",
@@ -11124,6 +14216,14 @@
           "as_of_date"
         ],
         "title": "PortfolioCreateRequest"
+      },
+      "PortfolioMode": {
+        "type": "string",
+        "enum": [
+          "target_allocation",
+          "simulated_position"
+        ],
+        "title": "PortfolioMode"
       },
       "PortfolioPatchRequest": {
         "properties": {
@@ -11196,6 +14296,34 @@
             ],
             "title": "Target Duration"
           },
+          "portfolio_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "target_allocation",
+                  "simulated_position"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Mode"
+          },
+          "base_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Currency"
+          },
           "expected_version": {
             "type": "integer",
             "minimum": 1.0,
@@ -11207,6 +14335,99 @@
           "expected_version"
         ],
         "title": "PortfolioPatchRequest"
+      },
+      "PortfolioPositionsContract": {
+        "properties": {
+          "portfolio": {
+            "$ref": "#/components/schemas/ResearchPortfolioContract"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchPositionContract"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio",
+          "positions"
+        ],
+        "title": "PortfolioPositionsContract"
+      },
+      "PortfolioProfileRequest": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/PortfolioMode"
+          },
+          "base_currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Base Currency"
+          },
+          "hypothetical_capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hypothetical Capital"
+          },
+          "input_source": {
+            "$ref": "#/components/schemas/InputSource",
+            "default": "manual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_version",
+          "mode",
+          "base_currency"
+        ],
+        "title": "PortfolioProfileRequest"
+      },
+      "PositionDirection": {
+        "type": "string",
+        "enum": [
+          "long",
+          "short",
+          "neutral_or_not_applicable"
+        ],
+        "title": "PositionDirection"
+      },
+      "PositionSaveRequest": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "position": {
+            "$ref": "#/components/schemas/ResearchPositionContract"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_version",
+          "position"
+        ],
+        "title": "PositionSaveRequest"
       },
       "ProjectCreateRequest": {
         "properties": {
@@ -11526,6 +14747,685 @@
         "title": "ReportGenerationRegenerateRequest",
         "description": "基于历史任务改需求/来源再生成：标题与日期默认沿用原任务。"
       },
+      "ResearchPortfolioContract": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/PortfolioMode"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency",
+            "default": "CNY"
+          },
+          "hypothetical_capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hypothetical Capital"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "input_source": {
+            "$ref": "#/components/schemas/InputSource",
+            "default": "manual"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "name",
+          "as_of"
+        ],
+        "title": "ResearchPortfolioContract"
+      },
+      "ResearchPositionContract": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "asset_scope": {
+            "$ref": "#/components/schemas/AssetScope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id"
+          },
+          "position_direction": {
+            "$ref": "#/components/schemas/PositionDirection"
+          },
+          "original_currency": {
+            "type": "string",
+            "title": "Original Currency"
+          },
+          "target_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "face_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Value"
+          },
+          "market_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "contract_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Count"
+          },
+          "notional_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notional Exposure"
+          },
+          "margin_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Amount"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "input_source": {
+            "$ref": "#/components/schemas/InputSource",
+            "default": "manual"
+          },
+          "input_parameter_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input Parameter Json"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQuality",
+            "default": "insufficient"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "instrument_id",
+          "position_direction",
+          "original_currency"
+        ],
+        "title": "ResearchPositionContract"
+      },
+      "ReviewPayload": {
+        "properties": {
+          "extraction": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Extraction"
+          },
+          "decision": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Decision"
+          },
+          "program_checks": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Program Checks"
+          },
+          "reviewer_model": {
+            "type": "string",
+            "title": "Reviewer Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extraction",
+          "decision",
+          "program_checks",
+          "reviewer_model",
+          "prompt_version"
+        ],
+        "title": "ReviewPayload"
+      },
+      "RiskCalculationRequest": {
+        "properties": {
+          "portfolio_contract": {
+            "$ref": "#/components/schemas/PortfolioPositionsContract"
+          },
+          "valuation_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation As Of"
+          },
+          "risk_parameters": {
+            "items": {
+              "$ref": "#/components/schemas/RiskParameterSnapshot"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Risk Parameters"
+          },
+          "parameter_snapshot_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Parameter Snapshot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_contract",
+          "valuation_as_of",
+          "risk_parameters",
+          "parameter_snapshot_id"
+        ],
+        "title": "RiskCalculationRequest"
+      },
+      "RiskFactor": {
+        "type": "string",
+        "enum": [
+          "cny.government_yield",
+          "cny.credit_benchmark_yield",
+          "cny.credit_spread",
+          "cffex.futures_price",
+          "cffex.futures_yield",
+          "cffex.basis",
+          "usd.treasury_yield",
+          "fx.usdcny_spot"
+        ],
+        "title": "RiskFactor"
+      },
+      "RiskParameterSnapshot": {
+        "properties": {
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "valuation_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation As Of"
+          },
+          "parameter_source": {
+            "$ref": "#/components/schemas/ParameterSource"
+          },
+          "parameter_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Parameter Version"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQuality"
+          },
+          "market_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
+          "modified_duration": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified Duration"
+          },
+          "spread_duration": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread Duration"
+          },
+          "contract_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Price"
+          },
+          "contract_multiplier": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Multiplier"
+          },
+          "margin_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Rate"
+          },
+          "per_contract_dv01": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Contract Dv01"
+          },
+          "fx_spot": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Spot"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position_id",
+          "valuation_as_of",
+          "parameter_source",
+          "parameter_version",
+          "data_quality"
+        ],
+        "title": "RiskParameterSnapshot"
+      },
+      "ScenarioDefinition": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "scenario_type": {
+            "$ref": "#/components/schemas/ScenarioType"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "shocks": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioShock"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Shocks"
+          },
+          "parameter_source": {
+            "$ref": "#/components/schemas/ParameterSource"
+          },
+          "validation_state": {
+            "$ref": "#/components/schemas/ScenarioValidationState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_type",
+          "name",
+          "shocks",
+          "parameter_source",
+          "validation_state",
+          "effective_from"
+        ],
+        "title": "ScenarioDefinition"
+      },
+      "ScenarioRunRequest": {
+        "properties": {
+          "portfolio_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Portfolio Version"
+          },
+          "valuation_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation As Of"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ScenarioDefinition"
+          },
+          "risk_run_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Risk Run Id"
+          },
+          "risk_parameter_snapshot_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Risk Parameter Snapshot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_version",
+          "valuation_as_of",
+          "scenario",
+          "risk_run_id",
+          "risk_parameter_snapshot_id"
+        ],
+        "title": "ScenarioRunRequest"
+      },
+      "ScenarioShock": {
+        "properties": {
+          "risk_factor": {
+            "$ref": "#/components/schemas/RiskFactor"
+          },
+          "shock_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Shock Value"
+          },
+          "shock_unit": {
+            "$ref": "#/components/schemas/ShockUnit"
+          },
+          "asset_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "risk_factor",
+          "shock_value",
+          "shock_unit"
+        ],
+        "title": "ScenarioShock"
+      },
+      "ScenarioType": {
+        "type": "string",
+        "enum": [
+          "predefined",
+          "user_defined",
+          "historical",
+          "ai_candidate"
+        ],
+        "title": "ScenarioType"
+      },
+      "ScenarioValidationState": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "rule_validated",
+          "candidate"
+        ],
+        "title": "ScenarioValidationState"
+      },
       "SentimentRequest": {
         "properties": {
           "news_id": {
@@ -11544,6 +15444,14 @@
           "news_id"
         ],
         "title": "SentimentRequest"
+      },
+      "ShockUnit": {
+        "type": "string",
+        "enum": [
+          "bp",
+          "percent"
+        ],
+        "title": "ShockUnit"
       },
       "SimilarEventRequest": {
         "properties": {
@@ -11643,6 +15551,55 @@
         ],
         "title": "SkillPayload"
       },
+      "StudyObservation": {
+        "properties": {
+          "sample_id": {
+            "type": "string",
+            "title": "Sample Id"
+          },
+          "move": {
+            "type": "number",
+            "title": "Move"
+          },
+          "expected_direction": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  -1,
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Direction"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible",
+            "default": true
+          },
+          "exclusion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclusion Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sample_id",
+          "move"
+        ],
+        "title": "StudyObservation"
+      },
       "ToolRequest": {
         "properties": {
           "arguments": {
@@ -11653,6 +15610,118 @@
         },
         "type": "object",
         "title": "ToolRequest"
+      },
+      "TransmissionPayload": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "target_factor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Factor Id"
+          },
+          "source_asset_scope": {
+            "type": "string",
+            "enum": [
+              "cgb",
+              "credit",
+              "futures",
+              "ust"
+            ],
+            "title": "Source Asset Scope"
+          },
+          "source_metric": {
+            "type": "string",
+            "title": "Source Metric"
+          },
+          "target_asset_scope": {
+            "type": "string",
+            "enum": [
+              "cgb",
+              "credit",
+              "futures",
+              "ust"
+            ],
+            "title": "Target Asset Scope"
+          },
+          "target_metric": {
+            "type": "string",
+            "title": "Target Metric"
+          },
+          "relation_type": {
+            "type": "string",
+            "title": "Relation Type"
+          },
+          "inference_type": {
+            "type": "string",
+            "title": "Inference Type"
+          },
+          "mechanism": {
+            "type": "string",
+            "title": "Mechanism"
+          },
+          "horizon": {
+            "type": "string",
+            "title": "Horizon"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty"
+          },
+          "validation_status": {
+            "type": "string",
+            "title": "Validation Status",
+            "default": "hypothesis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_asset_scope",
+          "source_metric",
+          "target_asset_scope",
+          "target_metric",
+          "relation_type",
+          "inference_type",
+          "mechanism",
+          "horizon"
+        ],
+        "title": "TransmissionPayload"
       },
       "TriggerRequest": {
         "properties": {
@@ -11847,7 +15916,10 @@
             "type": "string",
             "enum": [
               "news",
+              "event",
               "factor",
+              "asset",
+              "instrument",
               "macro_signal"
             ],
             "title": "Object Type"
@@ -11880,6 +15952,71 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Metadata"
+          },
+          "asset_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cn_gov_bond",
+                  "credit_bond",
+                  "cn_treasury_futures",
+                  "us_treasury"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "object_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 96
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Version"
+          },
+          "reference_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Type"
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 191
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Id"
           }
         },
         "type": "object",

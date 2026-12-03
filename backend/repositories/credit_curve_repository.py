@@ -88,8 +88,45 @@ class CreditCurveRepository(BaseRepository):
             )
         return series
 
+    def get_market_series(self, term: str = DEFAULT_TERM, limit: int = 250) -> list[dict[str, Any]]:
+        """信用债收益率及可用的同日国债比较序列（升序）。
+
+        信用债本体行情独立保留；只有同日同期限国债存在时才计算信用利差。
+        """
+        with self._connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """SELECT c.trade_date, c.value AS credit, y.value AS gov
+                         FROM credit_curve c
+                         LEFT JOIN yield_data y
+                           ON y.date = c.trade_date AND y.period = c.term
+                        WHERE c.term = %s
+                        ORDER BY c.trade_date DESC
+                        LIMIT %s""",
+                    (term, limit),
+                )
+                rows = cursor.fetchall()
+
+        series = []
+        for row in reversed(rows):
+            credit = float(row["credit"])
+            gov = float(row["gov"]) if row["gov"] is not None else None
+            series.append(
+                {
+                    "date": str(row["trade_date"]),
+                    "credit": round(credit, 4),
+                    "gov": round(gov, 4) if gov is not None else None,
+                    "spread_bp": round((credit - gov) * 100, 2) if gov is not None else None,
+                }
+            )
+        return series
+
     def get_term_structure(self) -> list[dict[str, Any]]:
-        """最新日期的期限结构（各期限的信用债/国债/利差）。"""
+        """最新可比日期的期限结构（各期限的信用债/国债/利差）。
+
+        不能只取 credit_curve 的最新日期：若当日国债曲线尚未入库，会导致
+        整条期限结构空白。因此取两边都有数据的最新交易日。
+        """
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -97,8 +134,13 @@ class CreditCurveRepository(BaseRepository):
                          FROM credit_curve c
                          JOIN yield_data y
                            ON y.date = c.trade_date AND y.period = c.term
-                        WHERE c.trade_date = (SELECT MAX(trade_date) FROM credit_curve)
-                        ORDER BY c.value""",
+                        WHERE c.trade_date = (
+                            SELECT MAX(c2.trade_date)
+                              FROM credit_curve c2
+                              JOIN yield_data y2
+                                ON y2.date = c2.trade_date AND y2.period = c2.term
+                        )
+                        ORDER BY FIELD(c.term, '1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y')""",
                     (),
                 )
                 rows = cursor.fetchall()

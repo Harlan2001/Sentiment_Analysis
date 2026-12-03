@@ -118,6 +118,8 @@ cd ${SERVER_PATH}
 rm -rf docker-compose.yml .env scripts
 tar -xzf sentiment-config-${TARGET}.tar.gz
 rm sentiment-config-${TARGET}.tar.gz
+# 只维护本项目的受控Cron区块，保留用户原有其他定时任务。
+bash scripts/install_market_sync_cron.sh
 REMOTE_EOF
 
     echo "  ✓ 配置文件解包完成"

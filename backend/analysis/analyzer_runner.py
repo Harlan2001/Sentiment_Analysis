@@ -315,6 +315,18 @@ class NewsAnalyzerRunner:
                             f"新闻 {news_id} 重要性打分失败（不影响分析结果）: {score_exc}"
                         )
 
+                    # P2 公共事件分析独立入队；失败只影响新能力，不回滚旧国债分析。
+                    try:
+                        from backend.event_analysis.service import enqueue_news_analysis
+
+                        enqueue_news_analysis(news_id, "admin", model_name=self.model_name)
+                    except Exception as event_exc:
+                        logger.warning(
+                            "新闻 %s 的多资产事件分析入队失败（不影响旧分析）: %s",
+                            news_id,
+                            event_exc,
+                        )
+
                     return {
                         "news_id": news_id,
                         "status": "success",
