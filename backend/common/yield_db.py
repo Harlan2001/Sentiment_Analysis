@@ -17,7 +17,7 @@ from backend.config.config import BOND_XLSX, PERIOD_MAP
 logger = logging.getLogger(__name__)
 
 
-def import_yield_data_from_excel(excel_path: Path = BOND_XLSX):
+def import_yield_data_from_excel(excel_path: Path = BOND_XLSX) -> dict[str, int]:
     """
     从Excel文件追加导入收益率数据到Long Format表。
     规则：
@@ -61,6 +61,9 @@ def import_yield_data_from_excel(excel_path: Path = BOND_XLSX):
 
     # 前值填充（精简版）
     long_df = pd.DataFrame(long_data)
+    if long_df.empty:
+        logger.warning("Excel 中没有可导入的收益率记录: %s", excel_path)
+        return {"parsed": 0, "inserted": 0}
     long_df["value"] = (
         long_df.sort_values(["period", "date"]).groupby("period")["value"].ffill()
     )
@@ -69,8 +72,9 @@ def import_yield_data_from_excel(excel_path: Path = BOND_XLSX):
     params = [
         (row["date"], row["period"], row["value"]) for _, row in long_df.iterrows()
     ]
+    inserted = 0
     if params:
-        execute_batch(
+        inserted = execute_batch(
             "INSERT IGNORE INTO yield_data (date, period, value) VALUES (%s, %s, %s)",
             params,
         )
@@ -82,6 +86,7 @@ def import_yield_data_from_excel(excel_path: Path = BOND_XLSX):
         long_df["date"].max(),
         long_df["period"].nunique(),
     )
+    return {"parsed": len(params), "inserted": inserted}
 
 
 def get_yield_window_by_news_pub_time(

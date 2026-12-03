@@ -15,6 +15,7 @@ import type {
   FactorDetailData,
   ReturnsCalendarResponse,
   ForecastDiagnosisResponse,
+  ForecastCapabilitiesResponse,
   FactorPerformanceResponse,
   BacktestOverviewResponse,
 } from '@/types'
@@ -52,7 +53,7 @@ export function fetchNewsYieldData(
 }
 
 export interface FactorDefinition {
-  id: number
+  id: number | string
   code: string
   name: string
   category: string
@@ -69,6 +70,13 @@ export interface FactorDefinition {
   heat_level: '高' | '中' | '低'
   trend_7d: number[]
   latest_event_at: string | null
+  namespace?: string
+  scope_type?: 'public' | 'asset_specific'
+  asset_scopes?: Array<'cgb' | 'credit' | 'futures' | 'ust'>
+  status?: string
+  version?: number
+  source?: 'legacy' | 'p3'
+  historical_effectiveness?: { status?: string; sample_count?: number; hit_rate?: number } | null
 }
 
 export interface AllFactorsResponse {
@@ -83,6 +91,85 @@ export function fetchFactorActivityOverview(): Promise<AllFactorsResponse> {
   return request<AllFactorsResponse>(`${BASE}/factors/activity-overview`)
 }
 
+export function fetchResearchFactors(params: {
+  asset_scope?: string
+  scope_type?: string
+  category?: string
+  keyword?: string
+  status?: string
+} = {}): Promise<AllFactorsResponse> {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, value) })
+  const suffix = query.size ? `?${query.toString()}` : ''
+  return request<AllFactorsResponse>(`${BASE}/research-factors${suffix}`)
+}
+
+export interface ResearchFactorApplication {
+  id: number
+  asset_scope: 'cgb' | 'credit' | 'futures' | 'ust'
+  instrument_id: string
+  target_metric: string
+  horizon: string
+  application_status: string
+  research_eligible: boolean
+  validation_eligible: boolean
+  forecast_eligible: boolean
+  strategy_eligible: boolean
+  limitations_json: string[]
+}
+
+export interface ResearchFactorEvidence {
+  id: number
+  title: string
+  excerpt: string
+  source_name: string | null
+  source_url: string | null
+  source_version: string
+  available_at: string
+  authorization_scope: string
+}
+
+export interface ResearchFactorEvent {
+  id: number
+  event_id: number
+  canonical_title: string
+  event_summary: string | null
+  fact_state: string
+  asset_scope: string
+  instrument_id: string
+  target_metric: string
+  target_direction: string | null
+  market_effect: string | null
+  horizon: string
+  driver: string | null
+  available_at: string
+  evidence: ResearchFactorEvidence[]
+}
+
+export interface ResearchFactorDetail {
+  id: string
+  stable_key: string
+  namespace: string
+  standard_name: string
+  category: string
+  factor_type: string
+  description: string | null
+  version: number
+  status: string
+  scope_type: 'public' | 'asset_specific'
+  aliases: Array<{ id: number; alias_text: string; mapping_basis: string; fact_state_scope: string; version: number }>
+  applications: ResearchFactorApplication[]
+  events: ResearchFactorEvent[]
+  lifecycle: Array<{ id: number; from_status: string; to_status: string; reason: string; effective_at: string; version: number }>
+  historical_effectiveness: Array<{ id: number; asset_scope: string; instrument_id: string; target_metric: string; horizon: string; sample_count: number; avg_move: number | null; hit_rate: number | null; majority_base: number | null; eligibility_state: string; calculation_version: string; computed_at: string; metadata_json?: { median_move?: number | null; hit_rate_denominator?: number; exclusion_reasons?: Record<string, number>; sample_ids?: string[]; data_snapshot_ids?: string[]; limitations?: string[] } }>
+  transmissions: Array<{ id: number; source_asset_scope: string; source_metric: string; target_asset_scope: string; target_metric: string; relation_type: string; mechanism: string; horizon: string; validation_status: string }>
+  direct_conflicts: Array<[number, number]>
+}
+
+export function fetchResearchFactorDetail(factorId: string): Promise<ResearchFactorDetail> {
+  return request<ResearchFactorDetail>(`${BASE}/research-factors/${encodeURIComponent(factorId)}`)
+}
+
 // ========== Forecast Report API ==========
 
 export function fetchForecastReport(date?: string): Promise<ForecastResponse> {
@@ -92,6 +179,10 @@ export function fetchForecastReport(date?: string): Promise<ForecastResponse> {
 
 export function fetchForecastHistory(limit: number = 30): Promise<ForecastHistoryResponse> {
   return request<ForecastHistoryResponse>(`${BASE}/forecast/history?limit=${limit}`)
+}
+
+export function fetchForecastCapabilities(): Promise<ForecastCapabilitiesResponse> {
+  return request<ForecastCapabilitiesResponse>(`${BASE}/forecast/capabilities`)
 }
 
 /** 预测诊断：历史预测与事后实际收益率对账（只读，不建表）。 */
@@ -123,6 +214,7 @@ export function fetchDiscoverNews(params: {
   source?: string;
   days?: number;
   sort?: 'latest' | 'recommend';
+  asset_scope?: 'cgb' | 'credit' | 'futures' | 'ust';
 }): Promise<DiscoverNewsResponse> {
   const sp = new URLSearchParams();
   if (params.page) sp.set('page', String(params.page));
@@ -131,6 +223,7 @@ export function fetchDiscoverNews(params: {
   if (params.source) sp.set('source', params.source);
   if (params.days) sp.set('days', String(params.days));
   if (params.sort) sp.set('sort', params.sort);
+  if (params.asset_scope) sp.set('asset_scope', params.asset_scope);
   return request<DiscoverNewsResponse>(`${BASE}/discover/news?${sp}`);
 }
 

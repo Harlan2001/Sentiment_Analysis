@@ -1,16 +1,13 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
-import { fetchMarketPanel } from '@/api/market'
-import { fetchCreditSpreadOverview } from '@/api/creditSpread'
-import { fetchFuturesOverview, fetchFuturesTrend } from '@/api/futures'
-import { fetchTreasurySpread } from '@/api/treasury'
+import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 
 export type MarketDataAsset = 'cgb' | 'credit' | 'futures' | 'ust'
 
 interface Props {
-  onOpen: (asset: MarketDataAsset) => void
+  onOpen: (asset: MarketDataAsset, context?: { term?: string; variety?: string; contract?: string }) => void
   kicker?: string
   title?: string
   description?: string
@@ -97,6 +94,9 @@ function OverviewCard({
   dates,
   values,
   chartUnit,
+  source,
+  quality,
+  warning,
   children,
   onOpen,
 }: {
@@ -115,6 +115,9 @@ function OverviewCard({
   dates: string[]
   values: Array<number | null>
   chartUnit: string
+  source: string
+  quality: 'fresh' | 'stale' | 'partial' | 'missing' | 'error'
+  warning?: string
   children?: ReactNode
   onOpen: () => void
 }) {
@@ -180,23 +183,23 @@ function OverviewCard({
       )}
 
       <footer className="market-data-card-foot">
-        <span>{date ? `数据截至 ${date}` : '暂无有效数据日期'}</span>
+        <span title={warning}>{date ? `数据截至 ${date}` : '暂无有效数据日期'} · {source} · <b className={`is-${quality}`}>{quality === 'fresh' ? '正常' : quality === 'stale' ? '数据过期' : quality === 'partial' ? '部分覆盖' : quality === 'missing' ? '数据缺失' : '读取失败'}</b></span>
         <span>查看详情</span>
       </footer>
     </article>
   )
 }
 
-function ChinaGovernmentCard({ onOpen }: { onOpen: () => void }) {
+function ChinaGovernmentCard({ onOpen }: { onOpen: (term: string) => void }) {
   const [term, setTerm] = useState('10Y')
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['market-data', 'cgb-overview'],
-    queryFn: fetchMarketPanel,
+    queryKey: ['market-data', 'cn_gov_bond', term],
+    queryFn: () => fetchResearchMarket('cn_gov_bond', term),
     staleTime: 5 * 60 * 1000,
   })
-  const available = data?.yields.items.map((item) => item.period) ?? []
+  const available = ['1Y', '2Y', '5Y', '10Y', '30Y']
   const preferred = ['1Y', '2Y', '5Y', '10Y', '30Y'].filter((item) => available.includes(item))
-  const item = data?.yields.items.find((row) => row.period === term)
+  const item = data?.instruments.find((row) => row.selector === term)
 
   return (
     <OverviewCard
@@ -206,31 +209,33 @@ function ChinaGovernmentCard({ onOpen }: { onOpen: () => void }) {
       selectors={preferred.length ? preferred : ['1Y', '2Y', '5Y', '10Y', '30Y']}
       selected={term}
       onSelect={setTerm}
-      value={item ? `${item.value.toFixed(3)}%` : '—'}
-      delta={item?.diff_bp ?? null}
+      value={item?.latest?.value !== null && item?.latest?.value !== undefined ? `${item.latest.value.toFixed(3)}%` : '—'}
+      delta={item?.change_value ?? null}
       deltaUnit="bp"
-      date={item?.latest_trade_date ?? null}
+      date={data?.observed_at ?? null}
       loading={isLoading}
       error={isError}
-      dates={item?.sparkline.dates ?? []}
-      values={item?.sparkline.values ?? []}
+      dates={item?.series.map((point) => point.observed_at) ?? []}
+      values={item?.series.map((point) => point.value) ?? []}
       chartUnit="%"
-      onOpen={onOpen}
+      source={data?.source.name ?? '中债'}
+      quality={data?.quality.status ?? (isError ? 'error' : 'missing')}
+      warning={data?.quality.warnings.join('；')}
+      onOpen={() => onOpen(term)}
     />
   )
 }
 
-function CreditCard({ onOpen }: { onOpen: () => void }) {
+function CreditCard({ onOpen }: { onOpen: (term: string) => void }) {
   const [term, setTerm] = useState('10Y')
   const { data, isLoading, isError } = useQuery({
     queryKey: ['market-data', 'credit-overview', term],
-    queryFn: () => fetchCreditSpreadOverview(term),
+    queryFn: () => fetchResearchMarket('credit_bond', term),
     staleTime: 5 * 60 * 1000,
   })
-  const preferred = ['1Y', '2Y', '3Y', '5Y', '10Y'].filter((item) => data?.available_terms.includes(item))
-  const series = data?.series ?? []
-  const previous = series.length > 1 ? series[series.length - 2] : null
-  const delta = data?.latest && previous ? data.latest.spread_bp - previous.spread_bp : null
+  const preferred = ['1Y', '2Y', '3Y', '5Y', '10Y']
+  const item = data?.instruments.find((row) => row.selector === term)
+  const series = item?.series ?? []
 
   return (
     <OverviewCard
@@ -240,40 +245,37 @@ function CreditCard({ onOpen }: { onOpen: () => void }) {
       selectors={preferred.length ? preferred : ['1Y', '3Y', '5Y', '10Y']}
       selected={term}
       onSelect={setTerm}
-      value={data?.latest ? `${data.latest.spread_bp.toFixed(1)}bp` : '—'}
-      delta={delta}
+      value={item?.latest?.value !== null && item?.latest?.value !== undefined ? `${item.latest.value.toFixed(1)}bp` : '—'}
+      delta={item?.change_value ?? null}
       deltaUnit="bp"
-      date={data?.latest?.date ?? null}
+      date={data?.observed_at ?? null}
       loading={isLoading}
       error={isError}
-      dates={series.map((item) => item.date)}
-      values={series.map((item) => item.spread_bp)}
+      dates={series.map((point) => point.observed_at)}
+      values={series.map((point) => point.value)}
       chartUnit="bp"
-      onOpen={onOpen}
+      source={data?.source.name ?? '中债'}
+      quality={data?.quality.status ?? (isError ? 'error' : 'missing')}
+      warning={data?.quality.warnings.join('；')}
+      onOpen={() => onOpen(term)}
     />
   )
 }
 
-function FuturesCard({ onOpen }: { onOpen: () => void }) {
+function FuturesCard({ onOpen }: { onOpen: (variety: string, contract?: string) => void }) {
   const [variety, setVariety] = useState('T')
   const overview = useQuery({
-    queryKey: ['market-data', 'futures-overview'],
-    queryFn: fetchFuturesOverview,
+    queryKey: ['market-data', 'futures-overview', variety],
+    queryFn: () => fetchResearchMarket('cn_treasury_futures', variety),
     staleTime: 5 * 60 * 1000,
   })
-  const trend = useQuery({
-    queryKey: ['market-data', 'futures-trend', variety],
-    queryFn: () => fetchFuturesTrend(variety, 60),
-    staleTime: 5 * 60 * 1000,
-  })
-  const series = trend.data?.series ?? []
-  const latest = series.at(-1)
-  const previous = series.length > 1 ? series[series.length - 2] : null
-  const current = overview.data?.comparison.find((item) => item.variety === variety)?.ratio ?? latest?.ratio ?? null
-  const delta = latest?.ratio !== null && latest?.ratio !== undefined && previous?.ratio !== null && previous?.ratio !== undefined
-    ? latest.ratio - previous.ratio
-    : null
-  const selectors = overview.data?.varieties.map((item) => item.variety) ?? ['TS', 'TF', 'T', 'TL']
+  const item = overview.data?.instruments.find((row) => row.selector === variety)
+  const series = item?.series ?? []
+  const current = item?.latest?.value ?? null
+  const delta = item?.change_value ?? null
+  const selectors = ['TS', 'TF', 'T', 'TL']
+  const contracts = (overview.data?.details.contracts ?? []) as { contract: string; variety: string }[]
+  const activeContract = contracts.find((row) => row.variety === variety)?.contract
 
   return (
     <OverviewCard
@@ -286,48 +288,53 @@ function FuturesCard({ onOpen }: { onOpen: () => void }) {
       value={current === null ? '—' : current.toFixed(3)}
       delta={delta}
       deltaUnit=""
-      date={overview.data?.trade_date ?? latest?.date ?? null}
-      loading={overview.isLoading || trend.isLoading}
-      error={overview.isError || trend.isError}
-      dates={series.map((item) => item.date)}
-      values={series.map((item) => item.ratio)}
+      date={overview.data?.observed_at ?? null}
+      loading={overview.isLoading}
+      error={overview.isError}
+      dates={series.map((point) => point.observed_at)}
+      values={series.map((point) => point.value)}
       chartUnit=""
-      onOpen={onOpen}
+      source={overview.data?.source.name ?? '中金所'}
+      quality={overview.data?.quality.status ?? (overview.isError ? 'error' : 'missing')}
+      warning={overview.data?.quality.warnings.join('；')}
+      onOpen={() => onOpen(variety, activeContract)}
     >
       <p className="market-data-card-note">前20名会员多头合计 ÷ 空头合计</p>
     </OverviewCard>
   )
 }
 
-function UstCard({ onOpen }: { onOpen: () => void }) {
+function UstCard({ onOpen }: { onOpen: (term: string) => void }) {
   const [term, setTerm] = useState('10Y')
   const { data, isLoading, isError } = useQuery({
     queryKey: ['market-data', 'ust-overview', term],
-    queryFn: () => fetchTreasurySpread(term),
+    queryFn: () => fetchResearchMarket('us_treasury', term),
     staleTime: 5 * 60 * 1000,
   })
-  const series = data?.series ?? []
-  const previous = series.length > 1 ? series[series.length - 2] : null
-  const delta = data?.latest && previous ? (data.latest.us - previous.us) * 100 : null
+  const item = data?.instruments.find((row) => row.selector === term)
+  const series = item?.series ?? []
 
   return (
     <OverviewCard
       asset="ust"
       title="美债"
       subtitle="美国国债收益率"
-      selectors={data?.available_terms.length ? data.available_terms : ['2Y', '10Y', '30Y']}
+      selectors={['2Y', '10Y', '30Y']}
       selected={term}
       onSelect={setTerm}
-      value={data?.latest ? `${data.latest.us.toFixed(3)}%` : '—'}
-      delta={delta}
+      value={item?.latest?.value !== null && item?.latest?.value !== undefined ? `${item.latest.value.toFixed(3)}%` : '—'}
+      delta={item?.change_value ?? null}
       deltaUnit="bp"
-      date={data?.latest?.date ?? null}
+      date={data?.observed_at ?? null}
       loading={isLoading}
       error={isError}
-      dates={series.map((item) => item.date)}
-      values={series.map((item) => item.us)}
+      dates={series.map((point) => point.observed_at)}
+      values={series.map((point) => point.value)}
       chartUnit="%"
-      onOpen={onOpen}
+      source={data?.source.name ?? '美国财政部'}
+      quality={data?.quality.status ?? (isError ? 'error' : 'missing')}
+      warning={data?.quality.warnings.join('；')}
+      onOpen={() => onOpen(term)}
     />
   )
 }
@@ -352,10 +359,10 @@ export function MarketDataOverview({
         </div>
       </header>
       <div className="market-data-overview-grid">
-        <ChinaGovernmentCard onOpen={() => onOpen('cgb')} />
-        <CreditCard onOpen={() => onOpen('credit')} />
-        <FuturesCard onOpen={() => onOpen('futures')} />
-        <UstCard onOpen={() => onOpen('ust')} />
+        <ChinaGovernmentCard onOpen={(term) => onOpen('cgb', { term })} />
+        <CreditCard onOpen={(term) => onOpen('credit', { term })} />
+        <FuturesCard onOpen={(variety, contract) => onOpen('futures', { variety, contract })} />
+        <UstCard onOpen={(term) => onOpen('ust', { term })} />
       </div>
     </section>
   )

@@ -52,6 +52,48 @@ class PortfolioRepository(BaseRepository):
     """所有写操作锁定父组合，统一执行归属、状态与版本校验。"""
 
     @staticmethod
+    def _profile(cursor: Any, portfolio_id: str) -> dict[str, Any]:
+        cursor.execute(
+            """SELECT portfolio_mode, base_currency, hypothetical_capital, input_source
+               FROM research_portfolio_profiles WHERE portfolio_id = %s""",
+            (portfolio_id,),
+        )
+        return cursor.fetchone() or {
+            "portfolio_mode": "target_allocation",
+            "base_currency": "CNY",
+            "hypothetical_capital": None,
+            "input_source": "legacy_csv",
+        }
+
+    @staticmethod
+    def _upsert_profile(
+        cursor: Any,
+        portfolio_id: str,
+        *,
+        portfolio_mode: str,
+        base_currency: str,
+        hypothetical_capital: Decimal | None,
+        input_source: str = "manual",
+    ) -> None:
+        cursor.execute(
+            """INSERT INTO research_portfolio_profiles
+                 (portfolio_id, portfolio_mode, base_currency, hypothetical_capital, input_source)
+               VALUES (%s, %s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE
+                 portfolio_mode = VALUES(portfolio_mode),
+                 base_currency = VALUES(base_currency),
+                 hypothetical_capital = VALUES(hypothetical_capital),
+                 input_source = VALUES(input_source)""",
+            (
+                portfolio_id,
+                portfolio_mode,
+                base_currency,
+                hypothetical_capital,
+                input_source,
+            ),
+        )
+
+    @staticmethod
     def _lock_portfolio(
         cursor: Any,
         username: str,
@@ -137,6 +179,8 @@ class PortfolioRepository(BaseRepository):
             "holdings_count": int(holdings_count),
             "invested_weight": invested_weight,
             "cash_weight": HUNDRED - invested_weight,
+            "portfolio_mode": row.get("portfolio_mode", "target_allocation"),
+            "base_currency": row.get("base_currency", "CNY"),
         }
 
     def list_portfolios(
@@ -180,9 +224,17 @@ class PortfolioRepository(BaseRepository):
                     tuple(portfolio_ids),
                 )
                 stats = {row["portfolio_id"]: row for row in cursor.fetchall()}
+                cursor.execute(
+                    f"""SELECT portfolio_id, portfolio_mode, base_currency
+                        FROM research_portfolio_profiles
+                        WHERE portfolio_id IN ({placeholders})""",
+                    tuple(portfolio_ids),
+                )
+                profiles = {row["portfolio_id"]: row for row in cursor.fetchall()}
 
         items = []
         for portfolio in portfolios:
+            portfolio.update(profiles.get(portfolio["id"], {}))
             stat = stats.get(portfolio["id"], {})
             invested = stat.get("invested_weight") or ZERO
             items.append(
@@ -205,6 +257,7 @@ class PortfolioRepository(BaseRepository):
                 portfolio = cursor.fetchone()
                 if not portfolio:
                     raise PortfolioNotFoundError("研究组合不存在或当前用户无权访问")
+                portfolio.update(self._profile(cursor, portfolio_id))
                 holdings = self._holding_rows(cursor, portfolio_id)
 
         serialized_holdings = [self._serialize_holding(row) for row in holdings]
@@ -233,6 +286,8 @@ class PortfolioRepository(BaseRepository):
         size_amount: Decimal,
         as_of_date: Any,
         target_duration: Decimal | None,
+        portfolio_mode: str = "target_allocation",
+        base_currency: str = "CNY",
     ) -> dict[str, Any]:
         portfolio_id = str(uuid.uuid4())
         with self._connection() as conn:
@@ -252,6 +307,13 @@ class PortfolioRepository(BaseRepository):
                         target_duration,
                     ),
                 )
+                self._upsert_profile(
+                    cursor,
+                    portfolio_id,
+                    portfolio_mode=portfolio_mode,
+                    base_currency=base_currency,
+                    hypothetical_capital=size_amount,
+                )
             conn.commit()
         return self.get_portfolio(username, portfolio_id)
 
@@ -265,6 +327,10 @@ class PortfolioRepository(BaseRepository):
     ) -> dict[str, Any]:
         allowed = {"name", "description", "size_amount", "as_of_date", "target_duration"}
         updates = {key: value for key, value in changes.items() if key in allowed}
+        profile_updates = {
+            key: value for key, value in changes.items()
+            if key in {"portfolio_mode", "base_currency"}
+        }
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 portfolio = self._lock_portfolio(
@@ -278,6 +344,21 @@ class PortfolioRepository(BaseRepository):
                     cursor.execute(
                         f"UPDATE research_portfolios SET {assignments} WHERE id = %s",
                         (*updates.values(), portfolio_id),
+                    )
+                if profile_updates or "size_amount" in updates:
+                    profile = self._profile(cursor, portfolio_id)
+                    self._upsert_profile(
+                        cursor,
+                        portfolio_id,
+                        portfolio_mode=profile_updates.get(
+                            "portfolio_mode", profile["portfolio_mode"]
+                        ),
+                        base_currency=profile_updates.get(
+                            "base_currency", profile["base_currency"]
+                        ),
+                        hypothetical_capital=updates.get(
+                            "size_amount", profile.get("hypothetical_capital")
+                        ),
                     )
                 self._bump_version(cursor, username, portfolio_id, int(portfolio["version"]))
             conn.commit()
@@ -334,6 +415,32 @@ class PortfolioRepository(BaseRepository):
                             for row in holdings
                         ],
                     )
+                profile = self._profile(cursor, portfolio_id)
+                self._upsert_profile(
+                    cursor,
+                    copy_id,
+                    portfolio_mode=profile["portfolio_mode"],
+                    base_currency=profile["base_currency"],
+                    hypothetical_capital=profile.get("hypothetical_capital"),
+                    input_source=profile.get("input_source") or "manual",
+                )
+                cursor.execute(
+                    """INSERT INTO research_positions
+                         (id, portfolio_id, asset_scope, instrument_id,
+                          position_direction, original_currency, target_weight,
+                          quantity, face_value, market_value, cost_basis,
+                          contract_count, notional_exposure, margin_amount,
+                          data_as_of, input_source, input_parameter_json,
+                          data_quality, version)
+                       SELECT UUID(), %s, asset_scope, instrument_id,
+                          position_direction, original_currency, target_weight,
+                          quantity, face_value, market_value, cost_basis,
+                          contract_count, notional_exposure, margin_amount,
+                          data_as_of, input_source, input_parameter_json,
+                          data_quality, 1
+                       FROM research_positions WHERE portfolio_id = %s""",
+                    (copy_id, portfolio_id),
+                )
             conn.commit()
         return self.get_portfolio(username, copy_id)
 

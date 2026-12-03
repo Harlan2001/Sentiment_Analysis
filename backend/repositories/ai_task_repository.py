@@ -10,6 +10,7 @@ from backend.repositories.base import BaseRepository, serialize_row
 from backend.task_execution.queue import AITaskQueue
 
 TASK_TYPES = (
+    "event_analysis",
     "research_report",
     "policy_document",
     "report_generation",
@@ -19,6 +20,22 @@ TASK_TYPES = (
 
 # 每个 SELECT 都先限定 owner，外层筛选不会把其他用户记录带入分页或统计。
 _UNION_SQL = """
+SELECT CONVERT(CAST(t.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS domain_id,
+       CONVERT('event_analysis' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS task_type,
+       CONVERT(t.owner_username USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_username,
+       CONVERT(n.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+       CONVERT('公共事件规范化与四资产独立影响' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS description,
+       CONVERT('事件研究' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS module,
+       CONVERT('新闻事件分析' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source,
+       CONVERT(t.status USING utf8mb4) COLLATE utf8mb4_unicode_ci AS domain_status,
+       CONVERT(CASE WHEN t.status='queued' THEN 'queued' WHEN t.status='analyzing' THEN 'running'
+            WHEN t.status='completed' THEN 'succeeded' WHEN t.status='failed' THEN 'failed' ELSE 'pending' END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS status,
+       CONVERT(t.stage USING utf8mb4) COLLATE utf8mb4_unicode_ci AS stage,
+       CONVERT(t.error_message USING utf8mb4) COLLATE utf8mb4_unicode_ci AS error_message,
+       t.retry_count, DATE(COALESCE(n.pub_time,t.created_at)), t.created_at, t.updated_at
+  FROM research_event_analysis_task t JOIN news n ON n.id=t.news_id
+ WHERE t.owner_username = %s
+UNION ALL
 SELECT CONVERT(CAST(id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS domain_id,
        CONVERT('research_report' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS task_type,
        CONVERT(CASE WHEN uploaded_by IS NULL OR uploaded_by IN ('', 'web') THEN 'admin' ELSE uploaded_by END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_username,
@@ -112,6 +129,11 @@ _STAGE_LABELS = {
     "queued": "排队等待",
     "loading": "读取输入",
     "analyzing": "AI 分析中",
+    "normalizing": "规范化公共事件",
+    "analyzing_cgb": "分析中国国债影响",
+    "analyzing_credit": "分析信用债影响",
+    "analyzing_futures": "分析国债期货影响",
+    "analyzing_ust": "分析美债影响",
     "generating": "生成内容",
     "summarizing": "分批总结",
     "merging": "合并总结",
@@ -123,6 +145,8 @@ _STAGE_LABELS = {
 
 
 def _result_url(task_type: str, domain_id: str) -> str:
+    if task_type == "event_analysis":
+        return "/market"
     if task_type == "research_report":
         return f"/computer/reports/library?reportId={domain_id}"
     if task_type == "policy_document":
@@ -175,7 +199,7 @@ class AITaskRepository(BaseRepository):
         page_size: int = 20,
     ) -> dict[str, Any]:
         base = f"FROM ({_UNION_SQL}) task_items"
-        base_params: list[Any] = [owner_username] * 5
+        base_params: list[Any] = [owner_username] * 6
         conditions: list[str] = []
         params = list(base_params)
         if task_type:
@@ -230,7 +254,7 @@ class AITaskRepository(BaseRepository):
             with conn.cursor() as cursor:
                 cursor.execute(
                     f"SELECT * FROM ({_UNION_SQL}) task_items WHERE task_type=%s AND domain_id=%s",
-                    (*([owner_username] * 5), task_type, str(domain_id)),
+                    (*([owner_username] * 6), task_type, str(domain_id)),
                 )
                 row = serialize_row(cursor.fetchone())
         if not row:

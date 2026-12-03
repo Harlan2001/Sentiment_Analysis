@@ -126,7 +126,7 @@ def update_yield_data(
     with get_db_connection() as conn:
         conn.commit()
 
-    import_yield_data_from_excel(Path(downloaded_path))
+    return import_yield_data_from_excel(Path(downloaded_path))
 
 
 def build_arg_parser():

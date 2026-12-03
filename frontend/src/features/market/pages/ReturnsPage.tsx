@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui'
 import type { CalendarDayItem, CalendarNewsItem, ReturnsCalendarResponse, YieldChangeItem } from '@/types'
 import NewsListRow from '../components/NewsListRow'
 import { AssetScopeStrip, type AssetScope } from '../components/AssetScopeStrip'
-import MarketPerformanceView from '../components/MarketPerformanceView'
+import MarketPerformanceView, { PerformanceWindowSummary } from '../components/MarketPerformanceView'
 import {
   bpArrow,
   dateKey,
@@ -369,6 +369,7 @@ export default function ReturnsPage() {
         <button type="button" className="returns-today-button" onClick={() => updateDate(today)}>回到今天</button>
       </header>
       <AssetScopeStrip value={asset} onChange={updateAsset} compact selectionOnly />
+      <PerformanceWindowSummary assetScope="cn_gov_bond" selector="10Y" />
       <div className="returns-layout">
         <main className="returns-daily">
           {isLoading ? <div className="returns-card returns-loading" aria-label="收益数据加载中" aria-busy="true"><Skeleton height="560px" variant="rectangular" /></div> : isError || !data ? (

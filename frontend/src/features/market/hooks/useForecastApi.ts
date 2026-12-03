@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis } from '@/api/market'
+import { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis, fetchForecastCapabilities } from '@/api/market'
 import type { ForecastResponse } from '@/types'
 
 // 导出API函数供外部使用
-export { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis }
+export { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis, fetchForecastCapabilities }
 
 // 获取预测报告
-export const useForecastReport = (date?: string) => {
+export const useForecastReport = (date?: string, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['forecast', 'report', date],
     queryFn: () => fetchForecastReport(date),
+    enabled,
     staleTime: 5 * 60 * 1000, // 5分钟
     select: (data: ForecastResponse) => ({
       ...data,
@@ -40,11 +41,20 @@ export const useForecastReport = (date?: string) => {
 }
 
 // 获取预测历史
-export const useForecastHistory = (limit: number = 30) => {
+export const useForecastHistory = (limit: number = 30, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['forecast', 'history', limit],
     queryFn: () => fetchForecastHistory(limit),
+    enabled,
     staleTime: 10 * 60 * 1000, // 10分钟
+  })
+}
+
+export const useForecastCapabilities = () => {
+  return useQuery({
+    queryKey: ['forecast', 'capabilities'],
+    queryFn: fetchForecastCapabilities,
+    staleTime: 30 * 60 * 1000,
   })
 }
 

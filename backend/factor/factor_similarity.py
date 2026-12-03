@@ -11,7 +11,6 @@ from typing import Any, Dict, List
 
 import jieba
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from backend.config.config import MODEL_DIR
 from backend.factor.factor_management import get_factors_from_db
@@ -66,6 +65,9 @@ class FactorSimilarityEngine:
 
             # 仅加载一次模型
             if self.model is None:
+                # 延迟加载重型模型栈；因子库查询、路由导入和无模型测试不应加载 torch。
+                from sentence_transformers import SentenceTransformer
+
                 self.model = SentenceTransformer(str(model_path), local_files_only=True)
                 logger.info("相似度模型加载成功")
 

@@ -12,7 +12,7 @@ from backend.repositories.workbench_repository import (
     _serialize_row,
 )
 
-WatchlistObjectType = Literal["news", "factor", "macro_signal"]
+WatchlistObjectType = Literal["news", "event", "factor", "asset", "instrument", "macro_signal"]
 
 
 def _row_metadata(row: dict[str, Any]) -> dict[str, Any]:
@@ -26,16 +26,35 @@ def _row_metadata(row: dict[str, Any]) -> dict[str, Any]:
 
 
 class WatchlistRepository(WorkbenchRepository):
-    """个人关注列表（新闻/因子/宏观信号）的增删查。"""
+    """个人多资产研究关注列表的增删查。"""
 
-    def list_items(self, username: str) -> list[dict[str, Any]]:
+    def list_items(
+        self,
+        username: str,
+        *,
+        asset_type: str | None = None,
+        object_type: WatchlistObjectType | None = None,
+        search: str | None = None,
+    ) -> list[dict[str, Any]]:
+        conditions = ["owner_username = %s", "deleted_at IS NULL"]
+        params: list[Any] = [username]
+        if asset_type:
+            conditions.append("asset_type = %s")
+            params.append(asset_type)
+        if object_type:
+            conditions.append("object_type = %s")
+            params.append(object_type)
+        if search:
+            conditions.append("(title LIKE %s OR object_id LIKE %s OR instrument_id LIKE %s)")
+            term = f"%{search}%"
+            params.extend((term, term, term))
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """SELECT * FROM workbench_watchlist_items
-                       WHERE owner_username = %s AND deleted_at IS NULL
-                       ORDER BY updated_at DESC, id DESC""",
-                    (username,),
+                    f"""SELECT * FROM workbench_watchlist_items
+                        WHERE {' AND '.join(conditions)}
+                        ORDER BY updated_at DESC, id DESC""",  # noqa: S608 -- only fixed clauses are composed
+                    tuple(params),
                 )
                 rows = cursor.fetchall()
         for row in rows:
@@ -50,6 +69,11 @@ class WatchlistRepository(WorkbenchRepository):
         title: str,
         source_url: str | None,
         metadata: dict[str, Any],
+        asset_type: str | None = None,
+        instrument_id: str | None = None,
+        object_version: str | None = None,
+        reference_type: str | None = None,
+        reference_id: str | None = None,
     ) -> dict[str, Any]:
         item_id = str(uuid.uuid4())
         metadata_json = json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))
@@ -57,13 +81,20 @@ class WatchlistRepository(WorkbenchRepository):
             with conn.cursor() as cursor:
                 cursor.execute(
                     """INSERT INTO workbench_watchlist_items
-                         (id, owner_username, object_type, object_id, title, source_url, metadata_json)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s)
+                         (id, owner_username, object_type, object_id, title, source_url, metadata_json,
+                          asset_type, instrument_id, object_version, reference_type, reference_id)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                        ON DUPLICATE KEY UPDATE
                          title = VALUES(title), source_url = VALUES(source_url),
                          metadata_json = VALUES(metadata_json), deleted_at = NULL,
+                         asset_type = VALUES(asset_type), instrument_id = VALUES(instrument_id),
+                         object_version = VALUES(object_version), reference_type = VALUES(reference_type),
+                         reference_id = VALUES(reference_id),
                          updated_at = CURRENT_TIMESTAMP(6)""",
-                    (item_id, username, object_type, object_id, title, source_url, metadata_json),
+                    (
+                        item_id, username, object_type, object_id, title, source_url, metadata_json,
+                        asset_type, instrument_id, object_version, reference_type, reference_id,
+                    ),
                 )
                 cursor.execute(
                     """SELECT * FROM workbench_watchlist_items

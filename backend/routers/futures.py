@@ -75,13 +75,21 @@ def get_ranking(
 @router.get("/trend")
 def get_trend(
     variety: str = Query("T", description="品种 T/TF/TS/TL"),
+    contract: str | None = Query(None, description="具体合约代码；传入后返回该合约趋势"),
     limit: int = Query(60, ge=5, le=250),
 ):
-    """某品种的多空比走势（近 limit 个交易日）。"""
+    """某品种主力或指定合约的多空比走势。"""
     if variety not in VARIETIES:
         raise HTTPException(status_code=400, detail=f"未知品种: {variety}")
-    series = _repository().get_ratio_trend(variety, limit)
-    return ok({"variety": variety, "label": VARIETY_LABELS[variety], "series": series})
+    series = _repository().get_ratio_trend(variety, limit, contract=contract)
+    return ok(
+        {
+            "variety": variety,
+            "contract": contract,
+            "label": VARIETY_LABELS[variety],
+            "series": series,
+        }
+    )
 
 
 @router.post("/sync")

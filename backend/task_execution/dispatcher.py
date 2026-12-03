@@ -118,7 +118,17 @@ class AITaskDispatcher:
 
     def _execute_sync(self, handle: TaskHandle) -> None:
         callback = partial(self.queue.update_stage, handle)
-        if handle.task_type == "research_report":
+        if handle.task_type == "event_analysis":
+            from backend.event_analysis.service import run_event_analysis
+
+            run_event_analysis(
+                int(handle.domain_id),
+                handle.owner_username,
+                lease_token=handle.lease_token,
+                run_id=handle.run_id,
+                stage_callback=callback,
+            )
+        elif handle.task_type == "research_report":
             from backend.research_report.llm import resolve_provider_model
             from backend.research_report.service import _analyze_report_sync
 

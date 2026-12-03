@@ -43,6 +43,68 @@ export interface NewsContentBlock {
   created_at?: string
 }
 
+export type AssetScope = 'cgb' | 'credit' | 'futures' | 'ust'
+export type ImpactAnalysisState =
+  | 'not_analyzed'
+  | 'no_significant_impact'
+  | 'insufficient_evidence'
+  | 'impact_identified'
+  | 'analysis_failed'
+
+export interface EventAssetImpact {
+  id: number | null
+  asset_scope: AssetScope
+  instrument_id: string
+  target_metric: string
+  target_direction: 'up' | 'down' | 'flat' | null
+  market_effect: 'bullish' | 'bearish' | 'neutral' | null
+  analysis_state: ImpactAnalysisState
+  horizon?: string | null
+  strength?: number | null
+  confidence?: number | null
+  reason?: string | null
+  transmission_path_json?: string[] | null
+  decomposition_json?: Record<string, unknown> | null
+  invalidations_json?: string[] | null
+  evidence_ids_json?: number[] | null
+  model_name?: string | null
+  provider_model?: string | null
+  prompt_version?: string | null
+  data_cutoff_at?: string | null
+  generated_at?: string | null
+  legacy_adapter?: boolean
+}
+
+export interface EventEvidence {
+  id: number
+  evidence_type: string
+  source_name?: string | null
+  source_url?: string | null
+  content_nature: string
+  title: string
+  excerpt: string
+  published_at?: string | null
+  available_at: string
+  source_version: string
+  relationship?: string
+  quote_text?: string | null
+}
+
+export interface PublicResearchEvent {
+  id: number
+  family_id?: number | null
+  canonical_title: string
+  event_type: string
+  fact_state: 'fact' | 'opinion' | 'prediction' | 'market_expectation' | 'confirmed_arrangement'
+  summary?: string | null
+  event_time?: string | null
+  event_time_precision: string
+  published_at?: string | null
+  available_at: string
+  asset_impacts: EventAssetImpact[]
+  evidence: EventEvidence[]
+}
+
 export interface NewsItem {
   id: number
   title: string
@@ -59,6 +121,8 @@ export interface NewsItem {
   selected_model?: string // 当前选择模型
   factors?: Factor[] // 相关因子列表
   analyses?: NewsAnalysisItem[] // 多模型结果
+  asset_impacts?: EventAssetImpact[]
+  public_event?: PublicResearchEvent | null
 }
 
 export interface NewsSearchItem {
@@ -231,6 +295,35 @@ export interface ForecastHistoryItem {
 
 export interface ForecastHistoryResponse {
   history: ForecastHistoryItem[]
+}
+
+export type ForecastCapabilityStatus = 'legacy_compatible' | 'engineering_only' | 'blocked' | 'formal'
+
+export interface ForecastCapabilityTarget {
+  target_key: string
+  asset_scope: 'cn_gov_bond' | 'credit_bond' | 'cn_treasury_futures' | 'us_treasury'
+  instrument_id: string
+  target_metric: string
+  unit: string
+  horizon: '1D' | '5D' | '20D'
+  observation_count: number
+  forecast_type: 'qualitative' | 'direction' | 'probability' | 'magnitude' | 'interval'
+  calendar_id: string
+  label_definition: string
+  evaluation_methods: string[]
+  required_data: string[]
+  capability_status: ForecastCapabilityStatus
+  capability_reason: string
+  blockers: string[]
+  legacy_compatible: boolean
+  registry_version: string
+}
+
+export interface ForecastCapabilitiesResponse {
+  registry_version: string
+  stage_status: string
+  targets: ForecastCapabilityTarget[]
+  limitations: string[]
 }
 
 // ========== 预测诊断（准确度诊断） ==========
@@ -1604,6 +1697,7 @@ export interface FuturesRankingResponse {
 
 export interface FuturesTrendPoint {
   date: string
+  contract: string
   long_total: number
   short_total: number
   ratio: number | null
@@ -1611,6 +1705,7 @@ export interface FuturesTrendPoint {
 
 export interface FuturesTrendResponse {
   variety: string
+  contract: string | null
   label: string
   series: FuturesTrendPoint[]
 }

@@ -20,6 +20,13 @@ const LEGACY_TAB_ASSET: Record<string, MarketDataAsset> = {
   treasury: 'ust',
 }
 
+const ASSET_SCOPE_ALIAS: Record<string, MarketDataAsset> = {
+  cn_gov_bond: 'cgb',
+  credit_bond: 'credit',
+  cn_treasury_futures: 'futures',
+  us_treasury: 'ust',
+}
+
 function normalizeAsset(value: string | null): MarketDataAsset | null {
   return ASSETS.some((item) => item.key === value) ? value as MarketDataAsset : null
 }
@@ -34,20 +41,29 @@ export default function InfoPage() {
   const asset = useMemo(() => {
     const current = normalizeAsset(searchParams.get('asset'))
     if (current) return current
+    const explicitScope = searchParams.get('asset_scope')
+    if (explicitScope && ASSET_SCOPE_ALIAS[explicitScope]) return ASSET_SCOPE_ALIAS[explicitScope]
     return LEGACY_TAB_ASSET[searchParams.get('tab') ?? ''] ?? null
   }, [searchParams])
 
-  const openAsset = (next: MarketDataAsset) => {
+  const openAsset = (next: MarketDataAsset, context?: { term?: string; variety?: string; contract?: string }) => {
     const params = new URLSearchParams(searchParams)
     params.delete('tab')
+    params.delete('asset_scope')
+    for (const key of ['term', 'variety', 'contract', 'instrument_id']) params.delete(key)
     params.set('asset', next)
+    if (context?.term) params.set('term', context.term)
+    if (context?.variety) params.set('variety', context.variety)
+    if (context?.contract) params.set('contract', context.contract)
     setSearchParams(params)
   }
 
   const showOverview = () => {
     const params = new URLSearchParams(searchParams)
     params.delete('asset')
+    params.delete('asset_scope')
     params.delete('tab')
+    for (const key of ['term', 'variety', 'contract', 'instrument_id']) params.delete(key)
     setSearchParams(params)
   }
 

@@ -21,10 +21,106 @@ from backend.config.config import (
     get_default_analysis_model_name,
     mask_news_source,
 )
+from backend.repositories.event_analysis_repository import EventAnalysisRepository
 
 router = APIRouter(prefix=API_PREFIX, tags=["news"])
 
 logger = logging.getLogger(__name__)
+
+
+def _is_missing_table_error(exc: Exception) -> bool:
+    """MySQL 1146 表示增量研究表尚未部署，而不是接口自身故障。"""
+
+    return (
+        isinstance(exc, pymysql.err.ProgrammingError)
+        and bool(exc.args)
+        and exc.args[0] == 1146
+    )
+
+
+def _select_detail_analysis(
+    rows: List[tuple], requested_model: Optional[str]
+) -> tuple[Optional[str], Dict[str, Any], Dict[str, Dict[str, Any]]]:
+    """选择新闻详情分析；缺记录必须保持未分析，不能用中性补值。"""
+
+    analyses_by_model: Dict[str, Dict[str, Any]] = {}
+    for row in rows:
+        analyses_by_model[row[3]] = {
+            "direction": row[0],
+            "horizon": row[1],
+            "reason": row[2],
+            "model": row[3],
+        }
+
+    selected_model = requested_model
+    if not selected_model:
+        for model_name in ANALYSIS_MODEL_PRIORITY:
+            if model_name in analyses_by_model:
+                selected_model = model_name
+                break
+    if not selected_model and analyses_by_model:
+        selected_model = next(iter(analyses_by_model))
+
+    selected = analyses_by_model.get(selected_model) if selected_model else None
+    if selected is None:
+        selected = {
+            "direction": None,
+            "horizon": None,
+            "reason": "待分析",
+            "model": selected_model,
+        }
+    return selected_model, selected, analyses_by_model
+
+
+def _legacy_cgb_impact(item: Dict[str, Any]) -> Dict[str, Any] | None:
+    """把确有旧分析的中国国债结论映射为只读 P2 视图，不回写旧表。"""
+    direction = str(item.get("direction") or "").strip().lower()
+    reason = str(item.get("reason") or "").strip()
+    if not direction or reason in {"", "待分析"}:
+        return None
+    positive = direction in {"positive", "bullish", "利多", "看涨"}
+    negative = direction in {"negative", "bearish", "利空", "看跌"}
+    neutral = direction in {"neutral", "中性"}
+    if not (positive or negative or neutral):
+        return None
+    return {
+        "id": None,
+        "asset_scope": "cgb",
+        "instrument_id": "ALL",
+        "target_metric": "yield",
+        "target_direction": "down" if positive else "up" if negative else "flat",
+        "market_effect": "bullish" if positive else "bearish" if negative else "neutral",
+        "analysis_state": "impact_identified" if not neutral else "no_significant_impact",
+        "horizon": item.get("horizon"),
+        "reason": reason,
+        "model_name": item.get("model"),
+        "prompt_version": "legacy-analysis-adapter-v1",
+        "legacy_adapter": True,
+    }
+
+
+def _attach_asset_impacts(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """批量附加真实 P2 记录；迁移未执行时旧新闻接口仍保持可用。"""
+    if not items:
+        return items
+    try:
+        impact_map = EventAnalysisRepository.from_environment().list_impacts_by_news_ids(
+            [int(item["id"]) for item in items]
+        )
+    except Exception as exc:
+        if _is_missing_table_error(exc):
+            logger.info("P2 事件影响表尚未部署，新闻接口降级为旧分析视图")
+        else:
+            logger.warning("P2 事件影响读取失败，新闻接口降级为旧分析视图", exc_info=True)
+        impact_map = {}
+    for item in items:
+        impacts = list(impact_map.get(int(item["id"]), []))
+        if not any(impact.get("asset_scope") == "cgb" for impact in impacts):
+            legacy = _legacy_cgb_impact(item)
+            if legacy:
+                impacts.insert(0, legacy)
+        item["asset_impacts"] = impacts
+    return items
 
 
 def _priority_cases() -> str:
@@ -255,9 +351,9 @@ def get_news(
                 [model, model] + params,
             )
             rows = cur.fetchall()
-            return ok(
+            return ok(_attach_asset_impacts(
                 [_serialize_news_item(r, include_content=include_content) for r in rows]
-            )
+            ))
 
         if effective_view == "best":
             cur.execute(
@@ -277,9 +373,9 @@ def get_news(
                 params,
             )
             rows = cur.fetchall()
-            return ok(
+            return ok(_attach_asset_impacts(
                 [_serialize_news_item(r, include_content=include_content) for r in rows]
-            )
+            ))
 
         cur.execute(
             f"""
@@ -348,7 +444,7 @@ def get_news(
             )
         )
 
-    return ok(result)
+    return ok(_attach_asset_impacts(result))
 
 
 @router.get("/news/sources")
@@ -599,36 +695,8 @@ def get_news_detail(
         one=False,
     )
 
-    analyses_by_model: Dict[str, Dict[str, Any]] = {}
-    for a_row in all_analysis_rows:
-        analyses_by_model[a_row[3]] = {
-            "direction": a_row[0] or "中性",
-            "horizon": a_row[1] or "短期",
-            "reason": a_row[2] or "待分析",
-            "model": a_row[3],
-        }
-
-    selected_model = model
-    if not selected_model:
-        for model_name in ANALYSIS_MODEL_PRIORITY:
-            if model_name in analyses_by_model:
-                selected_model = model_name
-                break
-    if not selected_model:
-        # 历史数据可能只有 doubao 分析（已不在优先级列表），回退到任一可用模型
-        if analyses_by_model:
-            selected_model = next(iter(analyses_by_model))
-        else:
-            selected_model = "default"
-
-    selected_analysis = analyses_by_model.get(
-        selected_model,
-        {
-            "direction": "中性",
-            "horizon": "短期",
-            "reason": "待分析",
-            "model": selected_model,
-        },
+    selected_model, selected_analysis, analyses_by_model = _select_detail_analysis(
+        all_analysis_rows, model
     )
 
     def _query_factors_for_model(model_name: str) -> List[Dict[str, Any]]:
@@ -654,7 +722,7 @@ def get_news_detail(
             for r in factor_rows
         ]
 
-    selected_factors = _query_factors_for_model(selected_model)
+    selected_factors = _query_factors_for_model(selected_model) if selected_model else []
     analyses_payload: List[Dict[str, Any]] = []
     if include_all_models:
         for model_name, analysis_data in analyses_by_model.items():
@@ -707,7 +775,7 @@ def get_news_detail(
 
     source_key = news_row[4] if news_row[4] else ""
     source_display = mask_news_source(source_key)
-    return ok({
+    payload = {
         "id": news_row[0],
         "title": news_row[1],
         "publish_time": news_row[2],
@@ -726,7 +794,22 @@ def get_news_detail(
         "selected_model": selected_model,
         "factors": selected_factors,
         "analyses": analyses_payload,
-    })
+    }
+    try:
+        event_detail = EventAnalysisRepository.from_environment().get_news_event_detail(news_id)
+    except Exception as exc:
+        if _is_missing_table_error(exc):
+            logger.info("P2 事件详情表尚未部署，新闻详情降级为旧分析视图")
+        else:
+            logger.warning("P2 事件详情读取失败，新闻详情降级", exc_info=True)
+        event_detail = None
+    payload["public_event"] = event_detail
+    payload["asset_impacts"] = list((event_detail or {}).get("asset_impacts") or [])
+    if not any(impact.get("asset_scope") == "cgb" for impact in payload["asset_impacts"]):
+        legacy = _legacy_cgb_impact(payload)
+        if legacy:
+            payload["asset_impacts"].insert(0, legacy)
+    return ok(payload)
 
 
 @router.get("/factor/{factor_code}/news")

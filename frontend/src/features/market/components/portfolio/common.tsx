@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
-import { portfolioKeys, type PortfolioDetail, type PortfolioListResponse } from '@/api/portfolio'
+import { portfolioKeys, type PortfolioDetail, type PortfolioListResponse, type PortfolioMode } from '@/api/portfolio'
 
 export const panelClass = 'rounded-xl border border-[#2a2a2e] bg-[#111111]'
 export const secondaryButtonClass =
@@ -62,6 +62,11 @@ export function StatusBadge({ status }: { status: 'active' | 'archived' }) {
       {status === 'archived' ? '已归档' : '使用中'}
     </span>
   )
+}
+
+export function PortfolioModeBadge({ mode = 'target_allocation' }: { mode?: PortfolioMode }) {
+  const simulated = mode === 'simulated_position'
+  return <span className={`rounded border px-1.5 py-0.5 text-[10px] ${simulated ? 'border-sky-500/25 bg-sky-500/10 text-sky-200' : 'border-violet-500/25 bg-violet-500/10 text-violet-200'}`}>{simulated ? '模拟持仓' : '目标配置'}</span>
 }
 
 export function InlineAlert({

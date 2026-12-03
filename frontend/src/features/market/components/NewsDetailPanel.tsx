@@ -1,13 +1,15 @@
 /**
  * 新闻详情 — Perplexity 风格，absolute 覆盖新闻+收益率区域
  */
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchNewsById, fetchNewsYieldData, fetchSimilarNews } from '@/api/market'
 import NewsContentBlocks from './NewsContentBlocks'
 import { Loading } from '@/components/ui'
 import { WatchlistAction } from './WatchlistAction'
 import NewsAssetImpactSummary from './NewsAssetImpactSummary'
+import EventImpactDetail from './EventImpactDetail'
+import type { AssetScope } from '@/types'
 
 interface Props { newsId: number; onClose: () => void; onNewsClick: (newsId: number) => void; closeLabel?: string }
 
@@ -26,6 +28,7 @@ function formatDateTime(value?: string) {
 }
 
 const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeLabel = '返回发现页' }) => {
+  const [selectedAsset, setSelectedAsset] = useState<AssetScope | null>(null)
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', h)
@@ -79,7 +82,8 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
               <div className="ml-auto flex items-center gap-2"><WatchlistAction objectType="news" objectId={String(detail.id)} title={detail.title} sourceUrl={`/news/${detail.id}`} /></div>
             </div>
 
-            <NewsAssetImpactSummary news={detail} />
+            <NewsAssetImpactSummary news={detail} onSelect={setSelectedAsset} />
+            {selectedAsset && <EventImpactDetail news={detail} asset={selectedAsset} onClose={() => setSelectedAsset(null)} />}
 
             {/* 关联因子与传导明细 */}
             {detail.factors && detail.factors.length > 0 && (

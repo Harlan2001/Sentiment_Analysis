@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FactorDetailPanel from '../components/FactorDetailPanel'
+import ResearchFactorDetailPanel from '../components/ResearchFactorDetailPanel'
 
 /** 因子详情深链路由壳 */
 export default function FactorDetailPage() {
@@ -11,6 +12,13 @@ export default function FactorDetailPage() {
   const stateReturn = (location.state as { from?: string } | null)?.from
   const returnTo = fromHome ? '/home' : stateReturn || '/factors'
   const contextSearch = fromHome ? '?from=home' : ''
+  if (factorId?.startsWith('r-')) {
+    return (
+      <div className="detail-route-page">
+        <ResearchFactorDetailPanel factorId={factorId} onClose={() => navigate(returnTo)} />
+      </div>
+    )
+  }
   return (
     <div className="detail-route-page">
       <FactorDetailPanel

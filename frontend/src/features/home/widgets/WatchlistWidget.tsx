@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { getWatchlistItems } from '@/api/watchlist'
+import { getWatchlistItems, type WatchlistObjectType } from '@/api/watchlist'
 import { PersonalGate, WidgetEmpty, WidgetError, WidgetLoading, usePersonalQueryScope } from './common'
 
-const TYPE_LABELS = { news: '新闻', factor: '因子', macro_signal: '宏观指标' }
+const TYPE_LABELS: Record<WatchlistObjectType, string> = { news: '新闻', event: '事件', factor: '因子', asset: '资产', instrument: '标的', macro_signal: '宏观指标' }
 
 export function WatchlistWidget() {
   const scope = usePersonalQueryScope()

@@ -3,14 +3,17 @@ import ReactECharts from '@/components/ECharts'
 import { Link, useLocation } from 'react-router-dom'
 import { fetchFactorDetail, fetchMacroData, fetchNewsById } from '@/api/market'
 import { getWatchlistItems, removeWatchlistItem, type WatchlistItem, type WatchlistObjectType } from '@/api/watchlist'
+import { WatchlistMonitoringPanel, WatchlistTabs, type WatchlistSection } from '../components/watchlist/WatchlistMonitoringPanel'
 
-type View = 'news' | 'factor' | 'macro_signal'
+type View = 'research' | 'news' | 'factor' | 'macro_signal'
 type NewsAI = { direction?: string; reason?: string }
 const palette = ['#5b8ff9', '#61d9a5', '#f6bd16', '#e8684a', '#6dc8ec', '#9270ca']
 const lineTypes = ['solid', 'dashed', 'dotted', 'solid', 'dashed', 'dotted'] as const
 const symbols = ['circle', 'rect', 'triangle', 'diamond', 'pin', 'arrow'] as const
-const viewNames: Record<View, string> = { news: '新闻情绪', factor: '因子走势', macro_signal: '宏观数据' }
-const typeNames: Record<View, string> = { news: '新闻', factor: '因子', macro_signal: '宏观' }
+const viewNames: Record<View, string> = { research: '全部对象', news: '新闻情绪', factor: '因子走势', macro_signal: '宏观数据' }
+const typeNames: Record<View, string> = { research: '研究对象', news: '新闻', factor: '因子', macro_signal: '宏观' }
+const objectNames: Record<WatchlistObjectType, string> = { news: '新闻', event: '公共事件', factor: '因子', asset: '资产', instrument: '标的', macro_signal: '宏观信号' }
+const assetNames: Record<string, string> = { cn_gov_bond: '中国国债', credit_bond: '信用债', cn_treasury_futures: '国债期货', us_treasury: '美债' }
 const directions: Record<string, string> = { positive: '利多', bullish: '利多', negative: '利空', bearish: '利空', neutral: '中性' }
 const newsAnalysisCache = new Map<string, NewsAI>()
 
@@ -27,9 +30,18 @@ function baseLineOption(name: string, dates: string[], values: Array<number | nu
 }
 
 export default function WatchlistPage() {
+  const [section, setSection] = useState<WatchlistSection>('saved')
+  return section === 'saved'
+    ? <SavedWatchlist onSectionChange={setSection} />
+    : <WatchlistMonitoringPanel section={section} onSectionChange={setSection} />
+}
+
+function SavedWatchlist({ onSectionChange }: { onSectionChange: (section: WatchlistSection) => void }) {
   const location = useLocation()
   const [items, setItems] = useState<WatchlistItem[]>([])
-  const [view, setView] = useState<View>('news')
+  const [view, setView] = useState<View>('research')
+  const [assetFilter, setAssetFilter] = useState('')
+  const [search, setSearch] = useState('')
   const [newsAI, setNewsAI] = useState<Record<string, NewsAI>>({})
   const [newsAnalysisReady, setNewsAnalysisReady] = useState(false)
   const [factorData, setFactorData] = useState<Record<string, any>>({})
@@ -41,10 +53,14 @@ export default function WatchlistPage() {
   useEffect(() => { void load() }, [load, location.key])
   useEffect(() => { const refresh = () => void load(); window.addEventListener('bondsense-watchlist-changed', refresh); return () => window.removeEventListener('bondsense-watchlist-changed', refresh) }, [load])
 
-  const newsItems = useMemo(() => items.filter(item => item.object_type === 'news'), [items])
-  const factorItems = useMemo(() => items.filter(item => item.object_type === 'factor'), [items])
-  const macroItems = useMemo(() => items.filter(item => item.object_type === 'macro_signal'), [items])
-  const visibleItems = view === 'news' ? newsItems : view === 'factor' ? factorItems : macroItems
+  const filteredItems = useMemo(() => items.filter(item => {
+    const asset = item.asset_type || String(item.metadata.asset_type || '')
+    return (!assetFilter || asset === assetFilter) && (!search.trim() || `${item.title} ${item.object_id}`.toLowerCase().includes(search.trim().toLowerCase()))
+  }), [assetFilter, items, search])
+  const newsItems = useMemo(() => filteredItems.filter(item => item.object_type === 'news'), [filteredItems])
+  const factorItems = useMemo(() => filteredItems.filter(item => item.object_type === 'factor'), [filteredItems])
+  const macroItems = useMemo(() => filteredItems.filter(item => item.object_type === 'macro_signal'), [filteredItems])
+  const visibleItems = view === 'research' ? filteredItems : view === 'news' ? newsItems : view === 'factor' ? factorItems : macroItems
 
   useEffect(() => {
     let active = true
@@ -76,6 +92,7 @@ export default function WatchlistPage() {
   }, [macroItems])
 
   const toggleSeries = (id: string) => {
+    if (view !== 'factor' && view !== 'macro_signal') return
     const setter = view === 'factor' ? setSelectedFactors : setSelectedMacros
     setter(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 6 ? [...current, id] : current)
   }
@@ -87,17 +104,28 @@ export default function WatchlistPage() {
   const changeView = (next: View) => setView(next)
   return <div className="watchlist-workspace flex min-w-0">
     <main className="min-w-0 flex-1 space-y-3 px-4 py-3">
-      <header><h1 className="text-lg font-semibold text-white">关注列表</h1></header>
-      <section className="min-h-[250px] rounded-xl border border-[#3a3a40] bg-[#111] p-5"><div className="flex justify-between"><b className="text-base text-white">今日关注叙事</b><span className="text-[11px] text-gray-600">新闻 AI 摘要</span></div><div className="mt-4 max-h-44 space-y-2 overflow-y-auto pr-2 text-xs leading-6 text-gray-400">{narrative.length ? narrative.map(item => <p key={item.id}><b className={(directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利多' ? 'text-rose-300' : (directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利空' ? 'text-emerald-300' : 'text-gray-300'}>{directions[newsAI[item.id]?.direction || 'neutral'] || '中性'}：</b>{newsAI[item.id]?.reason}</p>) : <p className="text-gray-600">暂无已保存的新闻 AI 分析。</p>}</div></section>
-      <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex items-center justify-between"><b className="text-sm text-white">数据分析</b><div className="flex rounded border border-[#343438] p-0.5">{(['news', 'factor', 'macro_signal'] as View[]).map(key => <button key={key} onClick={() => changeView(key)} className={`rounded px-2 py-1 text-[11px] ${view === key ? 'bg-white text-black' : 'text-gray-500'}`}>{viewNames[key]}</button>)}</div></div>
-        {view === 'news' ? newsAnalysisReady ? <ReactECharts key="news-chart" notMerge opts={{ renderer: 'svg' }} style={{ height: 260 }} option={sentimentOption} /> : <div className="flex h-[260px] items-center justify-center"><div className="text-center"><span className="mx-auto block h-5 w-5 animate-spin rounded-full border-2 border-gray-700 border-t-gray-300" /><p className="mt-3 text-xs text-gray-600">正在加载新闻分类分析…</p></div></div> : <CombinedChart view={view} items={visibleItems} selected={view === 'factor' ? selectedFactors : selectedMacros} factorData={factorData} macroData={macroData} />}
+      <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-lg font-semibold text-white">研究关注</h1><p className="mt-1 text-[11px] text-gray-500">收藏对象、监测规则与研究提醒统一管理</p></div><WatchlistTabs section="saved" onChange={onSectionChange} /></header>
+      <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex flex-wrap items-center gap-3"><input aria-label="搜索关注对象" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称或标识" className="min-w-48 flex-1 rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white" /><select aria-label="按资产筛选" value={assetFilter} onChange={event => setAssetFilter(event.target.value)} className="rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white"><option value="">全部资产</option>{Object.entries(assetNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div></section>
+      {view === 'news' && <section className="min-h-[250px] rounded-xl border border-[#3a3a40] bg-[#111] p-5"><div className="flex justify-between"><b className="text-base text-white">今日关注叙事</b><span className="text-[11px] text-gray-600">新闻 AI 摘要</span></div><div className="mt-4 max-h-44 space-y-2 overflow-y-auto pr-2 text-xs leading-6 text-gray-400">{narrative.length ? narrative.map(item => <p key={item.id}><b className={(directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利多' ? 'text-rose-300' : (directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利空' ? 'text-emerald-300' : 'text-gray-300'}>{directions[newsAI[item.id]?.direction || 'neutral'] || '中性'}：</b>{newsAI[item.id]?.reason}</p>) : <p className="text-gray-600">暂无已保存的新闻 AI 分析。</p>}</div></section>}
+      <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex items-center justify-between"><b className="text-sm text-white">{view === 'research' ? '关注概览' : '数据分析'}</b><div className="flex rounded border border-[#343438] p-0.5">{(['research', 'news', 'factor', 'macro_signal'] as View[]).map(key => <button key={key} onClick={() => changeView(key)} className={`rounded px-2 py-1 text-[11px] ${view === key ? 'bg-white text-black' : 'text-gray-500'}`}>{viewNames[key]}</button>)}</div></div>
+        {view === 'research' ? <ResearchOverview items={visibleItems} /> : view === 'news' ? newsAnalysisReady ? <ReactECharts key="news-chart" notMerge opts={{ renderer: 'svg' }} style={{ height: 260 }} option={sentimentOption} /> : <div className="flex h-[260px] items-center justify-center"><div className="text-center"><span className="mx-auto block h-5 w-5 animate-spin rounded-full border-2 border-gray-700 border-t-gray-300" /><p className="mt-3 text-xs text-gray-600">正在加载新闻分类分析…</p></div></div> : <CombinedChart view={view} items={visibleItems} selected={view === 'factor' ? selectedFactors : selectedMacros} factorData={factorData} macroData={macroData} />}
       </section>
     </main>
-    <aside className="sticky top-0 h-full w-[21rem] shrink-0 border-l border-[#2a2a2e] bg-[#111]"><div className="border-b border-[#2a2a2e] p-3"><b className="text-sm text-white">{typeNames[view]}关注列表</b><p className="mt-1 text-[11px] text-gray-600">{view === 'news' ? '查看详情或取消关注' : '点击整行控制左侧图表，最多选择 6 项'}</p></div><div className="p-2">{visibleItems.map((item, index) => { const selected = view === 'factor' ? selectedFactors.includes(item.object_id) : view === 'macro_signal' ? selectedMacros.includes(item.object_id) : false; return <div key={item.id} role={view === 'news' ? undefined : 'button'} tabIndex={view === 'news' ? undefined : 0} onClick={() => { if (view !== 'news') toggleSeries(item.object_id) }} onKeyDown={event => { if (view !== 'news' && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleSeries(item.object_id) } }} className={`mb-1 rounded-lg p-3 ${view === 'news' ? '' : 'cursor-pointer'} ${selected ? 'bg-[#303034]' : 'hover:bg-[#19191c]'}`}><div className="flex w-full items-start gap-2 text-left">{selected && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: palette[index % palette.length] }} />}<b className="min-w-0 flex-1 truncate text-xs text-gray-200">{item.title}</b></div><div className="mt-2 flex gap-3 text-[11px]">{item.source_url && <Link to={item.source_url} onClick={event => event.stopPropagation()} className="text-gray-400 hover:text-white">查看详情</Link>}<button type="button" onClick={event => { event.stopPropagation(); void remove(item) }} className="text-rose-300">取消关注</button></div></div>})}</div></aside>
+    <aside className="sticky top-0 h-full w-[21rem] shrink-0 border-l border-[#2a2a2e] bg-[#111]"><div className="border-b border-[#2a2a2e] p-3"><b className="text-sm text-white">{typeNames[view]}关注列表</b><p className="mt-1 text-[11px] text-gray-600">{view === 'factor' || view === 'macro_signal' ? '点击整行控制左侧图表，最多选择 6 项' : '查看原始研究对象或取消关注'}</p></div><div className="p-2">{visibleItems.map((item, index) => { const selectable = view === 'factor' || view === 'macro_signal'; const selected = view === 'factor' ? selectedFactors.includes(item.object_id) : view === 'macro_signal' ? selectedMacros.includes(item.object_id) : false; const asset = item.asset_type || String(item.metadata.asset_type || ''); return <div key={item.id} role={selectable ? 'button' : undefined} tabIndex={selectable ? 0 : undefined} onClick={() => { if (selectable) toggleSeries(item.object_id) }} onKeyDown={event => { if (selectable && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleSeries(item.object_id) } }} className={`mb-1 rounded-lg p-3 ${selectable ? 'cursor-pointer' : ''} ${selected ? 'bg-[#303034]' : 'hover:bg-[#19191c]'}`}><div className="flex w-full items-start gap-2 text-left">{selected && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: palette[index % palette.length] }} />}<div className="min-w-0 flex-1"><b className="block truncate text-xs text-gray-200">{item.title}</b><span className="mt-1 block text-[10px] text-gray-600">{objectNames[item.object_type]}{asset ? ` · ${assetNames[asset] || asset}` : ''}{item.instrument_id ? ` · ${item.instrument_id}` : ''}</span></div></div><div className="mt-2 flex gap-3 text-[11px]">{item.source_url && <Link to={item.source_url} onClick={event => event.stopPropagation()} className="text-gray-400 hover:text-white">查看详情</Link>}<button type="button" onClick={event => { event.stopPropagation(); void remove(item) }} className="text-rose-300">取消关注</button></div></div>})}</div></aside>
   </div>
 }
 
-function CombinedChart({ view, items, selected, factorData, macroData }: { view: Exclude<View, 'news'>; items: WatchlistItem[]; selected: string[]; factorData: Record<string, any>; macroData: Record<string, any> }) {
+function ResearchOverview({ items }: { items: WatchlistItem[] }) {
+  if (!items.length) return <div className="flex h-[260px] items-center justify-center text-xs text-gray-600">当前筛选条件下没有关注对象。</div>
+  const objectCounts = items.reduce<Record<string, number>>((counts, item) => ({ ...counts, [item.object_type]: (counts[item.object_type] || 0) + 1 }), {})
+  const assetCounts = items.reduce<Record<string, number>>((counts, item) => {
+    const asset = item.asset_type || String(item.metadata.asset_type || '未标注资产')
+    return { ...counts, [asset]: (counts[asset] || 0) + 1 }
+  }, {})
+  return <div className="grid min-h-[260px] gap-3 py-4 md:grid-cols-2"><div className="rounded-lg border border-[#29292e] bg-[#0d0d0d] p-4"><h3 className="text-xs font-medium text-gray-300">按对象类型</h3><dl className="mt-3 space-y-2">{Object.entries(objectCounts).map(([key, count]) => <div key={key} className="flex items-center justify-between text-xs"><dt className="text-gray-500">{objectNames[key as WatchlistObjectType] || key}</dt><dd className="font-mono text-gray-200">{count}</dd></div>)}</dl></div><div className="rounded-lg border border-[#29292e] bg-[#0d0d0d] p-4"><h3 className="text-xs font-medium text-gray-300">按资产范围</h3><dl className="mt-3 space-y-2">{Object.entries(assetCounts).map(([key, count]) => <div key={key} className="flex items-center justify-between text-xs"><dt className="text-gray-500">{assetNames[key] || key}</dt><dd className="font-mono text-gray-200">{count}</dd></div>)}</dl></div></div>
+}
+
+function CombinedChart({ view, items, selected, factorData, macroData }: { view: Exclude<View, 'news' | 'research'>; items: WatchlistItem[]; selected: string[]; factorData: Record<string, any>; macroData: Record<string, any> }) {
   const shown = items.filter(item => selected.includes(item.object_id)).slice(0, 6)
   if (!shown.length) return <div className="flex h-[260px] items-center justify-center text-xs text-gray-600">从右侧选择要展示的{view === 'factor' ? '因子' : '宏观指标'}。</div>
   const allDates = Array.from(new Set(shown.flatMap(item => { const raw = view === 'factor' ? factorData[item.object_id] : macroData[item.object_id]; return (view === 'factor' ? raw?.daily_counts || [] : raw?.data || []).map((point: any) => view === 'factor' ? point.date : point.datestr) }))).sort()
