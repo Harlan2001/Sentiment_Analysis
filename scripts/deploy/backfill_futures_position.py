@@ -1,7 +1,8 @@
 """一次性回填：抓取近 N 个交易日的国债期货持仓并入库。
 
 用途：趋势图需要历史才有意义。属一次性工具脚本，非定时任务。
-用法：uv run python -m scripts.backfill_futures_position 60
+开发环境用法（部署后模块名为 scripts.backfill_futures_position）：
+    uv run python -m scripts.deploy.backfill_futures_position 60
 """
 
 from __future__ import annotations

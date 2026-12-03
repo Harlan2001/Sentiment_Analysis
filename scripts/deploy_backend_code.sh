@@ -66,12 +66,20 @@ deploy_to() {
     # 环境变量文件（release/{target}.env → .env）
     cp "release/${TARGET}.env" "$TMPDIR/.env"
 
-    # 定时任务脚本（去掉环境后缀，如 analysis_fallback_bigfrontend.sh → analysis_fallback.sh）
-    mkdir -p "$TMPDIR/scripts"
-    for f in scripts/deploy/*_${TARGET}.sh; do
+    # 服务器脚本整体来自 scripts/deploy/，目录内容直接映射为服务器 scripts/。
+    # 开发/CI 脚本留在 scripts/ 根目录，不进入部署包。
+    cp -r scripts/deploy "$TMPDIR/scripts"
+
+    # 同一目录中保留两套 cron 模板；打包时去掉另一套环境，并将目标环境模板改为实际名称。
+    local OTHER_TARGET="bigfrontend"
+    if [ "$TARGET" = "bigfrontend" ]; then
+        OTHER_TARGET="saas"
+    fi
+    rm -f "$TMPDIR/scripts/"*_"${OTHER_TARGET}.sh"
+    for f in "$TMPDIR/scripts/"*_"${TARGET}.sh"; do
         local basename="${f##*/}"
         local newname="${basename%_${TARGET}.sh}.sh"
-        cp "$f" "$TMPDIR/scripts/$newname"
+        mv "$f" "$TMPDIR/scripts/$newname"
     done
 
     # 清理编译缓存
@@ -97,6 +105,7 @@ deploy_to() {
     echo "  [3/4] 解包部署文件..."
 
     "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
+set -e
 cd ${SERVER_PATH}
 # 先删旧代码/配置文件再解压 —— 被删除的源文件才会同步移除
 # 刻意保留 data/ logs/ models/（挂载卷，不在此包内）
@@ -112,6 +121,7 @@ REMOTE_EOF
     echo "  [4/4] 重启后端..."
 
     "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
+set -e
 cd ${SERVER_PATH}
 echo "  重启容器..."
 # up 只在 compose 配置/镜像变化时重建容器；代码走 bind mount（./backend → /app/backend），
@@ -119,6 +129,8 @@ echo "  重启容器..."
 # 因此 up 之后必须再 restart，强制进程重新加载挂载进去的新代码。
 docker compose up -d backend mcp
 docker compose restart backend mcp
+# 防止部署包漏文件或挂载未生效时，定时任务到夜间才暴露 ModuleNotFoundError。
+docker compose exec -T backend test -r /app/scripts/recompute_news_importance.py
 echo ""
 echo "  容器状态:"
 docker compose ps

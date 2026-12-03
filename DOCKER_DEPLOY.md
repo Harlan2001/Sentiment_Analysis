@@ -99,9 +99,10 @@ PYTHONUNBUFFERED=1
 ```
 
 脚本做的事：
-1. 打包 `main.py` + `backend/` + `docker-compose.yml` + `release/{target}.env` + 定时任务脚本
-2. scp 到服务器并解包
-3. 执行 `docker compose up -d backend`。该命令不强制重建容器；若服务未自动重载代码，需额外执行 `docker compose restart backend`
+1. 打包 `main.py` + `backend/` + `docker-compose.yml` + `release/{target}.env`，并整体复制 `scripts/deploy/`
+2. 移除另一环境的 cron 模板，将目标环境模板重命名为不带后缀的实际脚本名
+3. scp 到服务器并解包；开发和 CI 脚本不会进入部署包
+4. 执行 `docker compose up -d backend mcp` 和 `docker compose restart backend mcp`，再检查 `/app/scripts/recompute_news_importance.py` 可读
 
 ### 模式 B：前端更新（构建机 build → 传镜像 → 服务器 load）
 
@@ -143,12 +144,12 @@ PYTHONUNBUFFERED=1
 脚本做的事：
 1. 构建机执行 `docker compose build backend`
 2. 构建机执行 `docker save sentiment-backend:latest | gzip`，再通过 `scp` 上传镜像包
-3. 传输 `release/{target}.env` + `docker-compose.yml` + 定时任务脚本
-4. 服务器执行 `gunzip -c | docker load`，随后执行 `docker compose up -d --no-deps --force-recreate backend`
+3. 传输 `release/{target}.env` + `docker-compose.yml`，并整体打包 `scripts/deploy/`（按环境筛选和重命名 cron 模板）
+4. 服务器执行 `gunzip -c | docker load`，随后执行 `docker compose up -d --no-deps --force-recreate backend` 并验证运维脚本挂载
 
 服务器端不会执行 `docker build`、`docker pull` 或前端构建；只需能通过 SSH/SCP 接收文件，并已安装 Docker 和 Docker Compose。
 
-> **代码挂载说明**：当前 compose 将服务器的 `main.py` 和 `backend/` 挂载进容器。因此 Python 业务代码通常应使用模式 A 发布；模式 C 用于更新镜像中的依赖和运行环境。镜像中的同名代码会被这两个挂载覆盖。
+> **代码挂载说明**：当前 compose 将服务器的 `main.py`、`backend/` 和 `scripts/` 挂载进容器。因此 Python 业务代码通常应使用模式 A 发布；模式 C 用于更新镜像中的依赖和运行环境。镜像中的同名代码会被这些挂载覆盖。仓库只有 `scripts/deploy/` 会进入服务器的 `scripts/`，开发与 CI 脚本不下发。
 
 
 ## 7. 首次部署
@@ -197,18 +198,23 @@ curl http://localhost:8000/health
 
 服务器上的 Cron 配置（`crontab -e`）：
 
-```
-# 每天 19:00 — 收益率数据更新
-0 19 * * * /opt/sentiment/yield_update.sh
+```cron
+# 大前台：每天 19:00 — 收益率数据更新
+0 19 * * * /opt/sentiment/scripts/yield_update.sh
 
 # 每天 09:00 — 生成预测报告（不生成 PDF，不推送飞书）
-0 9 * * * /opt/sentiment/report_gen.sh
+0 9 * * * /opt/sentiment/scripts/report_gen.sh
 
 # 每天 23:00 — 分析补偿兜底
-0 23 * * * /opt/sentiment/analysis_fallback.sh
+0 23 * * * /opt/sentiment/scripts/analysis_fallback.sh
+
+# 每天 23:30 — 新闻重要性分窗口回算
+30 23 * * * /opt/sentiment/scripts/recompute_importance.sh
 ```
 
-脚本文件在构建机 `scripts/deploy/` 目录，按服务器区分后缀（`_bigfrontend.sh` / `_saas.sh`），部署时自动去掉后缀复制到服务器。**不同服务器的 Cron 内容完全一样**，因为脚本名已统一。
+SaaS 使用相同文件名，将 `/opt/sentiment` 替换为 `/data/sentiment`。脚本源文件在构建机
+`scripts/deploy/` 目录，按服务器区分后缀（`_bigfrontend.sh` / `_saas.sh`），部署时
+自动去掉后缀；共用的运维 Python 脚本也从该目录整体上传到服务器 `scripts/`。
 
 ## 9. 日常运维
 

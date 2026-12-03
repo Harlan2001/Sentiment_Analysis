@@ -1,8 +1,8 @@
 """批量计算因子事件研究并落库。
 
-用法：
-    uv run python -m scripts.run_factor_backtest          # 全部因子
-    uv run python -m scripts.run_factor_backtest 50       # 只跑事件数前 50 的因子
+开发环境用法（部署后模块名为 scripts.run_factor_backtest）：
+    uv run python -m scripts.deploy.run_factor_backtest          # 全部因子
+    uv run python -m scripts.deploy.run_factor_backtest 50       # 只跑事件数前 50 的因子
 
 为什么批量落库：news_factor 有 6.4 万行，实时算会让页面请求超时；
 页面只读结果（factor_event_study 表）。

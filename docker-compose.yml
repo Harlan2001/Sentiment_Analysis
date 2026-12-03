@@ -29,6 +29,7 @@ services:
       # === 代码热替换：只传代码文件，不用重打镜像 ===
       - ./main.py:/app/main.py:ro
       - ./backend:/app/backend:ro
+      - ./scripts:/app/scripts:ro
     networks:
       - sentiment-network
     restart: unless-stopped
