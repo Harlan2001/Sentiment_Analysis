@@ -70,6 +70,7 @@ def log_llm_usage(
     prompt_tokens: int = 0,
     completion_tokens: int = 0,
     total_tokens: int = 0,
+    request_id: Optional[str] = None,
     success: bool = True,
     error_message: Optional[str] = None,
     latency_ms: Optional[int] = None,
@@ -80,8 +81,9 @@ def log_llm_usage(
         execute_update(
             """INSERT INTO llm_usage_log
             (user_id, username, call_source, model_name, provider_model,
-             prompt_tokens, completion_tokens, total_tokens, success, error_message, latency_ms)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+             prompt_tokens, completion_tokens, total_tokens, request_id,
+             success, error_message, latency_ms)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (
                 user_id,
                 username,
@@ -91,6 +93,7 @@ def log_llm_usage(
                 prompt_tokens,
                 completion_tokens,
                 total_tokens,
+                request_id,
                 1 if success else 0,
                 (error_message or "")[:1000] if error_message else None,
                 latency_ms,

@@ -11,12 +11,63 @@ export interface Factor {
   driver?: string
 }
 
+export interface NewsAnalysisProcessTrigger {
+  event?: string
+  evidence?: string
+  [key: string]: unknown
+}
+
+export interface NewsAnalysisProcessFactor {
+  code?: string
+  name?: string
+  category?: string
+  type?: string
+  direction?: string
+  logic_impact?: string
+  is_new_discovery?: boolean
+  [key: string]: unknown
+}
+
+export interface NewsAnalysisProcessOutput {
+  summary?: string
+  triggers?: Array<NewsAnalysisProcessTrigger | string>
+  economic_variables?: string[]
+  uncertainties?: string[]
+  insufficient_information?: boolean
+  factors?: NewsAnalysisProcessFactor[]
+  direction?: string
+  horizon?: string
+  reason?: string
+  dominant_logic?: string
+  conflicts?: string[]
+  [key: string]: unknown
+}
+
+export interface NewsAnalysisStage {
+  key: 'event_extraction' | 'factor_linking' | 'decision' | string
+  title?: string
+  status?: string
+  attempts?: number
+  latency_ms?: number
+  total_tokens?: number
+  output: NewsAnalysisProcessOutput
+  [key: string]: unknown
+}
+
+export interface NewsAnalysisProcess {
+  version: string
+  prompt_version?: string
+  stages: NewsAnalysisStage[]
+  [key: string]: unknown
+}
+
 export interface NewsAnalysisItem {
   direction: string
   horizon: string
   reason: string
   model: string
   factors?: Factor[]
+  analysis_process?: NewsAnalysisProcess | null
 }
 
 export interface Prediction {
@@ -123,6 +174,7 @@ export interface NewsItem {
   analyses?: NewsAnalysisItem[] // 多模型结果
   asset_impacts?: EventAssetImpact[]
   public_event?: PublicResearchEvent | null
+  analysis_process?: NewsAnalysisProcess | null // 三阶段 AI 推导过程，旧记录为空
 }
 
 export interface NewsSearchItem {

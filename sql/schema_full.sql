@@ -65,6 +65,14 @@ DROP TABLE IF EXISTS `analysis`;
 
 DROP TABLE IF EXISTS `bond_master`;
 
+DROP TABLE IF EXISTS `checkpoint_migrations`;
+
+DROP TABLE IF EXISTS `checkpoint_blobs`;
+
+DROP TABLE IF EXISTS `checkpoint_writes`;
+
+DROP TABLE IF EXISTS `checkpoints`;
+
 DROP TABLE IF EXISTS `credit_curve`;
 
 DROP TABLE IF EXISTS `daily_news_summary_tasks`;
@@ -288,6 +296,7 @@ CREATE TABLE `analysis` (
   `direction` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `horizon` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `reason` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `process_json` json DEFAULT NULL COMMENT '三阶段分析过程（版本化结构化输出、耗时与token元数据）',
   `model` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`news_id`,`model`),
@@ -318,6 +327,56 @@ CREATE TABLE `bond_master` (
   KEY `idx_bond_master_filter` (`owner_username`,`deleted_at`,`bond_category`,`rating`),
   KEY `idx_bond_master_maturity` (`owner_username`,`deleted_at`,`maturity_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='债券档案（券池）';
+
+CREATE TABLE `checkpoint_migrations` (
+  `v` int NOT NULL,
+  PRIMARY KEY (`v`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `checkpoints` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `checkpoint_id` varchar(150) NOT NULL,
+  `parent_checkpoint_id` varchar(150) DEFAULT NULL,
+  `type` varchar(150) DEFAULT NULL,
+  `checkpoint` json NOT NULL,
+  `metadata` json NOT NULL,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`),
+  KEY `checkpoints_thread_id_idx` (`thread_id`),
+  KEY `checkpoints_checkpoint_id_idx` (`checkpoint_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `checkpoint_blobs` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `channel` varchar(150) NOT NULL,
+  `version` varchar(150) NOT NULL,
+  `type` varchar(150) NOT NULL,
+  `blob` longblob,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`channel`,`version`),
+  KEY `checkpoint_blobs_thread_id_idx` (`thread_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `checkpoint_writes` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `checkpoint_id` varchar(150) NOT NULL,
+  `task_id` varchar(150) NOT NULL,
+  `task_path` varchar(2000) NOT NULL DEFAULT '',
+  `idx` int NOT NULL,
+  `channel` varchar(150) NOT NULL,
+  `type` varchar(150) DEFAULT NULL,
+  `blob` longblob NOT NULL,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`,`task_id`,`idx`),
+  KEY `checkpoint_writes_thread_id_idx` (`thread_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `checkpoint_migrations` (`v`) VALUES
+  (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
+  (12),(13),(14),(15),(16),(17),(18),(19),(20),(21);
 
 CREATE TABLE `credit_curve` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,

@@ -1,16 +1,17 @@
-"""analysis/analyzer 单测：LLM 分析主流程与错误分支。
+"""analysis/analyzer 与三阶段链单测。
 
-不碰真实 DB / LLM：monkeypatch 掉 DBOperations.get_news_by_id、analyzer.async_chat_completion
-与 analyzer.get_factor_prompt_text（prompt 内的预定义因子列表来自 factor 表，需一并打桩）。
-覆盖主路径、发布日缺失兜底、空响应、无 JSON、JSON 解析失败、新闻/ID 异常、LLM 外部异常等分支。
+不碰真实 DB / LLM：新闻读取、LLM、因子目录、MySQL checkpointer 和 lock 均打桩；
+checkpoint 使用内存实现以覆盖续跑语义。
 """
 
 import json
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
-from backend.analysis import analyzer
+from backend.analysis import analysis_chain, analyzer
 from backend.analysis.analyzer import (
     AnalysisError,
     analyze_bond_yield_async,
@@ -19,40 +20,108 @@ from backend.analysis.analyzer import (
 
 
 def _resp(content: str):
-    """构造 chat.completions 形状的响应（含 usage=None，token 日志分支被吞不影响结果）。"""
     return SimpleNamespace(
         choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
         usage=None,
     )
 
 
-def _valid_json() -> str:
-    return json.dumps(
-        {
-            "direction": "positive",
-            "horizon": "短期",
-            "reason": "降息预期支撑债市",
-            "factors": [
-                {"code": "RATE", "name": "利率", "category": "MACRO", "direction": "positive"}
-            ],
-        }
-    )
+def _event_json() -> dict:
+    return {
+        "summary": "央行宣布降息，流动性宽松预期升温",
+        "triggers": [{"event": "央行宣布降息", "evidence": "新闻标题"}],
+        "economic_variables": ["流动性", "利率预期"],
+        "uncertainties": [],
+        "insufficient_information": False,
+    }
+
+
+def _factor_json() -> dict:
+    return {
+        "factors": [
+            {
+                "code": "RATE",
+                "name": "利率",
+                "category": "MACRO",
+                "type": "quantitative",
+                "direction": "positive",
+                "logic_impact": "降息 → 流动性宽松 → 收益率下行",
+                "is_new_discovery": False,
+            }
+        ]
+    }
+
+
+def _decision_json() -> dict:
+    return {
+        "direction": "positive",
+        "horizon": "短期",
+        "reason": "降息释放宽松信号，流动性改善并推动收益率下行",
+        "dominant_logic": "货币政策宽松主导",
+        "conflicts": [],
+    }
+
+
+def _stage_payload(stage: str) -> dict:
+    return {
+        "event_extraction": _event_json(),
+        "factor_linking": _factor_json(),
+        "decision": _decision_json(),
+    }[stage]
+
+
+def _stage_from_prompt(prompt: str) -> str:
+    if "【阶段2：因子匹配与传导】" in prompt:
+        return "factor_linking"
+    if "【阶段3：方向与冲突汇总】" in prompt:
+        return "decision"
+    return "event_extraction"
 
 
 def _news(publish_date: str = "2026-09-01") -> dict:
-    return {"title": "央行宣布降息", "content": "……全文……", "publish_date": publish_date}
+    return {
+        "title": "央行宣布降息",
+        "content": "……全文……",
+        "publish_date": publish_date,
+    }
+
+
+@pytest.fixture
+def memory_saver():
+    try:
+        from langgraph.checkpoint.memory import InMemorySaver
+
+        return InMemorySaver()
+    except ImportError:  # pragma: no cover - 兼容旧版 LangGraph
+        from langgraph.checkpoint.memory import MemorySaver
+
+        return MemorySaver()
 
 
 @pytest.fixture(autouse=True)
-def _patch_llm(monkeypatch):
-    """默认: async_chat_completion 返回合法 JSON；get_factor_prompt_text 返回固定因子列表（不碰 DB）。单个用例可覆盖。"""
+def _patch_chain(monkeypatch, memory_saver):
     async def _default(**kwargs):
-        return _resp(_valid_json())
+        prompt = kwargs["messages"][0]["content"]
+        stage = _stage_from_prompt(prompt)
+        return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
 
-    monkeypatch.setattr(analyzer, "async_chat_completion", _default)
+    @asynccontextmanager
+    async def _open_saver():
+        yield memory_saver
+
+    @asynccontextmanager
+    async def _noop_lock(*args, **kwargs):
+        yield
+
+    monkeypatch.setattr(analysis_chain, "async_chat_completion", _default)
     monkeypatch.setattr(
-        analyzer, "get_factor_prompt_text", lambda: "【MACRO】\n  Quantitative（量化）: RATE(利率)"
+        analysis_chain,
+        "get_factor_prompt_text",
+        lambda: "【MACRO】\n  Quantitative（量化）: RATE(利率)",
     )
+    monkeypatch.setattr(analysis_chain, "log_llm_usage", lambda **kwargs: None)
+    monkeypatch.setattr(analysis_chain, "open_mysql_checkpointer", _open_saver)
+    monkeypatch.setattr(analysis_chain, "news_analysis_lock", _noop_lock)
 
 
 def _stub_news(monkeypatch, news_row):
@@ -73,14 +142,23 @@ class TestAnalyzeBondYield:
     async def test_success_main_path(self, monkeypatch):
         _stub_news(monkeypatch, _news())
         result = await analyze_bond_yield_async(news_id=1)
+
         assert result["direction"] == "positive"
+        assert result["horizon"] == "短期"
         assert result["factors"][0]["code"] == "RATE"
+        assert [stage["key"] for stage in result["analysis_process"]["stages"]] == [
+            "event_extraction",
+            "factor_linking",
+            "decision",
+        ]
+        assert result["analysis_process"]["stages"][0]["output"]["summary"]
 
     async def test_missing_publish_date_returns_fallback(self, monkeypatch):
         _stub_news(monkeypatch, _news(publish_date=""))
         result = await analyze_bond_yield_async(news_id=1)
         assert result["direction"] == "neutral"
         assert "发布日" in result["reason"]
+        assert "analysis_process" not in result
 
     async def test_zero_news_id_raises(self, monkeypatch):
         with pytest.raises(AnalysisError, match="无法获取新闻ID"):
@@ -97,7 +175,7 @@ class TestAnalyzeBondYield:
         async def _empty(**kwargs):
             return _resp("")
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _empty)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _empty)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -107,7 +185,7 @@ class TestAnalyzeBondYield:
         async def _nojson(**kwargs):
             return _resp("抱歉，我无法判断。")
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _nojson)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _nojson)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -115,10 +193,9 @@ class TestAnalyzeBondYield:
         _stub_news(monkeypatch, _news())
 
         async def _badjson(**kwargs):
-            # extract_json_string 能提取出 { ... } 但 json.loads 失败
             return _resp('{"direction": ::broken::}')
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _badjson)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _badjson)
         with pytest.raises(AnalysisError, match="LLM JSON解析错误"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -128,19 +205,144 @@ class TestAnalyzeBondYield:
         async def _boom(**kwargs):
             raise RuntimeError("upstream 500")
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _boom)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _boom)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
-    async def test_llm_receives_model_and_prompt(self, monkeypatch):
+    async def test_llm_receives_model_and_chained_prompts(self, monkeypatch):
         _stub_news(monkeypatch, _news())
         calls = []
 
         async def _spy(**kwargs):
             calls.append(kwargs)
-            return _resp(_valid_json())
+            prompt = kwargs["messages"][0]["content"]
+            stage = _stage_from_prompt(prompt)
+            return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _spy)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _spy)
         await analyze_bond_yield_async(news_id=1, model_name="glm")
-        assert calls[0]["model"]  # provider model（注册表解析）
-        assert "央行宣布降息" in calls[0]["messages"][0]["content"]  # prompt 含新闻内容
+
+        assert len(calls) == 3
+        assert all(call["model"] for call in calls)
+        assert "央行宣布降息" in calls[0]["messages"][0]["content"]
+        assert "RATE(利率)" in calls[1]["messages"][0]["content"]
+        assert "流动性宽松预期升温" in calls[1]["messages"][0]["content"]
+        assert "货币政策宽松主导" not in calls[2]["messages"][0]["content"]
+        assert "降息释放宽松信号" not in calls[2]["messages"][0]["content"]
+
+    async def test_invalid_stage_output_is_repaired_once(self, monkeypatch):
+        _stub_news(monkeypatch, _news())
+        calls = []
+
+        async def _flaky_event(**kwargs):
+            prompt = kwargs["messages"][0]["content"]
+            stage = _stage_from_prompt(prompt)
+            calls.append((stage, len(kwargs["messages"])))
+            if stage == "event_extraction" and len(calls) == 1:
+                return _resp('{"triggers": [{"evidence": "缺少 event"}]}')
+            return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
+
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_event)
+        result = await analyze_bond_yield_async(news_id=1)
+
+        event_stage = result["analysis_process"]["stages"][0]
+        assert event_stage["attempts"] == 2
+        assert calls[0] == ("event_extraction", 1)
+        assert calls[1][0] == "event_extraction"
+        assert calls[1][1] == 3
+
+    async def test_failed_chain_resumes_from_checkpoint(self, monkeypatch):
+        _stub_news(monkeypatch, _news())
+        event_calls = 0
+        factor_calls = 0
+
+        async def _flaky_factor(**kwargs):
+            nonlocal event_calls, factor_calls
+            prompt = kwargs["messages"][0]["content"]
+            stage = _stage_from_prompt(prompt)
+            if stage == "event_extraction":
+                event_calls += 1
+            elif stage == "factor_linking":
+                factor_calls += 1
+                if factor_calls == 1:
+                    raise RuntimeError("factor stage temporary failure")
+            return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
+
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_factor)
+
+        with pytest.raises(AnalysisError, match="factor_linking LLM API调用失败"):
+            await analyze_bond_yield_async(news_id=1)
+
+        result = await analyze_bond_yield_async(news_id=1)
+        assert result["direction"] == "positive"
+        assert event_calls == 1
+        assert factor_calls == 2
+
+    async def test_process_response_strips_large_process_but_saves_it(self, monkeypatch):
+        conn = MagicMock()
+
+        class _ConnContext:
+            def __enter__(self):
+                return conn
+
+            def __exit__(self, *args):
+                return False
+
+        saved = {}
+
+        def _save(**kwargs):
+            saved.update(kwargs)
+
+        class _Processor:
+            def __init__(self, model_name):
+                self.model_name = model_name
+
+            def process_analysis_result(self, **kwargs):
+                return True
+
+        async def _analyze(news_id, model_name=None, force_restart=False):
+            return {
+                "direction": "positive",
+                "horizon": "短期",
+                "reason": "理由",
+                "factors": [],
+                "analysis_process": {"version": "v1", "stages": []},
+            }
+
+        monkeypatch.setattr(analyzer, "get_db_connection", lambda: _ConnContext())
+        monkeypatch.setattr(analyzer, "analyze_bond_yield_async", _analyze)
+        monkeypatch.setattr(analyzer.DBOperations, "save_analysis_result", _save)
+        monkeypatch.setattr(analyzer, "AnalysisResultProcessor", _Processor)
+
+        result = await analyzer.process_single_news_analysis(1)
+
+        assert result["success"] is True
+        assert "analysis_process" not in result["analysis"]
+        assert saved["analysis_result"]["analysis_process"]["version"] == "v1"
+        conn.commit.assert_called_once()
+        conn.rollback.assert_not_called()
+
+    async def test_force_restart_discards_incomplete_checkpoint(self, monkeypatch):
+        _stub_news(monkeypatch, _news())
+        event_calls = 0
+        factor_calls = 0
+
+        async def _flaky_factor(**kwargs):
+            nonlocal event_calls, factor_calls
+            prompt = kwargs["messages"][0]["content"]
+            stage = _stage_from_prompt(prompt)
+            if stage == "event_extraction":
+                event_calls += 1
+            elif stage == "factor_linking":
+                factor_calls += 1
+                if factor_calls == 1:
+                    raise RuntimeError("factor stage temporary failure")
+            return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
+
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_factor)
+
+        with pytest.raises(AnalysisError):
+            await analyze_bond_yield_async(news_id=1)
+
+        await analyze_bond_yield_async(news_id=1, force_restart=True)
+        assert event_calls == 2
