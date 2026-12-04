@@ -8,83 +8,27 @@
 #   ./scripts/deploy_backend_code.sh saas          # 部署到 Saas（京东云，需跳板机）
 #   ./scripts/deploy_backend_code.sh both          # 同时部署两个服务器
 # =============================================================================
-set -e
-
-# 确保非交互式脚本也能找到系统命令（WSL 兼容）
-export PATH="/usr/bin:/usr/local/bin:/bin:/usr/sbin:/sbin:$PATH"
+set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+# shellcheck source=scripts/deploy_common.sh
+source "$SCRIPT_DIR/deploy_common.sh"
 
-cd "$PROJECT_DIR"
-
-# ======================== 服务器配置 ========================
-declare -A HOST USER SERVER_PATH IS_SAAS
-
-HOST[bigfrontend]="10.253.50.112"
-USER[bigfrontend]="admin"
-SERVER_PATH[bigfrontend]="/opt/sentiment"
-IS_SAAS[bigfrontend]="false"
-
-HOST[saas]="172.18.0.23"
-USER[saas]="root"
-SERVER_PATH[saas]="/data/sentiment"
-IS_SAAS[saas]="true"
-
-# ======================== 部署函数 ========================
 deploy_to() {
-    local TARGET="$1"
-    local SERVER_HOST="${HOST[$TARGET]}"
-    local SERVER_USER="${USER[$TARGET]}"
-    local SERVER_PATH="${SERVER_PATH[$TARGET]}"
-    local SSH_CMD
-    local SCP_CMD
-
-    if [ "${IS_SAAS[$TARGET]}" = "true" ]; then
-        SSH_CMD=(ssh -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p")
-        SCP_CMD=(scp -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p")
-    else
-        SSH_CMD=(ssh)
-        SCP_CMD=(scp)
-    fi
+    local target="$1"
 
     echo ""
     echo "──────────────────────────────────────"
-    echo "  目标: $TARGET → $SERVER_USER@$SERVER_HOST"
+    echo "  目标: $target → ${SERVER_USER[$target]}@${HOST[$target]}"
     echo "──────────────────────────────────────"
 
     # --- 构建部署包 ---
     echo ""
     echo "  [1/4] 构建部署包..."
 
-    local TMPDIR
-    TMPDIR="$(mktemp -d)"
-
-    # 后端代码 + docker-compose
-    cp -r main.py backend/ docker-compose.yml "$TMPDIR/"
-
-    # 环境变量文件（release/{target}.env → .env）
-    cp "release/${TARGET}.env" "$TMPDIR/.env"
-
-    # 服务器脚本整体来自 scripts/deploy/，目录内容直接映射为服务器 scripts/。
-    # 开发/CI 脚本留在 scripts/ 根目录，不进入部署包。
-    cp -r scripts/deploy "$TMPDIR/scripts"
-
-    # 同一目录中保留两套 cron 模板；打包时去掉另一套环境，并将目标环境模板改为实际名称。
-    local OTHER_TARGET="bigfrontend"
-    if [ "$TARGET" = "bigfrontend" ]; then
-        OTHER_TARGET="saas"
-    fi
-    rm -f "$TMPDIR/scripts/"*_"${OTHER_TARGET}.sh"
-    for f in "$TMPDIR/scripts/"*_"${TARGET}.sh"; do
-        local basename="${f##*/}"
-        local newname="${basename%_${TARGET}.sh}.sh"
-        mv "$f" "$TMPDIR/scripts/$newname"
-    done
-
-    # 清理编译缓存
-    find "$TMPDIR" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
-    find "$TMPDIR" -type f -name '*.pyc' -delete 2>/dev/null || true
+    prepare_config_bundle "$target"
+    add_backend_code_to_bundle
+    create_bundle_tar "$target"
 
     echo "  ✓ 部署包构建完成"
 
@@ -92,29 +36,15 @@ deploy_to() {
     echo ""
     echo "  [2/4] 传输部署包..."
 
-    local TARBALL="/tmp/sentiment-deploy-${TARGET}.tar.gz"
-    tar -czf "$TARBALL" -C "$TMPDIR" .
-    "${SCP_CMD[@]}" "$TARBALL" "${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/"
-    rm -f "$TARBALL"
-    rm -rf "$TMPDIR"
+    upload_files "$target" "$BUNDLE_TAR"
 
     echo "  ✓ 传输完成"
 
-    # --- 解包 ---
+    # --- 解包并安装公共配置 ---
     echo ""
     echo "  [3/4] 解包部署文件..."
 
-    "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
-set -e
-cd ${SERVER_PATH}
-# 先删旧代码/配置文件再解压 —— 被删除的源文件才会同步移除
-# 刻意保留 data/ logs/ models/（挂载卷，不在此包内）
-rm -rf main.py backend docker-compose.yml .env scripts
-tar -xzf sentiment-deploy-${TARGET}.tar.gz
-rm sentiment-deploy-${TARGET}.tar.gz
-# 只维护本项目的受控Cron区块，保留用户原有其他定时任务。
-bash scripts/install_market_sync_cron.sh
-REMOTE_EOF
+    install_bundle "$target" code
 
     echo "  ✓ 解包完成"
 
@@ -122,9 +52,10 @@ REMOTE_EOF
     echo ""
     echo "  [4/4] 重启后端..."
 
-    "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
-set -e
-cd ${SERVER_PATH}
+    remote_shell "$target" bash -s -- "${SERVER_PATH[$target]}" <<'REMOTE'
+set -Eeuo pipefail
+cd -- "$1"
+
 echo "  重启容器..."
 # up 只在 compose 配置/镜像变化时重建容器；代码走 bind mount（./backend → /app/backend），
 # 宿主机文件内容变化不触发重建，uvicorn 会一直跑内存里的旧代码（新路由 404）。
@@ -136,9 +67,9 @@ docker compose exec -T backend test -r /app/scripts/recompute_news_importance.py
 echo ""
 echo "  容器状态:"
 docker compose ps
-REMOTE_EOF
+REMOTE
 
-    echo "  ✓ $TARGET 部署完成"
+    echo "  ✓ $target 部署完成"
 }
 
 # ======================== 主流程 ========================
@@ -149,22 +80,13 @@ echo "  Sentiment 后端代码部署"
 echo "  $(date '+%Y-%m-%d %H:%M:%S')"
 echo "========================================"
 
-case "$TARGET" in
-    both)
-        deploy_to "bigfrontend"
-        deploy_to "saas"
-        ;;
-    saas)
-        deploy_to "saas"
-        ;;
-    bigfrontend)
-        deploy_to "bigfrontend"
-        ;;
-    *)
-        echo "错误: 未知目标 '$TARGET'，可选: bigfrontend | saas | both"
-        exit 1
-        ;;
-esac
+parse_targets "$TARGET"
+preflight_common
+preflight_backend_code
+
+for target in "${TARGETS[@]}"; do
+    deploy_to "$target"
+done
 
 echo ""
 echo "========================================"

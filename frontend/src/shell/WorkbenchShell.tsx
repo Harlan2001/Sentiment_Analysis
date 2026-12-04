@@ -16,6 +16,7 @@ import {
   shellTitle,
 } from '@/config/routes'
 import { HomeChatDock } from '@/features/market/components/HomeChatDock'
+import { WorkspaceFocusContext } from './WorkspaceFocusContext'
 
 // 懒加载监控看板：其依赖的 ECharts 体积较大，仅在打开时加载
 const MonitorDashboardPanel = lazy(() => import('@/features/monitor/MonitorDashboardPanel'))
@@ -27,6 +28,22 @@ const ROLE_LABELS: Record<string, string> = {
   member: '成员',
   manager: '经理',
   user: '普通用户',
+}
+
+function FocusModeIcon({ showSidebar }: { showSidebar: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" stroke="currentColor" strokeWidth="1.35" />
+      <path d="M7.25 3.75v12.5" stroke="currentColor" strokeWidth="1.35" />
+      <path
+        d={showSidebar ? 'm10.75 8 2 2-2 2' : 'm12.25 8-2 2 2 2'}
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 const HOME_CHAT_PLACEHOLDERS: Record<string, string> = {
@@ -61,6 +78,7 @@ export function WorkbenchShell() {
   const [deletedPanelOpen, setDeletedPanelOpen] = useState(false)
   const [monitorPanelOpen, setMonitorPanelOpen] = useState(false)
   const [userManagementOpen, setUserManagementOpen] = useState(false)
+  const [focusMode, setFocusMode] = useState(false)
   const isHome = HOME_PATHS.has(location.pathname)
   const isResearchHome = location.pathname === '/home'
   const visitorBlockedHomePage = authEnabled && !isAuthenticated && (location.pathname === '/watchlist' || location.pathname === '/portfolio')
@@ -165,9 +183,24 @@ export function WorkbenchShell() {
     }
   }
 
+  const focusModeLabel = focusMode ? '显示侧栏和底部对话框' : '隐藏侧栏和底部对话框'
+  const focusModeToggle = (
+    <button
+      type="button"
+      className={`shell-focus-toggle${hideWorkflowDetailTopbar ? ' shell-focus-edge-toggle' : ''}${focusMode ? ' is-active' : ''}`}
+      onClick={() => { setFocusMode((hidden) => !hidden); setAccountOpen(false) }}
+      aria-label={focusModeLabel}
+      title={focusModeLabel}
+      aria-pressed={focusMode}
+      aria-controls="workspace-sidebar"
+    >
+      <FocusModeIcon showSidebar={focusMode} />
+    </button>
+  )
+
   return (
-    <div className="workbench-shell">
-      <aside className="sidebar">
+    <div className={`workbench-shell${focusMode ? ' focus-mode' : ''}`}>
+      <aside className="sidebar" id="workspace-sidebar">
         <div className="sidebar-top">
           <NavLink className="brand" to="/home" onClick={() => setMonitorPanelOpen(false)}><span className="brand-mark">B</span><span className="brand-text"><strong>视界</strong><small>首页</small></span></NavLink>
           <nav className="primary-nav" aria-label="主要功能">
@@ -214,8 +247,10 @@ export function WorkbenchShell() {
           </> : <button className="login-button" onClick={() => setLoginOpen(true)}><span className="avatar avatar-ghost">未</span><span className="account-copy"><strong>未登录</strong><small>点击登录</small></span></button>}
         </div>
       </aside>
-      <main className="workspace-main" style={{ gridTemplateRows: hideWorkflowDetailTopbar ? 'minmax(0,1fr)' : isHome ? '68px 82px minmax(0,1fr)' : '68px minmax(0,1fr)' }}>
+      <main className="workspace-main" style={{ gridTemplateRows: hideWorkflowDetailTopbar ? 'minmax(0,1fr)' : isHome ? '56px 68px minmax(0,1fr)' : '56px minmax(0,1fr)' }}>
+        {hideWorkflowDetailTopbar && focusModeToggle}
         {!hideWorkflowDetailTopbar && <header className="topbar">
+          {focusModeToggle}
           <div className="topbar-title">
             {showWorkflowBack && <button className="topbar-back-button" onClick={() => navigate('/workflow')} aria-label="返回工作流">←</button>}
             <span>{isWorkflowChild ? workflowChildTitle : topbarTitle}</span>
@@ -248,12 +283,14 @@ export function WorkbenchShell() {
           </div>
         )}
         <div className="workspace-content">
-          {homeChatPlaceholder ? (
-            <div className="home-chat-workspace">
-              <div className="home-chat-scroll"><Outlet /></div>
-              <HomeChatDock className="home-agent-chat-dock" placeholder={homeChatPlaceholder} />
-            </div>
-          ) : <Outlet />}
+          <WorkspaceFocusContext.Provider value={focusMode}>
+            {homeChatPlaceholder ? (
+              <div className="home-chat-workspace">
+                <div className="home-chat-scroll"><Outlet /></div>
+                <HomeChatDock className="home-agent-chat-dock" placeholder={homeChatPlaceholder} />
+              </div>
+            ) : <Outlet />}
+          </WorkspaceFocusContext.Provider>
         </div>
       </main>
       <DeletedItemsPanel open={deletedPanelOpen} onClose={() => setDeletedPanelOpen(false)} />

@@ -1140,3 +1140,153 @@ select:focus,
 @media(max-width:760px){
   .sf-summary-kv>div{grid-template-columns:1fr;gap:3px}
 }
+
+/* ============================================================
+   工作台紧凑密度与专注模式
+   ============================================================ */
+.workspace-main{position:relative}
+.shell-focus-toggle{
+  display:grid;
+  flex:none;
+  place-items:center;
+  width:30px;
+  height:30px;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:#969696;
+  cursor:pointer;
+  transition:color .16s ease,background .16s ease,border-color .16s ease;
+}
+.shell-focus-toggle svg{width:18px;height:18px}
+.shell-focus-toggle:hover,.shell-focus-toggle.is-active{
+  border-color:#3a3a3a;
+  background:#242424;
+  color:#ededed;
+}
+.shell-focus-toggle:focus-visible{outline:2px solid #858585;outline-offset:2px}
+.shell-focus-edge-toggle{
+  position:absolute;
+  z-index:70;
+  top:50%;
+  left:0;
+  width:25px;
+  height:52px;
+  border-color:#383838;
+  border-left:0;
+  border-radius:0 8px 8px 0;
+  background:rgba(24,24,24,.94);
+  box-shadow:6px 0 18px rgba(0,0,0,.22);
+  transform:translateY(-50%);
+}
+
+@media(min-width:681px){
+  .workbench-shell{
+    --sidebar-width:220px;
+    grid-template-columns:var(--sidebar-width) minmax(0,1fr);
+    transition:grid-template-columns .3s cubic-bezier(.22,.61,.36,1);
+  }
+  .sidebar{min-width:0;padding:11px 10px 10px;transition:border-color .2s ease}
+  .sidebar-top,.sidebar-scroll,.sidebar-bottom{width:calc(var(--sidebar-width) - 20px)}
+  .brand{height:34px;padding:0 9px 10px}
+  .brand-mark{width:24px;height:24px}
+  .primary-nav{gap:1px;margin-top:5px}
+  .new-chat,.nav-link{height:35px;padding:0 9px;border-radius:8px;font-size:12.5px}
+  .sidebar-section{margin-top:15px}
+  .sidebar-section-heading{height:26px;margin-bottom:2px}
+  .section-heading{font-size:12px}
+  .side-row{font-size:12px}
+  .account-button,.login-button{padding-top:7px;padding-bottom:7px}
+  .workbench-shell.focus-mode{grid-template-columns:0 minmax(0,1fr)}
+  .focus-mode .sidebar{border-right-color:transparent}
+}
+@media(min-width:681px) and (max-width:900px){
+  .workbench-shell{--sidebar-width:210px}
+}
+
+.topbar{gap:12px;padding:0 18px}
+.topbar-title{font-size:17px}
+.global-search{height:34px;max-width:560px}
+.topbar-action{height:30px;padding:0 10px;font-size:12px}
+.workspace-navigation{grid-template-rows:30px 38px}
+.workspace-group-tabs,.workspace-tabs{padding:0 22px}
+.workspace-group-tabs{gap:18px}
+.workspace-group-tab{font-size:13px}
+.workspace-tab{padding:0 12px}
+@media(min-width:901px){
+  .workspace-content{padding:20px}
+}
+@media(max-width:680px){
+  .workspace-group-tabs,.workspace-tabs{padding:0 12px}
+}
+
+.workspace-content .chat-page .chat-composer{padding:10px 14px 8px;border-radius:18px}
+.workspace-content .chat-page .chat-composer textarea{min-height:40px;font-size:13px}
+.workspace-content .chat-page.has-messages .chat-composer{margin-bottom:12px}
+.workspace-content .chat-page .empty-chat-intro h1{font-size:22px}
+.market-chat-dock{padding:10px 12px 8px}
+.market-chat-dock textarea{min-height:38px;font-size:13px}
+.market-chat-actions{margin-top:4px}
+.market-chat-actions button{width:29px;height:29px}
+
+/* 首页底部 Agent 入口：向下滑出并淡出。 */
+.home-agent-chat-dock{
+  transition:opacity .2s ease,transform .3s cubic-bezier(.22,.61,.36,1),visibility 0s;
+}
+.home-agent-chat-dock[data-focus-hidden='true']{
+  visibility:hidden;
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(calc(100% + 22px));
+  transition:opacity .18s ease,transform .28s cubic-bezier(.55,0,.55,.2),visibility 0s linear .3s;
+}
+
+/* 会话输入区同时折叠所占的网格行，消息区可以自然扩展。 */
+.chat-composer-slot{
+  display:grid;
+  width:100%;
+  grid-template-rows:minmax(0,1fr);
+  min-height:0;
+  overflow:hidden;
+  opacity:1;
+  transform:translateY(0);
+  transition:grid-template-rows .3s cubic-bezier(.22,.61,.36,1),opacity .18s ease,transform .3s ease,visibility 0s;
+}
+.chat-page .chat-composer-slot>.chat-composer{min-height:0;margin-inline:auto}
+.chat-composer-slot.is-focus-hidden{
+  grid-template-rows:minmax(0,0fr);
+  visibility:hidden;
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(18px);
+  transition:grid-template-rows .3s cubic-bezier(.55,0,.55,.2),opacity .16s ease,transform .28s ease,visibility 0s linear .3s;
+}
+
+/* 输入区收起后，不再给它保留底部滚动缓冲。 */
+.home-chat-scroll,.home-section-main,.watchlist-workspace>main{
+  transition:padding-bottom .28s ease;
+}
+.workbench-shell.focus-mode .home-chat-scroll,
+.workbench-shell.focus-mode .home-section-main,
+.workbench-shell.focus-mode .watchlist-workspace>main{
+  padding-bottom:16px !important;
+}
+.workbench-shell.focus-mode .home-chat-workspace .home-section-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .factor-signal-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .factor-macro-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .forecast-history-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .bonds-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .policy-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .fut-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .cs-sidebar,
+.workbench-shell.focus-mode .home-chat-workspace .bt-sidebar{
+  height:100% !important;
+}
+
+@media(prefers-reduced-motion:reduce){
+  .workbench-shell,.home-agent-chat-dock,.chat-composer-slot,
+  .home-chat-scroll,.home-section-main,.watchlist-workspace>main{
+    transition:none;
+  }
+}

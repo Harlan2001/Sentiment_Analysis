@@ -47,10 +47,11 @@
 
 环境变量分两层管理：
 
-- **`release/{target}.env`**（构建机）— 各目标服务器的完整配置，部署时自动复制到服务器并重命名为 `.env`
+- **`release/{target}.env`**（构建机）— 各目标服务器的完整配置，三个部署入口都会在重启服务前将其复制到服务器并重命名为 `.env`
 - **服务器 `.env`** — `docker-compose.yml` 同级目录，Docker Compose 自动加载
 
-`release/bigfrontend.env` / `release/saas.env` 示例（完整列表见 `docker-compose.yml`）：
+`release/bigfrontend.env` / `release/saas.env` 示例（完整列表见 `docker-compose.yml`）。
+SaaS 目标也兼容历史文件名 `release/Saas.env`，但新构建机应统一使用小写 `saas.env`：
 
 ```env
 # ===== Kingstar LLM API =====
@@ -83,9 +84,17 @@ PYTHONUNBUFFERED=1
 
 ## 5. 三种部署模式
 
+三个部署入口都通过 `scripts/deploy_common.sh` 执行相同的前置流程：
+
+1. 校验目标；`both` 会先检查两套环境的配置文件，再开始构建或部署。
+2. 打包并覆盖更新 `docker-compose.yml`、目标环境的 `.env` 和整个 `scripts/deploy/`。
+3. 移除另一环境的 cron 模板、重命名目标环境模板、清理 Python 缓存并给 `.sh` 补执行权限。
+4. 上传后校验部署包，远端只替换受管路径，保留 `data/`、`logs/`、`models/`。
+5. 执行 `docker compose config -q`，通过后才进入各模式自己的服务重启步骤。
+
 ### 模式 A：后端代码更新（依赖未变，最常见）
 
-后端代码变了但 `pyproject.toml` / `uv.lock` 没变时，**只传代码文件**，不重打镜像：
+后端代码变了但 `pyproject.toml` / `uv.lock` 没变时，**只更新代码和公共配置**，不重打镜像：
 
 ```bash
 # 大前台
@@ -99,14 +108,13 @@ PYTHONUNBUFFERED=1
 ```
 
 脚本做的事：
-1. 打包 `main.py` + `backend/` + `docker-compose.yml` + `release/{target}.env`，并整体复制 `scripts/deploy/`
-2. 移除另一环境的 cron 模板，将目标环境模板重命名为不带后缀的实际脚本名
-3. scp 到服务器并解包；开发和 CI 脚本不会进入部署包
-4. 执行 `docker compose up -d backend mcp` 和 `docker compose restart backend mcp`，再检查 `/app/scripts/recompute_news_importance.py` 可读
+1. 执行上述公共预检、配置打包、传输、覆盖安装和 Compose 校验
+2. 额外打包并替换 `main.py` + `backend/`；开发和 CI 脚本不会进入部署包
+3. 执行 `docker compose up -d backend mcp` 和 `docker compose restart backend mcp`，再检查 `/app/scripts/recompute_news_importance.py` 可读
 
 ### 模式 B：前端更新（构建机 build → 传镜像 → 服务器 load）
 
-前端源码变更时，**只重建前端镜像**，后端不动：
+前端源码变更时，**只重建并重启前端容器**；公共配置文件仍会同步，但不会主动重启后端：
 
 ```bash
 # 大前台
@@ -120,11 +128,14 @@ PYTHONUNBUFFERED=1
 ```
 
 脚本做的事：
-1. `docker compose build --no-cache frontend`
-2. `docker save → gzip → scp` 到服务器
-3. 服务器 `gunzip -c | docker load` → `docker compose up -d frontend`
+1. 执行上述公共预检和配置包构建，再 `docker compose build --no-cache frontend`
+2. `docker save → gzip → scp` 镜像和配置包到服务器
+3. 服务器 `gunzip -c | docker load`，随后覆盖安装公共配置并执行 Compose 校验
+4. `docker compose up -d --no-deps --force-recreate frontend`
 
 > **注意**：前端镜像构建必须加 `--no-cache`。Docker 层缓存有时检测不到 `COPY . .` 的文件变化（尤其在 WSL / 跨文件系统场景），导致构建出的 JS bundle 仍是旧代码。
+>
+> 前端部署只重建 `frontend`。如果本次 `.env` 或 Compose 同时改变了 `backend/mcp` 的配置，磁盘文件会更新，但运行中的后端容器不会自动应用这些变更；需要另行执行后端部署或重建。
 
 ### 模式 C：后端镜像发布（依赖或运行环境变更）
 
@@ -142,10 +153,10 @@ PYTHONUNBUFFERED=1
 ```
 
 脚本做的事：
-1. 构建机执行 `docker compose build backend`
-2. 构建机执行 `docker save sentiment-backend:latest | gzip`，再通过 `scp` 上传镜像包
-3. 传输 `release/{target}.env` + `docker-compose.yml`，并整体打包 `scripts/deploy/`（按环境筛选和重命名 cron 模板）
-4. 服务器执行 `gunzip -c | docker load`，随后执行 `docker compose up -d --no-deps --force-recreate backend` 并验证运维脚本挂载
+1. 先执行目标和本地配置预检，再在构建机执行 `docker compose build backend`
+2. 构建机执行 `docker save sentiment-backend:latest | gzip`，再通过 `scp` 上传镜像包和公共配置包
+3. 服务器执行 `gunzip -c | docker load`，随后覆盖安装 `release/{target}.env`、`docker-compose.yml` 和 `scripts/deploy/` 并通过 Compose 校验
+4. 执行 `docker compose up -d --no-deps --force-recreate backend` 并验证运维脚本挂载
 
 服务器端不会执行 `docker build`、`docker pull` 或前端构建；只需能通过 SSH/SCP 接收文件，并已安装 Docker 和 Docker Compose。
 

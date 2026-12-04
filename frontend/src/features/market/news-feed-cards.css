@@ -3,6 +3,10 @@
    本文件在 market-news.css 后引入，仅覆盖 .news-feed 内的工具栏与榜单。
 =================================================================== */
 
+.workspace-content:has(.market-workspace) {
+  padding: 16px 16px 0;
+}
+
 .news-feed {
   --news-divider: #242424;
   --news-dir-up: #f87171;
@@ -20,16 +24,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sw-space-4);
-  padding: var(--sw-space-5) var(--sw-space-5) var(--sw-space-4);
+  padding: 13px 18px 10px;
 }
 
 .news-feed-kicker {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: var(--sw-space-2);
+  margin-bottom: 4px;
   color: var(--sw-color-text-tertiary);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.13em;
 }
@@ -44,17 +48,17 @@
 .news-feed-header h1 {
   margin: 0;
   color: var(--sw-color-text);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: 0.02em;
 }
 
 .news-feed-header p {
-  margin: 6px 0 0;
+  margin: 3px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: var(--sw-font-xs);
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .news-feed-count {
@@ -82,7 +86,7 @@
 
 .news-feed .news-toolbar {
   gap: var(--sw-space-3);
-  padding: var(--sw-space-2) var(--sw-space-5) var(--sw-space-4);
+  padding: 5px 18px 10px;
 }
 
 .news-feed .news-sort-segmented button.active {
@@ -96,8 +100,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sw-space-3);
-  margin: var(--sw-space-2) var(--sw-space-5) 0;
-  padding-top: var(--sw-space-4);
+  margin: 2px 18px 0;
+  padding-top: 10px;
   border-top: 1px solid var(--news-divider);
 }
 
@@ -118,13 +122,20 @@
 .news-feed .news-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sw-space-3);
-  padding: var(--sw-space-3) var(--sw-space-5) var(--sw-space-5);
+  gap: 12px;
+  padding: 10px 18px 18px;
 }
 
-@container news-feed (min-width: 700px) {
+@container news-feed (min-width: 560px) {
   .news-feed .news-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* /market 与右侧数据栏同时展示时，宽屏主区域使用三列紧凑卡片。 */
+@container news-feed (min-width: 740px) {
+  .news-feed .news-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -135,8 +146,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 226px;
-  padding: var(--sw-space-4);
+  min-height: 174px;
+  padding: 14px;
   overflow: hidden;
   border: 1px solid var(--sw-color-border);
   border-radius: var(--sw-radius-lg);
@@ -164,9 +175,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sw-space-3);
-  min-height: 24px;
-  margin-bottom: var(--sw-space-3);
+  gap: var(--sw-space-2);
+  min-height: 20px;
+  margin-bottom: 9px;
 }
 
 .news-card-source {
@@ -195,7 +206,7 @@
   display: flex;
   flex: 1;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -203,7 +214,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sw-space-2);
+  gap: 6px;
   min-width: 0;
 }
 
@@ -212,9 +223,9 @@
   margin: 0;
   overflow: hidden;
   color: var(--sw-color-text);
-  font-size: var(--sw-font-md);
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.55;
+  line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   transition: color var(--sw-duration-fast) ease;
@@ -229,15 +240,15 @@
   margin: 0;
   overflow: hidden;
   color: #8c8c8c;
-  font-size: var(--sw-font-xs);
-  line-height: 1.65;
+  font-size: 11.5px;
+  line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .news-card-thumb {
-  width: 104px;
-  height: 88px;
+  width: 84px;
+  height: 70px;
   flex-shrink: 0;
   border: 1px solid var(--sw-color-border);
   border-radius: var(--sw-radius-md);
@@ -250,10 +261,10 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--sw-space-2);
-  min-height: 28px;
-  margin-top: var(--sw-space-4);
-  padding-top: var(--sw-space-3);
+  gap: 8px;
+  min-height: 22px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--news-divider);
 }
 
@@ -359,13 +370,35 @@
   background: rgba(156, 163, 175, 0.1);
 }
 
+@container news-feed (min-width: 740px) {
+  .news-card-footer {
+    flex-wrap: nowrap;
+  }
+
+  .news-card-aside {
+    gap: 8px;
+  }
+
+  .news-card .news-factor-chip {
+    max-width: 7em;
+  }
+}
+
+/* 三列但单卡较窄时，优先保留标题与摘要，避免缩略图挤压文字。 */
+@container news-feed (min-width: 740px) and (max-width: 879px) {
+  .news-card-thumb,
+  .news-card .news-factor-chip:not(:first-child) {
+    display: none;
+  }
+}
+
 /* ── 骨架屏 / 哨兵 ───────────────────────────────────────────────── */
 
 .news-feed .news-row-skeleton {
   display: flex;
   flex-direction: column;
-  min-height: 226px;
-  padding: var(--sw-space-4);
+  min-height: 174px;
+  padding: 14px;
   border: 1px solid var(--sw-color-border);
   border-radius: var(--sw-radius-lg);
   background: var(--sw-color-surface);
