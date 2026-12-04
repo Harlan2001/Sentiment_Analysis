@@ -119,6 +119,7 @@ export function HoldingsTable({ portfolio, readOnly, busy, onAdd, onEdit, onDele
       <HoldingFormModal
         isOpen={formOpen}
         holding={editing}
+        portfolioMode={portfolio.portfolio_mode}
         onClose={() => setFormOpen(false)}
         onSubmit={(input) => editing ? onEdit(editing.id, input) : onAdd(input)}
         onSuccess={(detail) => {

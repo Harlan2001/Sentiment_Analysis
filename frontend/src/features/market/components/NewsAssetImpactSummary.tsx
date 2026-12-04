@@ -1,19 +1,8 @@
-import type { NewsItem } from '@/types'
+import type { AssetScope, EventAssetImpact, NewsItem } from '@/types'
 import './news-asset-impact.css'
 
-type AssetKey = 'cgb' | 'credit' | 'futures' | 'ust'
+type AssetKey = AssetScope
 type ImpactStatus = 'analyzed' | 'insufficient' | 'failed' | 'none'
-
-interface AssetImpact {
-  asset?: string
-  asset_scope?: string
-  direction?: string | null
-  status?: string | null
-}
-
-type NewsWithAssetImpacts = NewsItem & {
-  asset_impacts?: AssetImpact[]
-}
 
 const ASSETS: Array<{ key: AssetKey; label: string; metric: string }> = [
   { key: 'cgb', label: '中国国债', metric: '债券价格 / 收益率' },
@@ -31,9 +20,9 @@ const ALIASES: Record<AssetKey, string[]> = {
 
 function normalizeStatus(value?: string | null): ImpactStatus {
   const status = (value ?? '').toLowerCase()
-  if (['failed', 'error', '分析失败'].includes(status)) return 'failed'
+  if (['failed', 'error', 'analysis_failed', '分析失败'].includes(status)) return 'failed'
   if (['insufficient', 'insufficient_evidence', '证据不足'].includes(status)) return 'insufficient'
-  if (['analyzed', 'significant', 'no_significant_impact', '存在影响', '无显著影响'].includes(status)) return 'analyzed'
+  if (['analyzed', 'significant', 'impact_identified', 'no_significant_impact', '存在影响', '无显著影响'].includes(status)) return 'analyzed'
   return 'none'
 }
 
@@ -50,15 +39,17 @@ function directionLabel(asset: AssetKey, direction?: string | null) {
   return { label: positive ? '利多' : '利空', tone: positive ? 'positive' : 'negative' }
 }
 
-function findImpact(news: NewsWithAssetImpacts, key: AssetKey) {
-  return news.asset_impacts?.find((item) => {
-    const value = (item.asset_scope ?? item.asset ?? '').toLowerCase()
+function findImpacts(news: NewsItem, key: AssetKey) {
+  return (news.asset_impacts ?? []).filter((item) => {
+    const value = (item.asset_scope ?? '').toLowerCase()
     return ALIASES[key].some((alias) => alias.toLowerCase() === value)
+  }).sort((a, b) => {
+    const rank = (value?: string | null) => ['impact_identified', 'no_significant_impact', 'insufficient_evidence', 'analysis_failed', 'not_analyzed'].indexOf(value ?? '')
+    return rank(a.analysis_state) - rank(b.analysis_state)
   })
 }
 
-export default function NewsAssetImpactSummary({ news }: { news: NewsItem }) {
-  const enriched = news as NewsWithAssetImpacts
+export default function NewsAssetImpactSummary({ news, onSelect }: { news: NewsItem; onSelect?: (asset: AssetKey) => void }) {
   return (
     <section className="news-asset-impact" aria-labelledby="news-asset-impact-title">
       <header>
@@ -67,22 +58,25 @@ export default function NewsAssetImpactSummary({ news }: { news: NewsItem }) {
       </header>
       <div className="news-asset-impact-grid">
         {ASSETS.map((asset) => {
-          const stored = findImpact(enriched, asset.key)
+          const matches = findImpacts(news, asset.key)
+          const stored = matches[0] as (EventAssetImpact & { direction?: string; status?: string }) | undefined
           const legacyDirection = asset.key === 'cgb' ? news.direction : null
-          const direction = directionLabel(asset.key, stored?.direction ?? legacyDirection)
-          const status = stored ? normalizeStatus(stored.status) : legacyDirection ? 'analyzed' : 'none'
+          const mixed = matches.filter((item) => item.analysis_state === 'impact_identified').some((item, _, all) => item.target_direction !== all[0]?.target_direction)
+          const rawDirection = stored?.market_effect ?? stored?.direction ?? legacyDirection
+          const direction = directionLabel(asset.key, rawDirection)
+          const status = stored ? normalizeStatus(stored.analysis_state ?? stored.status) : legacyDirection ? 'analyzed' : 'none'
           const label = status === 'failed'
             ? '分析失败'
             : status === 'insufficient'
               ? '证据不足'
-              : direction?.label ?? (status === 'analyzed' ? '无显著影响' : '未分析')
+              : mixed ? '期限分化' : direction?.label ?? (status === 'analyzed' ? '无显著影响' : '未分析')
           const tone = status === 'failed' ? 'failed' : status === 'insufficient' ? 'insufficient' : direction?.tone ?? 'pending'
           return (
-            <article key={asset.key} className={`is-${tone}`}>
+            <button type="button" key={asset.key} className={`is-${tone}`} onClick={() => onSelect?.(asset.key)} disabled={!onSelect} aria-label={`查看${asset.label}影响详情`}>
               <span>{asset.label}</span>
               <strong>{label}</strong>
               <small>{asset.metric}</small>
-            </article>
+            </button>
           )
         })}
       </div>

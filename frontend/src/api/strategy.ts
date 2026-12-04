@@ -214,7 +214,20 @@ export function cancelWaitStrategyGeneration(conversationId: number, assistantMe
   )
 }
 
-export type SupportedInstrument = { code: string; label: string }
+export type StrategyCapabilityState =
+  | 'not_enabled'
+  | 'configured'
+  | 'basic_validated'
+  | 'formal_research_backtest'
+
+export type SupportedInstrument = {
+  code: string
+  label: string
+  capability_state?: StrategyCapabilityState
+  formal_backtest_enabled?: boolean
+  legacy_generation_enabled?: boolean
+  limitations?: string[]
+}
 export type SupportedInstruments = {
   default: string
   instruments: SupportedInstrument[]
@@ -223,6 +236,41 @@ export type SupportedInstruments = {
 
 export function getSupportedInstruments() {
   return request<SupportedInstruments>('/sapi/ai-strategy-generation/instruments')
+}
+
+export type StrategyCapability = {
+  instrument_code: string
+  label: string
+  asset_scope: string
+  instrument_kind: string
+  market: string
+  currency: string
+  state: StrategyCapabilityState
+  research_enabled: boolean
+  formal_backtest_enabled: boolean
+  legacy_generation_enabled: boolean
+  limitations: string[]
+  rejection_reasons: string[]
+  capability_version: number
+}
+
+export function getStrategyCapabilities() {
+  return request<{ items: StrategyCapability[] }>('/sapi/research/strategies/capabilities')
+}
+
+export function preflightStrategy(instrumentCode: string, executionClass: 'diagnostic' | 'experimental' | 'formal') {
+  return request<{
+    allowed: boolean
+    business_status: 'allowed' | 'capability_rejected'
+    execution_class: string
+    capability: StrategyCapability
+    reasons: string[]
+    downstream_action: null
+  }>('/sapi/research/strategies/preflight', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instrument_code: instrumentCode, execution_class: executionClass }),
+  })
 }
 
 export function archiveStrategyConversation(conversationId: number) {

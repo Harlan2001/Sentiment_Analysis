@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   StrategyConversation,
   StrategyConversationSummary,
@@ -8,6 +8,7 @@ import {
   getStrategyConversations,
 } from '@/api/strategy'
 import './strategy-workbench.css'
+import { ResearchContextBar } from '@/features/market/components/ResearchContextBar'
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
@@ -135,9 +136,16 @@ function FilterDropdown({
 
 export function StrategyPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const promptBase = '/strategy/prompt'
   const [conversations, setConversations] = useState<StrategyConversation[]>([])
-  const [request, setRequest] = useState('')
+  const [request, setRequest] = useState(() => {
+    const instrument = searchParams.get('instrument')
+    const metric = searchParams.get('target_metric') || searchParams.get('metric')
+    const horizon = searchParams.get('horizon')
+    if (!instrument) return ''
+    return `研究 ${instrument}${metric ? ` 的 ${metric}` : ''}${horizon ? `，研究周期 ${horizon}` : ''}；请先核验标的能力、数据资格与限制。`
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [keyword, setKeyword] = useState('')
@@ -167,7 +175,9 @@ export function StrategyPage() {
     setError('')
     try {
       const created = await createStrategyConversation(req)
-      navigate(`${promptBase}?id=${created.id}`)
+      const next = new URLSearchParams(searchParams)
+      next.set('id', String(created.id))
+      navigate(`${promptBase}?${next.toString()}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : '创建策略失败')
     }
@@ -217,6 +227,7 @@ export function StrategyPage() {
           <FilterDropdown label="结论" value={verdictFilter} options={VERDICT_OPTIONS} onSelect={setVerdictFilter} />
         </div>
       </header>
+      <ResearchContextBar />
 
       {error && <p className="sw-list-error" role="alert">{error}</p>}
 

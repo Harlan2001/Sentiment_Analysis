@@ -33,6 +33,13 @@ export function RequirementStep({ wizard }: { wizard: StrategyWizardApi }) {
   )
   const selectDisabled = submitting || isRunning
   const paramsEditable = isDraftReady && !submitting
+  const selectedCapability = instrumentOptions.find((item) => item.code === instrumentCode)
+  const capabilityLabels = {
+    not_enabled: '未启用',
+    configured: '已配置',
+    basic_validated: '基础验证',
+    formal_research_backtest: '正式研究回测',
+  } as const
 
   function updateRow(index: number, value: string) {
     if (!rows) return
@@ -81,6 +88,29 @@ export function RequirementStep({ wizard }: { wizard: StrategyWizardApi }) {
         标的限定为利率债口径品种（白名单由后端下发）；黄金等需另做方向映射，本期不支持。
         修改标的/模式/周期后需重新生成草稿。
       </p>
+
+      {selectedCapability?.capability_state && (
+        <div className={`sw-capability-card ${selectedCapability.formal_backtest_enabled ? 'is-formal' : 'is-limited'}`}>
+          <div className="sw-capability-card-head">
+            <strong>标的策略能力</strong>
+            <span className="sw-badge sw-badge--neutral">
+              {capabilityLabels[selectedCapability.capability_state]}
+            </span>
+          </div>
+          <p>
+            {selectedCapability.formal_backtest_enabled
+              ? '该具体标的已登记为正式研究回测能力。'
+              : selectedCapability.legacy_generation_enabled
+                ? '可继续使用原 DreamStrategy 实验链路，但不属于 P7 正式研究回测。'
+                : '仅保留研究信息与接入位置；正式回测会返回业务拒绝。'}
+          </p>
+          {!selectedCapability.formal_backtest_enabled && (selectedCapability.limitations?.length ?? 0) > 0 && (
+            <ul>
+              {selectedCapability.limitations?.map((limitation) => <li key={limitation}>{limitation}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="sw-req-params">
         <div className="sw-req-params-head">

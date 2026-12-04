@@ -306,6 +306,40 @@
   color: var(--sw-color-text-tertiary);
 }
 
+.sw-capability-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw-space-2);
+  padding: var(--sw-space-3);
+  border: 1px solid var(--sw-color-border);
+  border-left: 3px solid var(--sw-color-success);
+  border-radius: var(--sw-radius-md);
+  background: var(--sw-color-surface-2);
+}
+
+.sw-capability-card.is-limited {
+  border-left-color: var(--sw-color-warning);
+}
+
+.sw-capability-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sw-space-3);
+}
+
+.sw-capability-card p,
+.sw-capability-card ul {
+  margin: 0;
+  font-size: var(--sw-font-xs);
+  line-height: 1.6;
+  color: var(--sw-color-text-secondary);
+}
+
+.sw-capability-card ul {
+  padding-left: var(--sw-space-4, 18px);
+}
+
 .sw-req-params {
   display: flex;
   flex-direction: column;

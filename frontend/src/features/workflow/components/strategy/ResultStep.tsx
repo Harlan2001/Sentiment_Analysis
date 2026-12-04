@@ -26,7 +26,7 @@ function heroOneLiner(wizard: StrategyWizardApi): string {
   const { resultValidation, selectedVersion } = wizard
   if (resultValidation) {
     if (resultValidation.verdict === 'passed') return '已通过我方验收门（有成交），以下为回测表现概览。'
-    if (resultValidation.verdict === 'no_trade') return '验收未通过：回测 0 成交，本版本不合格。'
+    if (resultValidation.verdict === 'no_trade') return '旧实验链路验收未通过：回测 0 成交；P7 正式结果会按零成交原因独立评价。'
     if (resultValidation.verdict === 'backtest_failed') return '验收未通过：平台回测执行失败。'
     return '验收未通过：回测过程异常，详见验收明细。'
   }
@@ -71,7 +71,7 @@ function MetricTierSection({ title, metrics }: { title: string; metrics: Backtes
 export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
   const {
     detail, lastVersion, selectedVersion, setSelectedVersionId, resultValidation,
-    isDone, loading, error: _error, setError: _setError,
+    isDone, loading, error: _error, setError: _setError, instruments, instrumentCode,
   } = wizard
   const [copiedCode, setCopiedCode] = useState(false)
   const copyResetTimer = useRef<number | null>(null)
@@ -109,7 +109,7 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
       ? resultValidation.verdict === 'passed'
         ? '验收通过'
         : resultValidation.verdict === 'no_trade'
-          ? '无成交（不合格）'
+          ? '无成交（旧链路不合格）'
           : resultValidation.verdict === 'backtest_failed'
             ? '回测失败'
             : '回测异常'
@@ -121,6 +121,7 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
     : resultValidation
       ? resultValidation.verdict === 'passed' ? 'success' : 'warning'
       : selectedVersion.backtest_passed ? 'success' : 'warning'
+  const selectedCapability = instruments?.instruments.find((item) => item.code === instrumentCode)
 
   async function copyCode() {
     if (!selectedVersion?.code) return
@@ -163,7 +164,7 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
       <header className="sw-panel-head sw-result-head">
         <div>
           <h2>结果报告</h2>
-          <p>验收结论优先于平台回测状态：0 成交一律判为不合格。AI 生成的研究草案，回测结果不代表实盘。</p>
+          <p>旧 DreamStrategy 验收结论优先于平台退出状态；P7 正式结果会区分无信号、数据不足、规则拒绝和执行异常。AI 生成的研究草案及历史回放不代表实盘。</p>
         </div>
         <div className="sw-result-head-actions">
           {detail && detail.versions.length > 1 && (
@@ -185,6 +186,16 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
           <span className={`sw-badge sw-badge--${verdictTone}`}>{verdictText}</span>
         </div>
       </header>
+
+      {selectedCapability && !selectedCapability.formal_backtest_enabled && (
+        <div className="sw-capability-card is-limited" role="note">
+          <div className="sw-capability-card-head">
+            <strong>实验执行结果</strong>
+            <span className="sw-badge sw-badge--neutral">非正式回测</span>
+          </div>
+          <p>现有 DreamStrategy 验收门结论只说明旧链路执行情况，不代表该标的已通过 P7 正式研究回测能力验收。</p>
+        </div>
+      )}
 
       <div className={`sw-result-hero${hasBacktestResult ? ` sw-result-hero--${selectedVersion?.backtest_passed ? 'passed' : 'failed'}` : ''}`}>
         <p className="sw-hero-oneliner">{heroOneLiner(wizard)}</p>

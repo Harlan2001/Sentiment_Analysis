@@ -22,6 +22,8 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
   const [sizeWan, setSizeWan] = useState('10000')
   const [asOfDate, setAsOfDate] = useState(todayInputValue())
   const [targetDuration, setTargetDuration] = useState('')
+  const [portfolioMode, setPortfolioMode] = useState<'target_allocation' | 'simulated_position'>('target_allocation')
+  const [baseCurrency, setBaseCurrency] = useState('CNY')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
@@ -32,6 +34,8 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
     setSizeWan(portfolio ? String(portfolio.size_amount / 10_000) : '10000')
     setAsOfDate(portfolio?.as_of_date ?? todayInputValue())
     setTargetDuration(portfolio?.target_duration === null || portfolio?.target_duration === undefined ? '' : String(portfolio.target_duration))
+    setPortfolioMode(portfolio?.portfolio_mode ?? 'target_allocation')
+    setBaseCurrency(portfolio?.base_currency ?? 'CNY')
     setError('')
     setPending(false)
   }, [isOpen, portfolio?.id, portfolio?.version])
@@ -56,6 +60,8 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
         size_amount: Math.round(size * 10_000),
         as_of_date: asOfDate,
         target_duration: duration,
+        portfolio_mode: portfolioMode,
+        base_currency: baseCurrency,
       })
       onSuccess(detail)
     } catch (reason) {
@@ -76,6 +82,20 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
           <div className="sm:col-span-2">
             <Input aria-label="组合名称" label="组合名称" value={name} onChange={(event) => setName(event.target.value)} placeholder="例如：稳健利率债研究" required />
           </div>
+          <label className="grid gap-1 text-sm font-medium text-gray-300">
+            组合模式
+            <select aria-label="组合模式" value={portfolioMode} onChange={(event) => setPortfolioMode(event.target.value as typeof portfolioMode)} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-purple-500">
+              <option value="target_allocation">目标配置</option>
+              <option value="simulated_position">模拟持仓</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium text-gray-300">
+            基准币种
+            <select aria-label="基准币种" value={baseCurrency} onChange={(event) => setBaseCurrency(event.target.value)} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-purple-500">
+              <option value="CNY">CNY 人民币</option>
+              <option value="USD">USD 美元</option>
+            </select>
+          </label>
           <Input
             aria-label="配置金额（万元）"
             label="配置金额（万元）"
@@ -111,7 +131,7 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
           </label>
         </div>
         <p className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-[11px] leading-5 text-gray-500">
-          金额按人民币万元输入，提交时转换为元。持仓权重不要求合计为 100%，剩余部分由后端计为现金。
+          {portfolioMode === 'target_allocation' ? '目标配置表达研究权重，不代表已持有资产，也不会据此生成绝对风险金额。' : '模拟持仓必须逐笔记录具体标的、方向、币种及适用的数量、面值或合约手数，不代表真实账户。'}
         </p>
         {error && <p role="alert" className="text-xs leading-5 text-red-300">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-gray-700 pt-4">

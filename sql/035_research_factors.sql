@@ -1,0 +1,191 @@
+-- 035：P3 多资产因子研究与治理
+--
+-- 保留旧 factor/news_factor/factor_event_study，不迁移、不回写旧因子 ID。
+-- 新表承载公共/资产专属定义、版本化别名、事件映射、独立审核、生命周期、
+-- 资产应用资格、历史有效性接入和轻量传导关系。
+
+CREATE TABLE `research_factor_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `stable_key` varchar(128) NOT NULL,
+  `namespace` varchar(64) NOT NULL COMMENT 'public/credit.*/futures.*/ust.*',
+  `standard_name` varchar(255) NOT NULL,
+  `category` varchar(64) NOT NULL,
+  `factor_type` varchar(32) NOT NULL DEFAULT 'conceptual',
+  `description` text,
+  `version` int(11) NOT NULL DEFAULT 1,
+  `status` varchar(24) NOT NULL DEFAULT 'candidate',
+  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `valid_to` datetime(6) DEFAULT NULL,
+  `merged_into_factor_id` bigint(20) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_stable_key` (`stable_key`),
+  KEY `idx_research_factor_namespace_status` (`namespace`,`status`),
+  CONSTRAINT `fk_research_factor_merged_into` FOREIGN KEY (`merged_into_factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P3统一因子定义';
+
+CREATE TABLE `research_factor_alias` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `alias_text` varchar(255) NOT NULL,
+  `alias_normalized` varchar(255) NOT NULL,
+  `alias_type` varchar(32) NOT NULL DEFAULT 'approved',
+  `mapping_basis` text NOT NULL,
+  `fact_state_scope` varchar(48) NOT NULL DEFAULT 'any',
+  `version` int(11) NOT NULL DEFAULT 1,
+  `model_name` varchar(128) DEFAULT NULL,
+  `prompt_version` varchar(64) DEFAULT NULL,
+  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `valid_to` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_alias_version` (`factor_id`,`alias_normalized`,`fact_state_scope`,`version`),
+  KEY `idx_research_factor_alias_lookup` (`alias_normalized`,`valid_to`),
+  CONSTRAINT `fk_research_factor_alias_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='版本化因子别名与映射依据';
+
+CREATE TABLE `research_factor_event` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `event_id` bigint(20) NOT NULL,
+  `impact_assessment_id` bigint(20) DEFAULT NULL,
+  `factor_id` bigint(20) NOT NULL,
+  `raw_factor_label` varchar(255) NOT NULL,
+  `raw_label_hash` char(64) NOT NULL,
+  `raw_category` varchar(64) NOT NULL,
+  `fact_state` varchar(48) NOT NULL,
+  `mapping_state` varchar(24) NOT NULL,
+  `mapping_basis` text NOT NULL,
+  `mapping_version` varchar(64) NOT NULL,
+  `asset_scope` varchar(32) NOT NULL,
+  `instrument_id` varchar(64) NOT NULL DEFAULT 'ALL',
+  `target_metric` varchar(64) NOT NULL,
+  `target_direction` varchar(32) DEFAULT NULL,
+  `market_effect` varchar(32) DEFAULT NULL,
+  `horizon` varchar(32) NOT NULL,
+  `strength` decimal(5,4) DEFAULT NULL,
+  `confidence` decimal(5,4) DEFAULT NULL,
+  `driver` text,
+  `model_name` varchar(128) NOT NULL,
+  `prompt_version` varchar(64) NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `event_time` datetime(6) DEFAULT NULL,
+  `available_at` datetime(6) NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_event_dedup` (`event_id`,`factor_id`,`raw_label_hash`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`,`model_name`,`prompt_version`),
+  KEY `idx_research_factor_event_factor_time` (`factor_id`,`available_at`),
+  KEY `idx_research_factor_event_compare` (`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
+  CONSTRAINT `fk_research_factor_event_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_research_factor_event_impact` FOREIGN KEY (`impact_assessment_id`) REFERENCES `research_event_impact` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_research_factor_event_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件影响到标准因子的可追溯映射';
+
+CREATE TABLE `research_factor_review_run` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `extraction_id` bigint(20) NOT NULL,
+  `review_status` varchar(32) NOT NULL,
+  `isolated_input_json` json NOT NULL,
+  `decision_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `conflict_json` json NOT NULL,
+  `program_checks_json` json NOT NULL,
+  `reviewer_model` varchar(128) NOT NULL,
+  `prompt_version` varchar(64) NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_factor_review_factor` (`factor_id`,`created_at`),
+  CONSTRAINT `fk_research_factor_review_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`),
+  CONSTRAINT `fk_research_factor_review_extraction` FOREIGN KEY (`extraction_id`) REFERENCES `research_factor_event` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='与提取输入隔离的因子审核';
+
+CREATE TABLE `research_factor_lifecycle_event` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `from_status` varchar(24) NOT NULL,
+  `to_status` varchar(24) NOT NULL,
+  `reason` text NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `effective_at` datetime(6) NOT NULL,
+  `version` int(11) NOT NULL,
+  `actor` varchar(128) NOT NULL,
+  `impact_scope_json` json DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_factor_lifecycle` (`factor_id`,`effective_at`),
+  CONSTRAINT `fk_research_factor_lifecycle_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='只追加的因子生命周期历史';
+
+CREATE TABLE `research_factor_application` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `asset_scope` varchar(32) NOT NULL,
+  `instrument_id` varchar(64) NOT NULL DEFAULT 'ALL',
+  `target_metric` varchar(64) NOT NULL,
+  `horizon` varchar(32) NOT NULL,
+  `application_status` varchar(32) NOT NULL DEFAULT 'insufficient_evidence',
+  `research_eligible` tinyint(1) NOT NULL DEFAULT 1,
+  `validation_eligible` tinyint(1) NOT NULL DEFAULT 0,
+  `forecast_eligible` tinyint(1) NOT NULL DEFAULT 0,
+  `strategy_eligible` tinyint(1) NOT NULL DEFAULT 0,
+  `limitations_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `updated_by` varchar(128) NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_application` (`factor_id`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
+  KEY `idx_research_factor_application_asset` (`asset_scope`,`application_status`),
+  CONSTRAINT `fk_research_factor_application_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立于字典状态的资产应用资格';
+
+CREATE TABLE `research_signal_evaluation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `asset_scope` varchar(32) NOT NULL,
+  `instrument_id` varchar(64) NOT NULL,
+  `factor_id` bigint(20) NOT NULL,
+  `target_metric` varchar(64) NOT NULL,
+  `horizon` varchar(32) NOT NULL,
+  `sample_start` datetime(6) DEFAULT NULL,
+  `sample_end` datetime(6) NOT NULL,
+  `sample_count` int(11) NOT NULL DEFAULT 0,
+  `avg_move` decimal(18,8) DEFAULT NULL,
+  `hit_rate` decimal(8,6) DEFAULT NULL,
+  `majority_base` decimal(8,6) DEFAULT NULL,
+  `volatility` decimal(18,8) DEFAULT NULL,
+  `uncertainty_json` json NOT NULL,
+  `market_regime` varchar(64) DEFAULT NULL,
+  `eligibility_state` varchar(32) NOT NULL DEFAULT 'insufficient_evidence',
+  `calculation_version` varchar(64) NOT NULL,
+  `metadata_json` json NOT NULL,
+  `computed_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_signal_evaluation` (`asset_scope`,`instrument_id`,`factor_id`,`target_metric`,`horizon`,`sample_end`),
+  CONSTRAINT `fk_research_signal_evaluation_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P4结果接入契约，不在P3伪造历史有效性';
+
+CREATE TABLE `research_transmission_relation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `event_id` bigint(20) DEFAULT NULL,
+  `source_factor_id` bigint(20) DEFAULT NULL,
+  `target_factor_id` bigint(20) DEFAULT NULL,
+  `source_asset_scope` varchar(32) NOT NULL,
+  `source_metric` varchar(64) NOT NULL,
+  `target_asset_scope` varchar(32) NOT NULL,
+  `target_metric` varchar(64) NOT NULL,
+  `relation_type` varchar(32) NOT NULL COMMENT 'direct/indirect/common_driver',
+  `inference_type` varchar(32) NOT NULL COMMENT 'mechanism/ai_inference/case_association/statistical_association',
+  `mechanism` text NOT NULL,
+  `horizon` varchar(32) NOT NULL,
+  `conditions_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `uncertainty` text,
+  `validation_status` varchar(32) NOT NULL DEFAULT 'hypothesis',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_transmission_event` (`event_id`),
+  CONSTRAINT `fk_research_transmission_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_research_transmission_source_factor` FOREIGN KEY (`source_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_research_transmission_target_factor` FOREIGN KEY (`target_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='轻量跨资产传导关系';

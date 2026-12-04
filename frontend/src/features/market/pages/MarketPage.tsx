@@ -11,6 +11,9 @@ import NewsDetailPanel from '../components/NewsDetailPanel'
 import YieldDetailPanel from '../components/YieldDetailPanel'
 import FactorDetailPanel from '../components/FactorDetailPanel'
 import { AssetScopeStrip, type AssetScope } from '../components/AssetScopeStrip'
+import { useQuery } from '@tanstack/react-query'
+import { fetchPlatformReadiness } from '@/api/market'
+import { ResearchContextBar } from '../components/ResearchContextBar'
 
 type DetailView =
   | { type: 'news'; newsId: number }
@@ -24,6 +27,12 @@ const MarketPage: React.FC = () => {
   const [detailView, setDetailView] = useState<DetailView>(null)
   const rawAsset = searchParams.get('asset')
   const asset: AssetScope = rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust' ? rawAsset : 'all'
+  const platform = useQuery({
+    queryKey: ['research-platform-readiness'],
+    queryFn: fetchPlatformReadiness,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
 
   const changeAsset = (next: AssetScope) => {
     const params = new URLSearchParams(searchParams)
@@ -62,6 +71,13 @@ const MarketPage: React.FC = () => {
     <div className="market-workspace">
       <div className="market-asset-scope">
         <AssetScopeStrip value={asset} onChange={changeAsset} />
+        <ResearchContextBar />
+        {platform.data && <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-gray-500" aria-label="平台能力边界">
+          <span className="rounded border border-[#30343a] px-2 py-1 text-gray-300">确定性研究可用</span>
+          <span className="rounded border border-[#30343a] px-2 py-1">LLM {platform.data.external_llm.allowed ? '已批准' : '待审批'}</span>
+          <span className="rounded border border-[#30343a] px-2 py-1">正式回测标的 {platform.data.formal_backtest_instruments}</span>
+          <span>P8 工程条件准入，不代表生产发布</span>
+        </div>}
         {asset !== 'all' && asset !== 'cgb' && (
           <p className="market-asset-scope-note">
             当前新闻流仍按公共事件统一展示；现有新闻方向字段仅具备中国国债语义，未将其直接转译为所选资产方向。

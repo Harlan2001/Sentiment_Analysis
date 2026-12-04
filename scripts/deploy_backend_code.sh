@@ -45,6 +45,8 @@ deploy_to() {
     echo "  [3/4] 解包部署文件..."
 
     install_bundle "$target" code
+    # 只维护本项目的受控 Cron 区块，保留用户原有其他定时任务。
+    install_market_sync_cron "$target"
 
     echo "  ✓ 解包完成"
 

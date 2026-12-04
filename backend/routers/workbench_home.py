@@ -11,6 +11,7 @@ from backend.common.api_response import ok
 from backend.config.config import API_PREFIX
 from backend.repositories.workbench_home_repository import WorkbenchHomeRepository
 from backend.routers.workbench_helpers import raise_repository_error
+from backend.workbench_home_service import HomeOverviewService
 
 router = APIRouter(prefix=f"{API_PREFIX}/workbench/home", tags=["workbench-home"])
 
@@ -134,6 +135,10 @@ def _repository() -> WorkbenchHomeRepository:
     return WorkbenchHomeRepository.from_environment()
 
 
+def _overview_service() -> HomeOverviewService:
+    return HomeOverviewService()
+
+
 def _owner_username(request: Request) -> str:
     username = getattr(request.state, "username", None)
     role = getattr(request.state, "role", None)
@@ -151,6 +156,13 @@ def get_home_layout(owner_username: Annotated[str, Depends(_owner_username)]):
     if layout is None:
         layout = {"config": None, "revision": 0, "updated_at": None}
     return ok(layout)
+
+
+@router.get("/overview")
+def get_home_overview():
+    """首页公共研究读模型；访客可读，且绝不触发模型或写操作。"""
+
+    return ok(_overview_service().overview())
 
 
 @router.put("/layout")

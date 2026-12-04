@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
+import { useSearchParams } from 'react-router-dom'
 import { fetchMarketPanel } from '@/api/market'
 import { Skeleton } from '@/components/ui'
 
@@ -15,7 +16,14 @@ function axisStyle() {
 }
 
 export default function ChinaGovernmentDataPage() {
-  const [term, setTerm] = useState('10Y')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTerm = searchParams.get('term')
+  const term = requestedTerm && TERM_ORDER.includes(requestedTerm) ? requestedTerm : '10Y'
+  const setTerm = (value: string) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('term', value)
+    setSearchParams(next)
+  }
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['market-data', 'cgb-detail'],
     queryFn: fetchMarketPanel,

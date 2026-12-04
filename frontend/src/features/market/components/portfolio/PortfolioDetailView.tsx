@@ -8,6 +8,7 @@ import {
   deletePortfolioHolding,
   exportPortfolioCsv,
   getPortfolio,
+  getResearchPortfolioContract,
   importPortfolioHoldings,
   isPortfolioConflict,
   isPortfolioNotFound,
@@ -21,6 +22,7 @@ import {
   type PortfolioDetail,
   type PortfolioId,
   type PortfolioSettingsInput,
+  type PortfolioPositionsContract,
 } from '@/api/portfolio'
 import {
   applyPortfolioDetail,
@@ -31,6 +33,7 @@ import {
   InlineAlert,
   panelClass,
   PortfolioLayout,
+  PortfolioModeBadge,
   primaryButtonClass,
   secondaryButtonClass,
   StatusBadge,
@@ -39,6 +42,8 @@ import { PortfolioFormModal } from './PortfolioFormModal'
 import { ImportHoldingsModal } from './ImportHoldingsModal'
 import { HoldingsTable } from './HoldingsTable'
 import { MetricCards, PortfolioInsights } from './PortfolioInsights'
+import { PortfolioResearchAnalysis } from './PortfolioResearchAnalysis'
+import { SimulatedPositionsTable } from './SimulatedPositionsTable'
 
 export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId }) {
   const queryClient = useQueryClient()
@@ -55,6 +60,12 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
     enabled: String(portfolioId).length > 0,
   })
   const data = detailQuery.data
+  const researchQuery = useQuery({
+    queryKey: [...portfolioKeys.detail(portfolioId), 'research-contract'],
+    queryFn: () => getResearchPortfolioContract(portfolioId),
+    enabled: data?.portfolio_mode === 'simulated_position',
+  })
+  const researchContract = researchQuery.data
 
   function expectedVersion(): number {
     if (!data) throw new Error('组合尚未加载，请刷新后重试。')
@@ -63,8 +74,16 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
 
   function updateCache(detail: PortfolioDetail) {
     applyPortfolioDetail(queryClient, detail)
+    void queryClient.invalidateQueries({ queryKey: [...portfolioKeys.detail(portfolioId), 'research-contract'] })
     setActionError('')
     setConflict(false)
+  }
+
+  function updateResearchContract(contract: PortfolioPositionsContract) {
+    queryClient.setQueryData([...portfolioKeys.detail(portfolioId), 'research-contract'], contract)
+    void queryClient.invalidateQueries({ queryKey: portfolioKeys.detail(portfolioId) })
+    void queryClient.invalidateQueries({ queryKey: portfolioKeys.lists() })
+    setNotice('模拟持仓已保存并生成新的组合版本。')
   }
 
   function handleMutationError(reason: unknown) {
@@ -203,17 +222,18 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="break-all text-lg font-bold text-white">{data.name}</h1>
               <StatusBadge status={data.status} />
+              <PortfolioModeBadge mode={data.portfolio_mode} />
               <span className="rounded border border-[#343438] bg-[#191919] px-1.5 py-0.5 text-[10px] text-gray-500">版本 {data.version}</span>
             </div>
             <p className="mt-1 text-xs leading-5 text-gray-500">
-              指标日期 {data.as_of_date} · 配置金额 {formatAmount(data.size_amount)}（估算） · 目标久期 {formatYears(data.target_duration)}
+              指标日期 {data.as_of_date} · {data.portfolio_mode === 'simulated_position' ? '假设规模' : '配置金额'} {formatAmount(data.size_amount)}（估算） · 基准币种 {data.base_currency || 'CNY'} · 目标久期 {formatYears(data.target_duration)}
             </p>
             {data.description && <p className="mt-2 max-w-2xl text-xs leading-5 text-gray-400">{data.description}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {!archived && <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => { setNotice(''); setSettingsOpen(true) }}>编辑组合设置</button>}
-            {!archived && <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => { setNotice(''); setImportOpen(true) }}>导入 CSV</button>}
-            <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={() => void handleExport()}>{exporting ? '导出中…' : '导出 CSV'}</button>
+            {!archived && data.portfolio_mode !== 'simulated_position' && <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => { setNotice(''); setImportOpen(true) }}>导入 CSV</button>}
+            {data.portfolio_mode !== 'simulated_position' && <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={() => void handleExport()}>{exporting ? '导出中…' : '导出 CSV'}</button>}
             <button type="button" className={archived ? primaryButtonClass : 'rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/10 disabled:opacity-40'} disabled={busy} onClick={() => { setNotice(''); archiveMutation.mutate(archived ? 'restore' : 'archive') }}>
               {archiveMutation.isPending ? '处理中…' : archived ? '恢复组合' : '归档组合'}
             </button>
@@ -229,10 +249,15 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
         </InlineAlert>
       )}
 
-      <MetricCards portfolio={data} />
-      {fullCash && <InlineAlert tone="info">当前为全现金组合；新增持仓后，现金与已投资权重将由后端重新计算。</InlineAlert>}
+      {data.portfolio_mode !== 'simulated_position' && <MetricCards portfolio={data} />}
+      {data.portfolio_mode !== 'simulated_position' && fullCash && <InlineAlert tone="info">当前为全现金组合；新增持仓后，现金与已投资权重将由后端重新计算。</InlineAlert>}
 
-      <HoldingsTable
+      {data.portfolio_mode === 'simulated_position' ? researchContract ? <SimulatedPositionsTable
+        portfolioId={portfolioId}
+        contract={researchContract}
+        readOnly={archived}
+        onChanged={updateResearchContract}
+      /> : <section className={`${panelClass} p-6 text-center text-xs text-gray-500`}>正在加载模拟持仓契约…</section> : <HoldingsTable
         portfolio={data}
         readOnly={archived}
         busy={busy}
@@ -242,11 +267,13 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
         onReorder={(holdingIds) => reorderMutation.mutateAsync(holdingIds)}
         onSuccess={(detail, message) => { updateCache(detail); setNotice(message) }}
         onError={handleMutationError}
-      />
+      />}
 
-      <p className="text-[11px] leading-5 text-gray-600">
+      <PortfolioResearchAnalysis portfolio={data} contract={researchContract} />
+
+      {data.portfolio_mode !== 'simulated_position' && <p className="text-[11px] leading-5 text-gray-600">
         权重以配置金额为基数，持仓合计无需等于 100%；未投资部分自动形成现金。久期与收益率仅对有值持仓加权，覆盖率不足时不会将缺失值按 0 处理。
-      </p>
+      </p>}
 
       <PortfolioFormModal
         isOpen={settingsOpen}
@@ -267,5 +294,5 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
     </>
   )
 
-  return <PortfolioLayout main={main} aside={<PortfolioInsights portfolio={data} />} />
+  return <PortfolioLayout main={main} aside={data.portfolio_mode === 'simulated_position' ? <section className={`${panelClass} p-4 text-xs leading-5 text-gray-500`}>模拟持仓仅用于研究。风险值按资产、风险因子和原始币种分别展示；参数不足时保持不可计算，不补零。</section> : <PortfolioInsights portfolio={data} />} />
 }

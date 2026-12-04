@@ -21,6 +21,7 @@ import {
   InlineAlert,
   panelClass,
   PortfolioLayout,
+  PortfolioModeBadge,
   primaryButtonClass,
   secondaryButtonClass,
   StatusBadge,
@@ -163,6 +164,7 @@ export function PortfolioList() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link to={`/portfolio/${portfolio.id}`} className="truncate text-sm font-medium text-white hover:text-[#9eb5ff]">{portfolio.name}</Link>
                     <StatusBadge status={portfolio.status} />
+                    <PortfolioModeBadge mode={portfolio.portfolio_mode} />
                   </div>
                   <p className="mt-1 text-[11px] text-gray-500">指标日期 {portfolio.as_of_date} · 版本 {portfolio.version}</p>
                 </div>

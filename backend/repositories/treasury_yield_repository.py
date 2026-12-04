@@ -89,6 +89,41 @@ class TreasuryYieldRepository(BaseRepository):
             )
         return series
 
+    def get_market_series(self, term: str = DEFAULT_TERM, limit: int = 250) -> list[dict[str, Any]]:
+        """美债收益率及可用的同日中债比较序列（升序）。
+
+        与 ``get_spread_series`` 不同，这里保留每一条真实美债观测；若当天没有
+        同期限中债观测，仅把中债收益率和中美利差置空，不丢弃美债行情。
+        """
+        db_term = _TERM_MAP.get(term, term)
+        with self._connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """SELECT t.trade_date, t.value AS us, y.value AS cn
+                         FROM treasury_yield t
+                         LEFT JOIN yield_data y
+                           ON y.date = t.trade_date AND y.period = %s
+                        WHERE t.term = %s
+                        ORDER BY t.trade_date DESC
+                        LIMIT %s""",
+                    (db_term, db_term, limit),
+                )
+                rows = cursor.fetchall()
+
+        series = []
+        for row in reversed(rows):
+            us = float(row["us"])
+            cn = float(row["cn"]) if row["cn"] is not None else None
+            series.append(
+                {
+                    "date": str(row["trade_date"]),
+                    "cn": round(cn, 4) if cn is not None else None,
+                    "us": round(us, 4),
+                    "spread_bp": round((cn - us) * 100, 2) if cn is not None else None,
+                }
+            )
+        return series
+
     def get_available_terms(self) -> list[str]:
         """库内已有数据的期限。"""
         with self._connection() as conn:
@@ -104,7 +139,7 @@ class TreasuryYieldRepository(BaseRepository):
                 cursor.execute(
                     """SELECT term, value FROM treasury_yield
                         WHERE trade_date = (SELECT MAX(trade_date) FROM treasury_yield)
-                        ORDER BY value""",
+                        ORDER BY FIELD(term, '2Y','10Y','30Y')""",
                     (),
                 )
                 rows = cursor.fetchall()

@@ -76,9 +76,9 @@ const ITEMS: StrategyConversation[] = [
   }),
 ]
 
-function renderPage() {
+function renderPage(route = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[route]}>
       <StrategyPage />
     </MemoryRouter>,
   )
@@ -152,5 +152,15 @@ describe('StrategyPage 列表页（S2-1）', () => {
     await waitFor(() =>
       expect(api.createStrategyConversation).toHaveBeenCalledWith('做一个5/20金叉策略'),
     )
+  })
+
+  it('从研究链路进入时预填标的、指标和周期但不自动提交', async () => {
+    renderPage('/strategy?asset=ust&instrument=UST_10Y&target_metric=yield&horizon=5D')
+    await screen.findByText('验收通过')
+    const textarea = screen.getByPlaceholderText(/输入一句话策略想法/) as HTMLTextAreaElement
+    expect(textarea.value).toContain('UST_10Y')
+    expect(textarea.value).toContain('yield')
+    expect(textarea.value).toContain('5D')
+    expect(api.createStrategyConversation).not.toHaveBeenCalled()
   })
 })

@@ -275,6 +275,17 @@ echo "  ✓ 公共配置已安装并通过 Compose 校验"
 REMOTE
 }
 
+install_market_sync_cron() {
+    local target="$1"
+
+    remote_shell "$target" bash -s -- "${SERVER_PATH[$target]}" <<'REMOTE'
+set -Eeuo pipefail
+cd -- "$1"
+test -r scripts/install_market_sync_cron.sh
+bash scripts/install_market_sync_cron.sh
+REMOTE
+}
+
 load_docker_image() {
     local target="$1"
     local image_tar="$2"

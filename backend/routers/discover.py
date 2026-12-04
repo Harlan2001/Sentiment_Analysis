@@ -157,6 +157,7 @@ def discover_news(
     source: Optional[str] = Query(None),
     sort: Optional[str] = Query("latest"),
     days: Optional[int] = Query(None, ge=1, le=90),
+    asset_scope: Optional[str] = Query(None, description="仅筛选已有真实影响记录的 cgb/credit/futures/ust"),
 ):
     """新闻流。sort=latest 时间倒序（默认）；sort=recommend 按重要性分×时间衰减排序。"""
     sort = sort if sort in ("latest", "recommend") else "latest"
@@ -178,6 +179,19 @@ def discover_news(
     if source:
         where_clauses.append("n.source = %s")
         where_params.append(source)
+
+    impact_join = ""
+    impact_params: List[Any] = []
+    if asset_scope in {"cgb", "credit", "futures", "ust"}:
+        impact_join = """JOIN (
+            SELECT DISTINCT t.news_id
+              FROM research_event_analysis_task t
+              JOIN research_event_impact i ON i.event_id=t.event_id
+             WHERE t.status='completed' AND i.asset_scope=%s
+        ) impact_filter ON impact_filter.news_id=n.id"""
+        impact_params.append(asset_scope)
+    elif asset_scope:
+        logger.info("discover/news: 未知 asset_scope=%s，已忽略该筛选", asset_scope)
 
     # recommend 硬窗口：缺省 7 天、上限 30 天；latest 的 days 可选（前端早已在传）
     effective_days = days
@@ -202,8 +216,8 @@ def discover_news(
         )
         order_sql = "ORDER BY final_score DESC, n.pub_time DESC, n.id DESC"
         # SELECT 衰减表达式的 %s 最先出现，其次 JOIN 的 version，再是 WHERE 参数
-        page_params: List[Any] = [-RECOMMEND_DECAY_LAMBDA, RECOMMEND_SCORE_VERSION, *where_params]
-        count_params: List[Any] = [RECOMMEND_SCORE_VERSION, *where_params]
+        page_params: List[Any] = [-RECOMMEND_DECAY_LAMBDA, RECOMMEND_SCORE_VERSION, *impact_params, *where_params]
+        count_params: List[Any] = [RECOMMEND_SCORE_VERSION, *impact_params, *where_params]
     else:
         score_join = ""
         select_cols = (
@@ -212,14 +226,14 @@ def discover_news(
             "NULL AS signals_json, NULL AS top_category"
         )
         order_sql = "ORDER BY n.pub_time DESC"
-        page_params = [*where_params]
-        count_params = [*where_params]
+        page_params = [*impact_params, *where_params]
+        count_params = [*impact_params, *where_params]
 
     with get_db_connection() as conn:
         cur = conn.cursor()
         cur.execute(f"""
             SELECT {select_cols}
-            FROM news n {dir_join} {score_join}
+            FROM news n {dir_join} {score_join} {impact_join}
             WHERE {where_sql}
             {order_sql}
             LIMIT %s OFFSET %s
@@ -227,7 +241,7 @@ def discover_news(
         news_rows = cur.fetchall()
 
         cur.execute(f"""
-            SELECT COUNT(*) FROM news n {dir_join} {score_join}
+            SELECT COUNT(*) FROM news n {dir_join} {score_join} {impact_join}
             WHERE {where_sql}
         """, count_params)
         total = (cur.fetchone() or [0])[0]

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
+import { useSearchParams } from 'react-router-dom'
 import { fetchTreasurySpread, syncTreasury } from '@/api/treasury'
 import { Skeleton } from '@/components/ui'
 
@@ -43,7 +44,14 @@ function barWidth(value: number | null | undefined, min?: number, max?: number):
 
 export default function TreasurySpreadPage() {
   const queryClient = useQueryClient()
-  const [term, setTerm] = useState('10Y')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTerm = searchParams.get('term')
+  const term = requestedTerm && TERM_LABELS[requestedTerm] ? requestedTerm : '10Y'
+  const setTerm = (value: string) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('term', value)
+    setSearchParams(next)
+  }
   const [notice, setNotice] = useState('')
 
   const { data, isLoading, isError } = useQuery({

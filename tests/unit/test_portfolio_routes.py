@@ -136,6 +136,40 @@ def test_create_returns_detail_with_json_numbers_and_null(client, repo):
     assert kwargs["size_amount"] == Decimal("100000.00")
 
 
+def test_create_and_patch_preserve_p6_portfolio_semantics(client, repo):
+    repo.create_portfolio.return_value = detail()
+    response = client.post(
+        PATH,
+        json={
+            "name": "跨资产模拟组合",
+            "description": None,
+            "size_amount": "5000000",
+            "as_of_date": "2026-12-03",
+            "target_duration": None,
+            "portfolio_mode": "simulated_position",
+            "base_currency": "usd",
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert repo.create_portfolio.call_args.kwargs["portfolio_mode"] == "simulated_position"
+    assert repo.create_portfolio.call_args.kwargs["base_currency"] == "USD"
+
+    repo.update_portfolio.return_value = detail()
+    response = client.patch(
+        f"{PATH}/p1",
+        json={
+            "portfolio_mode": "target_allocation",
+            "base_currency": "cny",
+            "expected_version": 3,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert repo.update_portfolio.call_args.kwargs["changes"] == {
+        "portfolio_mode": "target_allocation",
+        "base_currency": "CNY",
+    }
+
+
 def test_cross_user_and_missing_resources_have_same_404(client, repo):
     repo.get_portfolio.side_effect = PortfolioNotFoundError("研究组合不存在或当前用户无权访问")
 

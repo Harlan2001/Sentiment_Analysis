@@ -55,6 +55,8 @@ deploy_images_to() {
     echo "  [4/5] 解包并校验配置文件..."
 
     install_bundle "$target" config
+    # 只维护本项目的受控 Cron 区块，保留用户原有其他定时任务。
+    install_market_sync_cron "$target"
 
     echo "  ✓ 配置文件解包完成"
 

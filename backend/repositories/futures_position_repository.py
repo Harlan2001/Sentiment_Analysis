@@ -73,13 +73,17 @@ class FuturesPositionRepository(BaseRepository):
                 row = cursor.fetchone()
         return row["latest"] if row else None
 
-    def list_contracts(self, trade_date: Any) -> list[str]:
-        """指定交易日有哪些合约（用于前端选合约）。"""
+    def list_contracts(self, trade_date: Any) -> list[dict[str, str]]:
+        """指定交易日有哪些合约；同品种持仓规模大的排在前面。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT DISTINCT contract, variety FROM futures_position "
-                    "WHERE trade_date = %s ORDER BY variety",
+                    """SELECT contract, variety,
+                              SUM(COALESCE(long_position, 0) + COALESCE(short_position, 0)) AS position_total
+                         FROM futures_position
+                        WHERE trade_date = %s
+                        GROUP BY contract, variety
+                        ORDER BY FIELD(variety, 'TS','TF','T','TL'), position_total DESC, contract""",
                     (trade_date,),
                 )
                 rows = cursor.fetchall()
@@ -123,16 +127,31 @@ class FuturesPositionRepository(BaseRepository):
             },
         }
 
-    def get_ratio_trend(self, variety: str, limit: int = 60) -> list[dict[str, Any]]:
-        """某品种的多空比走势（近 limit 个交易日），供趋势图。
+    def get_ratio_trend(
+        self, variety: str, limit: int = 60, contract: str | None = None
+    ) -> list[dict[str, Any]]:
+        """某品种或指定合约的多空比走势（近 limit 个交易日），供趋势图。
 
-        每个交易日**只取该品种的主力合约**（当日持仓合计最大的合约），
-        否则次主力合约会被并入合计，导致多空比失真。
+        传入 ``contract`` 时严格查询该合约；否则每个交易日只取该品种的
+        主力合约（当日持仓合计最大），避免把次主力合约并入导致口径失真。
         """
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    """SELECT t.trade_date, t.long_total, t.short_total
+                if contract:
+                    cursor.execute(
+                        """SELECT trade_date, contract,
+                                  SUM(long_position) AS long_total,
+                                  SUM(short_position) AS short_total
+                             FROM futures_position
+                            WHERE contract = %s
+                            GROUP BY trade_date, contract
+                            ORDER BY trade_date DESC
+                            LIMIT %s""",
+                        (contract, limit),
+                    )
+                else:
+                    cursor.execute(
+                        """SELECT t.trade_date, t.contract, t.long_total, t.short_total
                          FROM (
                              SELECT trade_date, contract,
                                     SUM(long_position) AS long_total,
@@ -148,8 +167,8 @@ class FuturesPositionRepository(BaseRepository):
                         WHERE t.rn = 1
                         ORDER BY t.trade_date DESC
                         LIMIT %s""",
-                    (variety, limit),
-                )
+                        (variety, limit),
+                    )
                 rows = cursor.fetchall()
 
         series = []
@@ -159,6 +178,7 @@ class FuturesPositionRepository(BaseRepository):
             series.append(
                 {
                     "date": str(row["trade_date"]),
+                    "contract": row["contract"],
                     "long_total": long_total,
                     "short_total": short_total,
                     "ratio": round(long_total / short_total, 4) if short_total else None,

@@ -30,7 +30,7 @@ function makeFactor(overrides: Partial<FactorDefinition> = {}): FactorDefinition
   } as FactorDefinition
 }
 
-const OVERVIEW = '/sapi/factors/activity-overview'
+const OVERVIEW = '/sapi/research-factors'
 
 describe('FactorsPage — 因子信号视图', () => {
   it('渲染因子列表并展示名称/方向/热度', async () => {
@@ -43,7 +43,7 @@ describe('FactorsPage — 因子信号视图', () => {
 
     // 因子名同时出现在表格行与侧栏 Top10 排名, 故用 findAllByText
     expect((await screen.findAllByText('利率因子')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('利多').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('公共核心').length).toBeGreaterThan(0)
     expect(screen.getByText('RATE')).toBeInTheDocument()
   })
 

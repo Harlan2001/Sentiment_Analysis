@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { Link } from 'react-router-dom'
-import { fetchMarketPanel } from '@/api/market'
 import { fetchCreditSpreadOverview } from '@/api/creditSpread'
 import { fetchFuturesOverview, fetchFuturesTrend } from '@/api/futures'
+import {
+  fetchResearchMarketOverview,
+  fetchResearchMarketPerformance,
+  type ResearchAssetScope,
+  type ResearchHorizon,
+} from '@/api/researchMarket'
 import { fetchTreasurySpread } from '@/api/treasury'
 import { Skeleton } from '@/components/ui'
 import type { AssetScope } from './AssetScopeStrip'
@@ -35,6 +40,46 @@ const FUTURES_VARIETY_NAMES: Record<string, string> = {
   TF: '5年期国债期货',
   T: '10年期国债期货',
   TL: '30年期国债期货',
+}
+
+const METRIC_LABELS: Record<string, string> = {
+  yield_change: '收益率变化',
+  credit_yield_change: '信用收益率变化',
+  government_yield_change: '同期限国债收益率变化',
+  credit_spread_change: '信用利差变化',
+  member_long_short_ratio_change: '会员多空比变化',
+  top20_long_position_change: '前20名会员多头变化',
+  top20_short_position_change: '前20名会员空头变化',
+  us_yield_change: '美债收益率变化',
+  cn_yield_change: '同期限中债收益率变化',
+  cn_us_spread_change: '中美利差变化',
+}
+
+export function PerformanceWindowSummary({ assetScope, selector }: { assetScope: ResearchAssetScope; selector: string }) {
+  const [horizon, setHorizon] = useState<ResearchHorizon>('1D')
+  const query = useQuery({
+    queryKey: ['market-performance-window', assetScope, selector, horizon],
+    queryFn: () => fetchResearchMarketPerformance(assetScope, selector, horizon),
+    staleTime: 5 * 60 * 1000,
+  })
+  return (
+    <section className="performance-window-summary" aria-label="区间市场表现">
+      <header>
+        <div><h3>区间市场表现</h3><span>按真实有效观测计数，不以自然日补齐</span></div>
+        <div className="performance-term-tabs">{(['1D', '5D', '20D'] as ResearchHorizon[]).map(item => <button type="button" key={item} className={item === horizon ? 'active' : ''} onClick={() => setHorizon(item)}>{item}</button>)}</div>
+      </header>
+      {query.isLoading ? <Skeleton height="74px" variant="rectangular" /> : query.isError ? <p className="performance-window-state">区间表现暂不可用</p> : (
+        <div className="performance-window-grid">
+          {(query.data?.items ?? []).map(item => <article key={item.target_metric}>
+            <span>{METRIC_LABELS[item.target_metric] ?? item.target_metric}</span>
+            <strong className={tone(item.change_value)}>{item.quality_status === 'available' ? signed(item.change_value, item.unit, item.unit === 'bp' ? 1 : item.unit === 'contracts' ? 0 : 3) : '数据不足'}</strong>
+            <small>{item.start_at && item.end_at ? `${item.start_at} → ${item.end_at}` : '缺少足够有效观测'}</small>
+          </article>)}
+        </div>
+      )}
+      <footer>计算版本 p4-market-performance-v1 · 不同单位不做统一排名；结果不是策略PnL</footer>
+    </section>
+  )
 }
 
 function signed(value: number | null, unit: string, digits = 1) {
@@ -106,6 +151,8 @@ function PerformanceCard({
   unit,
   date,
   status,
+  source,
+  quality,
   loading,
   error,
   onOpen,
@@ -117,6 +164,8 @@ function PerformanceCard({
   unit: string
   date: string | null
   status: string
+  source: string
+  quality: string
   loading: boolean
   error: boolean
   onOpen: () => void
@@ -135,26 +184,22 @@ function PerformanceCard({
           <small>{status}</small>
         </>
       )}
-      <footer>{date ? `数据截至 ${date}` : '暂无有效数据日期'}</footer>
+      <footer>{date ? `数据截至 ${date}` : '暂无有效数据日期'} · {source} · {quality}</footer>
     </button>
   )
 }
 
 function PerformanceOverview({ onOpen }: { onOpen: Props['onOpen'] }) {
-  const cgb = useQuery({ queryKey: ['market-performance', 'cgb'], queryFn: fetchMarketPanel, staleTime: 5 * 60 * 1000 })
-  const credit = useQuery({ queryKey: ['market-performance', 'credit', '10Y'], queryFn: () => fetchCreditSpreadOverview('10Y'), staleTime: 5 * 60 * 1000 })
-  const futures = useQuery({ queryKey: ['market-performance', 'futures', 'T'], queryFn: () => fetchFuturesTrend('T', 60), staleTime: 5 * 60 * 1000 })
-  const futuresOverview = useQuery({ queryKey: ['market-performance', 'futures-overview'], queryFn: fetchFuturesOverview, staleTime: 5 * 60 * 1000 })
-  const ust = useQuery({ queryKey: ['market-performance', 'ust', '10Y'], queryFn: () => fetchTreasurySpread('10Y'), staleTime: 5 * 60 * 1000 })
-
-  const cgb10y = cgb.data?.yields.items.find((item) => item.period === '10Y')
-  const creditPoints = buildChanges(credit.data?.series ?? [], (item) => item.date, (item) => item.spread_bp)
-  const creditLatest = creditPoints.at(-1)
-  const futuresSeries = (futures.data?.series ?? []).filter((item) => item.ratio !== null)
-  const futuresPoints = buildChanges(futuresSeries, (item) => item.date, (item) => item.ratio!, 1)
-  const futuresLatest = futuresPoints.at(-1)
-  const ustPoints = buildChanges(ust.data?.series ?? [], (item) => item.date, (item) => item.us, 100)
-  const ustLatest = ustPoints.at(-1)
+  const overview = useQuery({ queryKey: ['market-performance', 'multi-asset-overview'], queryFn: () => fetchResearchMarketOverview(60), staleTime: 5 * 60 * 1000 })
+  const cgb = overview.data?.assets.cn_gov_bond
+  const credit = overview.data?.assets.credit_bond
+  const futures = overview.data?.assets.cn_treasury_futures
+  const ust = overview.data?.assets.us_treasury
+  const cgb10y = cgb?.instruments.find((item) => item.selector === '10Y')
+  const credit10y = credit?.instruments.find((item) => item.selector === '10Y')
+  const futuresT = futures?.instruments.find((item) => item.selector === 'T')
+  const ust10y = ust?.instruments.find((item) => item.selector === '10Y')
+  const qualityLabel = (status?: string) => status === 'fresh' ? '正常' : status === 'stale' ? '数据过期' : status === 'partial' ? '部分覆盖' : status === 'missing' ? '数据缺失' : '读取失败'
 
   return (
     <section className="market-performance-overview">
@@ -164,24 +209,24 @@ function PerformanceOverview({ onOpen }: { onOpen: Props['onOpen'] }) {
       </header>
       <div className="performance-snapshot-grid">
         <PerformanceCard
-          asset="cgb" metric="10Y收益率日变动" value={cgb10y ? `${cgb10y.value.toFixed(3)}%` : '—'}
-          change={cgb10y?.diff_bp ?? null} unit="bp" date={cgb10y?.latest_trade_date ?? null}
-          status="收益率变化，不等于债券投资收益" loading={cgb.isLoading} error={cgb.isError} onOpen={() => onOpen('cgb')}
+          asset="cgb" metric="10Y收益率日变动" value={cgb10y?.latest?.value != null ? `${cgb10y.latest.value.toFixed(3)}%` : '—'}
+          change={cgb10y?.change_value ?? null} unit="bp" date={cgb?.observed_at ?? null}
+          status="收益率变化，不等于债券投资收益" source={cgb?.source.name ?? '中债'} quality={qualityLabel(cgb?.quality.status)} loading={overview.isLoading} error={overview.isError || cgb?.quality.status === 'error'} onOpen={() => onOpen('cgb')}
         />
         <PerformanceCard
-          asset="credit" metric="10Y整体信用利差日变动" value={credit.data?.latest ? `${credit.data.latest.spread_bp.toFixed(1)}bp` : '—'}
-          change={creditLatest?.change ?? null} unit="bp" date={credit.data?.latest?.date ?? null}
-          status="整体曲线口径，不代表评级或单券" loading={credit.isLoading} error={credit.isError} onOpen={() => onOpen('credit')}
+          asset="credit" metric="10Y整体信用利差日变动" value={credit10y?.latest?.value != null ? `${credit10y.latest.value.toFixed(1)}bp` : '—'}
+          change={credit10y?.change_value ?? null} unit="bp" date={credit?.observed_at ?? null}
+          status="整体曲线口径，不代表评级或单券" source={credit?.source.name ?? '中债'} quality={qualityLabel(credit?.quality.status)} loading={overview.isLoading} error={overview.isError || credit?.quality.status === 'error'} onOpen={() => onOpen('credit')}
         />
         <PerformanceCard
-          asset="futures" metric="10年期国债期货会员多空比日变动" value={futuresLatest ? futuresLatest.value.toFixed(3) : '—'}
-          change={futuresLatest?.change ?? null} unit="" date={futuresOverview.data?.trade_date ?? futuresLatest?.date ?? null}
-          status="持仓结构观察，当前不是价格收益" loading={futures.isLoading || futuresOverview.isLoading} error={futures.isError || futuresOverview.isError} onOpen={() => onOpen('futures')}
+          asset="futures" metric="10年期国债期货会员多空比日变动" value={futuresT?.latest?.value != null ? futuresT.latest.value.toFixed(3) : '—'}
+          change={futuresT?.change_value ?? null} unit="" date={futures?.observed_at ?? null}
+          status="持仓结构观察，当前不是价格收益" source={futures?.source.name ?? '中金所'} quality={qualityLabel(futures?.quality.status)} loading={overview.isLoading} error={overview.isError || futures?.quality.status === 'error'} onOpen={() => onOpen('futures')}
         />
         <PerformanceCard
-          asset="ust" metric="10Y美债收益率日变动" value={ust.data?.latest ? `${ust.data.latest.us.toFixed(3)}%` : '—'}
-          change={ustLatest?.change ?? null} unit="bp" date={ust.data?.latest?.date ?? null}
-          status="收益率变化，不等于价格或总回报" loading={ust.isLoading} error={ust.isError} onOpen={() => onOpen('ust')}
+          asset="ust" metric="10Y美债收益率日变动" value={ust10y?.latest?.value != null ? `${ust10y.latest.value.toFixed(3)}%` : '—'}
+          change={ust10y?.change_value ?? null} unit="bp" date={ust?.observed_at ?? null}
+          status="收益率变化，不等于价格或总回报" source={ust?.source.name ?? '美国财政部'} quality={qualityLabel(ust?.quality.status)} loading={overview.isLoading} error={overview.isError || ust?.quality.status === 'error'} onOpen={() => onOpen('ust')}
         />
       </div>
       <div className="performance-method-grid">
@@ -235,6 +280,7 @@ function CreditPerformance() {
     <PerformanceDetailShell asset="credit" title="信用债表现" subtitle="观察整体信用利差的近期变化，并拆分信用收益率与同期限国债收益率。" terms={query.data?.available_terms ?? ['1Y', '3Y', '5Y', '10Y']} term={term} onTerm={setTerm}>
       {query.isLoading ? <Skeleton height="420px" variant="rectangular" /> : query.isError || !current ? <div className="performance-detail-state">信用债表现数据暂不可用</div> : <>
         <div className="performance-kpis"><div><span>当前整体利差</span><strong>{current.spread_bp.toFixed(1)}bp</strong></div><div><span>利差日变动</span><strong className={tone(latest?.change ?? null)}>{signed(latest?.change ?? null, 'bp')}</strong></div><div><span>信用收益率日变动</span><strong className={tone(creditYieldChange)}>{signed(creditYieldChange, 'bp')}</strong></div><div><span>国债收益率日变动</span><strong className={tone(govYieldChange)}>{signed(govYieldChange, 'bp')}</strong></div></div>
+        <PerformanceWindowSummary assetScope="credit_bond" selector={term} />
         <div className="performance-detail-grid"><article className="performance-change-chart"><header><h3>{term}整体信用利差日变动</h3><span>正值=走阔，负值=收窄</span></header><ReactECharts opts={{ renderer: 'svg' }} option={changeChart(points, ASSET_META.credit.color, 'bp')} style={{ height: 300 }} /></article><article className="performance-recent"><header><h3>最近10个观测日</h3><span>整体曲线口径</span></header><RecentChangeTable points={points} valueUnit="bp" changeUnit="bp" digits={1} /></article></div>
         <p className="performance-boundary-note">当前只支持整体中短期票据曲线。利差走阔/收窄不等同于单券收益，评级、行业、主体和单券表现仍需独立数据。</p>
       </>}
@@ -255,6 +301,7 @@ function FuturesPerformance() {
     <PerformanceDetailShell asset="futures" title="国债期货持仓表现" subtitle="当前数据只能观察会员持仓结构变化，不能计算合约价格收益或策略PnL。" terms={overview.data?.varieties.map((item) => item.variety) ?? ['TS', 'TF', 'T', 'TL']} term={variety} onTerm={setVariety} termLabels={FUTURES_VARIETY_NAMES}>
       {query.isLoading || overview.isLoading ? <Skeleton height="420px" variant="rectangular" /> : query.isError || !latest ? <div className="performance-detail-state">国债期货会员持仓数据暂不可用</div> : <>
         <div className="performance-kpis"><div><span>当前会员多空比</span><strong>{latest.ratio?.toFixed(3) ?? '—'}</strong></div><div><span>多空比日变动</span><strong className={tone(latestPoint?.change ?? null)}>{signed(latestPoint?.change ?? null, '', 3)}</strong></div><div><span>前20名多头变化</span><strong className={tone(previous ? latest.long_total - previous.long_total : null)}>{signed(previous ? latest.long_total - previous.long_total : null, '', 0)}</strong></div><div><span>前20名空头变化</span><strong className={tone(previous ? latest.short_total - previous.short_total : null)}>{signed(previous ? latest.short_total - previous.short_total : null, '', 0)}</strong></div></div>
+        <PerformanceWindowSummary assetScope="cn_treasury_futures" selector={variety} />
         <div className="performance-detail-grid"><article className="performance-change-chart"><header><h3>{FUTURES_VARIETY_NAMES[variety] ?? `${variety}国债期货`}会员多空比日变动</h3><span>结构变化，不是收益</span></header><ReactECharts opts={{ renderer: 'svg' }} option={changeChart(points, ASSET_META.futures.color, '')} style={{ height: 300 }} /></article><article className="performance-recent"><header><h3>最近10个观测日</h3><span>前20名会员口径</span></header><RecentChangeTable points={points} valueUnit="" changeUnit="" digits={3} /></article></div>
         <p className="performance-boundary-note">会员排名不等于全市场持仓、客户持仓或价格表现。取得可靠合约价格与结算价前，本页不展示期货收益、基差、连续合约收益或策略PnL。</p>
       </>}
@@ -276,6 +323,7 @@ function UstPerformance() {
     <PerformanceDetailShell asset="ust" title="美债表现" subtitle="观察美债收益率日变动及其与中国国债、中美利差的同步变化。" terms={query.data?.available_terms ?? ['2Y', '10Y', '30Y']} term={term} onTerm={setTerm}>
       {query.isLoading ? <Skeleton height="420px" variant="rectangular" /> : query.isError || !latest ? <div className="performance-detail-state">美债表现数据暂不可用</div> : <>
         <div className="performance-kpis"><div><span>当前美债收益率</span><strong>{latest.us.toFixed(3)}%</strong></div><div><span>美债收益率日变动</span><strong className={tone(latestPoint?.change ?? null)}>{signed(latestPoint?.change ?? null, 'bp')}</strong></div><div><span>同期限中债日变动</span><strong className={tone(cnChange)}>{signed(cnChange, 'bp')}</strong></div><div><span>中美利差日变动</span><strong className={tone(spreadChange)}>{signed(spreadChange, 'bp')}</strong></div></div>
+        <PerformanceWindowSummary assetScope="us_treasury" selector={term} />
         <div className="performance-detail-grid"><article className="performance-change-chart"><header><h3>{term}美债收益率日变动</h3><span>美国市场日频观测</span></header><ReactECharts opts={{ renderer: 'svg' }} option={changeChart(points, ASSET_META.ust.color, 'bp')} style={{ height: 300 }} /></article><article className="performance-recent"><header><h3>最近10个观测日</h3><span>不等于价格回报</span></header><RecentChangeTable points={points} valueUnit="%" changeUnit="bp" digits={3} /></article></div>
         <p className="performance-boundary-note">当前结果是收益率bp变化，不是债券价格或总回报。中美利差仅在双方同日均有数据时计算，不插值。</p>
       </>}

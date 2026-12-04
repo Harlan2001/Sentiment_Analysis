@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui'
 import type { CalendarDayItem, CalendarNewsItem, ReturnsCalendarResponse, YieldChangeItem } from '@/types'
 import NewsListRow from '../components/NewsListRow'
 import { AssetScopeStrip, type AssetScope } from '../components/AssetScopeStrip'
-import MarketPerformanceView from '../components/MarketPerformanceView'
+import MarketPerformanceView, { PerformanceWindowSummary } from '../components/MarketPerformanceView'
 import {
   bpArrow,
   dateKey,
@@ -23,6 +23,8 @@ import {
   toCalendarNewsRow,
 } from '../utils/returnsCalendar'
 import './returns.css'
+import { buildResearchUrl } from '../utils/researchContext'
+import { ResearchContextBar } from '../components/ResearchContextBar'
 
 const DAY_HEADERS = ['一', '二', '三', '四', '五', '六', '日']
 const PERIOD_ORDER = ['3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y']
@@ -348,7 +350,7 @@ export default function ReturnsPage() {
   const yields = data?.yields_by_date?.[selectedDate] ?? {}
   const news = data?.news_by_date?.[selectedDate] ?? []
   const selectedDay = data?.days.find((day) => day.date === selectedDate)
-  const returnPath = `/returns?date=${selectedDate}`
+  const returnPath = `/returns?asset=${asset}&date=${selectedDate}`
 
   if (asset !== 'cgb') {
     return (
@@ -357,6 +359,7 @@ export default function ReturnsPage() {
           <div><h1>市场表现</h1><p>中国国债、信用债、国债期货与美债的统一观察入口</p></div>
         </header>
         <AssetScopeStrip value={asset} onChange={updateAsset} compact selectionOnly />
+        <ResearchContextBar />
         <MarketPerformanceView asset={asset} onOpen={updateAsset} />
       </div>
     )
@@ -369,6 +372,8 @@ export default function ReturnsPage() {
         <button type="button" className="returns-today-button" onClick={() => updateDate(today)}>回到今天</button>
       </header>
       <AssetScopeStrip value={asset} onChange={updateAsset} compact selectionOnly />
+      <ResearchContextBar />
+      <PerformanceWindowSummary assetScope="cn_gov_bond" selector="10Y" />
       <div className="returns-layout">
         <main className="returns-daily">
           {isLoading ? <div className="returns-card returns-loading" aria-label="收益数据加载中" aria-busy="true"><Skeleton height="560px" variant="rectangular" /></div> : isError || !data ? (
@@ -386,7 +391,12 @@ export default function ReturnsPage() {
           <ReturnsCalendar selectedDate={selectedDate} today={today} data={data} onSelect={updateDate} onChangeMonth={(offset) => updateDate(shiftMonth(selectedDate, offset))} />
         </aside>
         <aside className="returns-factors-area">
-          <ActiveFactors day={selectedDay} loading={isLoading} failed={isError} onOpen={(id) => navigate(`/factor/${id}`, { state: { from: returnPath } })} />
+          <ActiveFactors day={selectedDay} loading={isLoading} failed={isError} onOpen={(id) => navigate(buildResearchUrl(`/factor/${id}`, {
+            asset,
+            instrument: asset === 'cgb' ? 'CN_GB_10Y' : undefined,
+            target_metric: asset === 'cgb' ? 'yield' : undefined,
+            as_of: selectedDate,
+          }, returnPath), { state: { from: returnPath } })} />
         </aside>
       </div>
     </div>

@@ -137,9 +137,9 @@ def parse_credit_curve(excel_path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def fetch_credit_curve(days: int = 365) -> list[dict[str, Any]]:
+def fetch_credit_curve(days: int = 365, end_date: date | None = None) -> list[dict[str, Any]]:
     """下载并解析最近 N 天的信用债曲线（N 不超过 365）。"""
-    end = date.today()
+    end = end_date or date.today()
     start = end - timedelta(days=min(days, MAX_WINDOW_DAYS) - 1)
     path = download_credit_curve(start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d"))
     return parse_credit_curve(path)
