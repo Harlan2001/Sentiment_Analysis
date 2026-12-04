@@ -42,6 +42,60 @@ async function mockApis(page: Page) {
       },
       factors: [], ai_summary: null,
     })
+    const researchMarketMatch = path.match(
+      /^\/sapi\/research\/(cn_gov_bond|credit_bond|cn_treasury_futures|us_treasury)\/market$/,
+    )
+    if (researchMarketMatch) {
+      const asset = researchMarketMatch[1]
+      const selector = asset === 'cn_treasury_futures' ? 'T' : '10Y'
+      const unit = asset === 'credit_bond' ? 'bp' : '%'
+      const latestValue = asset === 'credit_bond' ? 20 : 1.8
+      const observation = (date: string, value: number) => ({
+        observed_at: date,
+        value,
+        unit,
+        components: {},
+      })
+      return respond({
+        asset_scope: asset,
+        display_name: asset,
+        default_instrument: selector,
+        source: { code: asset, name: 'E2E 数据源' },
+        observed_at: '2026-11-20',
+        published_at: '2026-11-20',
+        available_at: '2026-11-20',
+        ingested_at: '2026-11-20',
+        timezone: 'Asia/Shanghai',
+        calendar: 'CN_BOND',
+        quality: {
+          status: 'fresh',
+          latest_observation: '2026-11-20',
+          warnings: [],
+          stale_after_days: null,
+        },
+        instruments: [{
+          instrument_id: `${selector}_E2E`,
+          label: selector,
+          selector,
+          metric: 'yield',
+          unit,
+          latest: observation('2026-11-20', latestValue),
+          previous: observation('2026-11-19', latestValue + 0.02),
+          change_value: -2,
+          change_unit: 'bp',
+          series: [
+            observation('2026-11-19', latestValue + 0.02),
+            observation('2026-11-20', latestValue),
+          ],
+          metadata: {},
+        }],
+        details: {
+          contracts: asset === 'cn_treasury_futures'
+            ? [{ contract: 'T2512', variety: 'T' }]
+            : [],
+        },
+      })
+    }
     if (path === '/sapi/credit-spread/overview') return respond({
       latest: { date: '2026-11-20', credit: 2, gov: 1.8, spread_bp: 20 },
       series: [{ date: '2026-11-19', spread_bp: 19 }, { date: '2026-11-20', spread_bp: 20 }],

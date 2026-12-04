@@ -331,7 +331,7 @@ CREATE TABLE `bond_master` (
 CREATE TABLE `checkpoint_migrations` (
   `v` int NOT NULL,
   PRIMARY KEY (`v`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `checkpoints` (
   `thread_id` varchar(150) NOT NULL,
@@ -345,7 +345,7 @@ CREATE TABLE `checkpoints` (
   PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`),
   KEY `checkpoints_thread_id_idx` (`thread_id`),
   KEY `checkpoints_checkpoint_id_idx` (`checkpoint_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `checkpoint_blobs` (
   `thread_id` varchar(150) NOT NULL,
@@ -357,7 +357,7 @@ CREATE TABLE `checkpoint_blobs` (
   `checkpoint_ns_hash` binary(16) NOT NULL,
   PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`channel`,`version`),
   KEY `checkpoint_blobs_thread_id_idx` (`thread_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `checkpoint_writes` (
   `thread_id` varchar(150) NOT NULL,
@@ -372,7 +372,7 @@ CREATE TABLE `checkpoint_writes` (
   `checkpoint_ns_hash` binary(16) NOT NULL,
   PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`,`task_id`,`idx`),
   KEY `checkpoint_writes_thread_id_idx` (`thread_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 INSERT INTO `checkpoint_migrations` (`v`) VALUES
   (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
