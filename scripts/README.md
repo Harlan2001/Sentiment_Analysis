@@ -16,10 +16,11 @@
 | `deploy_backend_code.sh` | 构建机后端代码部署入口 |
 | `deploy-backend-image.sh` | 构建机后端镜像部署入口 |
 | `deploy_frontend.sh` | 构建机前端镜像部署入口 |
+| `deploy_common.sh` | 三个部署入口共用的目标预检、配置打包、传输与远端安装函数库（由入口 source） |
 
 ## 2. `scripts/deploy/`：服务器部署包源目录
 
-这个目录会被 `deploy_backend_code.sh` 和 `deploy-backend-image.sh` **整体复制**到部署包，
+这个目录会被三个部署入口通过 `deploy_common.sh` **整体复制**到部署包，
 不维护额外的生产文件白名单。需要随服务器发布的脚本必须放在这里；只用于开发或 CI
 的脚本不得放入。
 

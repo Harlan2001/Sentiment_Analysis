@@ -150,7 +150,7 @@ npm --prefix frontend run e2e
 - 文档工作流分别位于 `research_report/`、`report/`、`policy_document/`、`news_summary/`，其路由只负责入队、查询和重试；研报结果仅在线查看，不提供 PDF/DOCX 导出。
 - `backend/portfolio/` 提供纯 Decimal 的组合指标；`portfolio_repository.py` 用父组合行锁和 version 处理权重与并发。组合是研究配置，不包含实时估值、交易或真实收益。
 - `file_library` 从现有业务表聚合上传原件与研报抽取图表，不复制文件内容，也不提供研报结果导出；`mcp_server/`、`business_mcp/` 和 `integrations/feishu/` 是独立集成边界。
-- `scripts/` 根目录只放开发、CI 和构建机工具；`scripts/deploy/` 是服务器部署包源目录，由两个后端部署脚本整体上传并展开为服务器 `scripts/`。新增服务器运维或 cron 脚本必须放在该目录，详见 `scripts/README.md`。
+- `scripts/` 根目录只放开发、CI 和构建机工具；`scripts/deploy_common.sh` 是三个部署入口共用的构建机函数库。`scripts/deploy/` 是服务器部署包源目录，由三个部署入口经公共打包逻辑整体上传并展开为服务器 `scripts/`。新增服务器运维或 cron 脚本必须放在该目录，详见 `scripts/README.md`。
 
 ## 前端架构
 
