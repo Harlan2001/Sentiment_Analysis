@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 

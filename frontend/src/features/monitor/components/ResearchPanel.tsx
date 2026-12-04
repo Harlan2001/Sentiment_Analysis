@@ -1,5 +1,5 @@
 import React from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import type { ResearchModuleData } from '@/types'
 import { PanelTitle, MetricCard } from './Widgets'
 

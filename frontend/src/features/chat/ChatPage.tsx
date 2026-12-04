@@ -9,6 +9,7 @@ import { getChatSkills, Skill } from '@/api/skills'
 import { uuid } from '@/utils/helpers'
 import { WatchlistAction } from '@/features/market/components/WatchlistAction'
 import { useAuth } from '@/contexts/AuthContext'
+import { useWorkspaceFocusMode } from '@/shell/WorkspaceFocusContext'
 import './chat-skills.css'
 
 type ChatMessage = Message & { id: string }
@@ -66,6 +67,7 @@ const markdownComponents: Components = {
 
 function AuthenticatedChatPage() {
   const { username } = useAuth()
+  const focusHidden = useWorkspaceFocusMode()
   const navigate = useNavigate()
   const { conversationId = 'new' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -242,7 +244,11 @@ function AuthenticatedChatPage() {
   }
 
   async function submitMessage(content: string, skillIds = selectedSkillIds, files = pendingFiles, libraryItems = pendingLibraryFiles) {
-    if (!conversation || isReplying || isReadOnlyProjectConversation) return
+    if (!conversation) {
+      setError('会话正在加载，请稍后发送')
+      return
+    }
+    if (isReplying || isReadOnlyProjectConversation) return
     const targetConversationId = conversation.id
     const isCurrentConversation = () => activeConversationId.current === targetConversationId
     setError('')
@@ -414,7 +420,8 @@ function AuthenticatedChatPage() {
     {error && <p className="chat-error">{error}</p>}
     {memoryNotice && <p className="chat-memory-notice">{memoryNotice} <Link to="/custom/memory">查看记忆</Link><button type="button" aria-label="关闭记忆提示" onClick={() => setMemoryNotice('')}>×</button></p>}
     {isReadOnlyProjectConversation && <p className="chat-error">这是其他成员的项目会话，管理者仅可查看，不能继续发送或修改。</p>}
-    {!isReadOnlyProjectConversation && <form className={'chat-composer' + (isDraggingFile ? ' is-dragging' : '')} onSubmit={submit} ref={formRef} onDragOver={event => { if (isReplying) return; event.preventDefault(); setIsDraggingFile(true) }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDraggingFile(false) }} onDrop={event => { event.preventDefault(); setIsDraggingFile(false); if (!isReplying) chooseFiles(Array.from(event.dataTransfer.files)) }}>
+    {!isReadOnlyProjectConversation && <div className={`chat-composer-slot${focusHidden ? ' is-focus-hidden' : ''}`}>
+      <form className={'chat-composer' + (isDraggingFile ? ' is-dragging' : '')} onSubmit={submit} ref={formRef} inert={focusHidden ? true : undefined} aria-hidden={focusHidden || undefined} onDragOver={event => { if (isReplying) return; event.preventDefault(); setIsDraggingFile(true) }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDraggingFile(false) }} onDrop={event => { event.preventDefault(); setIsDraggingFile(false); if (!isReplying) chooseFiles(Array.from(event.dataTransfer.files)) }}>
       {(selectedSkills.length > 0 || pendingFiles.length > 0 || pendingLibraryFiles.length > 0) && <div className="chat-composer-chips">
         {selectedSkills.map(skill => <button key={skill.id} className="chat-skill-chip" type="button" onClick={() => toggleSkill(skill.id)} aria-label={`移除 Skill ${skill.name}`} title={`移除 ${skill.name}`}><span className="chip-icon">✳</span><span className="chip-label">{skill.name}</span><span className="chip-remove">×</span></button>)}
         {pendingFiles.map(file => <div className="chat-file-chip" key={`${file.name}-${file.size}-${file.lastModified}`} title={file.name}><span className="chat-file-kind">{file.name.split('.').pop()?.toUpperCase()}</span><span className="chip-label">{file.name}</span><span className="chip-size">{isUploadingFile ? '解析中' : fileSizeLabel(file.size)}</span><button type="button" onClick={() => { setPendingFiles(current => current.filter(item => item !== file)); uploadedFilesRef.current.delete(file) }} disabled={isReplying} aria-label={`移除附件 ${file.name}`}>×</button></div>)}
@@ -429,9 +436,10 @@ function AuthenticatedChatPage() {
           <button type="button" className="chat-library-trigger" onClick={() => { setLibraryPage(1); setLibraryError(''); setLibraryPickerOpen(true); setSkillPickerOpen(false) }} disabled={isReplying || pendingFiles.length + pendingLibraryFiles.length >= 3} aria-label="从文件库添加">▤ <span>文件库</span></button>
         </div>
         <span className="composer-status">{isDraggingFile ? '松开以挂载文件' : isReplying ? '正在回复，可继续输入下一条消息' : 'BondSense · Agent 对话'}</span>
-        <button type="submit" disabled={(!draft.trim() && !pendingFiles.length && !pendingLibraryFiles.length) || isReplying} aria-label="发送消息">→</button>
+        <button type="submit" disabled={!conversation || ((!draft.trim() && !pendingFiles.length && !pendingLibraryFiles.length) || isReplying)} title={!conversation ? '会话加载中' : undefined} aria-label="发送消息">→</button>
       </div>
-    </form>}
+      </form>
+    </div>}
     {skillPickerOpen && createPortal(<div className="chat-skill-modal-layer">
       <button type="button" className="chat-skill-modal-backdrop" aria-label="关闭 Skills 选择器" onClick={() => setSkillPickerOpen(false)} />
       <aside className="chat-skill-picker" role="dialog" aria-label="选择本次对话使用的 Skills">
@@ -462,6 +470,7 @@ function AuthenticatedChatPage() {
 type VisitorMessage = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
 
 function VisitorChatPage() {
+  const focusHidden = useWorkspaceFocusMode()
   const [searchParams, setSearchParams] = useSearchParams()
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<VisitorMessage[]>([])
@@ -529,7 +538,9 @@ function VisitorChatPage() {
     {!hasMessages && <div className="empty-chat-intro"><span>BondSense</span><h1>我们要一起做些什么？</h1></div>}
     <div className="chat-messages" aria-live="polite">{messages.map(message => <article className={'chat-message ' + message.role} key={message.id}><span className="message-avatar">{message.role === 'assistant' ? 'B' : '你'}</span><div className="message-body"><div className="message-meta"><strong>{message.role === 'assistant' ? 'BondSense' : '你'}</strong><time>{timeLabel(message.created_at)}</time></div><div className="message-bubble">{message.content}</div></div></article>)}</div>
     {error && <p className="chat-error">{error}</p>}
-    <form className="chat-composer" onSubmit={submit}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="输入你的债券分析问题…" rows={2} /><div className="chat-composer-actions"><span className="composer-status">BondSense · Agent 对话 · 访客会话不会保存到历史记录</span><button type="submit" disabled={!draft.trim() || isReplying} aria-label="发送消息">↑</button></div></form>
+    <div className={`chat-composer-slot${focusHidden ? ' is-focus-hidden' : ''}`}>
+      <form className="chat-composer" onSubmit={submit} inert={focusHidden ? true : undefined} aria-hidden={focusHidden || undefined}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="输入你的债券分析问题…" rows={2} /><div className="chat-composer-actions"><span className="composer-status">BondSense · Agent 对话 · 访客会话不会保存到历史记录</span><button type="submit" disabled={!draft.trim() || isReplying} aria-label="发送消息">↑</button></div></form>
+    </div>
   </section>
 }
 

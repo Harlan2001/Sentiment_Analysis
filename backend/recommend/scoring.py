@@ -1,7 +1,7 @@
 """打分编排（S3-2）：采集原料 → 纯函数计算 → 幂等落库。
 
 被两处复用：
-- scripts/recompute_news_importance.py：全量/窗口回算；
+- scripts/deploy/recompute_news_importance.py：全量/窗口回算；
 - analyzer_runner：单新闻分析事务提交后的增量打分。
 """
 

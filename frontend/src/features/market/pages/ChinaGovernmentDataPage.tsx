@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMarketPanel } from '@/api/market'
 import { Skeleton } from '@/components/ui'

@@ -3,7 +3,7 @@
  * 增强版：7日活跃趋势 + 时段热力图 + 操作/目标列 + 日期范围选择器
  */
 import React, { useState, useMemo } from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import type { BehaviorStats, AuditLogEntry } from '@/types'
 import { useBehaviorLogs } from '@/features/monitor/hooks/useSimpleBehavior'
 import { routeTitle as pageTitle, matchNewPage, NEW_PAGE_GROUPS, NEW_PAGE_ROUTES } from '@/config/routes'

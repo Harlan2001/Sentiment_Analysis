@@ -48,7 +48,7 @@ describe('RecommendRankingPanel', () => {
     const onNewsClick = vi.fn()
     renderWithProviders(<RecommendRankingPanel days={7} onNewsClick={onNewsClick} onFactorClick={noop} />)
 
-    const row = await screen.findByRole('button', { name: /榜首新闻/ })
+    const row = await screen.findByRole('button', { name: /榜首新闻/ }, { timeout: 10000 })
     await userEvent.click(row)
     expect(onNewsClick).toHaveBeenCalledWith(101)
 

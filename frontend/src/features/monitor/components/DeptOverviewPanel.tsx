@@ -3,7 +3,7 @@
  * 全局汇总卡片 + 部门行为图表 + Token趋势 + 模型分布 + 用户排行
  */
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/EChartsMonitor'
 import { fetchTokenTrend, fetchTokenByModel, fetchUserTokenList } from '@/api/monitor'
 import { matchNewPage, NEW_PAGE_GROUPS, routeTitle } from '@/config/routes'
 import type { TokenTrendItem, TokenModelDist, UserTokenItem } from '@/types'

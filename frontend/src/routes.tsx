@@ -1,42 +1,42 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ROUTES } from '@/config/routes'
 import { WorkbenchShell } from '@/shell/WorkbenchShell'
-import { HomePage } from '@/features/home/HomePage'
-import { ChatPage } from '@/features/chat/ChatPage'
-import { WorkflowHomePage } from '@/features/workflow/pages/WorkflowHomePage'
-import { ReportGenerationPage } from '@/features/workflow/pages/ReportGenerationPage'
-import { ReportGenerationDetailPage } from '@/features/workflow/pages/ReportGenerationDetailPage'
-import { ReportLibraryPage } from '@/features/workflow/pages/ReportLibraryPage'
-import { StrategyPage } from '@/features/workflow/pages/StrategyPage'
-import { NewsSummaryPage } from '@/features/workflow/pages/NewsSummaryPage'
-import { NewsSummaryDetailPage } from '@/features/workflow/pages/NewsSummaryDetailPage'
-import { StrategyPromptPage } from '@/features/workflow/pages/StrategyPromptPage'
-import PolicyDocumentsPage from '@/features/workflow/pages/PolicyDocumentsPage'
-import PolicyDocumentDetailPage from '@/features/workflow/pages/PolicyDocumentDetailPage'
-import { SkillsPage } from '@/features/custom/SkillsPage'
-import { McpPage } from '@/features/custom/McpPage'
-import { MemoryPage } from '@/features/custom/MemoryPage'
-import { FileLibraryPage } from '@/features/file-library/FileLibraryPage'
-import { ProjectManagementPage } from '@/features/project/ProjectManagementPage'
-import { ProjectCreatePage } from '@/features/project/ProjectCreatePage'
-import {
-  MarketPage,
-  FactorsPage,
-  ReturnsPage,
-  ForecastPage,
-  WatchlistPage,
-  PortfolioPage,
-} from '@/features/market'
-import FuturesPage from '@/features/market/pages/FuturesPage'
-import CreditSpreadPage from '@/features/market/pages/CreditSpreadPage'
-import TreasurySpreadPage from '@/features/market/pages/TreasurySpreadPage'
-import InfoPage from '@/features/market/pages/InfoPage'
-import BacktestPage from '@/features/market/pages/BacktestPage'
-import NewsDetailPage from '@/features/market/pages/NewsDetailPage'
-import YieldDetailPage from '@/features/market/pages/YieldDetailPage'
-import FactorDetailPage from '@/features/market/pages/FactorDetailPage'
 import { LoginRequiredPage } from '@/features/auth/LoginRequiredPage'
+
+/** Route-level code splitting keeps the shell immediate without bundling every feature. */
+const HomePage = lazy(() => import('@/features/home/HomePage').then((module) => ({ default: module.HomePage })))
+const ChatPage = lazy(() => import('@/features/chat/ChatPage').then((module) => ({ default: module.ChatPage })))
+const WorkflowHomePage = lazy(() => import('@/features/workflow/pages/WorkflowHomePage').then((module) => ({ default: module.WorkflowHomePage })))
+const ReportGenerationPage = lazy(() => import('@/features/workflow/pages/ReportGenerationPage').then((module) => ({ default: module.ReportGenerationPage })))
+const ReportGenerationDetailPage = lazy(() => import('@/features/workflow/pages/ReportGenerationDetailPage').then((module) => ({ default: module.ReportGenerationDetailPage })))
+const ReportLibraryPage = lazy(() => import('@/features/workflow/pages/ReportLibraryPage').then((module) => ({ default: module.ReportLibraryPage })))
+const StrategyPage = lazy(() => import('@/features/workflow/pages/StrategyPage').then((module) => ({ default: module.StrategyPage })))
+const NewsSummaryPage = lazy(() => import('@/features/workflow/pages/NewsSummaryPage').then((module) => ({ default: module.NewsSummaryPage })))
+const NewsSummaryDetailPage = lazy(() => import('@/features/workflow/pages/NewsSummaryDetailPage').then((module) => ({ default: module.NewsSummaryDetailPage })))
+const StrategyPromptPage = lazy(() => import('@/features/workflow/pages/StrategyPromptPage').then((module) => ({ default: module.StrategyPromptPage })))
+const PolicyDocumentsPage = lazy(() => import('@/features/workflow/pages/PolicyDocumentsPage'))
+const PolicyDocumentDetailPage = lazy(() => import('@/features/workflow/pages/PolicyDocumentDetailPage'))
+const SkillsPage = lazy(() => import('@/features/custom/SkillsPage').then((module) => ({ default: module.SkillsPage })))
+const McpPage = lazy(() => import('@/features/custom/McpPage').then((module) => ({ default: module.McpPage })))
+const MemoryPage = lazy(() => import('@/features/custom/MemoryPage').then((module) => ({ default: module.MemoryPage })))
+const FileLibraryPage = lazy(() => import('@/features/file-library/FileLibraryPage').then((module) => ({ default: module.FileLibraryPage })))
+const ProjectManagementPage = lazy(() => import('@/features/project/ProjectManagementPage').then((module) => ({ default: module.ProjectManagementPage })))
+const ProjectCreatePage = lazy(() => import('@/features/project/ProjectCreatePage').then((module) => ({ default: module.ProjectCreatePage })))
+const MarketPage = lazy(() => import('@/features/market/pages/MarketPage'))
+const FactorsPage = lazy(() => import('@/features/market/pages/FactorsPage'))
+const ReturnsPage = lazy(() => import('@/features/market/pages/ReturnsPage'))
+const ForecastPage = lazy(() => import('@/features/market/pages/ForecastPage'))
+const WatchlistPage = lazy(() => import('@/features/market/pages/WatchlistPage'))
+const PortfolioPage = lazy(() => import('@/features/market/pages/PortfolioPage'))
+const FuturesPage = lazy(() => import('@/features/market/pages/FuturesPage'))
+const CreditSpreadPage = lazy(() => import('@/features/market/pages/CreditSpreadPage'))
+const TreasurySpreadPage = lazy(() => import('@/features/market/pages/TreasurySpreadPage'))
+const InfoPage = lazy(() => import('@/features/market/pages/InfoPage'))
+const BacktestPage = lazy(() => import('@/features/market/pages/BacktestPage'))
+const NewsDetailPage = lazy(() => import('@/features/market/pages/NewsDetailPage'))
+const YieldDetailPage = lazy(() => import('@/features/market/pages/YieldDetailPage'))
+const FactorDetailPage = lazy(() => import('@/features/market/pages/FactorDetailPage'))
 
 /**
  * 路由 → 元素映射。
@@ -63,7 +63,6 @@ const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/computer/reports': <ReportGenerationPage />,
   '/computer/reports/library': <ReportLibraryPage />,
   '/computer/reports/:taskId': <ReportGenerationDetailPage />,
-  // 策略生成已迁移到首页「市场板块」导航，工作流下不再提供入口
   '/strategy': <StrategyPage />,
   '/strategy/prompt': <StrategyPromptPage />,
   '/computer/news': <NewsSummaryPage />,
@@ -105,21 +104,23 @@ export const LOGIN_REQUIRED_ROUTES = new Set([
 export function AppRoutes() {
   const shellRoutes = ROUTES.filter((r) => r.inShell !== false)
   return (
-    <Routes>
-      <Route element={<WorkbenchShell />}>
-        {shellRoutes.map((r) =>
-          r.redirect ? (
-            <Route key={r.path} path={r.path} element={<Navigate to={r.redirect} replace />} />
-          ) : ROUTE_ELEMENTS[r.path] ? (
-            <Route
-              key={r.path}
-              path={r.path}
-              element={LOGIN_REQUIRED_ROUTES.has(r.path) ? <LoginRequiredPage>{ROUTE_ELEMENTS[r.path]}</LoginRequiredPage> : ROUTE_ELEMENTS[r.path]}
-            />
-          ) : null
-        )}
-      </Route>
-      <Route path="*" element={<Navigate to="/home" replace />} />
-    </Routes>
+    <Suspense fallback={<div className="route-loading" role="status">页面加载中…</div>}>
+      <Routes>
+        <Route element={<WorkbenchShell />}>
+          {shellRoutes.map((r) =>
+            r.redirect ? (
+              <Route key={r.path} path={r.path} element={<Navigate to={r.redirect} replace />} />
+            ) : ROUTE_ELEMENTS[r.path] ? (
+              <Route
+                key={r.path}
+                path={r.path}
+                element={LOGIN_REQUIRED_ROUTES.has(r.path) ? <LoginRequiredPage>{ROUTE_ELEMENTS[r.path]}</LoginRequiredPage> : ROUTE_ELEMENTS[r.path]}
+              />
+            ) : null
+          )}
+        </Route>
+        <Route path="*" element={<Navigate to="/home" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

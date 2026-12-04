@@ -9,77 +9,28 @@
 #   ./scripts/deploy-backend-image.sh saas         # 部署到 Saas（京东云，需跳板机）
 #   ./scripts/deploy-backend-image.sh both         # 同时部署两个服务器
 # =============================================================================
-set -e
-
-# 确保非交互式脚本也能找到系统命令（WSL 兼容）
-export PATH="/usr/bin:/usr/local/bin:/bin:/usr/sbin:/sbin:$PATH"
+set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-
-cd "$PROJECT_DIR"
-
-# ======================== 服务器配置 ========================
-declare -A HOST USER SERVER_PATH IS_SAAS
-
-HOST[bigfrontend]="10.253.50.112"
-USER[bigfrontend]="admin"
-SERVER_PATH[bigfrontend]="/opt/sentiment"
-IS_SAAS[bigfrontend]="false"
-
-HOST[saas]="172.18.0.23"
-USER[saas]="root"
-SERVER_PATH[saas]="/data/sentiment"
-IS_SAAS[saas]="true"
+# shellcheck source=scripts/deploy_common.sh
+source "$SCRIPT_DIR/deploy_common.sh"
 
 BE_TAR="sentiment-backend.tar.gz"
 
-# ======================== 部署函数 ========================
 deploy_images_to() {
-    local TARGET="$1"
-    local SERVER_HOST="${HOST[$TARGET]}"
-    local SERVER_USER="${USER[$TARGET]}"
-    local SERVER_PATH="${SERVER_PATH[$TARGET]}"
-    local SSH_CMD
-    local SCP_CMD
-
-    if [ "${IS_SAAS[$TARGET]}" = "true" ]; then
-        SSH_CMD=(ssh -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p")
-        SCP_CMD=(scp -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p")
-    else
-        SSH_CMD=(ssh)
-        SCP_CMD=(scp)
-    fi
+    local target="$1"
 
     echo ""
     echo "──────────────────────────────────────"
-    echo "  目标: $TARGET → $SERVER_USER@$SERVER_HOST"
+    echo "  目标: $target → ${SERVER_USER[$target]}@${HOST[$target]}"
     echo "──────────────────────────────────────"
 
     # --- 构建配置文件包 ---
     echo ""
     echo "  [1/5] 构建配置文件包..."
 
-    local TMPDIR
-    TMPDIR="$(mktemp -d)"
-
-    # 环境变量文件（release/{target}.env → .env）
-    cp "release/${TARGET}.env" "$TMPDIR/.env"
-
-    # docker-compose
-    cp docker-compose.yml "$TMPDIR/"
-
-    # 定时任务脚本（去掉环境后缀）
-    mkdir -p "$TMPDIR/scripts"
-    for f in scripts/deploy/*_${TARGET}.sh; do
-        local basename="${f##*/}"
-        local newname="${basename%_${TARGET}.sh}.sh"
-        cp "$f" "$TMPDIR/scripts/$newname"
-    done
-
-    local CONFIG_TAR="/tmp/sentiment-config-${TARGET}.tar.gz"
-    tar -czf "$CONFIG_TAR" -C "$TMPDIR" .
-    rm -rf "$TMPDIR"
+    prepare_config_bundle "$target"
+    create_bundle_tar "$target"
 
     echo "  ✓ 配置文件包构建完成"
 
@@ -87,40 +38,25 @@ deploy_images_to() {
     echo ""
     echo "  [2/5] 传输后端镜像和配置文件..."
 
-    "${SCP_CMD[@]}" "$BE_TAR" "$CONFIG_TAR" \
-        "${SERVER_USER}@${SERVER_HOST}:${SERVER_PATH}/"
-
-    rm -f "$CONFIG_TAR"
+    upload_files "$target" "$BE_TAR" "$BUNDLE_TAR"
 
     echo "  ✓ 传输完成 (后端: $(du -h "$BE_TAR" | cut -f1))"
 
-    # --- 加载镜像 + 解包配置 ---
+    # --- 加载镜像 ---
     echo ""
-    echo "  [3/5] 加载镜像..."
+    echo "  [3/5] 加载后端镜像..."
 
-    "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
-cd ${SERVER_PATH}
-echo "  加载后端镜像..."
-gunzip -c ${BE_TAR} | docker load
-rm -f ${BE_TAR}
-REMOTE_EOF
+    load_docker_image "$target" "$BE_TAR"
 
     echo "  ✓ 镜像加载完成"
 
     # --- 解包配置文件 ---
     echo ""
-    echo "  [4/5] 解包配置文件..."
+    echo "  [4/5] 解包并校验配置文件..."
 
-    "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
-cd ${SERVER_PATH}
-# 先删旧配置/脚本再解压 —— 被删除的配置/脚本才会同步移除
-# data/ logs/ models/（挂载卷）不在此包内，保留不动
-rm -rf docker-compose.yml .env scripts
-tar -xzf sentiment-config-${TARGET}.tar.gz
-rm sentiment-config-${TARGET}.tar.gz
-# 只维护本项目的受控Cron区块，保留用户原有其他定时任务。
-bash scripts/install_market_sync_cron.sh
-REMOTE_EOF
+    install_bundle "$target" config
+    # 只维护本项目的受控 Cron 区块，保留用户原有其他定时任务。
+    install_market_sync_cron "$target"
 
     echo "  ✓ 配置文件解包完成"
 
@@ -128,15 +64,18 @@ REMOTE_EOF
     echo ""
     echo "  [5/5] 重启服务..."
 
-    "${SSH_CMD[@]}" "${SERVER_USER}@${SERVER_HOST}" << REMOTE_EOF
-cd ${SERVER_PATH}
+    remote_shell "$target" bash -s -- "${SERVER_PATH[$target]}" <<'REMOTE'
+set -Eeuo pipefail
+cd -- "$1"
+
 docker compose up -d --no-deps --force-recreate backend
+docker compose exec -T backend test -r /app/scripts/recompute_news_importance.py
 echo ""
 echo "  容器状态:"
 docker compose ps
-REMOTE_EOF
+REMOTE
 
-    echo "  ✓ $TARGET 部署完成"
+    echo "  ✓ $target 部署完成"
 }
 
 # ======================== 主流程 ========================
@@ -147,6 +86,11 @@ echo "  后端镜像部署"
 echo "  $(date '+%Y-%m-%d %H:%M:%S')"
 echo "========================================"
 
+# 先校验全部目标和本地配置，再执行耗时构建。
+parse_targets "$TARGET"
+preflight_common
+require_docker_compose
+
 # 1. 构建后端镜像（用 --build-arg 破坏源码层缓存）
 echo ""
 echo "=== [构建] 构建后端镜像 ==="
@@ -155,33 +99,17 @@ docker compose build --build-arg CACHEBUST="$(date +%s)" --progress=plain backen
 # 2. 导出镜像
 echo ""
 echo "=== [导出] 导出镜像 ==="
-docker save sentiment-backend:latest | gzip > "$BE_TAR"
+save_docker_image sentiment-backend "$BE_TAR"
 
-echo "  后端镜像: $(du -h $BE_TAR | cut -f1)"
+echo "  后端镜像: $(du -h "$BE_TAR" | cut -f1)"
 
 # 3. 部署到目标服务器
 echo ""
 echo "=== [部署] 传输并部署 ==="
 
-case "$TARGET" in
-    both)
-        deploy_images_to "bigfrontend"
-        deploy_images_to "saas"
-        ;;
-    saas)
-        deploy_images_to "saas"
-        ;;
-    bigfrontend)
-        deploy_images_to "bigfrontend"
-        ;;
-    *)
-        echo "错误: 未知目标 '$TARGET'，可选: bigfrontend | saas | both"
-        exit 1
-        ;;
-esac
-
-# 清理本地镜像文件
-rm -f "$BE_TAR"
+for target in "${TARGETS[@]}"; do
+    deploy_images_to "$target"
+done
 
 echo ""
 echo "========================================"

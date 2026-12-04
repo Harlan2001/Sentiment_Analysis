@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from '@/components/ECharts'
 import { useSearchParams } from 'react-router-dom'
 import { fetchCreditSpreadOverview, syncCreditSpread } from '@/api/creditSpread'
 import { Skeleton } from '@/components/ui'

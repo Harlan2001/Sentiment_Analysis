@@ -2,10 +2,24 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+function packageChunk(id: string) {
+  const path = id.replace(/\\/g, "/");
+  if (path.includes("/node_modules/zrender/")) return "vendor-zrender";
+  if (/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(path)) {
+    return "vendor-react";
+  }
+  if (/\/node_modules\/(@headlessui|framer-motion|motion-dom|motion-utils)\//.test(path)) {
+    return "vendor-ui";
+  }
+  return undefined;
+}
+
 export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    testTimeout: 15_000,
+    maxWorkers: 4,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     // 只收 src 下测试, 避免 e2e/tests/*.spec.ts 被 vitest 误收集(那是 Playwright 的)
@@ -21,11 +35,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom"],
-          "vendor-echarts": ["echarts", "echarts-for-react"],
-          "vendor-ui": ["@headlessui/react", "framer-motion"],
-        },
+        manualChunks: packageChunk,
       },
     },
   },

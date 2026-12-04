@@ -1,5 +1,6 @@
 import { FormEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useWorkspaceFocusMode } from '@/shell/WorkspaceFocusContext'
 
 type HomeChatDockProps = {
   placeholder: string
@@ -11,6 +12,7 @@ export function HomeChatDock({ placeholder, className = '' }: HomeChatDockProps)
   const navigate = useNavigate()
   const formRef = useRef<HTMLFormElement>(null)
   const [question, setQuestion] = useState('')
+  const focusHidden = useWorkspaceFocusMode()
 
   function submitQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -19,7 +21,14 @@ export function HomeChatDock({ placeholder, className = '' }: HomeChatDockProps)
   }
 
   return (
-    <form className={`market-chat-dock ${className}`.trim()} onSubmit={submitQuestion} ref={formRef}>
+    <form
+      className={`market-chat-dock ${className}`.trim()}
+      onSubmit={submitQuestion}
+      ref={formRef}
+      data-focus-hidden={focusHidden || undefined}
+      inert={focusHidden ? true : undefined}
+      aria-hidden={focusHidden || undefined}
+    >
       <textarea
         value={question}
         onChange={(event) => setQuestion(event.target.value)}

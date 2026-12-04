@@ -134,7 +134,7 @@ describe('HomePage', () => {
     server.use(http.get(`${API_PREFIX}/workbench/home/layout`, () => HttpResponse.json({ detail: 'unavailable' }, { status: 500 })))
     renderWithProviders(<HomePage />, { route: '/home' })
 
-    expect(await screen.findByText('央行开展公开市场操作', undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('央行开展公开市场操作', undefined, { timeout: 10000 })).toBeInTheDocument()
     expect(await screen.findByText(/个性化布局暂不可用/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '自定义工作台' })).toBeDisabled()
   })

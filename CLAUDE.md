@@ -132,7 +132,7 @@ npm --prefix frontend run e2e
 
 - `news` 由外部数据链路写入；`backend/analysis/` 调用模型生成 `analysis` 和 `news_factor`，不是 FastAPI 启动时自动全量产生。
 - `backend/factor/`、`backend/macrosignal/`、`backend/evaluation/` 分别处理因子、宏观信号和离线事件研究。很多结果由 `scripts/` 定时或批量生成，不能把离线结果误认为实时重算。
-- `backend/recommend/` 将可解释静态分幂等写入 `news_importance_score`；`analyzer_runner` 增量打分，`scripts/recompute_news_importance.py` 全量/窗口回算，查询时再应用时间衰减。
+- `backend/recommend/` 将可解释静态分幂等写入 `news_importance_score`；`analyzer_runner` 增量打分，`scripts/deploy/recompute_news_importance.py` 全量/窗口回算，查询时再应用时间衰减。
 - 因子回测与信号必须固定单一 model，时间锚点只能使用 `news_factor.pub_time`，不能用分析落库时间 `created_at`。方向是中国国债口径：positive 表示利多债券、收益率下行。
 
 ### 统一 AI 任务中心
@@ -150,6 +150,7 @@ npm --prefix frontend run e2e
 - 文档工作流分别位于 `research_report/`、`report/`、`policy_document/`、`news_summary/`，其路由只负责入队、查询和重试；研报结果仅在线查看，不提供 PDF/DOCX 导出。
 - `backend/portfolio/` 提供纯 Decimal 的组合指标；`portfolio_repository.py` 用父组合行锁和 version 处理权重与并发。组合是研究配置，不包含实时估值、交易或真实收益。
 - `file_library` 从现有业务表聚合上传原件与研报抽取图表，不复制文件内容，也不提供研报结果导出；`mcp_server/`、`business_mcp/` 和 `integrations/feishu/` 是独立集成边界。
+- `scripts/` 根目录只放开发、CI 和构建机工具；`scripts/deploy_common.sh` 是三个部署入口共用的构建机函数库。`scripts/deploy/` 是服务器部署包源目录，由三个部署入口经公共打包逻辑整体上传并展开为服务器 `scripts/`。新增服务器运维或 cron 脚本必须放在该目录，详见 `scripts/README.md`。
 
 ## 前端架构
 
