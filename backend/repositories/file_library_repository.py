@@ -202,6 +202,40 @@ class FileLibraryRepository(BaseRepository):
                             )
                         )
 
+                try:
+                    cursor.execute(
+                        """SELECT id, title, created_at,
+                                  OCTET_LENGTH(report_markdown) AS report_bytes
+                             FROM workbench_research_cards
+                            WHERE owner_username = %s
+                            ORDER BY created_at DESC, id DESC""",
+                        (username,),
+                    )
+                    for row in cursor.fetchall():
+                        card_id = str(row["id"])
+                        filename = f"{row['title'] or '研究卡报告'}.md"
+                        size_bytes = int(row["report_bytes"] or 0)
+                        files.append(
+                            _entry(
+                                file_id=f"research_card:{card_id}",
+                                name=filename,
+                                source="研究卡报告",
+                                source_key="research_card",
+                                source_ref=card_id,
+                                created_at=row["created_at"],
+                                kind="generated",
+                                size_bytes=size_bytes,
+                                open_url=f"/file-library?cardId={card_id}",
+                                download_url=(
+                                    f"{API_PREFIX}/file-library/download?source=research_card"
+                                    f"&record_id={card_id}"
+                                ),
+                                chat_mountable=0 < size_bytes <= MAX_CHAT_ATTACHMENT_BYTES,
+                            )
+                        )
+                except Exception:
+                    pass
+
         return sorted(files, key=lambda item: item["created_at"] or "", reverse=True)
 
     def read_for_chat(self, username: str, source_key: str, record_id: str) -> tuple[str, bytes]:
@@ -229,6 +263,12 @@ class FileLibraryRepository(BaseRepository):
                             WHERE id = %s AND owner_username = %s""",
                         (record_id, username),
                     )
+                elif source_key == "research_card":
+                    cursor.execute(
+                        """SELECT title, report_markdown FROM workbench_research_cards
+                            WHERE id = %s AND owner_username = %s""",
+                        (record_id, username),
+                    )
                 else:
                     raise ValueError("该文件类型不能挂载到对话")
                 row = cursor.fetchone()
@@ -240,6 +280,12 @@ class FileLibraryRepository(BaseRepository):
             if not text:
                 raise ValueError("该政策文件尚无可用的解析文本")
             filename = f"{Path(row['original_filename'] or row['title'] or '政策文件').stem[:240]}.txt"
+            content = text.encode("utf-8")
+        elif source_key == "research_card":
+            text = str(row["report_markdown"] or "").strip()
+            if not text:
+                raise ValueError("该研究卡报告内容为空")
+            filename = f"{str(row['title'] or '研究卡报告')[:240]}.md"
             content = text.encode("utf-8")
         else:
             if source_key == "skill_attachment":

@@ -59,6 +59,7 @@ from backend.routers.workbench_project_management import (
     router as workbench_project_management_router,
 )
 from backend.routers.workbench_projects import router as workbench_projects_router
+from backend.routers.workbench_research_cards import router as workbench_research_cards_router
 from backend.routers.workbench_sidebar import router as workbench_sidebar_router
 from backend.routers.workbench_users import router as workbench_users_router
 
@@ -120,6 +121,7 @@ app.include_router(workbench_projects_router)
 app.include_router(workbench_conversations_router)
 app.include_router(workbench_home_router)
 app.include_router(workbench_memories_router)
+app.include_router(workbench_research_cards_router)
 app.include_router(workbench_memory_settings_router)
 app.include_router(workbench_project_management_router)
 app.include_router(workbench_computer_router)

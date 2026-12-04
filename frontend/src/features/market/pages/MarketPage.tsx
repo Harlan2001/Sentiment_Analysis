@@ -1,16 +1,22 @@
 /**
- * 发现页 — 新闻（flex-1）+ 市场数据（w-80）
- * 点击新闻/收益率/因子/摘要/策略后显示对应的详情覆盖层
+ * 市场研究工作台 — 四资产同屏研究视图 + 今日债市必看 + 预设研究看板
+ * 默认“全部资产”保留公共新闻流与跨资产快照；点选任一资产后原位切换为该资产同屏研究视图。
  */
-import React, { useState, useCallback } from 'react'
+import React, { FormEvent, useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { HomeChatDock } from '../components/HomeChatDock'
 import DiscoverNewsPanel from '../components/DiscoverNewsPanel'
 import MarketSidePanel from '../components/MarketSidePanel'
 import NewsDetailPanel from '../components/NewsDetailPanel'
 import YieldDetailPanel from '../components/YieldDetailPanel'
 import FactorDetailPanel from '../components/FactorDetailPanel'
 import { AssetScopeStrip, type AssetScope } from '../components/AssetScopeStrip'
+import {
+  MarketAssetResearchView,
+  type SideResearchTab,
+  type SingleAssetScope,
+  type TimeRangeKey,
+} from '../components/MarketAssetResearchView'
+import '../components/market-research-view.css'
 
 type DetailView =
   | { type: 'news'; newsId: number }
@@ -18,19 +24,67 @@ type DetailView =
   | { type: 'factor'; factorId: number }
   | null
 
+const PRESET_BOARDS: Array<{ asset: SingleAssetScope; label: string }> = [
+  { asset: 'cgb', label: '利率看板' },
+  { asset: 'credit', label: '信用看板' },
+  { asset: 'futures', label: '国债期货看板' },
+  { asset: 'ust', label: '中美利差看板' },
+]
+
 const MarketPage: React.FC = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [detailView, setDetailView] = useState<DetailView>(null)
-  const rawAsset = searchParams.get('asset')
-  const asset: AssetScope = rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust' ? rawAsset : 'all'
+  const [allAssetQuestion, setAllAssetQuestion] = useState('')
 
-  const changeAsset = (next: AssetScope) => {
-    const params = new URLSearchParams(searchParams)
-    if (next === 'all') params.delete('asset')
-    else params.set('asset', next)
-    setSearchParams(params)
-  }
+  const rawAsset = searchParams.get('asset')
+  const asset: AssetScope =
+    rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust'
+      ? rawAsset
+      : 'all'
+  const tenor = searchParams.get('tenor') || '10Y'
+  const variety = searchParams.get('variety') || 'T'
+  const rawRange = searchParams.get('range')
+  const range: TimeRangeKey =
+    rawRange === '15d' || rawRange === '30d' || rawRange === '90d' || rawRange === 'all'
+      ? rawRange
+      : '30d'
+  const rawSideTab = searchParams.get('sideTab')
+  const sideTab: SideResearchTab =
+    rawSideTab === 'quotes' ||
+    rawSideTab === 'events' ||
+    rawSideTab === 'signals' ||
+    rawSideTab === 'research' ||
+    rawSideTab === 'ai'
+      ? rawSideTab
+      : 'events'
+
+  const updateParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams)
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === '') params.delete(k)
+        else params.set(k, v)
+      }
+      setSearchParams(params)
+    },
+    [searchParams, setSearchParams],
+  )
+
+  const changeAsset = useCallback(
+    (next: AssetScope, options?: { tenor?: string; variety?: string }) => {
+      if (next === 'all') {
+        updateParams({ asset: null, tenor: null, variety: null, sideTab: null })
+      } else {
+        updateParams({
+          asset: next,
+          tenor: options?.tenor ?? (next === 'futures' ? null : '10Y'),
+          variety: options?.variety ?? (next === 'futures' ? 'T' : null),
+        })
+      }
+    },
+    [updateParams],
+  )
 
   React.useEffect(() => {
     const onPop = (event: PopStateEvent) => {
@@ -44,7 +98,7 @@ const MarketPage: React.FC = () => {
   const openDetail = useCallback((view: NonNullable<DetailView>) => {
     try {
       window.history.pushState({ ...window.history.state, detailView: view }, '')
-    } catch(e) {
+    } catch {
       // 兼容异常兜底
     }
     setDetailView(view)
@@ -58,38 +112,124 @@ const MarketPage: React.FC = () => {
     setDetailView(null)
   }, [])
 
+  const submitAllAssetAsk = (event: FormEvent) => {
+    event.preventDefault()
+    const trimmed = allAssetQuestion.trim()
+    if (!trimmed) return
+    const params = new URLSearchParams({ draft: trimmed })
+    navigate(`/chat?${params.toString()}`)
+  }
+
   return (
     <div className="market-workspace">
-      <div className="market-asset-scope">
-        <AssetScopeStrip value={asset} onChange={changeAsset} />
-        {asset !== 'all' && asset !== 'cgb' && (
-          <p className="market-asset-scope-note">
-            当前新闻流仍按公共事件统一展示；现有新闻方向字段仅具备中国国债语义，未将其直接转译为所选资产方向。
-            <button type="button" onClick={() => navigate(`/info?asset=${asset}`)}>查看该资产市场数据 →</button>
-          </p>
-        )}
-      </div>
-      <div className="market-workspace-body">
-        <div className="market-discover-panel">
-          <DiscoverNewsPanel
-            onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
-            onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
-          />
+      {asset === 'all' ? (
+        <div className="market-asset-scope">
+          <AssetScopeStrip value={asset} onChange={(next) => changeAsset(next)} />
+          <div className="market-preset-bar" aria-label="预设研究看板与快捷提问">
+            <div className="market-preset-links">
+              <span>预设看板</span>
+              {PRESET_BOARDS.map((board) => (
+                <button
+                  key={board.asset}
+                  type="button"
+                  onClick={() => changeAsset(board.asset)}
+                >
+                  {board.label}
+                </button>
+              ))}
+            </div>
+            <form className="market-topbar-ask" onSubmit={submitAllAssetAsk}>
+              <input
+                type="text"
+                value={allAssetQuestion}
+                onChange={(e) => setAllAssetQuestion(e.target.value)}
+                placeholder="询问今日债券市场的任何问题（不遮挡图表）…"
+                aria-label="询问今日债券市场"
+              />
+              <button type="submit" disabled={!allAssetQuestion.trim()}>问 AI</button>
+            </form>
+          </div>
         </div>
-        <div className="market-side-panel">
-          <MarketSidePanel
-            onYieldClick={(period) => openDetail({ type: 'yield', period })}
-            onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
-            onSummaryClick={() => navigate('/forecast')}
-          />
+      ) : (
+        <div className="tv-compact-asset-bar" aria-label="预设研究看板切换">
+          <button
+            type="button"
+            className="tv-back-overview-btn"
+            onClick={() => changeAsset('all')}
+          >
+            ← 全部资产
+          </button>
+          <div className="tv-compact-board-tabs">
+            {PRESET_BOARDS.map((board) => (
+              <button
+                key={board.asset}
+                type="button"
+                className={asset === board.asset ? 'active' : ''}
+                onClick={() => changeAsset(board.asset)}
+              >
+                {board.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      <HomeChatDock placeholder={'\u8be2\u95ee\u5173\u4e8e\u4eca\u65e5\u503a\u5238\u5e02\u573a\u7684\u4efb\u4f55\u95ee\u9898\u2026'} />
+      {asset === 'all' ? (
+        <div className="market-workspace-body">
+          <div className="market-discover-panel">
+            <DiscoverNewsPanel
+              onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+              onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
+            />
+          </div>
+          <div className="market-side-panel">
+            <MarketSidePanel
+              onYieldClick={(period) => openDetail({ type: 'yield', period })}
+              onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
+              onSummaryClick={() => navigate('/forecast')}
+            />
+          </div>
+        </div>
+      ) : (
+        <MarketAssetResearchView
+          asset={asset}
+          tenor={tenor}
+          variety={variety}
+          range={range}
+          sideTab={sideTab}
+          onChangeTenor={(next) => updateParams({ tenor: next })}
+          onChangeVariety={(next) => updateParams({ variety: next })}
+          onChangeRange={(next) => updateParams({ range: next })}
+          onChangeSideTab={(next) => updateParams({ sideTab: next })}
+          onSelectInstrument={(nextAsset, opts) => changeAsset(nextAsset, opts)}
+          onOpenNews={(newsId) => openDetail({ type: 'news', newsId })}
+          onOpenFactor={(factorId) => openDetail({ type: 'factor', factorId })}
+          onOpenYield={(period) => openDetail({ type: 'yield', period })}
+        />
+      )}
 
-      {detailView?.type === 'news' && <NewsDetailPanel newsId={detailView.newsId} onClose={handleCloseDetail} onNewsClick={(newsId) => openDetail({ type: 'news', newsId })} />}
-      {detailView?.type === 'yield' && <YieldDetailPanel period={detailView.period} onClose={handleCloseDetail} onNewsClick={(newsId) => openDetail({ type: 'news', newsId })} />}
-      {detailView?.type === 'factor' && <FactorDetailPanel factorId={detailView.factorId} onClose={handleCloseDetail} onNewsClick={(newsId) => openDetail({ type: 'news', newsId })} onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })} />}
+      {detailView?.type === 'news' && (
+        <NewsDetailPanel
+          newsId={detailView.newsId}
+          onClose={handleCloseDetail}
+          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+        />
+      )}
+      {detailView?.type === 'yield' && (
+        <YieldDetailPanel
+          period={detailView.period}
+          onClose={handleCloseDetail}
+          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+        />
+      )}
+      {detailView?.type === 'factor' && (
+        <FactorDetailPanel
+          factorId={detailView.factorId}
+          onClose={handleCloseDetail}
+          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+          onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
+        />
+      )}
     </div>
   )
 }

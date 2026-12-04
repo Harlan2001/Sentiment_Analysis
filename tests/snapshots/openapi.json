@@ -7627,6 +7627,56 @@
         }
       }
     },
+    "/sapi/discover/yield-curves": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "summary": "Get Yield Curve Comparison",
+        "description": "中国国债多日期同口径收益率曲线叠加与期限对比表。",
+        "operationId": "get_yield_curve_comparison_sapi_discover_yield_curves_get",
+        "parameters": [
+          {
+            "name": "dates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前",
+              "title": "Dates"
+            },
+            "description": "逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/returns/calendar": {
       "get": {
         "tags": [
@@ -8840,6 +8890,55 @@
         }
       }
     },
+    "/sapi/workbench/conversations/{conversation_id}/attachments/{attachment_id}/preview": {
+      "get": {
+        "tags": [
+          "workbench-conversations"
+        ],
+        "summary": "Preview Chat Attachment",
+        "operationId": "preview_chat_attachment_sapi_workbench_conversations__conversation_id__attachments__attachment_id__preview_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/workbench/conversations/{conversation_id}/messages": {
       "post": {
         "tags": [
@@ -9266,6 +9365,164 @@
             "schema": {
               "type": "string",
               "title": "Memory Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/workbench/research-cards": {
+      "post": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Create Research Card",
+        "operationId": "create_research_card_sapi_workbench_research_cards_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCardCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "List Research Cards",
+        "operationId": "list_research_cards_sapi_workbench_research_cards_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/workbench/research-cards/{card_id}": {
+      "get": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Get Research Card",
+        "operationId": "get_research_card_sapi_workbench_research_cards__card_id__get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Delete Research Card",
+        "operationId": "delete_research_card_sapi_workbench_research_cards__card_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
             }
           }
         ],
@@ -12970,7 +13227,8 @@
             "enum": [
               "skill_attachment",
               "research_report",
-              "policy_document"
+              "policy_document",
+              "research_card"
             ],
             "title": "Source Key"
           },
@@ -14746,6 +15004,106 @@
         ],
         "title": "ReportGenerationRegenerateRequest",
         "description": "基于历史任务改需求/来源再生成：标题与日期默认沿用原任务。"
+      },
+      "ResearchCardCreateRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "conclusion_markdown": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Conclusion Markdown"
+          },
+          "asset_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Key"
+          },
+          "asset_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Label"
+          },
+          "date_range": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Range"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "citations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Citations"
+          },
+          "charts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Charts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "conclusion_markdown"
+        ],
+        "title": "ResearchCardCreateRequest"
       },
       "ResearchPortfolioContract": {
         "properties": {

@@ -28,6 +28,7 @@
   不代表已执行生产迁移。
 - `038_workbench_p6_monitoring.sql` —— P6 自选对象扩展、版本化监控规则、规则评估与去重/冷却提醒结构；
   仅允许开发及测试数据库执行，不包含交易、下单或任何下游自动操作。
+- `039_chat_artifacts_and_research_cards.sql` —— 对话内嵌图表/多来源引用持久化字段（`workbench_messages.charts_json` / `citations_json`）及工作台研究卡归档表（`workbench_research_cards`）。
 - 已合并进快照的历史结构迁移不再保留。后续新增结构迁移使用 `NNN_*.sql`，
   生产执行并重新导出 `schema_full.sql` 后，可在后续变更中清理已合并的迁移文件。
 
