@@ -7,6 +7,8 @@ import type { FactorDefinition } from '@/api/market'
 import { Skeleton } from '@/components/ui'
 import { WatchlistAction } from '../components/WatchlistAction'
 import FilterDropdown from '../components/FilterDropdown'
+import { buildResearchUrl } from '../utils/researchContext'
+import { ResearchContextBar } from '../components/ResearchContextBar'
 
 const CATEGORIES: Record<string, string> = { LIQUIDITY: '货币流动性', POLICY: '政策监管', MACRO: '经济增长', RISK: '债券供需', SENTIMENT: '情绪风险', INDUSTRY: '债券供需' }
 const DOMAINS = [
@@ -53,6 +55,7 @@ export default function FactorsPage() {
       </button>)}
       </div>
     </header>
+    <ResearchContextBar />
     {view === 'signals' ? <FactorSignals /> : <MacroWorkspace presetCodes={searchParams.get('codes')?.split(',').filter(Boolean) || []} />}
   </div>
 }
@@ -89,7 +92,14 @@ function FactorSignals() {
     // This effect owns the two explicit research-context keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asset, scope, setSearchParams])
-  const openFactor = (factor: Factor) => navigate(`/factor/${factor.id}`, { state: { from: `${location.pathname}${location.search}` } })
+  const openFactor = (factor: Factor) => {
+    const returnTo = `${location.pathname}${location.search}`
+    const factorAsset = asset === 'ALL' ? factor.asset_scopes?.[0] || 'cgb' : asset
+    navigate(buildResearchUrl(`/factor/${factor.id}`, {
+      asset: factorAsset,
+      version: factor.version == null ? undefined : String(factor.version),
+    }, returnTo), { state: { from: returnTo } })
+  }
   return <div className="home-section-grid">
     <main className="home-section-main">
       <div className="factor-library-toolbar">

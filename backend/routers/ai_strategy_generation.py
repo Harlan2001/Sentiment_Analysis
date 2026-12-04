@@ -29,6 +29,7 @@ from backend.strategy.dream_strategy_prompt import (
     build_dream_strategy_prompt,
     resolve_instrument,
 )
+from backend.strategy.p7_service import get_capability
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +159,14 @@ def list_supported_instruments():
         {
             "default": DEFAULT_INSTRUMENT,
             "instruments": [
-                {"code": code, "label": label}
+                {
+                    "code": code,
+                    "label": label,
+                    "capability_state": get_capability(code).state,
+                    "formal_backtest_enabled": get_capability(code).formal_backtest_enabled,
+                    "legacy_generation_enabled": get_capability(code).legacy_generation_enabled,
+                    "limitations": get_capability(code).limitations,
+                }
                 for code, label in WHITELISTED_INSTRUMENTS.items()
             ],
             "excluded": [

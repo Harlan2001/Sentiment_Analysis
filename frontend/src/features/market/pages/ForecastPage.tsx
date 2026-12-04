@@ -11,6 +11,7 @@ import type {
   ScenarioItem,
 } from '@/types'
 import ForecastCalendar from '../components/ForecastCalendar'
+import { ResearchContextBar } from '../components/ResearchContextBar'
 import './forecast.css'
 
 type HorizonKey = '日' | '周' | '月'
@@ -29,6 +30,9 @@ const ASSET_OPTIONS = [
   { value: 'cn_treasury_futures', label: '国债期货' },
   { value: 'us_treasury', label: '美债' },
 ] as const
+const ASSET_ALIASES: Record<string, ForecastCapabilityTarget['asset_scope']> = {
+  cgb: 'cn_gov_bond', credit: 'credit_bond', futures: 'cn_treasury_futures', ust: 'us_treasury',
+}
 
 const HORIZON_LABELS: Record<string, string> = { '1D': '日度 · 1个有效观察日', '5D': '周度 · 5个有效观察日', '20D': '月度 · 20个有效观察日' }
 const METRIC_LABELS: Record<string, string> = { yield: '收益率方向', credit_yield: '整体信用收益率方向', futures_price: '具体合约价格方向' }
@@ -89,8 +93,9 @@ function previousReport(
 export default function ForecastPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const assetParam = searchParams.get('asset')
-  const selectedAsset = ASSET_OPTIONS.some((item) => item.value === assetParam)
-    ? assetParam as ForecastCapabilityTarget['asset_scope']
+  const normalizedAsset = assetParam ? ASSET_ALIASES[assetParam] || assetParam : null
+  const selectedAsset = ASSET_OPTIONS.some((item) => item.value === normalizedAsset)
+    ? normalizedAsset as ForecastCapabilityTarget['asset_scope']
     : 'cn_gov_bond'
   const dateParam = searchParams.get('date')
   const selectedDate = validDateParam(dateParam) ? dateParam : null
@@ -100,7 +105,7 @@ export default function ForecastPage() {
   const selectedInstrument = assetTargets.some((item) => item.instrument_id === requestedInstrument)
     ? requestedInstrument!
     : assetTargets[0]?.instrument_id
-  const requestedMetric = searchParams.get('metric')
+  const requestedMetric = searchParams.get('target_metric') || searchParams.get('metric')
   const selectedMetric = assetTargets.some((item) => item.instrument_id === selectedInstrument && item.target_metric === requestedMetric)
     ? requestedMetric!
     : assetTargets.find((item) => item.instrument_id === selectedInstrument)?.target_metric
@@ -175,6 +180,7 @@ export default function ForecastPage() {
   return (
     <div className="home-section-page forecast-page-shell">
       <main className="forecast-page">
+        <ResearchContextBar />
         <header className="forecast-header">
           <div>
             <div className="forecast-title-row">
@@ -208,7 +214,7 @@ export default function ForecastPage() {
           selectedType={selectedType}
           onAsset={(asset) => updateContext({ asset, instrument: null, metric: null, horizon: null, type: null, date: null })}
           onInstrument={(instrument) => updateContext({ instrument, metric: null, horizon: null, type: null, date: null })}
-          onMetric={(metric) => updateContext({ metric, horizon: null, type: null, date: null })}
+          onMetric={(metric) => updateContext({ target_metric: metric, metric: null, horizon: null, type: null, date: null })}
           onHorizon={(horizon) => updateContext({ horizon, type: null, date: null })}
           onType={(type) => updateContext({ type, date: null })}
         />

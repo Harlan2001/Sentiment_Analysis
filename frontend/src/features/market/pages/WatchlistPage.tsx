@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ReactECharts from 'echarts-for-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { fetchFactorDetail, fetchMacroData, fetchNewsById } from '@/api/market'
 import { getWatchlistItems, removeWatchlistItem, type WatchlistItem, type WatchlistObjectType } from '@/api/watchlist'
 import { WatchlistMonitoringPanel, WatchlistTabs, type WatchlistSection } from '../components/watchlist/WatchlistMonitoringPanel'
+import { ResearchContextBar } from '../components/ResearchContextBar'
 
 type View = 'research' | 'news' | 'factor' | 'macro_signal'
 type NewsAI = { direction?: string; reason?: string }
@@ -16,6 +17,8 @@ const objectNames: Record<WatchlistObjectType, string> = { news: '新闻', event
 const assetNames: Record<string, string> = { cn_gov_bond: '中国国债', credit_bond: '信用债', cn_treasury_futures: '国债期货', us_treasury: '美债' }
 const directions: Record<string, string> = { positive: '利多', bullish: '利多', negative: '利空', bearish: '利空', neutral: '中性' }
 const newsAnalysisCache = new Map<string, NewsAI>()
+const assetAliases: Record<string, string> = { cgb: 'cn_gov_bond', credit: 'credit_bond', futures: 'cn_treasury_futures', ust: 'us_treasury' }
+const shortAssets: Record<string, string> = Object.fromEntries(Object.entries(assetAliases).map(([short, canonical]) => [canonical, short]))
 
 function baseLineOption(name: string, dates: string[], values: Array<number | null>, color: string) {
   return {
@@ -38,9 +41,11 @@ export default function WatchlistPage() {
 
 function SavedWatchlist({ onSectionChange }: { onSectionChange: (section: WatchlistSection) => void }) {
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [items, setItems] = useState<WatchlistItem[]>([])
   const [view, setView] = useState<View>('research')
-  const [assetFilter, setAssetFilter] = useState('')
+  const requestedAsset = searchParams.get('asset') || ''
+  const [assetFilter, setAssetFilter] = useState(assetAliases[requestedAsset] || requestedAsset)
   const [search, setSearch] = useState('')
   const [newsAI, setNewsAI] = useState<Record<string, NewsAI>>({})
   const [newsAnalysisReady, setNewsAnalysisReady] = useState(false)
@@ -51,6 +56,10 @@ function SavedWatchlist({ onSectionChange }: { onSectionChange: (section: Watchl
 
   const load = useCallback(async () => setItems((await getWatchlistItems()).items), [])
   useEffect(() => { void load() }, [load, location.key])
+  useEffect(() => {
+    const nextAsset = assetAliases[requestedAsset] || requestedAsset
+    if (nextAsset !== assetFilter) setAssetFilter(nextAsset)
+  }, [assetFilter, requestedAsset])
   useEffect(() => { const refresh = () => void load(); window.addEventListener('bondsense-watchlist-changed', refresh); return () => window.removeEventListener('bondsense-watchlist-changed', refresh) }, [load])
 
   const filteredItems = useMemo(() => items.filter(item => {
@@ -102,10 +111,18 @@ function SavedWatchlist({ onSectionChange }: { onSectionChange: (section: Watchl
   const sentimentOption = { animationDuration: 300, tooltip: { trigger: 'item', backgroundColor: '#202024', borderColor: '#3a3a40', textStyle: { color: '#eee' }, formatter: '{b}：{c} 条' }, grid: { left: 48, right: 28, top: 34, bottom: 38 }, xAxis: { type: 'category', data: ['利多', '中性', '利空'], axisLabel: { color: '#aaa', fontSize: 11, margin: 12 }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#333' } } }, yAxis: { type: 'value', minInterval: 1, splitNumber: 4, axisLabel: { color: '#777', fontSize: 10 }, axisTick: { show: false }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#29292e', type: 'dashed' } } }, series: [{ type: 'bar', barMaxWidth: 52, label: { show: true, position: 'top', color: '#d4d4d8', fontSize: 12, fontWeight: 600 }, emphasis: { focus: 'self' }, data: [{ value: counts.利多 || 0, itemStyle: { color: '#fb7185', borderRadius: [6, 6, 0, 0] } }, { value: counts.中性 || 0, itemStyle: { color: '#a3a3a3', borderRadius: [6, 6, 0, 0] } }, { value: counts.利空 || 0, itemStyle: { color: '#34d399', borderRadius: [6, 6, 0, 0] } }] }] }
 
   const changeView = (next: View) => setView(next)
+  const changeAssetFilter = (nextAsset: string) => {
+    setAssetFilter(nextAsset)
+    const next = new URLSearchParams(searchParams)
+    if (nextAsset) next.set('asset', shortAssets[nextAsset] || nextAsset)
+    else next.delete('asset')
+    setSearchParams(next)
+  }
   return <div className="watchlist-workspace flex min-w-0">
     <main className="min-w-0 flex-1 space-y-3 px-4 py-3">
       <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-lg font-semibold text-white">研究关注</h1><p className="mt-1 text-[11px] text-gray-500">收藏对象、监测规则与研究提醒统一管理</p></div><WatchlistTabs section="saved" onChange={onSectionChange} /></header>
-      <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex flex-wrap items-center gap-3"><input aria-label="搜索关注对象" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称或标识" className="min-w-48 flex-1 rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white" /><select aria-label="按资产筛选" value={assetFilter} onChange={event => setAssetFilter(event.target.value)} className="rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white"><option value="">全部资产</option>{Object.entries(assetNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div></section>
+      <ResearchContextBar />
+      <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex flex-wrap items-center gap-3"><input aria-label="搜索关注对象" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称或标识" className="min-w-48 flex-1 rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white" /><select aria-label="按资产筛选" value={assetFilter} onChange={event => changeAssetFilter(event.target.value)} className="rounded-lg border border-[#343438] bg-[#0d0d0d] px-3 py-2 text-xs text-white"><option value="">全部资产</option>{Object.entries(assetNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div></section>
       {view === 'news' && <section className="min-h-[250px] rounded-xl border border-[#3a3a40] bg-[#111] p-5"><div className="flex justify-between"><b className="text-base text-white">今日关注叙事</b><span className="text-[11px] text-gray-600">新闻 AI 摘要</span></div><div className="mt-4 max-h-44 space-y-2 overflow-y-auto pr-2 text-xs leading-6 text-gray-400">{narrative.length ? narrative.map(item => <p key={item.id}><b className={(directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利多' ? 'text-rose-300' : (directions[newsAI[item.id]?.direction || 'neutral'] || '中性') === '利空' ? 'text-emerald-300' : 'text-gray-300'}>{directions[newsAI[item.id]?.direction || 'neutral'] || '中性'}：</b>{newsAI[item.id]?.reason}</p>) : <p className="text-gray-600">暂无已保存的新闻 AI 分析。</p>}</div></section>}
       <section className="rounded-xl border border-[#2a2a2e] bg-[#111] p-3"><div className="flex items-center justify-between"><b className="text-sm text-white">{view === 'research' ? '关注概览' : '数据分析'}</b><div className="flex rounded border border-[#343438] p-0.5">{(['research', 'news', 'factor', 'macro_signal'] as View[]).map(key => <button key={key} onClick={() => changeView(key)} className={`rounded px-2 py-1 text-[11px] ${view === key ? 'bg-white text-black' : 'text-gray-500'}`}>{viewNames[key]}</button>)}</div></div>
         {view === 'research' ? <ResearchOverview items={visibleItems} /> : view === 'news' ? newsAnalysisReady ? <ReactECharts key="news-chart" notMerge opts={{ renderer: 'svg' }} style={{ height: 260 }} option={sentimentOption} /> : <div className="flex h-[260px] items-center justify-center"><div className="text-center"><span className="mx-auto block h-5 w-5 animate-spin rounded-full border-2 border-gray-700 border-t-gray-300" /><p className="mt-3 text-xs text-gray-600">正在加载新闻分类分析…</p></div></div> : <CombinedChart view={view} items={visibleItems} selected={view === 'factor' ? selectedFactors : selectedMacros} factorData={factorData} macroData={macroData} />}

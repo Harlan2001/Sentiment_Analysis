@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchResearchFactorDetail, type ResearchFactorEvidence } from '@/api/market'
 import { Loading } from '@/components/ui'
+import type { ResearchContext } from '../utils/researchContext'
 
 const ASSETS: Record<string, string> = { cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' }
 const STATUS: Record<string, string> = {
@@ -11,7 +12,11 @@ const STATUS: Record<string, string> = {
   exploratory: '探索性统计', formal_validation: '正式验证',
 }
 
-export default function ResearchFactorDetailPanel({ factorId, onClose }: { factorId: string; onClose: () => void }) {
+export default function ResearchFactorDetailPanel({ factorId, onClose, onNavigateContext }: {
+  factorId: string
+  onClose: () => void
+  onNavigateContext: (pathname: string, context: ResearchContext) => void
+}) {
   const [evidence, setEvidence] = useState<ResearchFactorEvidence | null>(null)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['research-factor-detail', factorId],
@@ -42,7 +47,10 @@ export default function ResearchFactorDetailPanel({ factorId, onClose }: { facto
 
       <section className="factor-detail-card p-5">
         <header><div><h2>资产应用</h2><p>资产 × 标的 × 目标指标 × 研究周期分别管理，不继承固定方向</p></div></header>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">{data.applications.length ? data.applications.map(app => <article key={app.id} className="rounded-lg border border-[#292d35] bg-[#15171c] p-4"><div className="flex flex-wrap gap-2 text-xs"><span className="text-white">{ASSETS[app.asset_scope] || app.asset_scope}</span><span className="text-gray-500">{app.instrument_id}</span><span className="text-gray-500">{app.target_metric}</span><span className="text-gray-500">{app.horizon}</span></div><div className="mt-3 text-sm text-[#aeb4c0]">{STATUS[app.application_status] || app.application_status}</div>{app.limitations_json?.length > 0 && <p className="mt-2 text-xs leading-5 text-gray-500">限制：{app.limitations_json.join('；')}</p>}</article>) : <div className="factor-detail-empty">尚无正式资产应用资格</div>}</div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">{data.applications.length ? data.applications.map(app => {
+          const context = { asset: app.asset_scope, instrument: app.instrument_id, target_metric: app.target_metric, horizon: app.horizon, version: String(data.version) }
+          return <article key={app.id} className="rounded-lg border border-[#292d35] bg-[#15171c] p-4"><div className="flex flex-wrap gap-2 text-xs"><span className="text-white">{ASSETS[app.asset_scope] || app.asset_scope}</span><span className="text-gray-500">{app.instrument_id}</span><span className="text-gray-500">{app.target_metric}</span><span className="text-gray-500">{app.horizon}</span></div><div className="mt-3 text-sm text-[#aeb4c0]">{STATUS[app.application_status] || app.application_status}</div>{app.limitations_json?.length > 0 && <p className="mt-2 text-xs leading-5 text-gray-500">限制：{app.limitations_json.join('；')}</p>}<div className="mt-3 flex flex-wrap gap-2"><button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/info', context)}>市场数据</button><button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/returns', context)}>市场表现</button><button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/backtest', context)}>事件研究</button><button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/portfolio', context)}>组合研究</button>{app.forecast_eligible && <button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/forecast', context)}>预测研究</button>}{app.strategy_eligible && <button type="button" className="factor-filter-tab" onClick={() => onNavigateContext('/strategy', context)}>策略研究</button>}</div></article>
+        }) : <div className="factor-detail-empty">尚无正式资产应用资格</div>}</div>
       </section>
 
       <section className="factor-detail-card p-5">

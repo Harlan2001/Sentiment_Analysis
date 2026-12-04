@@ -266,7 +266,7 @@ describe('ForecastPage', () => {
 
   it('新增资产只展示真实能力门槛，不生成默认预测值', async () => {
     mockForecast()
-    renderForecast('/forecast?asset=cn_treasury_futures&instrument=FUT_T&metric=futures_price&horizon=5D&type=direction')
+    renderForecast('/forecast?asset=futures&instrument=FUT_T&target_metric=futures_price&horizon=5D&type=direction')
 
     expect(await screen.findByRole('heading', { name: '当前目标不具备预测资格' })).toBeInTheDocument()
     expect(screen.getByText('当前只有会员持仓结构')).toBeInTheDocument()

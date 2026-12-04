@@ -43,7 +43,14 @@ ${EDITABLE_END}
 const INSTRUMENTS = {
   default: 'FCT_T_MAIN',
   instruments: [
-    { code: 'FCT_T_MAIN', label: '中金所10年期国债期货（默认）' },
+    {
+      code: 'FCT_T_MAIN',
+      label: '中金所10年期国债期货（默认）',
+      capability_state: 'basic_validated' as const,
+      formal_backtest_enabled: false,
+      legacy_generation_enabled: true,
+      limitations: ['缺少具体合约映射、换月、成本、保证金和逐日结算证据'],
+    },
     { code: 'FCT_TL_MAIN', label: '中金所30年期国债期货' },
   ],
   excluded: [],
@@ -144,6 +151,16 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     // ①需求参数已解锁可回看
     fireEvent.click(screen.getByRole('button', { name: /需求与参数/ }))
     expect(await screen.findByRole('heading', { name: '需求与参数' })).toBeTruthy()
+  })
+
+  it('需求页明确区分旧实验链路与正式研究回测能力', async () => {
+    vi.mocked(api.getStrategyConversation).mockResolvedValue(makeDetail([makeAssistant()]))
+    renderPage('/strategy/prompt?id=7&step=requirement')
+
+    expect(await screen.findByText('标的策略能力')).toBeTruthy()
+    expect(screen.getByText('基础验证')).toBeTruthy()
+    expect(screen.getByText(/可继续使用原 DreamStrategy 实验链路/)).toBeTruthy()
+    expect(screen.getByText(/缺少具体合约映射/)).toBeTruthy()
   })
 
   it('②情报步骤展示 token 用量条与因子面板占位，受保护段只读折叠', async () => {

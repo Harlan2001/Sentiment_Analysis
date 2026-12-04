@@ -14,6 +14,7 @@ from backend.research.historical_research import (
 )
 from backend.research.market_contracts import MarketOverview, MarketSnapshot
 from backend.research.market_service import MarketDataService
+from backend.research.platform_readiness import FeatureDisabledError
 
 router = APIRouter(prefix=f"{API_PREFIX}/research", tags=["multi-asset-market"])
 
@@ -68,6 +69,8 @@ def asset_market(
 ):
     try:
         return ok(_service().snapshot(asset_scope, selector=selector, limit=limit))
+    except FeatureDisabledError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -85,5 +88,7 @@ def asset_performance(
                 "items": _service().performance(asset_scope, selector=selector, horizon=horizon),
             }
         )
+    except FeatureDisabledError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

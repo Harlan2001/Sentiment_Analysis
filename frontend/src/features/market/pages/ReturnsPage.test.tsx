@@ -364,6 +364,6 @@ describe('ReturnsPage — 市场摘要与新闻证据', () => {
     expect(await screen.findByText('活跃因子 6')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /活跃因子 3/ }))
     expect(screen.getByTestId('location')).toHaveTextContent('/factor/53')
-    expect(screen.getByTestId('return-from')).toHaveTextContent(`/returns?date=${SELECTED}`)
+    expect(screen.getByTestId('return-from')).toHaveTextContent(`/returns?asset=cgb&date=${SELECTED}`)
   })
 })

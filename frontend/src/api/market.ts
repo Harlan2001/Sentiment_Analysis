@@ -267,3 +267,21 @@ export function fetchBacktestOverview(
     `${BASE}/factors/backtest-overview?holding_days=${holdingDays}&min_samples=${minSamples}`,
   )
 }
+
+export interface PlatformReadiness {
+  liveness: 'ok'
+  readiness: 'ready' | 'degraded'
+  stage: 'P8'
+  acceptance_state: 'conditional_engineering_only'
+  deterministic_research: { status: string }
+  external_llm: { allowed: boolean; business_status: string; reasons: string[] }
+  dream_strategy_execution: { allowed: boolean; business_status: string; reasons: string[] }
+  formal_backtest_instruments: number
+  blockers: string[]
+  external_probe_performed: false
+}
+
+/** P8 platform boundary; read-only and never probes an external LLM or strategy service. */
+export function fetchPlatformReadiness(): Promise<PlatformReadiness> {
+  return request<PlatformReadiness>(`${BASE}/research/platform/readiness`)
+}

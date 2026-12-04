@@ -5,6 +5,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from backend.common.logging_config import setup_logging
 
@@ -17,6 +18,7 @@ from backend.integrations.feishu.repository import FeishuConnectionRepository
 from backend.repositories.ai_strategy_history_repository import AiStrategyHistoryRepository
 from backend.repositories.project_management_repository import ProjectManagementRepository
 from backend.repositories.user_memory_repository import UserMemoryRepository
+from backend.research.platform_readiness import feature_decision, route_feature
 from backend.routers.ai_strategy_generation import (
     router as ai_strategy_generation_router,
 )
@@ -37,17 +39,19 @@ from backend.routers.macro_data import router as macro_data_router
 from backend.routers.mcp_business import router as mcp_business_router
 from backend.routers.news import router as news_router
 from backend.routers.pipeline import router as pipeline_router
+from backend.routers.platform_readiness import router as platform_readiness_router
 from backend.routers.policy_documents import router as policy_documents_router
-from backend.routers.portfolios import router as portfolios_router
 from backend.routers.portfolio_research import router as portfolio_research_router
+from backend.routers.portfolios import router as portfolios_router
 from backend.routers.report_generation import router as report_generation_router
 from backend.routers.research import router as research_router
-from backend.routers.research_market import router as research_market_router
 from backend.routers.research_events import router as research_events_router
 from backend.routers.research_factors import router as research_factors_router
+from backend.routers.research_market import router as research_market_router
 from backend.routers.returns import router as returns_router
 from backend.routers.skills import router as skills_router
 from backend.routers.strategy import router as strategy_router
+from backend.routers.strategy_research import router as strategy_research_router
 from backend.routers.treasury import router as treasury_router
 from backend.routers.watchlist import router as watchlist_router
 from backend.routers.workbench_computer import router as workbench_computer_router
@@ -75,10 +79,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 认证中间件（根据 AUTH_ENABLED 配置决定是否拦截）
-app.middleware("http")(auth_middleware)
-
-
 # 未处理异常日志中间件
 @app.middleware("http")
 async def log_unhandled_exceptions(request: Request, call_next):
@@ -90,12 +90,31 @@ async def log_unhandled_exceptions(request: Request, call_next):
         raise
 
 
+@app.middleware("http")
+async def p8_operational_kill_switches(request: Request, call_next):
+    """Isolate a P8 research family without changing its financial eligibility."""
+    feature = route_feature(request.url.path)
+    if feature:
+        decision = feature_decision(feature)
+        if not decision.allowed:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "；".join(decision.reasons), "business_status": decision.business_status},
+            )
+    return await call_next(request)
+
+
+# 认证必须保持最外层；P8运行时旁路不能绕过既有权限检查。
+app.middleware("http")(auth_middleware)
+
+
 app.include_router(auth_router)
 app.include_router(ai_strategy_generation_router)
 app.include_router(macro_router)
 app.include_router(factors_router)
 app.include_router(news_router)
 app.include_router(pipeline_router)
+app.include_router(platform_readiness_router)
 app.include_router(policy_documents_router)
 app.include_router(portfolios_router)
 app.include_router(portfolio_research_router)
@@ -128,6 +147,7 @@ app.include_router(feishu_mcp_router)
 app.include_router(file_library_router)
 app.include_router(skills_router)
 app.include_router(strategy_router)
+app.include_router(strategy_research_router)
 app.include_router(treasury_router)
 app.include_router(workbench_users_router)
 

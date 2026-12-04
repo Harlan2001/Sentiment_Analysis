@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -21,6 +22,23 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
 
 
+def _arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="P2真实事件验证（默认只预检，不调用模型）")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preflight", action="store_true", help="只检查测试库与模型配置，不写库、不调用模型（默认）")
+    mode.add_argument("--fixture-model", action="store_true", help="在测试库使用确定性夹具，不调用外部模型")
+    mode.add_argument("--real-model", action="store_true", help="使用获批的真实模型")
+    parser.add_argument("--confirm-paid-call", action="store_true", help="确认真实调用可能产生费用；仅与 --real-model 同用")
+    return parser.parse_args()
+
+
+def _test_database_name() -> str:
+    database = os.getenv("MYSQL_TEST_DATABASE", "Sentiment_analysis_test").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]+_test", database):
+        raise SystemExit(f"[拒绝] 写入目标必须是 *_test，当前为 {database!r}")
+    return database
+
+
 def _config(database: str) -> dict:
     return {
         "host": os.getenv("MYSQL_HOST", "127.0.0.1"),
@@ -31,6 +49,32 @@ def _config(database: str) -> dict:
         "charset": "utf8mb4",
         "cursorclass": pymysql.cursors.DictCursor,
     }
+
+
+def _preflight(database: str, *, require_real_model: bool) -> bool:
+    """No writes and no external calls; never print credentials or service URLs."""
+    model_name = os.getenv("ANALYSIS_MODEL_NAME", "glm").strip() or "glm"
+    api_key = os.getenv("LLM_API_KEY", "").strip()
+    base_url = os.getenv("LLM_BASE_URL", "").strip()
+    key_ready = bool(api_key) and api_key not in {"ci-dummy-key", "your_api_key_here"}
+    url_ready = bool(base_url) and "ci-dummy" not in base_url and "example.com" not in base_url
+    print(f"[preflight] database={database} model={model_name}")
+    print(f"[preflight] llm_api_key={'configured' if key_ready else 'missing_or_placeholder'}")
+    print(f"[preflight] llm_base_url={'configured' if url_ready else 'missing_or_placeholder'}")
+    database_ready = False
+    try:
+        config = _config(database)
+        config.update({"connect_timeout": 3, "read_timeout": 3, "write_timeout": 3})
+        with pymysql.connect(**config) as connection, connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS count FROM information_schema.tables WHERE table_schema=%s AND table_name IN ('news','research_events','research_event_analysis_tasks')", (database,))
+            database_ready = int(cursor.fetchone()["count"]) == 3
+        print(f"[preflight] test_database={'ready' if database_ready else 'schema_incomplete'}")
+    except pymysql.MySQLError as exc:
+        print(f"[preflight] test_database=unavailable error={type(exc).__name__}")
+    real_ready = key_ready and url_ready
+    if require_real_model:
+        print(f"[preflight] real_model_configuration={'ready_unverified' if real_ready else 'blocked'}")
+    return database_ready and (real_ready if require_real_model else True)
 
 
 PUBLIC_EVENT = {
@@ -98,9 +142,17 @@ def _fixture_llm(messages, **kwargs):
 
 
 def main() -> None:
-    test_database = os.getenv("MYSQL_TEST_DATABASE", "Sentiment_analysis_test").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_]+_test", test_database):
-        raise SystemExit(f"[拒绝] 写入目标必须是 *_test，当前为 {test_database!r}")
+    args = _arguments()
+    test_database = _test_database_name()
+    preflight_only = args.preflight or not (args.fixture_model or args.real_model)
+    if preflight_only:
+        raise SystemExit(0 if _preflight(test_database, require_real_model=True) else 2)
+    if args.real_model:
+        approved = os.getenv("P8_EXTERNAL_LLM_APPROVED", "").strip().lower() in {"1", "true", "yes", "on"}
+        if not approved or not args.confirm_paid_call:
+            raise SystemExit("[拒绝] 真实模型调用需要 P8_EXTERNAL_LLM_APPROVED=true 且显式传入 --confirm-paid-call")
+    if not _preflight(test_database, require_real_model=args.real_model):
+        raise SystemExit("[阻断] 预检未通过；未写入测试库，也未调用外部模型")
     source = PUBLIC_EVENT
     source_news_id = source["source_news_id"]
     uid = hashlib.md5(source_news_id.encode("utf-8")).hexdigest()
@@ -160,7 +212,7 @@ def main() -> None:
     if not handle:
         raise SystemExit("测试任务未能领取（可能已有任务正在执行）")
     try:
-        analysis_kwargs = {"llm_caller": _fixture_llm} if "--fixture-model" in sys.argv else {}
+        analysis_kwargs = {"llm_caller": _fixture_llm} if args.fixture_model else {}
         run_event_analysis(
             int(task["id"]),
             "admin",

@@ -1945,6 +1945,83 @@
         }
       }
     },
+    "/sapi/research/platform/readiness": {
+      "get": {
+        "tags": [
+          "platform-readiness"
+        ],
+        "summary": "Platform Readiness",
+        "operationId": "platform_readiness_sapi_research_platform_readiness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/platform/capabilities": {
+      "get": {
+        "tags": [
+          "platform-readiness"
+        ],
+        "summary": "Platform Capabilities",
+        "operationId": "platform_capabilities_sapi_research_platform_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/platform/feature-check": {
+      "post": {
+        "tags": [
+          "platform-readiness"
+        ],
+        "summary": "Platform Feature Check",
+        "operationId": "platform_feature_check_sapi_research_platform_feature_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/policy-documents": {
       "get": {
         "tags": [
@@ -11393,6 +11470,635 @@
         }
       }
     },
+    "/sapi/research/strategies/capabilities": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Capabilities",
+        "operationId": "capabilities_sapi_research_strategies_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/capabilities/{instrument_code}": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Capability Detail",
+        "operationId": "capability_detail_sapi_research_strategies_capabilities__instrument_code__get",
+        "parameters": [
+          {
+            "name": "instrument_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Instrument Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/capability-transitions/validate": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Validate Transition",
+        "operationId": "validate_transition_sapi_research_strategies_capability_transitions_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyInstrumentCapability"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/preflight": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Strategy Preflight",
+        "operationId": "strategy_preflight_sapi_research_strategies_preflight_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreflightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/intelligence-packages/preview": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Intelligence Package Preview",
+        "operationId": "intelligence_package_preview_sapi_research_strategies_intelligence_packages_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelligencePackageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/requirements": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Create Requirement",
+        "operationId": "create_requirement_sapi_research_strategies_requirements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyRequirement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/requirements/{requirement_id}": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Get Requirement",
+        "operationId": "get_requirement_sapi_research_strategies_requirements__requirement_id__get",
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/requirements/{requirement_id}/versions": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "List Strategy Versions",
+        "operationId": "list_strategy_versions_sapi_research_strategies_requirements__requirement_id__versions_get",
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Create Strategy Version",
+        "operationId": "create_strategy_version_sapi_research_strategies_requirements__requirement_id__versions_post",
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/requirements/{requirement_id}/intelligence-packages": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Save Intelligence Package",
+        "operationId": "save_intelligence_package_sapi_research_strategies_requirements__requirement_id__intelligence_packages_post",
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelligencePackageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/versions/{version_id}/attempts": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Create Execution Attempt",
+        "operationId": "create_execution_attempt_sapi_research_strategies_versions__version_id__attempts_post",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "List Execution Attempts",
+        "operationId": "list_execution_attempts_sapi_research_strategies_versions__version_id__attempts_get",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/attempts/{attempt_id}/complete": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Complete Execution Attempt",
+        "operationId": "complete_execution_attempt_sapi_research_strategies_attempts__attempt_id__complete_post",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacktestEvidence"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/attempts/{attempt_id}/result": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Get Execution Result",
+        "operationId": "get_execution_result_sapi_research_strategies_attempts__attempt_id__result_get",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/backtest-results/assess": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Backtest Result Assessment",
+        "operationId": "backtest_result_assessment_sapi_research_strategies_backtest_results_assess_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacktestAssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/sandbox-policy": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Sandbox Policy",
+        "operationId": "sandbox_policy_sapi_research_strategies_sandbox_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/treasury/overview": {
       "get": {
         "tags": [
@@ -11807,6 +12513,353 @@
         ],
         "title": "AssetScope"
       },
+      "AttemptRequest": {
+        "properties": {
+          "execution_class": {
+            "$ref": "#/components/schemas/ExecutionClass"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          },
+          "sandbox_profile": {
+            "type": "string",
+            "title": "Sandbox Profile",
+            "default": "p7-untrusted-python-v1"
+          },
+          "network_policy": {
+            "type": "string",
+            "pattern": "^(deny_all|dream_only)$",
+            "title": "Network Policy",
+            "default": "deny_all"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Timeout Seconds",
+            "default": 900
+          },
+          "memory_limit_mb": {
+            "type": "integer",
+            "maximum": 8192.0,
+            "minimum": 64.0,
+            "title": "Memory Limit Mb",
+            "default": 1024
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_class",
+          "idempotency_key"
+        ],
+        "title": "AttemptRequest"
+      },
+      "BacktestAssessmentRequest": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "execution_class": {
+            "$ref": "#/components/schemas/ExecutionClass"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BacktestEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code",
+          "execution_class",
+          "evidence"
+        ],
+        "title": "BacktestAssessmentRequest"
+      },
+      "BacktestEvidence": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "backtest_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Started At"
+          },
+          "backtest_ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Ended At"
+          },
+          "initial_capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Capital"
+          },
+          "capital_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Currency"
+          },
+          "data_snapshot_version": {
+            "type": "string",
+            "title": "Data Snapshot Version"
+          },
+          "cost_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Model Version"
+          },
+          "fill_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Model Version"
+          },
+          "settlement_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Model Version"
+          },
+          "accounting_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Model Version"
+          },
+          "external_service_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Service Version"
+          },
+          "external_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Task Id"
+          },
+          "trade_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Trade Count"
+          },
+          "order_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Order Count"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "slippage_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slippage Cost"
+          },
+          "realized_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl"
+          },
+          "ending_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending Equity"
+          },
+          "zero_trade_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZeroTradeReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionRecord"
+            },
+            "type": "array",
+            "title": "Transactions"
+          },
+          "daily_settlements": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementRecord"
+            },
+            "type": "array",
+            "title": "Daily Settlements"
+          },
+          "equity_curve": {
+            "items": {
+              "$ref": "#/components/schemas/EquityPoint"
+            },
+            "type": "array",
+            "title": "Equity Curve"
+          },
+          "positions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "metric_methodology": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metric Methodology"
+          },
+          "performance_metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Performance Metrics"
+          },
+          "evidence_references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence References"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "raw_log_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Log Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code",
+          "data_snapshot_version",
+          "trade_count",
+          "order_count"
+        ],
+        "title": "BacktestEvidence"
+      },
       "BatchReanalyzeRequest": {
         "properties": {
           "institution": {
@@ -11983,6 +13036,55 @@
           "file"
         ],
         "title": "Body_upload_research_pdf_sapi_research_upload_post"
+      },
+      "CapabilityEvidence": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "passed",
+          "source",
+          "observed_at",
+          "version"
+        ],
+        "title": "CapabilityEvidence"
+      },
+      "CapabilityState": {
+        "type": "string",
+        "enum": [
+          "not_enabled",
+          "configured",
+          "basic_validated",
+          "formal_research_backtest"
+        ],
+        "title": "CapabilityState"
       },
       "CompareRequest": {
         "properties": {
@@ -12317,6 +13419,53 @@
         ],
         "title": "DigestRequest"
       },
+      "EquityPoint": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash"
+          },
+          "market_value": {
+            "type": "number",
+            "title": "Market Value"
+          },
+          "margin_used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "currency",
+          "equity",
+          "cash",
+          "market_value"
+        ],
+        "title": "EquityPoint"
+      },
       "EventStudyRequest": {
         "properties": {
           "observations": {
@@ -12338,6 +13487,15 @@
           "minimum_samples"
         ],
         "title": "EventStudyRequest"
+      },
+      "ExecutionClass": {
+        "type": "string",
+        "enum": [
+          "diagnostic",
+          "experimental",
+          "formal"
+        ],
+        "title": "ExecutionClass"
       },
       "ExtractionPayload": {
         "properties": {
@@ -12514,6 +13672,30 @@
           "available_at"
         ],
         "title": "ExtractionPayload"
+      },
+      "FeatureCheckRequest": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "asset_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature"
+        ],
+        "title": "FeatureCheckRequest"
       },
       "ForecastRequest": {
         "properties": {
@@ -12962,6 +14144,108 @@
           "authorized_internal"
         ],
         "title": "InputSource"
+      },
+      "IntelligencePackageRequest": {
+        "properties": {
+          "requirement": {
+            "$ref": "#/components/schemas/StrategyRequirement"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceReference"
+            },
+            "type": "array",
+            "title": "References"
+          },
+          "data_cutoff": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Cutoff"
+          },
+          "token_budget": {
+            "type": "integer",
+            "maximum": 30000.0,
+            "minimum": 500.0,
+            "title": "Token Budget",
+            "default": 6000
+          }
+        },
+        "type": "object",
+        "required": [
+          "requirement",
+          "data_cutoff"
+        ],
+        "title": "IntelligencePackageRequest"
+      },
+      "IntelligenceReference": {
+        "properties": {
+          "reference_type": {
+            "type": "string",
+            "enum": [
+              "market_data",
+              "event_evidence",
+              "factor_application",
+              "historical_research",
+              "qualified_forecast",
+              "portfolio_risk",
+              "user_assumption"
+            ],
+            "title": "Reference Type"
+          },
+          "reference_id": {
+            "type": "string",
+            "title": "Reference Id"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "quality_state": {
+            "type": "string",
+            "title": "Quality State"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "limitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_type",
+          "reference_id",
+          "version",
+          "quality_state",
+          "eligible"
+        ],
+        "title": "IntelligenceReference"
       },
       "LibraryAttachmentRequest": {
         "properties": {
@@ -14429,6 +15713,23 @@
         ],
         "title": "PositionSaveRequest"
       },
+      "PreflightRequest": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "execution_class": {
+            "$ref": "#/components/schemas/ExecutionClass",
+            "default": "formal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code"
+        ],
+        "title": "PreflightRequest"
+      },
       "ProjectCreateRequest": {
         "properties": {
           "name": {
@@ -15445,6 +16746,80 @@
         ],
         "title": "SentimentRequest"
       },
+      "SettlementRecord": {
+        "properties": {
+          "settled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Settled At"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "cash_before": {
+            "type": "number",
+            "title": "Cash Before"
+          },
+          "cash_after": {
+            "type": "number",
+            "title": "Cash After"
+          },
+          "realized_pnl": {
+            "type": "number",
+            "title": "Realized Pnl"
+          },
+          "variation_margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variation Margin"
+          },
+          "coupon_cashflow": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Cashflow"
+          },
+          "principal_cashflow": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Cashflow"
+          },
+          "settlement_model_version": {
+            "type": "string",
+            "title": "Settlement Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settled_at",
+          "currency",
+          "cash_before",
+          "cash_after",
+          "realized_pnl",
+          "settlement_model_version"
+        ],
+        "title": "SettlementRecord"
+      },
       "ShockUnit": {
         "type": "string",
         "enum": [
@@ -15551,6 +16926,334 @@
         ],
         "title": "SkillPayload"
       },
+      "StrategyInstrumentCapability": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "asset_scope": {
+            "type": "string",
+            "enum": [
+              "china_government_bond",
+              "credit_bond",
+              "china_government_bond_futures",
+              "us_treasury"
+            ],
+            "title": "Asset Scope"
+          },
+          "instrument_kind": {
+            "type": "string",
+            "enum": [
+              "research_indicator",
+              "specific_bond",
+              "specific_futures_contract",
+              "continuous_series",
+              "active_bond_alias",
+              "approved_trading_tool"
+            ],
+            "title": "Instrument Kind"
+          },
+          "external_instrument_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Instrument Code"
+          },
+          "alias_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias Of"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CapabilityState"
+          },
+          "research_enabled": {
+            "type": "boolean",
+            "title": "Research Enabled",
+            "default": true
+          },
+          "legacy_generation_enabled": {
+            "type": "boolean",
+            "title": "Legacy Generation Enabled",
+            "default": false
+          },
+          "formal_backtest_enabled": {
+            "type": "boolean",
+            "title": "Formal Backtest Enabled",
+            "default": false
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "rejection_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejection Reasons"
+          },
+          "capability_version": {
+            "type": "integer",
+            "title": "Capability Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code",
+          "label",
+          "asset_scope",
+          "instrument_kind",
+          "market",
+          "currency",
+          "state"
+        ],
+        "title": "StrategyInstrumentCapability"
+      },
+      "StrategyRequirement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "research_objective": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Research Objective"
+          },
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short",
+              "long_short",
+              "hedge"
+            ],
+            "title": "Direction"
+          },
+          "capital_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Capital Amount"
+          },
+          "capital_currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Capital Currency"
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "title": "End Date"
+          },
+          "signal_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Signal Rules"
+          },
+          "position_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Position Rules"
+          },
+          "exit_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Exit Rules"
+          },
+          "strategy_logic": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strategy Logic"
+          },
+          "signal_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signal Sources"
+          },
+          "trading_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading Frequency"
+          },
+          "position_sizing_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Position Sizing Rules"
+          },
+          "risk_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risk Constraints"
+          },
+          "settlement_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Settlement Rules"
+          },
+          "research_basis": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Research Basis"
+          },
+          "cost_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Model Ref"
+          },
+          "fill_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Model Ref"
+          },
+          "settlement_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Model Ref"
+          },
+          "user_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "User Assumptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "research_objective",
+          "instrument_code",
+          "asset_scope",
+          "direction",
+          "capital_amount",
+          "capital_currency",
+          "start_date",
+          "end_date",
+          "signal_rules",
+          "position_rules",
+          "exit_rules"
+        ],
+        "title": "StrategyRequirement"
+      },
+      "StrategyVersionRequest": {
+        "properties": {
+          "intelligence_package_version": {
+            "type": "string",
+            "title": "Intelligence Package Version"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": ""
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "intelligence_package_version"
+        ],
+        "title": "StrategyVersionRequest"
+      },
       "StudyObservation": {
         "properties": {
           "sample_id": {
@@ -15610,6 +17313,96 @@
         },
         "type": "object",
         "title": "ToolRequest"
+      },
+      "TransactionRecord": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "signal_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signal At"
+          },
+          "filled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Filled At"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "position_effect": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "none"
+            ],
+            "title": "Position Effect",
+            "default": "none"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "fee": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fee"
+          },
+          "slippage_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Slippage Cost"
+          },
+          "price_source": {
+            "type": "string",
+            "title": "Price Source"
+          },
+          "fill_model_version": {
+            "type": "string",
+            "title": "Fill Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "instrument_code",
+          "signal_at",
+          "filled_at",
+          "side",
+          "quantity",
+          "price",
+          "currency",
+          "fee",
+          "slippage_cost",
+          "price_source",
+          "fill_model_version"
+        ],
+        "title": "TransactionRecord"
       },
       "TransmissionPayload": {
         "properties": {
@@ -16026,6 +17819,22 @@
           "title"
         ],
         "title": "WatchlistItemCreateRequest"
+      },
+      "ZeroTradeReason": {
+        "type": "string",
+        "enum": [
+          "no_signal",
+          "data_insufficient",
+          "order_rejected",
+          "order_rule_violation",
+          "capital_insufficient",
+          "margin_insufficient",
+          "code_failure",
+          "external_error",
+          "unverifiable_result",
+          "instrument_capability"
+        ],
+        "title": "ZeroTradeReason"
       },
       "backend__routers__ai_strategy_generation__ConversationCreateRequest": {
         "properties": {

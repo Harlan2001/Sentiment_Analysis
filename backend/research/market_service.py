@@ -19,6 +19,7 @@ from backend.research.market_contracts import (
     display_quality,
 )
 from backend.research.market_performance import WINDOWS, calculate_performance
+from backend.research.platform_readiness import require_feature
 from backend.research.profiles import ASSET_PROFILES, AssetResearchProfile, get_asset_profile
 from backend.tools.futures_source import VARIETIES, VARIETY_LABELS
 
@@ -46,6 +47,7 @@ class MarketDataService:
 
     def snapshot(self, asset_scope: str, *, limit: int = 60, selector: str | None = None) -> MarketSnapshot:
         profile = get_asset_profile(asset_scope)
+        require_feature("market_data", profile.asset_scope)
         adapters: dict[str, Callable[[AssetResearchProfile, int, str | None], MarketSnapshot]] = {
             "cn_gov_bond": self._cn_gov_bond,
             "credit_bond": self._credit_bond,
