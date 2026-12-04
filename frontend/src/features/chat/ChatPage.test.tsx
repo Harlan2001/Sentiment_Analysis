@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatPage } from './ChatPage'
 import * as chat from '@/api/chat'
 import * as fileLibrary from '@/api/fileLibrary'
+import * as marketApi from '@/api/market'
 import * as skillsApi from '@/api/skills'
+import * as treasuryApi from '@/api/treasury'
 
 const authState = vi.hoisted(() => ({ authEnabled: true, isAuthenticated: false, username: undefined as string | undefined }))
 vi.mock('@/contexts/AuthContext', () => ({
@@ -12,10 +14,15 @@ vi.mock('@/contexts/AuthContext', () => ({
 }))
 vi.mock('@/api/chat', () => ({
   createConversation: vi.fn(), getConversation: vi.fn(), sendMessage: vi.fn(), uploadChatAttachment: vi.fn(), attachChatLibraryFile: vi.fn(),
+  getChatAttachmentPreview: vi.fn(),
   sendVisitorMessage: vi.fn(async (_content, _history, onDelta) => onDelta('真实 AI 回复')),
 }))
 vi.mock('@/api/skills', () => ({ getChatSkills: vi.fn() }))
 vi.mock('@/api/fileLibrary', () => ({ fetchFileLibrary: vi.fn() }))
+vi.mock('@/api/market', () => ({ fetchNewsById: vi.fn(), fetchMarketPanel: vi.fn() }))
+vi.mock('@/api/treasury', () => ({ fetchTreasurySpread: vi.fn() }))
+vi.mock('@/api/creditSpread', () => ({ fetchCreditSpreadOverview: vi.fn() }))
+vi.mock('@/api/futures', () => ({ fetchFuturesOverview: vi.fn(), fetchFuturesTrend: vi.fn() }))
 vi.mock('@/features/market/components/WatchlistAction', () => ({ WatchlistAction: () => null }))
 
 function LocationProbe() {
@@ -458,5 +465,118 @@ describe('visitor chat', () => {
     await waitFor(() => expect(currentSearchParams().has('prefill')).toBe(false))
     expect(currentSearchParams().get('draft')).toBe('发送访客草稿')
     expect(currentSearchParams().get('keep')).toBe('visitor')
+  })
+
+  it('fills editable draft from empty-state prompt templates without auto-sending', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.getConversation).mockResolvedValue({
+      conversation: {
+        id: 'conversation-1', owner_username: 'alice', project_id: null, title: '新建对话',
+        module_type: 'chat', source: 'home', status: 'active', created_at: '2026-09-08T00:00:00',
+        updated_at: '2026-09-08T00:00:00', last_message_at: null,
+      },
+      messages: [],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/chat/conversation-1']}>
+        <Routes><Route path="/chat/:conversationId" element={<ChatPage />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('我们要一起做些什么？')
+    fireEvent.click(screen.getByRole('tab', { name: '跨资产比较' }))
+    fireEvent.click(screen.getByRole('button', { name: /中美利差与美债传导/ }))
+
+    expect(screen.getByPlaceholderText('输入你的债券分析问题…')).toHaveValue(
+      '请分析近期 10年期美债收益率与中美利差的变化，并说明外部利率波动对中国国债的传导路径与边界。',
+    )
+    expect(chat.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('opens news preview, attachment preview, and four-asset details in the right drawer while keeping chat intact', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    vi.mocked(chat.getConversation).mockResolvedValue({
+      conversation: {
+        id: 'conversation-1', owner_username: 'alice', project_id: null, title: '联动会话',
+        module_type: 'chat', source: 'home', status: 'active', created_at: '2026-09-08T00:00:00',
+        updated_at: '2026-09-08T00:00:00', last_message_at: null,
+      },
+      messages: [{
+        id: 'm-user-1', role: 'user', content: '结合文件分析美债', status: 'completed', created_at: '2026-09-08T00:00:00',
+        attachments: [{ id: 'att-1', original_filename: 'bond_note.pdf', size_bytes: 2048, page_count: 3 }],
+      }, {
+        id: 'm-assistant-1', role: 'assistant',
+        content: '央行公开市场操作偏稳（新闻ID：123），10年期美债维持高位。',
+        entities: [{ id: 'us_treasury:10Y', asset: 'us_treasury', label: '10Y 美债', match_text: '10年期美债', term: '10Y', variety: null }],
+        status: 'completed', created_at: '2026-09-08T00:00:01',
+      }],
+    })
+    vi.mocked(marketApi.fetchNewsById).mockResolvedValue({
+      id: 123, title: '央行开展逆回购操作', content: '今日央行开展 7 天期逆回购操作。', source: '财联社', publish_time: '2026-09-08 09:30',
+    })
+    vi.mocked(chat.getChatAttachmentPreview).mockResolvedValue({
+      id: 'att-1', original_filename: 'bond_note.pdf', size_bytes: 2048, page_count: 3,
+      chunks: [{ chunk_index: 0, source_location: '第 1 页', content: '美债期限溢价回升。' }],
+    })
+    vi.mocked(treasuryApi.fetchTreasurySpread).mockResolvedValue({
+      term: '10Y',
+      latest: { date: '2026-09-08', cn: 1.65, us: 4.35, spread_bp: -270 },
+      available_terms: ['2Y', '10Y', '30Y'],
+      series: [{ date: '2026-09-08', cn: 1.65, us: 4.35, spread_bp: -270 }],
+      curve: [{ term: '10Y', value: 4.35 }],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/chat/conversation-1']}>
+        <Routes><Route path="/chat/:conversationId" element={<ChatPage />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: '新闻ID：123' }))
+    expect(await screen.findByText('央行开展逆回购操作')).toBeInTheDocument()
+    expect(screen.getByText('今日央行开展 7 天期逆回购操作。')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /bond_note\.pdf/ }))
+    expect(await screen.findByText('美债期限溢价回升。')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '10Y 美债' }))
+    expect((await screen.findAllByText('4.350%')).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('-270.0 bp').length).toBeGreaterThanOrEqual(1)
+
+    fireEvent.click(screen.getByRole('button', { name: '关闭右侧详情' }))
+    expect(screen.queryByRole('complementary', { name: /资产详情/ })).not.toBeInTheDocument()
+  })
+
+  it('transitions from /chat (new) to created conversation without hook-order errors', async () => {
+    authState.isAuthenticated = true
+    authState.username = 'alice'
+    vi.mocked(skillsApi.getChatSkills).mockResolvedValue({ items: [] })
+    const createdConversation = {
+      id: 'created-conv-1', owner_username: 'alice', project_id: null, title: '新建对话',
+      module_type: 'chat' as const, source: 'home' as const, status: 'active' as const,
+      created_at: '2026-09-08T00:00:00', updated_at: '2026-09-08T00:00:00', last_message_at: null,
+    }
+    vi.mocked(chat.createConversation).mockResolvedValue(createdConversation)
+    vi.mocked(chat.getConversation).mockResolvedValue({
+      conversation: createdConversation,
+      messages: [],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <Routes>
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat/:conversationId" element={<ChatPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('我们要一起做些什么？')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '市场变化' })).toBeInTheDocument()
   })
 })

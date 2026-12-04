@@ -778,3 +778,124 @@ def factor_detail(factor_id: int = Query(...)):
         "related_news": related_news,
         "related_factors": related_factors,
     })
+
+
+_CURVE_PERIODS = ["3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "30Y"]
+
+
+@router.get("/discover/yield-curves")
+def get_yield_curve_comparison(
+    dates: Optional[str] = Query(
+        default=None,
+        description="逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前",
+    ),
+):
+    """中国国债多日期同口径收益率曲线叠加与期限对比表。"""
+    requested_items: List[tuple[str, date]] = []
+    if dates is not None and dates.strip():
+        raw_parts = [part.strip() for part in dates.split(",") if part.strip()]
+        if len(raw_parts) > 4:
+            raise HTTPException(status_code=400, detail="最多同时比较 4 个日期的收益率曲线")
+        seen: set[date] = set()
+        for idx, raw in enumerate(raw_parts):
+            try:
+                parsed = datetime.strptime(raw, "%Y-%m-%d").date()
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=f"日期格式错误: {raw}，请使用 YYYY-MM-DD") from exc
+            if parsed in seen:
+                continue
+            seen.add(parsed)
+            requested_items.append((raw if idx > 0 else f"基准 {raw}", parsed))
+
+    with get_db_connection() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT MAX(date) FROM yield_data")
+        row = cur.fetchone()
+        latest_raw = row[0] if row else None
+        if not latest_raw:
+            return ok({
+                "asset": "cn_gov_bond",
+                "asset_label": "中国国债",
+                "source": "中债国债收益率曲线",
+                "unit": "%",
+                "diff_unit": "bp",
+                "latest_trade_date": None,
+                "periods": _CURVE_PERIODS,
+                "curves": [],
+                "comparison_rows": [],
+            })
+
+        latest_date = latest_raw if isinstance(latest_raw, date) else datetime.strptime(str(latest_raw)[:10], "%Y-%m-%d").date()
+        if not requested_items:
+            requested_items = [
+                ("当前", latest_date),
+                ("1周前", latest_date - timedelta(days=7)),
+                ("1个月前", latest_date - timedelta(days=30)),
+            ]
+
+        curves: List[Dict[str, Any]] = []
+        for label, req_dt in requested_items:
+            cur.execute(
+                "SELECT MAX(date) FROM yield_data WHERE date <= %s",
+                (req_dt,),
+            )
+            eff_row = cur.fetchone()
+            eff_raw = eff_row[0] if eff_row else None
+            if not eff_raw:
+                curves.append({
+                    "label": label,
+                    "requested_date": req_dt.isoformat(),
+                    "effective_date": None,
+                    "substituted": False,
+                    "missing": True,
+                    "values": {p: None for p in _CURVE_PERIODS},
+                })
+                continue
+            eff_dt = eff_raw if isinstance(eff_raw, date) else datetime.strptime(str(eff_raw)[:10], "%Y-%m-%d").date()
+            cur.execute(
+                "SELECT period, value FROM yield_data WHERE date = %s",
+                (eff_dt,),
+            )
+            val_map: Dict[str, Optional[float]] = {p: None for p in _CURVE_PERIODS}
+            for period, val in cur.fetchall():
+                if period in val_map and val is not None:
+                    val_map[period] = round(float(val), 4)
+            curves.append({
+                "label": label,
+                "requested_date": req_dt.isoformat(),
+                "effective_date": eff_dt.isoformat(),
+                "substituted": eff_dt != req_dt,
+                "missing": False,
+                "values": val_map,
+            })
+
+    comparison_rows: List[Dict[str, Any]] = []
+    baseline_values = curves[0]["values"] if curves else {}
+    for period in _CURVE_PERIODS:
+        base_val = baseline_values.get(period)
+        row_values: List[Optional[float]] = []
+        row_diffs: List[Optional[float]] = []
+        for idx, curve in enumerate(curves):
+            val = curve["values"].get(period)
+            row_values.append(val)
+            if idx == 0 or base_val is None or val is None:
+                row_diffs.append(None)
+            else:
+                row_diffs.append(round((base_val - val) * 100.0, 1))
+        comparison_rows.append({
+            "period": period,
+            "values": row_values,
+            "diffs_bp": row_diffs,
+        })
+
+    return ok({
+        "asset": "cn_gov_bond",
+        "asset_label": "中国国债",
+        "source": "中债国债收益率曲线",
+        "unit": "%",
+        "diff_unit": "bp",
+        "latest_trade_date": latest_date.isoformat(),
+        "periods": _CURVE_PERIODS,
+        "curves": curves,
+        "comparison_rows": comparison_rows,
+    })

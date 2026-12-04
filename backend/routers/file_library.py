@@ -7,9 +7,10 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from backend.common.api_response import ok
 from backend.config.config import API_PREFIX
@@ -157,6 +158,23 @@ def download_file(
                 path = _owned_path(ATTACHMENT_ROOT, f"{row['skill_id']}/{row['stored_filename']}")
                 filename = row["original_filename"]
                 media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            elif source == "research_card":
+                cursor.execute(
+                    """SELECT title, report_markdown
+                         FROM workbench_research_cards
+                        WHERE id=%s AND owner_username=%s""",
+                    (record_id, username),
+                )
+                row = cursor.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="文件不存在或无权访问")
+                filename = f"{row['title'] or '研究卡报告'}.md"
+                encoded = quote(filename)
+                return Response(
+                    content=(row["report_markdown"] or "").encode("utf-8"),
+                    media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
+                )
             else:
                 raise HTTPException(status_code=404, detail="文件不存在或无权访问")
 

@@ -383,3 +383,10 @@ AUTH_PHONE_LOGIN = _is_truthy(_get_env_str("AUTH_PHONE_LOGIN") or "true")
 ROLE_ADMIN = "admin"
 ROLE_MANAGER = "manager"
 ROLE_USER = "user"
+
+# ====================== Agent 联网检索（WebSearch）配置 ======================
+WEB_SEARCH_PROVIDER = (_get_env_str("WEB_SEARCH_PROVIDER") or "tavily").strip().lower()
+WEB_SEARCH_API_KEY = (_get_env_str("WEB_SEARCH_API_KEY") or "").strip()
+WEB_SEARCH_ENABLED = _is_truthy(_get_env_str("WEB_SEARCH_ENABLED") or ("true" if WEB_SEARCH_API_KEY else "false"))
+WEB_SEARCH_TIMEOUT_SECONDS = float(_get_env_str("WEB_SEARCH_TIMEOUT_SECONDS") or "12")
+WEB_SEARCH_MAX_RESULTS = min(max(_get_env_int("WEB_SEARCH_MAX_RESULTS", 5), 1), 8)
