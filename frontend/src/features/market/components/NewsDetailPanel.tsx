@@ -10,6 +10,7 @@ import { WatchlistAction } from './WatchlistAction'
 import NewsAssetImpactSummary from './NewsAssetImpactSummary'
 import EventImpactDetail from './EventImpactDetail'
 import type { AssetScope } from '@/types'
+import NewsAnalysisProcessPanel from './NewsAnalysisProcess'
 
 interface Props { newsId: number; onClose: () => void; onNewsClick: (newsId: number) => void; closeLabel?: string }
 
@@ -84,6 +85,12 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
             <NewsAssetImpactSummary news={detail} onSelect={setSelectedAsset} />
             {selectedAsset && <EventImpactDetail news={detail} asset={selectedAsset} onClose={() => setSelectedAsset(null)} />}
+
+            <NewsAnalysisProcessPanel
+              reason={detail.reason}
+              horizon={detail.horizon}
+              process={detail.analysis_process}
+            />
 
             {/* 关联因子与传导明细 */}
             {detail.factors && detail.factors.length > 0 && (

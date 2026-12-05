@@ -1,7 +1,6 @@
 -- 生产库 Sentiment_analysis 表结构只读快照（由 scripts/export_prod_schema.py 生成）
--- 另包含待手工应用的 030_chat_attachments.sql；生产执行后再重新导出权威快照。
 
--- 生成时间: 2026-11-20 18:36; 用于重建测试库 Sentiment_analysis_test
+-- 生成时间: 2026-11-30 14:27; 用于重建测试库 Sentiment_analysis_test
 
 SET FOREIGN_KEY_CHECKS=0;
 
@@ -65,6 +64,14 @@ DROP TABLE IF EXISTS `analysis`;
 
 DROP TABLE IF EXISTS `bond_master`;
 
+DROP TABLE IF EXISTS `checkpoint_migrations`;
+
+DROP TABLE IF EXISTS `checkpoint_blobs`;
+
+DROP TABLE IF EXISTS `checkpoint_writes`;
+
+DROP TABLE IF EXISTS `checkpoints`;
+
 DROP TABLE IF EXISTS `credit_curve`;
 
 DROP TABLE IF EXISTS `daily_news_summary_tasks`;
@@ -84,8 +91,6 @@ DROP TABLE IF EXISTS `forecast_report`;
 DROP TABLE IF EXISTS `futures_position`;
 
 DROP TABLE IF EXISTS `graph_augment_jobs`;
-
-DROP TABLE IF EXISTS `kronos_kline_prediction`;
 
 DROP TABLE IF EXISTS `llm_usage_log`;
 
@@ -119,6 +124,10 @@ DROP TABLE IF EXISTS `report_figure`;
 
 DROP TABLE IF EXISTS `report_generation_tasks`;
 
+DROP TABLE IF EXISTS `research_portfolio_holdings`;
+
+DROP TABLE IF EXISTS `research_portfolios`;
+
 DROP TABLE IF EXISTS `research_report`;
 
 DROP TABLE IF EXISTS `strategy_change_snapshot`;
@@ -141,11 +150,11 @@ DROP TABLE IF EXISTS `users`;
 
 DROP TABLE IF EXISTS `wechat_article`;
 
-DROP TABLE IF EXISTS `workbench_conversations`;
-
 DROP TABLE IF EXISTS `workbench_chat_attachment_chunks`;
 
 DROP TABLE IF EXISTS `workbench_chat_attachments`;
+
+DROP TABLE IF EXISTS `workbench_conversations`;
 
 DROP TABLE IF EXISTS `workbench_feishu_connections`;
 
@@ -288,6 +297,7 @@ CREATE TABLE `analysis` (
   `direction` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `horizon` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `reason` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `process_json` json DEFAULT NULL COMMENT '三阶段分析过程（版本化结构化输出、耗时与token元数据）',
   `model` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`news_id`,`model`),
@@ -319,6 +329,56 @@ CREATE TABLE `bond_master` (
   KEY `idx_bond_master_maturity` (`owner_username`,`deleted_at`,`maturity_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='债券档案（券池）';
 
+CREATE TABLE `checkpoint_migrations` (
+  `v` int NOT NULL,
+  PRIMARY KEY (`v`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `checkpoints` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `checkpoint_id` varchar(150) NOT NULL,
+  `parent_checkpoint_id` varchar(150) DEFAULT NULL,
+  `type` varchar(150) DEFAULT NULL,
+  `checkpoint` json NOT NULL,
+  `metadata` json NOT NULL,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`),
+  KEY `checkpoints_thread_id_idx` (`thread_id`),
+  KEY `checkpoints_checkpoint_id_idx` (`checkpoint_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `checkpoint_blobs` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `channel` varchar(150) NOT NULL,
+  `version` varchar(150) NOT NULL,
+  `type` varchar(150) NOT NULL,
+  `blob` longblob,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`channel`,`version`),
+  KEY `checkpoint_blobs_thread_id_idx` (`thread_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `checkpoint_writes` (
+  `thread_id` varchar(150) NOT NULL,
+  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
+  `checkpoint_id` varchar(150) NOT NULL,
+  `task_id` varchar(150) NOT NULL,
+  `task_path` varchar(2000) NOT NULL DEFAULT '',
+  `idx` int NOT NULL,
+  `channel` varchar(150) NOT NULL,
+  `type` varchar(150) DEFAULT NULL,
+  `blob` longblob NOT NULL,
+  `checkpoint_ns_hash` binary(16) NOT NULL,
+  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`,`task_id`,`idx`),
+  KEY `checkpoint_writes_thread_id_idx` (`thread_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO `checkpoint_migrations` (`v`) VALUES
+  (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
+  (12),(13),(14),(15),(16),(17),(18),(19),(20),(21);
+
 CREATE TABLE `credit_curve` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `trade_date` date NOT NULL COMMENT '日期',
@@ -330,7 +390,7 @@ CREATE TABLE `credit_curve` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_credit_curve` (`trade_date`,`term`),
   KEY `idx_credit_curve_date` (`trade_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=6670 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='中债中短期票据收益率曲线';
+) ENGINE=InnoDB AUTO_INCREMENT=8893 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='中债中短期票据收益率曲线';
 
 CREATE TABLE `daily_news_summary_tasks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -340,12 +400,6 @@ CREATE TABLE `daily_news_summary_tasks` (
   `sources_json` json DEFAULT NULL,
   `focus` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `queued_at` datetime(6) DEFAULT NULL,
-  `lease_token` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `lease_expires_at` datetime(6) DEFAULT NULL,
-  `stage` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `active_run_id` bigint(20) DEFAULT NULL,
-  `retry_count` int(11) NOT NULL DEFAULT '0',
   `news_count` int(10) unsigned NOT NULL DEFAULT '0',
   `source_stats_json` json DEFAULT NULL,
   `summary` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
@@ -357,6 +411,12 @@ CREATE TABLE `daily_news_summary_tasks` (
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   `deleted_at` datetime(6) DEFAULT NULL,
+  `queued_at` datetime(6) DEFAULT NULL,
+  `lease_token` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lease_expires_at` datetime(6) DEFAULT NULL,
+  `stage` varchar(48) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active_run_id` bigint(20) DEFAULT NULL,
+  `retry_count` int(11) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_daily_news_summary_owner_updated` (`owner_username`,`updated_at`),
   KEY `idx_daily_news_summary_owner_status` (`owner_username`,`status`),
@@ -364,7 +424,7 @@ CREATE TABLE `daily_news_summary_tasks` (
   KEY `idx_daily_news_summary_owner_deleted_updated` (`owner_username`,`deleted_at`,`updated_at`),
   KEY `idx_daily_news_task_queue` (`status`,`queued_at`,`id`),
   KEY `idx_daily_news_task_lease` (`lease_token`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `dashboard_metric_cache` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -375,7 +435,7 @@ CREATE TABLE `dashboard_metric_cache` (
   PRIMARY KEY (`id`),
   KEY `idx_calc_time` (`calc_time`),
   KEY `idx_cache_hit` (`cache_type`,`calc_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=470 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='每5分钟预计算A-F指标，前端直接读取缓存';
+) ENGINE=InnoDB AUTO_INCREMENT=476 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='每5分钟预计算A-F指标，前端直接读取缓存';
 
 CREATE TABLE `dashboard_snapshot` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -416,7 +476,7 @@ CREATE TABLE `factor_discovery_history` (
   KEY `idx_discovery_source_news_id` (`source_news_id`),
   KEY `idx_discovery_created_at` (`created_at`),
   KEY `idx_discovery_similarity` (`max_similarity_score`)
-) ENGINE=InnoDB AUTO_INCREMENT=503 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子发现历史表';
+) ENGINE=InnoDB AUTO_INCREMENT=504 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子发现历史表';
 
 CREATE TABLE `factor_event_study` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -452,7 +512,7 @@ CREATE TABLE `forecast_report` (
   UNIQUE KEY `uk_date_type` (`trade_date`,`forecast_type`),
   KEY `idx_trade_date` (`trade_date`),
   KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=144 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='市场预测报告表';
+) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='市场预测报告表';
 
 CREATE TABLE `futures_position` (
   `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -494,22 +554,6 @@ CREATE TABLE `graph_augment_jobs` (
   CONSTRAINT `fk_graph_augment_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图谱补全任务表';
 
-CREATE TABLE `kronos_kline_prediction` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `variety_code` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '品种代码 TS/TF/T/TL',
-  `request_params` json DEFAULT NULL COMMENT '请求参数',
-  `input_kline_data` json DEFAULT NULL COMMENT '输入K线数据/json：预测使用的lookback条历史OHLCV样本',
-  `prediction_result` json DEFAULT NULL COMMENT '预测结果/json：仅含预测N日OHLCV及展示用min-max区间',
-  `trend` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '平' COMMENT '趋势方向',
-  `last_close` decimal(10,4) DEFAULT '0.0000' COMMENT '最新收盘价',
-  `last_date` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '最新日期',
-  `model_used` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Kronos-small' COMMENT '模型',
-  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_variety_code` (`variety_code`),
-  KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Kronos K线预测记录表';
-
 CREATE TABLE `llm_usage_log` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL DEFAULT '0' COMMENT '用户ID，系统调用为0',
@@ -532,7 +576,7 @@ CREATE TABLE `llm_usage_log` (
   KEY `idx_call_source` (`call_source`),
   KEY `idx_model_name` (`model_name`),
   KEY `idx_user_date` (`user_id`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3176 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM调用Token消耗日志';
+) ENGINE=InnoDB AUTO_INCREMENT=3338 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM调用Token消耗日志';
 
 CREATE TABLE `macro_indicator_data` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -591,7 +635,7 @@ CREATE TABLE `news` (
   UNIQUE KEY `uk_global_uid` (`global_uid`),
   KEY `idx_source` (`source`),
   KEY `idx_pub_time` (`pub_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=19681 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻主表';
+) ENGINE=InnoDB AUTO_INCREMENT=19801 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻主表';
 
 CREATE TABLE `news_content_blocks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -613,7 +657,7 @@ CREATE TABLE `news_content_blocks` (
   KEY `idx_block_type` (`block_type`),
   KEY `idx_block_order` (`block_order`),
   CONSTRAINT `fk_news_content_blocks_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=533882 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻内容块表（用于前端渲染）';
+) ENGINE=InnoDB AUTO_INCREMENT=536141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻内容块表（用于前端渲染）';
 
 CREATE TABLE `news_factor` (
   `news_id` bigint(20) unsigned NOT NULL,
@@ -664,7 +708,7 @@ CREATE TABLE `news_vectors` (
   UNIQUE KEY `uk_news_id_version` (`news_id`,`vector_version`),
   KEY `idx_vector_version` (`vector_version`),
   CONSTRAINT `fk_news_vectors_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=71132 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻文本向量存储表';
+) ENGINE=InnoDB AUTO_INCREMENT=71252 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻文本向量存储表';
 
 CREATE TABLE `policy_analysis` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -697,16 +741,16 @@ CREATE TABLE `policy_document` (
   `status` enum('uploaded','queued','analyzing','completed','failed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'uploaded',
   `error_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `model_name` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分析所用模型',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `queued_at` datetime(6) DEFAULT NULL,
   `lease_token` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `lease_expires_at` datetime(6) DEFAULT NULL,
   `stage` varchar(48) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `active_run_id` bigint(20) DEFAULT NULL,
   `retry_count` int(11) NOT NULL DEFAULT '0',
-  `focus_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `analysis_requirement` text COLLATE utf8mb4_unicode_ci,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `focus_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '用户指定的分析主题',
+  `analysis_requirement` text COLLATE utf8mb4_unicode_ci COMMENT '用户指定的分析要求',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_policy_document_hash` (`owner_username`,`file_hash`),
   KEY `idx_policy_document_list` (`owner_username`,`created_at`,`id`),
@@ -820,12 +864,6 @@ CREATE TABLE `report_generation_tasks` (
   `version_no` int(11) NOT NULL DEFAULT '1' COMMENT '版本号，再生成递增',
   `parent_task_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '再生成来源任务',
   `status` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'queued',
-  `queued_at` datetime(6) DEFAULT NULL,
-  `lease_token` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `lease_expires_at` datetime(6) DEFAULT NULL,
-  `stage` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `active_run_id` bigint(20) DEFAULT NULL,
-  `requested_model` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `model_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `result_markdown` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `error_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
@@ -835,6 +873,12 @@ CREATE TABLE `report_generation_tasks` (
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   `deleted_at` datetime(6) DEFAULT NULL,
+  `queued_at` datetime(6) DEFAULT NULL,
+  `lease_token` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lease_expires_at` datetime(6) DEFAULT NULL,
+  `stage` varchar(48) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active_run_id` bigint(20) DEFAULT NULL,
+  `requested_model` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_report_generation_owner_updated` (`owner_username`,`updated_at`),
   KEY `idx_report_generation_owner_status` (`owner_username`,`status`),
@@ -842,23 +886,6 @@ CREATE TABLE `report_generation_tasks` (
   KEY `idx_report_task_queue` (`status`,`queued_at`,`created_at`),
   KEY `idx_report_task_lease` (`lease_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `research_portfolios` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `size_amount` decimal(20,2) NOT NULL DEFAULT '0.00' COMMENT '研究规模（人民币元，非真实市值）',
-  `as_of_date` date NOT NULL COMMENT '持仓指标对应日期',
-  `target_duration` decimal(10,4) DEFAULT NULL COMMENT '可选目标久期（年）',
-  `status` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active' COMMENT 'active / archived',
-  `version` int(10) unsigned NOT NULL DEFAULT '1' COMMENT '乐观锁版本',
-  `archived_at` datetime(6) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_portfolio_owner_updated` (`owner_username`,`status`,`updated_at`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号级研究组合（研究配置，不含交易与实时估值）';
 
 CREATE TABLE `research_portfolio_holdings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -878,6 +905,23 @@ CREATE TABLE `research_portfolio_holdings` (
   KEY `idx_research_portfolio_holding_order` (`portfolio_id`,`sort_order`,`id`),
   CONSTRAINT `fk_research_portfolio_holding_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='研究组合持仓及手工指标快照';
+
+CREATE TABLE `research_portfolios` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `size_amount` decimal(20,2) NOT NULL DEFAULT '0.00' COMMENT '研究规模（人民币元，非真实市值）',
+  `as_of_date` date NOT NULL COMMENT '持仓指标对应日期',
+  `target_duration` decimal(10,4) DEFAULT NULL COMMENT '可选目标久期（年）',
+  `status` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active' COMMENT 'active / archived',
+  `version` int(10) unsigned NOT NULL DEFAULT '1' COMMENT '乐观锁版本',
+  `archived_at` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_portfolio_owner_updated` (`owner_username`,`status`,`updated_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号级研究组合（研究配置，不含交易与实时估值）';
 
 CREATE TABLE `research_report` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -905,13 +949,8 @@ CREATE TABLE `research_report` (
   `ai_raw_response` json DEFAULT NULL COMMENT 'LLM原始返回',
   `ai_evidence` json DEFAULT NULL COMMENT 'AI分析溯源：原文摘录+推断',
   `ai_deep_markdown` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '深度拆解 Markdown（板块一）',
-  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'pending' COMMENT 'pending/parsing/parsed/queued/processing/analyzed/failed',
-  `queued_at` datetime(6) DEFAULT NULL,
-  `lease_token` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `lease_expires_at` datetime(6) DEFAULT NULL,
-  `stage` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `active_run_id` bigint(20) DEFAULT NULL,
-  `requested_model` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'pending' COMMENT 'pending/parsing/parsed/analyzed/failed',
+  `queued_at` datetime(6) DEFAULT NULL COMMENT '最近一次进入分析队列的时间',
   `parse_error` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '解析失败原因',
   `retry_count` int(11) DEFAULT '0' COMMENT '分析重试次数',
   `source` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'eastmoney/sina/manual/arxiv',
@@ -923,6 +962,11 @@ CREATE TABLE `research_report` (
   `analyst_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `wechat_article_id` bigint(20) DEFAULT NULL,
   `report_factor_ids` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lease_token` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lease_expires_at` datetime(6) DEFAULT NULL,
+  `stage` varchar(48) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active_run_id` bigint(20) DEFAULT NULL,
+  `requested_model` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `file_hash` (`file_hash`),
   KEY `idx_publish_date` (`publish_date`),
@@ -977,7 +1021,7 @@ CREATE TABLE `task_events` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_task_events_task_run_id` (`task_run_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=15070 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15602 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `task_runs` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -996,7 +1040,7 @@ CREATE TABLE `task_runs` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_task_runs_idempotency_key` (`idempotency_key`)
-) ENGINE=InnoDB AUTO_INCREMENT=2560 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2769 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `treasury_yield` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1065,7 +1109,7 @@ CREATE TABLE `user_page_view` (
   KEY `idx_action_type` (`action_type`),
   KEY `idx_action_target` (`action_target`(64)),
   KEY `idx_user_action` (`user_id`,`action_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=2695 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='页面访问日志 - 每次页面切换记录一条';
+) ENGINE=InnoDB AUTO_INCREMENT=3153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='页面访问日志 - 每次页面切换记录一条';
 
 CREATE TABLE `user_session` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1079,7 +1123,7 @@ CREATE TABLE `user_session` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_login_time` (`login_time`),
   KEY `idx_user_login` (`user_id`,`login_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=1552 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户会话记录 - 每次登录建立一条';
+) ENGINE=InnoDB AUTO_INCREMENT=1827 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户会话记录 - 每次登录建立一条';
 
 CREATE TABLE `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '用户ID',
@@ -1118,6 +1162,34 @@ CREATE TABLE `wechat_article` (
   KEY `idx_account` (`account_name`),
   KEY `idx_pub_time` (`pub_time`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公众号文章';
+
+CREATE TABLE `workbench_chat_attachment_chunks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `attachment_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `chunk_index` int(10) unsigned NOT NULL,
+  `source_location` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_chat_attachment_chunk` (`attachment_id`,`chunk_index`),
+  CONSTRAINT `fk_chat_attachment_chunks_attachment` FOREIGN KEY (`attachment_id`) REFERENCES `workbench_chat_attachments` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=313 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `workbench_chat_attachments` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `conversation_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `message_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `original_filename` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stored_filename` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `size_bytes` bigint(20) unsigned NOT NULL,
+  `page_count` int(10) unsigned DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_chat_attachments_conversation` (`conversation_id`,`created_at`),
+  KEY `idx_chat_attachments_message` (`message_id`),
+  CONSTRAINT `fk_chat_attachments_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `workbench_conversations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_chat_attachments_message` FOREIGN KEY (`message_id`) REFERENCES `workbench_messages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `workbench_conversations` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1190,7 +1262,7 @@ CREATE TABLE `workbench_messages` (
   `parent_message_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `role` enum('user','assistant') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `thinking` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `thinking` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `status` enum('streaming','completed','failed','interrupted') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `client_message_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `error_code` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1202,34 +1274,6 @@ CREATE TABLE `workbench_messages` (
   KEY `fk_workbench_message_parent` (`parent_message_id`),
   CONSTRAINT `fk_workbench_message_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `workbench_conversations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_workbench_message_parent` FOREIGN KEY (`parent_message_id`) REFERENCES `workbench_messages` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_chat_attachments` (
-  `id` char(36) NOT NULL,
-  `conversation_id` char(36) NOT NULL,
-  `message_id` char(36) DEFAULT NULL,
-  `owner_username` varchar(191) NOT NULL,
-  `original_filename` varchar(255) NOT NULL,
-  `stored_filename` varchar(255) NOT NULL,
-  `size_bytes` bigint unsigned NOT NULL,
-  `page_count` int unsigned DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_chat_attachments_conversation` (`conversation_id`, `created_at`),
-  KEY `idx_chat_attachments_message` (`message_id`),
-  CONSTRAINT `fk_chat_attachments_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `workbench_conversations` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_chat_attachments_message` FOREIGN KEY (`message_id`) REFERENCES `workbench_messages` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_chat_attachment_chunks` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `attachment_id` char(36) NOT NULL,
-  `chunk_index` int unsigned NOT NULL,
-  `source_location` varchar(255) NOT NULL,
-  `content` mediumtext NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_chat_attachment_chunk` (`attachment_id`, `chunk_index`),
-  CONSTRAINT `fk_chat_attachment_chunks_attachment` FOREIGN KEY (`attachment_id`) REFERENCES `workbench_chat_attachments` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `workbench_project_members` (
@@ -1322,7 +1366,7 @@ CREATE TABLE `workbench_skill_versions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_workbench_skill_versions` (`skill_id`,`version_no`),
   CONSTRAINT `fk_workbench_skill_versions_skill` FOREIGN KEY (`skill_id`) REFERENCES `workbench_skills` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=371 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=478 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `workbench_skills` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,

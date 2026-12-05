@@ -3,6 +3,7 @@ import pymysql
 from backend.routers.news import (
     _is_missing_table_error,
     _legacy_cgb_impact,
+    _parse_analysis_process,
     _select_detail_analysis,
 )
 
@@ -16,6 +17,7 @@ def test_missing_analysis_remains_unanalyzed_instead_of_neutral():
         "horizon": None,
         "reason": "待分析",
         "model": None,
+        "analysis_process": None,
     }
     assert all_models == {}
     assert _legacy_cgb_impact(selected) is None
@@ -54,6 +56,18 @@ def test_priority_model_is_selected_without_rewriting_stored_values():
     assert selected_model == "glm"
     assert selected["direction"] == "positive"
     assert selected["reason"] == "优先模型"
+
+
+def test_analysis_process_is_parsed_and_corrupt_json_degrades_to_none():
+    process = {"version": "news_analysis_chain_v1", "stages": []}
+    rows = [("positive", "短期", "理由", "glm", '{"version": "news_analysis_chain_v1"}')]
+
+    _, selected, _ = _select_detail_analysis(rows, None)
+    assert selected["analysis_process"] == {"version": "news_analysis_chain_v1"}
+    assert _parse_analysis_process(process) is process
+    assert _parse_analysis_process("not-json") is None
+    assert _parse_analysis_process("[]") is None
+    assert _parse_analysis_process(None) is None
 
 
 def test_only_mysql_missing_table_is_treated_as_expected_schema_gap():

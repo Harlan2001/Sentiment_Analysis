@@ -9,17 +9,6 @@ import pytest
 from backend.repositories.skill_repository import SkillRepository
 from backend.repositories.workbench_repository import WorkbenchConflictError
 
-SYSTEM_SKILL_NAMES = {
-    "策略变化复盘",
-    "重大新闻冲击评估",
-    "因子异动与驱动溯源",
-    "盘前固收市场简报",
-    "收益率异动复盘",
-    "宏观信号一致性研判",
-    "预测观点跟踪校验",
-    "周度多空线索与风险清单",
-}
-
 
 def _mock_connection(monkeypatch, cursor: MagicMock) -> MagicMock:
     connection = MagicMock()
@@ -181,15 +170,21 @@ def test_system_skill_disable_removes_only_current_user_relation(monkeypatch):
     connection.commit.assert_called_once()
 
 
-def test_system_skill_seed_covers_the_eight_supported_research_scenarios():
-    sql_dir = Path(__file__).resolve().parents[2] / "sql"
-    seed_text = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in sorted(sql_dir.glob("*_workbench_system_skills*.sql"))
-    )
+def test_system_skill_chat_options_require_published_enabled_rows(monkeypatch):
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [_skill("system", "system")]
+    _mock_connection(monkeypatch, cursor)
 
-    assert all(name in seed_text for name in SYSTEM_SKILL_NAMES)
-    assert all(f"00000000-0000-4000-8000-000000000{number}" in seed_text for number in range(101, 109))
+    result = SkillRepository().list_chat_options("alice")
+
+    assert [item["id"] for item in result] == ["system"]
+    sql, params = cursor.execute.call_args.args
+    normalized_sql = " ".join(sql.split())
+    assert "s.status = 'published'" in normalized_sql
+    assert "s.owner_type = 'system'" in normalized_sql
+    assert "workbench_user_system_skills uss" in normalized_sql
+    assert "uss.username = %s" in normalized_sql
+    assert params == ("alice", "alice")
 
 
 def test_attachment_limit_is_enforced_by_backend_before_writing(monkeypatch):

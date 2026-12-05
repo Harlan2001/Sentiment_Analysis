@@ -142,7 +142,9 @@ async def analyze_bond_sentiment(news_id: int, force_refresh: bool = False) -> d
     if refreshed:
         from backend.analysis.analyzer import process_single_news_analysis
 
-        result = await process_single_news_analysis(news_id)
+        result = await process_single_news_analysis(
+            news_id, force_restart=force_refresh
+        )
         if not result.get("success"):
             raise RuntimeError(result.get("message") or "新闻舆情分析失败")
         current = _data(get_news_detail(news_id, model=None, include_all_models=False))

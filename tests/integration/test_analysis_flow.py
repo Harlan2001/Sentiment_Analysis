@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.analysis import analyzer
+from backend.analysis import analysis_chain
 from backend.analysis.analyzer import process_single_news_analysis
 from backend.common.database import execute_query
 from tests.integration.helpers import insert_factor, insert_news
@@ -24,25 +24,55 @@ def _openai_response(content: str):
     )
 
 
-VALID_JSON = json.dumps(
-    {
+VALID_STAGE_JSON = {
+    "event_extraction": {
+        "summary": "央行降息",
+        "triggers": [{"event": "降息", "evidence": "新闻正文"}],
+        "economic_variables": ["流动性"],
+        "uncertainties": [],
+        "insufficient_information": False,
+    },
+    "factor_linking": {
+        "factors": [
+            {
+                "code": "RATE",
+                "name": "利率",
+                "category": "MACRO",
+                "type": "quantitative",
+                "direction": "positive",
+                "logic_impact": "降息 → 流动性宽松 → 收益率下行",
+                "is_new_discovery": False,
+            }
+        ]
+    },
+    "decision": {
         "direction": "positive",
         "horizon": "短期",
         "reason": "降息预期支撑债市",
-        "factors": [
-            {"code": "RATE", "name": "利率", "category": "MACRO", "direction": "positive"}
-        ],
-    }
-)
+        "dominant_logic": "流动性宽松",
+        "conflicts": [],
+    },
+}
+
+
+def _stage_json_for_prompt(prompt: str) -> str:
+    if "【阶段2：因子匹配与传导】" in prompt:
+        stage = "factor_linking"
+    elif "【阶段3：方向与冲突汇总】" in prompt:
+        stage = "decision"
+    else:
+        stage = "event_extraction"
+    return json.dumps(VALID_STAGE_JSON[stage], ensure_ascii=False)
 
 
 class TestAnalysisFlow:
     @pytest.fixture(autouse=True)
     def _fake_llm(self, monkeypatch):
         async def _fake(**kwargs):
-            return _openai_response(VALID_JSON)
+            prompt = kwargs["messages"][0]["content"]
+            return _openai_response(_stage_json_for_prompt(prompt))
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _fake)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _fake)
 
     @pytest.fixture(autouse=True)
     def _no_real_discovery(self, monkeypatch):
@@ -60,7 +90,15 @@ class TestAnalysisFlow:
 
     @pytest.fixture(autouse=True)
     def _clean(self, clean_tables):
-        clean_tables("news_factor", "analysis", "factor", "news")
+        clean_tables(
+            "news_factor",
+            "analysis",
+            "factor",
+            "news",
+            "checkpoint_writes",
+            "checkpoint_blobs",
+            "checkpoints",
+        )
 
     async def test_persists_analysis_and_factor_relation(self, mysql_conn):
         factor_id = insert_factor(mysql_conn, "RATE", "利率")
@@ -71,12 +109,18 @@ class TestAnalysisFlow:
         assert result["success"] is True, result.get("message")
         # analysis 表落库
         rows = execute_query(
-            "SELECT direction, horizon, reason FROM analysis WHERE news_id=%s",
+            "SELECT direction, horizon, reason, process_json FROM analysis WHERE news_id=%s",
             (news_id,),
         )
         assert rows, "analysis 未落库"
         assert rows[0][0] == "positive"
         assert "降息" in rows[0][2]
+        process = json.loads(rows[0][3])
+        assert [stage["key"] for stage in process["stages"]] == [
+            "event_extraction",
+            "factor_linking",
+            "decision",
+        ]
         # news_factor 关联落库
         nf = execute_query(
             "SELECT factor_id, direction FROM news_factor WHERE news_id=%s",
@@ -88,7 +132,7 @@ class TestAnalysisFlow:
         async def _bad(**kwargs):
             return _openai_response("抱歉，无法从新闻中提取结构化因子。")
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _bad)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _bad)
         news_id = insert_news(mysql_conn, title="无法分析的新闻")
 
         result = await process_single_news_analysis(news_id)
@@ -104,7 +148,7 @@ class TestAnalysisFlow:
         async def _boom(**kwargs):
             raise RuntimeError("upstream 500")
 
-        monkeypatch.setattr(analyzer, "async_chat_completion", _boom)
+        monkeypatch.setattr(analysis_chain, "async_chat_completion", _boom)
         news_id = insert_news(mysql_conn)
         result = await process_single_news_analysis(news_id)
         assert result["success"] is False

@@ -162,7 +162,9 @@ async def trigger_hourly_pipeline(payload: AnalysisTriggerRequest):
             success_count = 0
             for item in pending_news:
                 item_result = await process_single_news_analysis(
-                    item["news_id"], model_name=selected_model_name
+                    item["news_id"],
+                    model_name=selected_model_name,
+                    force_restart=payload.mode == "force_rerun",
                 )
                 results.append(item_result)
                 if item_result.get("success"):

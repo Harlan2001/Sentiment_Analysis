@@ -23,11 +23,16 @@ from starlette.responses import StreamingResponse
 
 app = FastAPI(title="mock-llm-server")
 
-# 固定「利多债市」分析结果(OpenAI 响应里 choices[0].message.content 的 JSON 字符串)
-FIXED_ANALYSIS = {
-    "direction": "positive",
-    "horizon": "短期",
-    "reason": "降息预期支撑债市（mock LLM 固定响应）",
+# 三阶段新闻分析的固定响应（OpenAI 响应 content 为 JSON 字符串）
+FIXED_EVENT_EXTRACTION = {
+    "summary": "央行宣布降息，宽松预期支撑债市（mock LLM 固定响应）。",
+    "triggers": [{"event": "央行宣布降息", "evidence": "新闻标题与正文"}],
+    "economic_variables": ["流动性", "货币政策", "利率预期"],
+    "uncertainties": [],
+    "insufficient_information": False,
+}
+
+FIXED_FACTOR_LINKING = {
     "factors": [
         {
             "code": "RATE",
@@ -36,9 +41,37 @@ FIXED_ANALYSIS = {
             "type": "quantitative",
             "direction": "positive",
             "logic_impact": "降息 → 流动性宽松 → 收益率下行",
+            "is_new_discovery": False,
         }
-    ],
+    ]
 }
+
+FIXED_DECISION = {
+    "direction": "positive",
+    "horizon": "短期",
+    "reason": "降息预期支撑债市（mock LLM 固定响应）",
+    "dominant_logic": "货币政策宽松主导利率下行",
+    "conflicts": [],
+}
+
+# 兼容直接引用旧常量的脚本
+FIXED_ANALYSIS = {
+    **FIXED_DECISION,
+    "factors": FIXED_FACTOR_LINKING["factors"],
+}
+
+
+def _analysis_payload(messages: list[dict]) -> dict:
+    prompt = "\n".join(
+        str(message.get("content", ""))
+        for message in messages
+        if message.get("role") == "user"
+    )
+    if "【阶段2：因子匹配与传导】" in prompt:
+        return FIXED_FACTOR_LINKING
+    if "【阶段3：方向与冲突汇总】" in prompt:
+        return FIXED_DECISION
+    return FIXED_EVENT_EXTRACTION
 
 # 流式对话逐段内容(mock 一条简短回复)
 STREAM_CHUNKS = ["当前债市情绪以", "利多为主，", "需关注财政供给节奏。"]
@@ -81,7 +114,10 @@ async def chat_completions(request: Request):
                     "index": 0,
                     "message": {
                         "role": "assistant",
-                        "content": json.dumps(FIXED_ANALYSIS, ensure_ascii=False),
+                        "content": json.dumps(
+                            _analysis_payload(body.get("messages", [])),
+                            ensure_ascii=False,
+                        ),
                     },
                     "finish_reason": "stop",
                 }

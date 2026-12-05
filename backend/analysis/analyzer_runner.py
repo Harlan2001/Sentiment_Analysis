@@ -158,8 +158,11 @@ class NewsAnalyzerRunner:
                 logger.info(f"获取到 {len(pending_rows)} 条待分析新闻，开始处理")
 
                 # 并发处理这批新闻（消除冗余列表推导）
+                force_restart = mode == "force_rerun"
                 tasks = [
-                    self._process_news_with_semaphore(row["news_id"])
+                    self._process_news_with_semaphore(
+                        row["news_id"], force_restart=force_restart
+                    )
                     for row in pending_rows
                 ]
                 results = await asyncio.gather(*tasks)
@@ -214,11 +217,15 @@ class NewsAnalyzerRunner:
 
         return self.stats.to_dict()
 
-    async def _process_news_with_semaphore(self, news_id: int) -> Dict[str, Any]:
+    async def _process_news_with_semaphore(
+        self, news_id: int, force_restart: bool = False
+    ) -> Dict[str, Any]:
         """带信号量控制的新闻处理：重试耗尽也收敛为单条失败，避免中断整批"""
         async with self.semaphore:
             try:
-                return await self._process_single_news_with_retry(news_id)
+                return await self._process_single_news_with_retry(
+                    news_id, force_restart=force_restart
+                )
             except Exception as exc:
                 logger.error(f"新闻 {news_id} 重试耗尽仍未成功: {exc}")
                 return {
@@ -237,15 +244,19 @@ class NewsAnalyzerRunner:
         ),
         reraise=False,
     )
-    async def _process_single_news_with_retry(self, news_id: int) -> Dict[str, Any]:
+    async def _process_single_news_with_retry(
+        self, news_id: int, force_restart: bool = False
+    ) -> Dict[str, Any]:
         """带重试机制的单条新闻处理。
 
         LLM 网络/限流的重试已在 analyzer.async_chat_completion 内部完成，
         此处仅对 DB 瞬时故障做重试，避免同一请求被套两层重试。
         """
-        return await self._process_single_news(news_id)
+        return await self._process_single_news(news_id, force_restart=force_restart)
 
-    async def _process_single_news(self, news_id: int) -> Dict[str, Any]:
+    async def _process_single_news(
+        self, news_id: int, force_restart: bool = False
+    ) -> Dict[str, Any]:
         """处理单条新闻的完整流程"""
         logger.debug(f"开始处理新闻 {news_id}")
 
@@ -270,6 +281,7 @@ class NewsAnalyzerRunner:
             analysis_result = await analyze_bond_yield_async(
                 news_id,
                 model_name=self.model_name,
+                force_restart=force_restart,
             )
         except AnalysisError as exc:
             logger.error(f"新闻 {news_id} 分析失败: {exc}")

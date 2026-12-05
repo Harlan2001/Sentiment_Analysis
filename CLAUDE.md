@@ -162,5 +162,5 @@ npm --prefix frontend run e2e
 ## Schema 与交付检查
 
 - `sql/schema_full.sql` 是测试库结构的权威快照。新增结构变更需有 `NNN_*.sql` 迁移并同步该快照，生产执行与快照重导是独立、需明确授权的操作。
-- `migrate_test_db.py` 只重建结构，不执行 `012_workbench_system_skills_v2.sql` 和 `013_workbench_system_skills_research_suite.sql` 的系统技能数据脚本。
+- `migrate_test_db.py` 只重建结构，不初始化系统技能等业务数据；`sql/` 仅保留全量结构快照，不再提供增量迁移或系统技能种子脚本。
 - CI 包含 backend、frontend、backend-integration、e2e、security 五类检查。除上述测试外，还检查后端增量覆盖率、`uv.lock`、pip-audit、npm audit 和 gitleaks。

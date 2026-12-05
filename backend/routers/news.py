@@ -38,6 +38,20 @@ def _is_missing_table_error(exc: Exception) -> bool:
     )
 
 
+def _parse_analysis_process(raw: Any) -> Optional[Dict[str, Any]]:
+    """解析三阶段过程 JSON；历史 NULL 或损坏数据均降级为不展示。"""
+    if not raw:
+        return None
+    if isinstance(raw, dict):
+        return raw
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        logger.warning("analysis.process_json 无法解析，已降级为 None")
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def _select_detail_analysis(
     rows: List[tuple], requested_model: Optional[str]
 ) -> tuple[Optional[str], Dict[str, Any], Dict[str, Dict[str, Any]]]:
@@ -45,11 +59,13 @@ def _select_detail_analysis(
 
     analyses_by_model: Dict[str, Dict[str, Any]] = {}
     for row in rows:
+        process_raw = row[4] if len(row) > 4 else None
         analyses_by_model[row[3]] = {
             "direction": row[0],
             "horizon": row[1],
             "reason": row[2],
             "model": row[3],
+            "analysis_process": _parse_analysis_process(process_raw),
         }
 
     selected_model = requested_model
@@ -68,6 +84,7 @@ def _select_detail_analysis(
             "horizon": None,
             "reason": "待分析",
             "model": selected_model,
+            "analysis_process": None,
         }
     return selected_model, selected, analyses_by_model
 
@@ -687,7 +704,7 @@ def get_news_detail(
 
     all_analysis_rows = execute_query(
         """
-        SELECT direction, horizon, reason, model
+        SELECT direction, horizon, reason, model, process_json
         FROM analysis
         WHERE news_id = %s
         """,
@@ -791,6 +808,7 @@ def get_news_detail(
         "horizon": selected_analysis["horizon"],
         "reason": selected_analysis["reason"],
         "model": selected_analysis["model"],
+        "analysis_process": selected_analysis.get("analysis_process"),
         "selected_model": selected_model,
         "factors": selected_factors,
         "analyses": analyses_payload,

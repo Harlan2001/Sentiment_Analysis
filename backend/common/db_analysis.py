@@ -1,5 +1,6 @@
 """新闻 AI 分析结果与模型优先级查询。"""
 
+import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -14,19 +15,27 @@ def _insert_analysis_row(
     direction = analysis_result.get("direction", "中性")
     horizon = analysis_result.get("horizon", "短期")
     reason = analysis_result.get("reason", "")
+    process = analysis_result.get("analysis_process")
+    if isinstance(process, str):
+        process_json = process
+    elif process:
+        process_json = json.dumps(process, ensure_ascii=False)
+    else:
+        process_json = None
 
     cur.execute(
         """
         INSERT INTO analysis
-        (news_id, direction, horizon, reason, model, created_at)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        (news_id, direction, horizon, reason, process_json, model, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         ON DUPLICATE KEY UPDATE
             direction = VALUES(direction),
             horizon = VALUES(horizon),
             reason = VALUES(reason),
+            process_json = VALUES(process_json),
             created_at = VALUES(created_at)
     """,
-        (news_id, direction, horizon, reason, model, datetime.now()),
+        (news_id, direction, horizon, reason, process_json, model, datetime.now()),
     )
 
 

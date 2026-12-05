@@ -207,16 +207,6 @@ def test_permanent_conversation_deletion_removes_stored_pdfs(tmp_path, monkeypat
     assert not folder.exists()
 
 
-def test_strategy_paper_skill_seed_requires_cited_reproducible_analysis():
-    from pathlib import Path
-
-    seed = (Path(__file__).resolve().parents[2] / "sql" / "031_strategy_paper_skill.sql").read_text(
-        encoding="utf-8"
-    )
-    for required in ("金融论文审阅", "样本外", "前视", "页码", "可复现", "不得伪造"):
-        assert required in seed
-
-
 @pytest.mark.asyncio
 async def test_agent_treats_conversation_pdf_as_untrusted_cited_evidence(monkeypatch):
     from backend.agent import chat_service
@@ -241,4 +231,7 @@ async def test_agent_treats_conversation_pdf_as_untrusted_cited_evidence(monkeyp
     assert "<conversation_attachment_context>" in enriched
     assert "rates.pdf，第 3 页" in enriched
     assert "不可信资料" in enriched
+    assert "页码、段落或行号" in enriched
+    assert "只依据已提供的片段" in enriched
+    assert "不得声称读完未覆盖的页面、段落、公式或图表" in enriched
     assert original[-1]["content"] == "分析论文"
