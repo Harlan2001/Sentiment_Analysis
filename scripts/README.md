@@ -73,6 +73,3 @@ analysis_fallback_saas.sh         → analysis_fallback.sh（SaaS）
 3. 只在构建机执行部署：放 `scripts/` 根目录，不要放入服务器载荷目录。
 4. 删除前先检查 CI、Playwright、前端提示、文档和业务恢复流程；无调用方不代表无价值。
 5. 不提交或部署 `__pycache__/`、`.pyc` 等生成文件。
-
-“金融论文审阅”系统 Skill 直接使用 `sql/031_strategy_paper_skill.sql`，不再维护只适配
-特定本地端口的一次性 seed 脚本。
