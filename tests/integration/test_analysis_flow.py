@@ -95,9 +95,6 @@ class TestAnalysisFlow:
             "analysis",
             "factor",
             "news",
-            "checkpoint_writes",
-            "checkpoint_blobs",
-            "checkpoints",
         )
 
     async def test_persists_analysis_and_factor_relation(self, mysql_conn):

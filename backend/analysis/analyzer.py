@@ -42,7 +42,7 @@ async def analyze_bond_yield_async(
     参数:
         news_id: 新闻ID（整数）
         model_name: 模型短名
-        force_restart: 是否丢弃未完成检查点并从阶段一重新执行
+        force_restart: 兼容旧调用方；当前无持久化检查点，每次均从阶段一执行
 
     返回:
         分析结果字典；额外包含 analysis_process 供持久化和详情展示。

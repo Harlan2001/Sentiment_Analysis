@@ -7,10 +7,8 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any, AsyncIterator, Optional, TypedDict
-from urllib.parse import quote_plus
+from typing import Any, AsyncIterator, TypedDict
 
-from langgraph.checkpoint.mysql.aio import AIOMySQLSaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
@@ -28,7 +26,7 @@ from backend.analysis.analysis_prompts import (
 )
 from backend.analysis.analysis_schemas import STAGE_SCHEMAS
 from backend.analysis.errors import AnalysisError
-from backend.common.database import get_active_database_config, get_connection
+from backend.common.database import get_connection
 from backend.common.llm_call import async_chat_completion
 from backend.common.llm_json import extract_json_string
 from backend.common.llm_logger import log_llm_usage
@@ -42,12 +40,6 @@ _STAGE_TEMPERATURES = {
     DECISION_STAGE: 0.3,
 }
 
-_REQUIRED_PRIOR_OUTPUT = {
-    FACTOR_STAGE: EVENT_STAGE,
-    DECISION_STAGE: FACTOR_STAGE,
-    "assemble_result": DECISION_STAGE,
-}
-
 
 class AnalysisState(TypedDict, total=False):
     news_id: int
@@ -56,7 +48,7 @@ class AnalysisState(TypedDict, total=False):
     publish_date: str
     model_name: str
     provider_model: str
-    thread_id: str
+    run_id: str
     event_extraction: dict[str, Any]
     factor_linking: dict[str, Any]
     decision: dict[str, Any]
@@ -95,7 +87,7 @@ async def _run_structured_stage(
     prompt: str,
     model_name: str,
     provider_model: str,
-    thread_id: str,
+    run_id: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """调用一个阶段；结构校验失败时把 violations 回灌并最多重出一次。"""
     schema = STAGE_SCHEMAS[stage]
@@ -122,7 +114,7 @@ async def _run_structured_stage(
             logger.error(
                 "分析阶段 %s API 调用失败, news thread=%s: %s",
                 stage,
-                thread_id,
+                run_id,
                 exc,
                 exc_info=True,
             )
@@ -143,7 +135,7 @@ async def _run_structured_stage(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 total_tokens=call_total,
-                request_id=thread_id,
+                request_id=run_id,
                 success=True,
                 latency_ms=elapsed_ms,
             )
@@ -207,7 +199,7 @@ async def _run_structured_stage(
     raise AnalysisError(f"{stage} 结果校验失败")
 
 
-def _build_graph(checkpointer: Any):
+def _build_graph():
     async def extract_events(state: AnalysisState) -> dict[str, Any]:
         result, meta = await _run_structured_stage(
             stage=EVENT_STAGE,
@@ -216,7 +208,7 @@ def _build_graph(checkpointer: Any):
             ),
             model_name=state["model_name"],
             provider_model=state["provider_model"],
-            thread_id=state["thread_id"],
+            run_id=state["run_id"],
         )
         return {
             EVENT_STAGE: result,
@@ -235,7 +227,7 @@ def _build_graph(checkpointer: Any):
             ),
             model_name=state["model_name"],
             provider_model=state["provider_model"],
-            thread_id=state["thread_id"],
+            run_id=state["run_id"],
         )
         return {
             FACTOR_STAGE: result,
@@ -253,7 +245,7 @@ def _build_graph(checkpointer: Any):
             ),
             model_name=state["model_name"],
             provider_model=state["provider_model"],
-            thread_id=state["thread_id"],
+            run_id=state["run_id"],
         )
         return {
             DECISION_STAGE: result,
@@ -307,7 +299,7 @@ def _build_graph(checkpointer: Any):
     graph.add_edge(FACTOR_STAGE, DECISION_STAGE)
     graph.add_edge(DECISION_STAGE, "assemble_result")
     graph.add_edge("assemble_result", END)
-    return graph.compile(checkpointer=checkpointer)
+    return graph.compile()
 
 
 def _lock_name(news_id: int, model_name: str) -> str:
@@ -344,71 +336,22 @@ async def news_analysis_lock(news_id: int, model_name: str) -> AsyncIterator[Non
         conn.close()
 
 
-def _mysql_url() -> str:
-    params = get_active_database_config().get_connection_params()
-    user = quote_plus(str(params.get("user", "")))
-    password = quote_plus(str(params.get("password", "")))
-    host = params.get("host", "127.0.0.1")
-    port = params.get("port", 3306)
-    database = params.get("database", "")
-    charset = quote_plus(str(params.get("charset", "utf8mb4")))
-    return f"mysql://{user}:{password}@{host}:{port}/{database}?charset={charset}"
-
-
-@asynccontextmanager
-async def open_mysql_checkpointer() -> AsyncIterator[AIOMySQLSaver]:
-    async with AIOMySQLSaver.from_conn_string(_mysql_url()) as saver:
-        yield saver
-
-
-def _can_resume(snapshot: Any) -> bool:
-    if not snapshot.next:
-        return False
-    values = snapshot.values or {}
-    for node in snapshot.next:
-        prior = _REQUIRED_PRIOR_OUTPUT.get(node)
-        if prior and not values.get(prior):
-            return False
-        if node not in _REQUIRED_PRIOR_OUTPUT and node != EVENT_STAGE:
-            return False
-    return True
-
-
-async def _delete_thread(checkpointer: Any, thread_id: str) -> None:
-    await checkpointer.adelete_thread(thread_id)
-
-
-async def _execute_with_checkpointer(
+async def _execute_chain(
     *,
     news_info: dict[str, Any],
     model_name: str,
     provider_model: str,
-    force_restart: bool,
-    checkpointer: Any,
 ) -> dict[str, Any]:
     title = str(news_info.get("title") or "")
     content = str(news_info.get("content") or "")
     publish_date = str(news_info.get("publish_date") or "")
     news_id = int(news_info["news_id"])
     content_hash = hashlib.sha256(f"{title}\n{content}".encode("utf-8")).hexdigest()[:16]
-    thread_id = (
+    run_id = (
         f"bond-news:{news_id}:{model_name}:{CHAIN_PROMPT_VERSION}:{content_hash}"
     )
 
-    graph = _build_graph(checkpointer)
-    config = {"configurable": {"thread_id": thread_id}}
-    snapshot = await graph.aget_state(config)
-    has_state = bool(snapshot.values)
-    can_resume = _can_resume(snapshot)
-
-    if has_state and (force_restart or not can_resume or not snapshot.next):
-        try:
-            await _delete_thread(checkpointer, thread_id)
-        except Exception as exc:
-            raise AnalysisError(f"无法清理旧分析检查点: {thread_id}") from exc
-        has_state = False
-        can_resume = False
-
+    graph = _build_graph()
     initial_state: AnalysisState = {
         "news_id": news_id,
         "title": title,
@@ -416,27 +359,17 @@ async def _execute_with_checkpointer(
         "publish_date": publish_date,
         "model_name": model_name,
         "provider_model": provider_model,
-        "thread_id": thread_id,
+        "run_id": run_id,
         "stage_meta": {},
     }
 
-    if can_resume and not force_restart:
-        logger.info("从检查点续跑新闻分析: news_id=%s, thread=%s", news_id, thread_id)
-        graph_input: Any = None
-    else:
-        graph_input = initial_state
-
-    result_state = await graph.ainvoke(graph_input, config)
+    # 不使用 checkpointer：每次调用都从事件抽取开始，单次执行内的状态由 LangGraph
+    # 在内存中传递。失败重跑会重新调用已完成阶段，但不会访问任何 checkpoint 表。
+    result_state = await graph.ainvoke(initial_state)
     final_result = result_state.get("final_result")
     analysis_process = result_state.get("analysis_process")
     if not final_result or not analysis_process:
         raise AnalysisError("分析链完成但未生成最终结果")
-
-    # 成功结果已复制到业务表的 process_json；无需长期保留正文检查点。
-    try:
-        await _delete_thread(checkpointer, thread_id)
-    except Exception:
-        logger.warning("清理已完成分析检查点失败: %s", thread_id, exc_info=True)
 
     return {**final_result, "analysis_process": analysis_process}
 
@@ -447,28 +380,16 @@ async def run_analysis_chain(
     model_name: str,
     provider_model: str,
     force_restart: bool = False,
-    checkpointer: Optional[Any] = None,
 ) -> dict[str, Any]:
     """运行分析链。
 
-    checkpointer 仅用于单元测试注入；注入时跳过 MySQL named lock。
+    force_restart 仅为兼容现有调用方保留；没有持久化 checkpoint 后，
+    每次执行本来就会从第一阶段重新开始。
     """
-    if checkpointer is not None:
-        return await _execute_with_checkpointer(
+    news_id = int(news_info["news_id"])
+    async with news_analysis_lock(news_id, model_name):
+        return await _execute_chain(
             news_info=news_info,
             model_name=model_name,
             provider_model=provider_model,
-            force_restart=force_restart,
-            checkpointer=checkpointer,
         )
-
-    news_id = int(news_info["news_id"])
-    async with news_analysis_lock(news_id, model_name):
-        async with open_mysql_checkpointer() as mysql_checkpointer:
-            return await _execute_with_checkpointer(
-                news_info=news_info,
-                model_name=model_name,
-                provider_model=provider_model,
-                force_restart=force_restart,
-                checkpointer=mysql_checkpointer,
-            )

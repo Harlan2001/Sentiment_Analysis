@@ -1,7 +1,6 @@
 """analysis/analyzer 与三阶段链单测。
 
-不碰真实 DB / LLM：新闻读取、LLM、因子目录、MySQL checkpointer 和 lock 均打桩；
-checkpoint 使用内存实现以覆盖续跑语义。
+不碰真实 DB / LLM：新闻读取、LLM、因子目录和 MySQL lock 均打桩。
 """
 
 import json
@@ -86,28 +85,12 @@ def _news(publish_date: str = "2026-09-01") -> dict:
     }
 
 
-@pytest.fixture
-def memory_saver():
-    try:
-        from langgraph.checkpoint.memory import InMemorySaver
-
-        return InMemorySaver()
-    except ImportError:  # pragma: no cover - 兼容旧版 LangGraph
-        from langgraph.checkpoint.memory import MemorySaver
-
-        return MemorySaver()
-
-
 @pytest.fixture(autouse=True)
-def _patch_chain(monkeypatch, memory_saver):
+def _patch_chain(monkeypatch):
     async def _default(**kwargs):
         prompt = kwargs["messages"][0]["content"]
         stage = _stage_from_prompt(prompt)
         return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
-
-    @asynccontextmanager
-    async def _open_saver():
-        yield memory_saver
 
     @asynccontextmanager
     async def _noop_lock(*args, **kwargs):
@@ -120,7 +103,6 @@ def _patch_chain(monkeypatch, memory_saver):
         lambda: "【MACRO】\n  Quantitative（量化）: RATE(利率)",
     )
     monkeypatch.setattr(analysis_chain, "log_llm_usage", lambda **kwargs: None)
-    monkeypatch.setattr(analysis_chain, "open_mysql_checkpointer", _open_saver)
     monkeypatch.setattr(analysis_chain, "news_analysis_lock", _noop_lock)
 
 
@@ -251,7 +233,7 @@ class TestAnalyzeBondYield:
         assert calls[1][0] == "event_extraction"
         assert calls[1][1] == 3
 
-    async def test_failed_chain_resumes_from_checkpoint(self, monkeypatch):
+    async def test_failed_chain_restarts_from_first_stage(self, monkeypatch):
         _stub_news(monkeypatch, _news())
         event_calls = 0
         factor_calls = 0
@@ -275,7 +257,8 @@ class TestAnalyzeBondYield:
 
         result = await analyze_bond_yield_async(news_id=1)
         assert result["direction"] == "positive"
-        assert event_calls == 1
+        # 没有持久化 checkpoint：第二次执行重新经过事件抽取和因子阶段。
+        assert event_calls == 2
         assert factor_calls == 2
 
     async def test_process_response_strips_large_process_but_saves_it(self, monkeypatch):
@@ -321,28 +304,3 @@ class TestAnalyzeBondYield:
         assert saved["analysis_result"]["analysis_process"]["version"] == "v1"
         conn.commit.assert_called_once()
         conn.rollback.assert_not_called()
-
-    async def test_force_restart_discards_incomplete_checkpoint(self, monkeypatch):
-        _stub_news(monkeypatch, _news())
-        event_calls = 0
-        factor_calls = 0
-
-        async def _flaky_factor(**kwargs):
-            nonlocal event_calls, factor_calls
-            prompt = kwargs["messages"][0]["content"]
-            stage = _stage_from_prompt(prompt)
-            if stage == "event_extraction":
-                event_calls += 1
-            elif stage == "factor_linking":
-                factor_calls += 1
-                if factor_calls == 1:
-                    raise RuntimeError("factor stage temporary failure")
-            return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
-
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_factor)
-
-        with pytest.raises(AnalysisError):
-            await analyze_bond_yield_async(news_id=1)
-
-        await analyze_bond_yield_async(news_id=1, force_restart=True)
-        assert event_calls == 2
