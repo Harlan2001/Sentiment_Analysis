@@ -308,9 +308,9 @@ select:focus,
 /* Keep the confirmation pair inside its own row; only their text areas scroll. */
 
 /* Shared Agent composer for the six non-market home sections. */
-.workspace-content:has(.home-chat-workspace){overflow:hidden}
+.workspace-content:has(.home-chat-workspace){display:flex;flex-direction:column;overflow:hidden}
 
-.home-chat-workspace{position:relative;height:100%;min-height:0}
+.home-chat-workspace{position:relative;flex:1;height:100%;min-height:0}
 .home-chat-scroll{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 112px 0;scrollbar-width:thin;scrollbar-color:#4e4e4e transparent}
 .home-chat-scroll::-webkit-scrollbar{width:8px}
 .home-chat-scroll::-webkit-scrollbar-thumb{border:2px solid #0e0e0e;border-radius:999px;background:#4e4e4e}
@@ -1149,37 +1149,45 @@ select:focus,
   display:grid;
   flex:none;
   place-items:center;
-  width:30px;
-  height:30px;
   padding:0;
-  border:1px solid transparent;
-  border-radius:7px;
-  background:transparent;
-  color:#969696;
+  border:1px solid #313131;
+  background:#181818;
+  color:#8f8f8f;
   cursor:pointer;
-  transition:color .16s ease,background .16s ease,border-color .16s ease;
+  transition:color .16s ease,background .16s ease,border-color .16s ease,opacity .16s ease;
 }
-.shell-focus-toggle svg{width:18px;height:18px}
-.shell-focus-toggle:hover,.shell-focus-toggle.is-active{
-  border-color:#3a3a3a;
-  background:#242424;
-  color:#ededed;
-}
-.shell-focus-toggle:focus-visible{outline:2px solid #858585;outline-offset:2px}
+.shell-focus-toggle svg{width:10px;height:14px}
 .shell-focus-edge-toggle{
   position:absolute;
   z-index:70;
   top:50%;
   left:0;
-  width:25px;
-  height:52px;
-  border-color:#383838;
+  width:15px;
+  height:40px;
   border-left:0;
-  border-radius:0 8px 8px 0;
-  background:rgba(24,24,24,.94);
-  box-shadow:6px 0 18px rgba(0,0,0,.22);
+  border-radius:0 6px 6px 0;
+  opacity:.82;
   transform:translateY(-50%);
 }
+.shell-focus-toggle:hover{
+  border-color:#4a4a4a;
+  background:#242424;
+  color:#f0f0f0;
+  opacity:1;
+}
+.shell-focus-toggle.is-active{
+  border-color:#3a3a3a;
+  background:#1b1b1b;
+  color:#c4c4c4;
+  opacity:.92;
+}
+.shell-focus-toggle.is-active:hover{
+  border-color:#525252;
+  background:#262626;
+  color:#ffffff;
+  opacity:1;
+}
+.shell-focus-toggle:focus-visible{outline:1px solid #757575;outline-offset:2px}
 
 @media(min-width:681px){
   .workbench-shell{

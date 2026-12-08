@@ -1,9 +1,5 @@
 import type { CSSProperties } from 'react'
-import ReactGridLayout, {
-  useContainerWidth,
-  verticalCompactor,
-  type Layout,
-} from 'react-grid-layout'
+import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import {
@@ -30,7 +26,15 @@ interface GridProps {
   onEmptyEdit: () => void
 }
 
-function Widget({ item, breakpoint, editing, dragEnabled, onMove, onResize, onRemove }: {
+function Widget({
+  item,
+  breakpoint,
+  editing,
+  dragEnabled,
+  onMove,
+  onResize,
+  onRemove,
+}: {
   item: HomeLayoutItem
   breakpoint: HomeBreakpoint
   editing: boolean
@@ -63,8 +67,15 @@ function CssFallbackGrid(props: GridProps) {
         const style: CSSProperties = { gridColumn: `span ${item.w}`, height: `${item.h * 88}px` }
         return (
           <div key={item.id} style={style} className="home-css-grid-item">
-            <Widget item={item} breakpoint={breakpoint} editing={editing} dragEnabled={false}
-              onMove={onMove} onResize={onResize} onRemove={onRemove} />
+            <Widget
+              item={item}
+              breakpoint={breakpoint}
+              editing={editing}
+              dragEnabled={false}
+              onMove={onMove}
+              onResize={onResize}
+              onRemove={onRemove}
+            />
           </div>
         )
       })}
@@ -100,15 +111,21 @@ export function HomeDashboardGrid(props: GridProps) {
       <div className="home-empty-dashboard">
         <h2>工作台还没有卡片</h2>
         <p>进入自定义模式，从七类真实研究卡片中选择需要的内容。</p>
-        <button type="button" onClick={onEmptyEdit}>添加卡片</button>
+        <button type="button" onClick={onEmptyEdit}>
+          添加卡片
+        </button>
       </div>
     )
   }
 
   return (
     <div ref={containerRef} className="home-grid-measure">
-      {!supportsGrid ? <CssFallbackGrid {...props} /> : !mounted ? (
-        <div className="home-grid-loading" role="status">正在测量工作台宽度…</div>
+      {!supportsGrid ? (
+        <CssFallbackGrid {...props} />
+      ) : !mounted ? (
+        <div className="home-grid-loading" role="status">
+          正在测量工作台宽度…
+        </div>
       ) : (
         <ReactGridLayout
           key={breakpoint}
@@ -126,17 +143,26 @@ export function HomeDashboardGrid(props: GridProps) {
             enabled: editing,
             handle: '.home-drag-handle',
             cancel: '.home-widget-edit-controls, a, button, input, textarea',
-            allowMobileScroll: false,
+            allowMobileScroll: !editing,
           }}
           resizeConfig={{ enabled: editing, handles: ['se'] }}
           compactor={verticalCompactor}
           autoSize
-          onLayoutChange={(layout) => { if (editing) onApplyLayout(layout) }}
+          onLayoutChange={(layout) => {
+            if (editing) onApplyLayout(layout)
+          }}
         >
           {items.map((item) => (
             <div key={item.id} className="home-rgl-item" data-rgl-item={item.id}>
-              <Widget item={item} breakpoint={breakpoint} editing={editing} dragEnabled={editing}
-                onMove={onMove} onResize={onResize} onRemove={onRemove} />
+              <Widget
+                item={item}
+                breakpoint={breakpoint}
+                editing={editing}
+                dragEnabled={editing}
+                onMove={onMove}
+                onResize={onResize}
+                onRemove={onRemove}
+              />
             </div>
           ))}
         </ReactGridLayout>
