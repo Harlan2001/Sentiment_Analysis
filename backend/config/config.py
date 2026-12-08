@@ -153,27 +153,27 @@ FACTOR_CATEGORY_MAP = {
 
 # ====================== 分析模型配置 ======================
 # 分析模型优先级（越小越优先，default 兜底；历史 doubao 走 ELSE 999）
-ANALYSIS_MODEL_PRIORITY = ["glm", "kimi", "deepseek", "qwen", "default"]
+ANALYSIS_MODEL_PRIORITY = ["deepseek", "glm", "kimi", "qwen", "default"]
 
 # 简化注册表
 ANALYSIS_MODEL_REGISTRY = {
     "deepseek": {
-        "provider_model": "deepseek-v4-pro",
+        "provider_model": "deepseek-v4.1-flash-1017",
         "description": "DeepSeek 模型",
         "enabled": True,
     },
     "qwen": {
-        "provider_model": "qwen3.7-flash",
+        "provider_model": "qwen3.8-flash",
         "description": "Qwen 模型",
         "enabled": True,
     },
     "glm": {
-        "provider_model": "glm-5.2",
+        "provider_model": "glm-5.4",
         "description": "智谱 模型",
         "enabled": True,
     },
     "kimi": {
-        "provider_model": "kimi-k3",
+        "provider_model": "kimi-k3.1-pro",
         "description": "KIMI 模型",
         "enabled": True,
     },
@@ -190,7 +190,6 @@ def get_analysis_model_info(model_name: str) -> dict:
 
 def get_chat_model_name() -> str:
     # Agent 聊天默认模型短名，与分析模型统一风格：
-    # 填短名（如 glm），provider model 由注册表解析；缺省跟随默认分析模型。
     return _get_env_str("CHAT_MODEL_NAME") or get_default_analysis_model_name()
 
 
@@ -216,11 +215,11 @@ def mask_news_source(source_key: str) -> str:
 # 设计说明：静态重要性分 I_news（0-100）预计算落 news_importance_score，
 # 读时再叠加时间衰减 final = I * EXP(-lambda * age_days)。调参只改本处。
 RECOMMEND_SCORE_VERSION = "v1"
-RECOMMEND_DECAY_LAMBDA = 0.08          # 半衰期约 8.7 天，适配 7-30 天推荐窗口
-RECOMMEND_WINDOW_DAYS = 7              # 推荐流默认窗口
-RECOMMEND_MAX_WINDOW_DAYS = 30         # 推荐流窗口硬上限
-RECOMMEND_HOLDING_DAYS = 5             # 命中率先验取 factor_event_study 的持有期
-RECOMMEND_MIN_STUDY_SAMPLES = 20       # 事件研究样本充足门槛，不足向 0.5 收缩
+RECOMMEND_DECAY_LAMBDA = 0.08  # 半衰期约 8.7 天，适配 7-30 天推荐窗口
+RECOMMEND_WINDOW_DAYS = 7  # 推荐流默认窗口
+RECOMMEND_MAX_WINDOW_DAYS = 30  # 推荐流窗口硬上限
+RECOMMEND_HOLDING_DAYS = 5  # 命中率先验取 factor_event_study 的持有期
+RECOMMEND_MIN_STUDY_SAMPLES = 20  # 事件研究样本充足门槛，不足向 0.5 收缩
 
 # 因子类别权重：利率交易员视角（政策 > 宏观 > 资金面 > 风险 > 情绪 > 行业）
 FACTOR_CATEGORY_WEIGHTS = {
@@ -234,21 +233,34 @@ FACTOR_CATEGORY_WEIGHTS = {
 
 # 九个信号在静态分中的权重，和必须为 1（test_importance 会校验）
 NEWS_IMPORTANCE_WEIGHTS = {
-    "direction": 0.18,   # 最佳模型方向强度
-    "agreement": 0.14,   # 多模型方向一致性
-    "horizon": 0.08,     # 期限（中期最贴合仓位决策）
-    "category": 0.20,    # 关联因子的最高类别权重
-    "hit": 0.12,         # 因子事件研究命中率先验
-    "nfactor": 0.10,     # 关联因子数量（5 个饱和）
-    "rich": 0.08,        # 内容丰富度（图/表/标题块）
-    "policy": 0.07,      # 政策标记（POLICY 因子或标题关键词）
-    "source": 0.03,      # 来源权重（v1 两源同分，保留配置位）
+    "direction": 0.18,  # 最佳模型方向强度
+    "agreement": 0.14,  # 多模型方向一致性
+    "horizon": 0.08,  # 期限（中期最贴合仓位决策）
+    "category": 0.20,  # 关联因子的最高类别权重
+    "hit": 0.12,  # 因子事件研究命中率先验
+    "nfactor": 0.10,  # 关联因子数量（5 个饱和）
+    "rich": 0.08,  # 内容丰富度（图/表/标题块）
+    "policy": 0.07,  # 政策标记（POLICY 因子或标题关键词）
+    "source": 0.03,  # 来源权重（v1 两源同分，保留配置位）
 }
 
 # 政策标题关键词（无实体表，POLICY 因子之外的兜底政策信号）
 POLICY_TITLE_KEYWORDS = (
-    "降准", "降息", "MLF", "LPR", "逆回购", "公开市场", "国债", "财政部",
-    "央行", "货币政策", "再贷款", "再贴现", "国库定存", "SLF", "PSL",
+    "降准",
+    "降息",
+    "MLF",
+    "LPR",
+    "逆回购",
+    "公开市场",
+    "国债",
+    "财政部",
+    "央行",
+    "货币政策",
+    "再贷款",
+    "再贴现",
+    "国库定存",
+    "SLF",
+    "PSL",
 )
 
 # 来源权重：合规脱敏后 v1 不人为区分，待行为数据上线再拉开
@@ -387,6 +399,8 @@ ROLE_USER = "user"
 # ====================== Agent 联网检索（WebSearch）配置 ======================
 WEB_SEARCH_PROVIDER = (_get_env_str("WEB_SEARCH_PROVIDER") or "tavily").strip().lower()
 WEB_SEARCH_API_KEY = (_get_env_str("WEB_SEARCH_API_KEY") or "").strip()
-WEB_SEARCH_ENABLED = _is_truthy(_get_env_str("WEB_SEARCH_ENABLED") or ("true" if WEB_SEARCH_API_KEY else "false"))
+WEB_SEARCH_ENABLED = _is_truthy(
+    _get_env_str("WEB_SEARCH_ENABLED") or ("true" if WEB_SEARCH_API_KEY else "false")
+)
 WEB_SEARCH_TIMEOUT_SECONDS = float(_get_env_str("WEB_SEARCH_TIMEOUT_SECONDS") or "12")
 WEB_SEARCH_MAX_RESULTS = min(max(_get_env_int("WEB_SEARCH_MAX_RESULTS", 5), 1), 8)
