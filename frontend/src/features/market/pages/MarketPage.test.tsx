@@ -64,6 +64,14 @@ vi.mock('@/api/market', async () => {
     fetchMacroIndicators: vi.fn().mockResolvedValue({
       indicators: [{ code: 'CPI_YOY', name: 'CPI同比(%)', domain: 'inflation' }],
     }),
+    fetchResearchFactors: vi.fn().mockResolvedValue({
+      factors: [],
+    }),
+    fetchForecastCapabilities: vi.fn().mockResolvedValue({
+      registry_version: 'v1',
+      targets: [],
+      limitations: [],
+    }),
     fetchForecastReport: vi.fn().mockResolvedValue({
       count: 1,
       reports: [
@@ -81,7 +89,23 @@ vi.mock('@/api/market', async () => {
       period: '10年',
       report_count: 20,
       generated_at: '2026-12-02',
-      horizons: [{ horizon: 'week', holding_days: 5, sample_size: 20, hit_count: 13, hit_rate: 0.65, majority_base: 0.5, delta: 0.15, avg_abs_error_bp: 3.1, predicted_up_share: 0.5, actual_up_share: 0.5, confidence_interval: null, quality: 'good', confidence_buckets: [] }],
+      horizons: [
+        {
+          horizon: 'week',
+          holding_days: 5,
+          sample_size: 20,
+          hit_count: 13,
+          hit_rate: 0.65,
+          majority_base: 0.5,
+          delta: 0.15,
+          avg_abs_error_bp: 3.1,
+          predicted_up_share: 0.5,
+          actual_up_share: 0.5,
+          confidence_interval: null,
+          quality: 'good',
+          confidence_buckets: [],
+        },
+      ],
     }),
     fetchReturnsCalendar: vi.fn().mockResolvedValue({
       days: [],
@@ -118,7 +142,16 @@ vi.mock('@/api/watchlist', async () => {
     ...actual,
     getWatchlistItems: vi.fn().mockResolvedValue({
       items: [
-        { id: 'w-1', object_type: 'factor', object_id: '1', title: '央行逆回购', source_url: '/factors', metadata: {}, created_at: '2026-12-01', updated_at: '2026-12-01' },
+        {
+          id: 'w-1',
+          object_type: 'factor',
+          object_id: '1',
+          title: '央行逆回购',
+          source_url: '/factors',
+          metadata: {},
+          created_at: '2026-12-01',
+          updated_at: '2026-12-01',
+        },
       ],
     }),
     listResearchAlerts: vi.fn().mockResolvedValue({ items: [] }),
@@ -140,7 +173,18 @@ vi.mock('@/api/strategy', async () => {
           last_message_at: '2026-12-02',
           created_at: '2026-12-01',
           updated_at: '2026-12-02',
-          summary: { turn_status: 'succeeded', verdict: null, verdict_passed: true, failure_reason: null, instrument: '10Y国债', instrument_code: 'T', backtest_mode: 'daily', candle_interval: '1d', trade_count: 12, annual_return: '3.8%' },
+          summary: {
+            turn_status: 'succeeded',
+            verdict: null,
+            verdict_passed: true,
+            failure_reason: null,
+            instrument: '10Y国债',
+            instrument_code: 'T',
+            backtest_mode: 'daily',
+            candle_interval: '1d',
+            trade_count: 12,
+            annual_return: '3.8%',
+          },
         },
       ],
     }),
@@ -153,9 +197,48 @@ vi.mock('@/api/portfolio', async () => {
     ...actual,
     listPortfolios: vi.fn().mockResolvedValue({
       items: [
-        { id: 'pf-1', name: '利率债核心组合', description: null, size_amount: 10000000, as_of_date: '2026-12-02', target_duration: 5.5, status: 'active', version: 1, created_at: '2026-12-01', updated_at: '2026-12-02', holdings_count: 6, invested_weight: 85, cash_weight: 15 },
+        {
+          id: 'pf-1',
+          name: '利率债核心组合',
+          description: null,
+          size_amount: 10000000,
+          as_of_date: '2026-12-02',
+          target_duration: 5.5,
+          status: 'active',
+          version: 1,
+          created_at: '2026-12-01',
+          updated_at: '2026-12-02',
+          holdings_count: 6,
+          invested_weight: 85,
+          cash_weight: 15,
+        },
       ],
       total: 1,
+    }),
+    getPortfolio: vi.fn().mockResolvedValue({
+      id: 'pf-1',
+      name: '利率债核心组合',
+      description: null,
+      size_amount: 10000000,
+      as_of_date: '2026-12-02',
+      target_duration: 5.5,
+      status: 'active',
+      version: 1,
+      created_at: '2026-12-01',
+      updated_at: '2026-12-02',
+      holdings: [],
+      metrics: {
+        invested_weight: 85,
+        cash_weight: 15,
+        weighted_duration: 5.2,
+        weighted_yield: 2.1,
+        duration_coverage: 100,
+        yield_coverage: 100,
+        max_holding_weight: 40,
+        max_holding_share_of_invested: 47,
+        asset_allocations: [],
+        risk_items: [],
+      },
     }),
   }
 })
@@ -207,7 +290,15 @@ vi.mock('@/api/chat', async () => {
   return {
     ...actual,
     listResearchCards: vi.fn().mockResolvedValue({
-      items: [{ id: 'card-1', title: '10Y 利率复盘', asset_key: 'cn_gov_bond', asset_label: '中国国债', date_range: '11-25 ~ 12-02' }],
+      items: [
+        {
+          id: 'card-1',
+          title: '10Y 利率复盘',
+          asset_key: 'cn_gov_bond',
+          asset_label: '中国国债',
+          date_range: '11-25 ~ 12-02',
+        },
+      ],
       total: 1,
     }),
   }
@@ -228,7 +319,7 @@ describe('MarketPage 同屏研究视图与预设看板', () => {
       <Routes>
         <Route path="/market" element={<MarketPage />} />
       </Routes>,
-      { route: '/market' },
+      { route: '/market' }
     )
 
     expect(await screen.findByTestId('mock-discover-news')).toBeInTheDocument()
@@ -259,7 +350,7 @@ describe('MarketPage 同屏研究视图与预设看板', () => {
       <Routes>
         <Route path="/market" element={<MarketPage />} />
       </Routes>,
-      { route: '/market?asset=futures' },
+      { route: '/market?asset=futures' }
     )
 
     expect(await screen.findByText('国债期货会员持仓对比')).toBeInTheDocument()

@@ -5,6 +5,7 @@ import { fetchMacroData, fetchMarketPanel } from '@/api/market'
 import { fetchCreditSpreadOverview } from '@/api/creditSpread'
 import { fetchFuturesTrend } from '@/api/futures'
 import { fetchTreasurySpread } from '@/api/treasury'
+import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 
 export interface CompareCatalogItem {
@@ -32,7 +33,7 @@ const STATIC_CATALOG: CompareCatalogItem[] = [
     label: `中国国债 ${t}`,
     unit: '%',
   })),
-  ...(['1Y', '3Y', '5Y', '10Y'] as const).map((t) => ({
+  ...(['1Y', '2Y', '3Y', '5Y', '7Y', '10Y'] as const).map((t) => ({
     key: `credit:${t}`,
     group: '信用利差' as const,
     label: `信用利差 ${t}`,
@@ -65,9 +66,7 @@ const STATIC_CATALOG: CompareCatalogItem[] = [
   })),
 ]
 
-export function buildCompareCatalog(
-  macroIndicators: Array<{ code: string; name: string }> = [],
-): CompareCatalogItem[] {
+export function buildCompareCatalog(macroIndicators: Array<{ code: string; name: string }> = []): CompareCatalogItem[] {
   const macroItems: CompareCatalogItem[] = macroIndicators.map((m) => ({
     key: `macro:${m.code}`,
     group: '宏观指标',
@@ -80,11 +79,22 @@ export function buildCompareCatalog(
 async function fetchSymbolSeries(key: string): Promise<{ dates: string[]; values: Array<number | null> }> {
   const [kind, arg] = key.split(':')
   if (kind === 'cgb') {
+    try {
+      const snap = await fetchResearchMarket('cn_gov_bond', arg || '10Y', 250)
+      const inst = snap.instruments.find((i) => i.selector === arg) ?? snap.instruments[0]
+      const pts = (inst?.series ?? []).filter((p) => p.value !== null)
+      if (pts.length > 0) {
+        return {
+          dates: pts.map((p) => p.observed_at.slice(0, 10)),
+          values: pts.map((p) => p.value),
+        }
+      }
+    } catch {
+      // fallback to market panel sparkline
+    }
     const panel = await fetchMarketPanel()
     const row = panel.yields.items.find((r) => r.period === arg)
-    return row
-      ? { dates: row.sparkline.dates, values: row.sparkline.values }
-      : { dates: [], values: [] }
+    return row ? { dates: row.sparkline.dates, values: row.sparkline.values } : { dates: [], values: [] }
   }
   if (kind === 'credit') {
     const res = await fetchCreditSpreadOverview(arg || '10Y')
@@ -92,7 +102,7 @@ async function fetchSymbolSeries(key: string): Promise<{ dates: string[]; values
     return { dates: s.map((p) => p.date), values: s.map((p) => p.spread_bp) }
   }
   if (kind === 'futures') {
-    const res = await fetchFuturesTrend(arg || 'T', 90)
+    const res = await fetchFuturesTrend(arg || 'T', 250)
     const s = res.series ?? []
     return { dates: s.map((p) => p.date), values: s.map((p) => p.ratio) }
   }
@@ -115,10 +125,7 @@ async function fetchSymbolSeries(key: string): Promise<{ dates: string[]; values
   return { dates: [], values: [] }
 }
 
-export function useCompareSeriesLoader(
-  selectedKeys: string[],
-  catalog: CompareCatalogItem[],
-): LoadedCompareSeries[] {
+export function useCompareSeriesLoader(selectedKeys: string[], catalog: CompareCatalogItem[]): LoadedCompareSeries[] {
   const results = useQueries({
     queries: selectedKeys.map((key) => ({
       queryKey: ['market-dynamic-compare', key],
@@ -152,7 +159,7 @@ export function alignSeriesToDates(
   baseDates: string[],
   compDates: string[],
   compValues: Array<number | null>,
-  asOfYear: string,
+  asOfYear: string
 ): Array<number | null> {
   const dailyMap = new Map<string, number | null>()
   const monthlyPoints: Array<{ ym: string; value: number }> = []
@@ -271,8 +278,7 @@ export function ComparePickerPopover({
       group,
       items: catalog.filter(
         (item) =>
-          item.group === group &&
-          (!q || item.label.toLowerCase().includes(q) || item.key.toLowerCase().includes(q)),
+          item.group === group && (!q || item.label.toLowerCase().includes(q) || item.key.toLowerCase().includes(q))
       ),
     })).filter((g) => g.items.length > 0)
   }, [catalog, q])
@@ -323,9 +329,7 @@ export function ComparePickerPopover({
           ))
         )}
       </div>
-      <div className="tv-compare-popover-foot">
-        最多同时叠加 4 条对照曲线（自动对齐交易日 / 月度宏观指标）
-      </div>
+      <div className="tv-compare-popover-foot">最多同时叠加 4 条对照曲线（自动对齐交易日 / 月度宏观指标）</div>
     </div>
   )
 }
@@ -335,11 +339,13 @@ export function ComparePickerPopover({
 export function DynamicSplitChartPane({
   symbolKey,
   catalog,
+  range = '30d',
   onChangeSymbol,
   onClose,
 }: {
   symbolKey: string
   catalog: CompareCatalogItem[]
+  range?: '15d' | '30d' | '90d' | 'all'
   onChangeSymbol: (next: string) => void
   onClose: () => void
 }) {
@@ -348,8 +354,9 @@ export function DynamicSplitChartPane({
 
   const option = useMemo(() => {
     if (!item || item.dates.length < 2) return null
-    const dates = item.dates.slice(-60)
-    const values = item.values.slice(-60)
+    const limit = range === '15d' ? 15 : range === '30d' ? 30 : range === '90d' ? 90 : item.dates.length
+    const dates = item.dates.slice(-limit)
+    const values = item.values.slice(-limit)
     return {
       animationDuration: 220,
       tooltip: {
@@ -394,7 +401,7 @@ export function DynamicSplitChartPane({
         },
       ],
     }
-  }, [item])
+  }, [item, range])
 
   const latestVal = item?.values.filter((v): v is number => v != null).slice(-1)[0]
 

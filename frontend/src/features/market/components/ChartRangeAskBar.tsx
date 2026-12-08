@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './market-research-view.css'
 
@@ -59,7 +59,7 @@ export interface BrushSelectionResult {
 
 export function parseBrushEndSelection(
   params: { areas?: Array<{ coordRange?: [number, number]; range?: [number, number] }> },
-  dates: string[],
+  dates: string[]
 ): BrushSelectionResult | null {
   const area = params?.areas?.[0]
   const coordRange = area?.coordRange
@@ -80,7 +80,7 @@ export function parseBrushEndSelection(
 
 export function parseBrushEndRange(
   params: { areas?: Array<{ coordRange?: [number, number]; range?: [number, number] }> },
-  dates: string[],
+  dates: string[]
 ): [string, string] | null {
   const res = parseBrushEndSelection(params, dates)
   return res ? [res.start, res.end] : null
@@ -105,7 +105,7 @@ function formatChangeSummary(
   values: Array<number | null> | undefined,
   start: string,
   end: string,
-  unit: string,
+  unit: string
 ): string {
   if (!values || !values.length) return ''
   const sIdx = dates.indexOf(start)
@@ -133,6 +133,7 @@ interface ChartRangePopoverProps {
   rangeEnd: string
   anchorX?: number | null
   onClose: () => void
+  onAskInline?: (prompt: string) => void
 }
 
 /** TradingView 风格悬浮区间追问弹窗：紧贴框选区域右侧弹出。 */
@@ -147,12 +148,25 @@ export function ChartRangePopover({
   rangeEnd,
   anchorX,
   onClose,
+  onAskInline,
 }: ChartRangePopoverProps) {
   const navigate = useNavigate()
   const [customQuestion, setCustomQuestion] = useState('')
+  const popoverRef = useRef<HTMLDivElement | null>(null)
 
   const validDates = useMemo(() => dates.filter(Boolean), [dates])
   const hasRange = Boolean(rangeStart && rangeEnd && validDates.includes(rangeStart) && validDates.includes(rangeEnd))
+
+  useEffect(() => {
+    if (!hasRange) return
+    const onOutsideMouseDown = (event: MouseEvent) => {
+      if (popoverRef.current && popoverRef.current.contains(event.target as Node)) return
+      onClose()
+    }
+    document.addEventListener('mousedown', onOutsideMouseDown, true)
+    return () => document.removeEventListener('mousedown', onOutsideMouseDown, true)
+  }, [hasRange, onClose])
+
   if (!hasRange) return null
 
   const ordered = rangeStart <= rangeEnd ? { start: rangeStart, end: rangeEnd } : { start: rangeEnd, end: rangeStart }
@@ -160,6 +174,12 @@ export function ChartRangePopover({
   const contextTag = `[研究上下文 | 资产：${assetLabel}${tenor ? ` · ${tenor}` : ''} | 指标：${metricLabel} | 单位：${unit} | 区间：${ordered.start} 至 ${ordered.end}${changeText}]`
 
   const launchPrompt = (prompt: string, prefillOnly = false) => {
+    if (onAskInline) {
+      onAskInline(prompt)
+      setCustomQuestion('')
+      onClose()
+      return
+    }
     const params = prefillOnly ? new URLSearchParams({ prefill: prompt }) : new URLSearchParams({ draft: prompt })
     navigate(`/chat?${params.toString()}`)
   }
@@ -179,6 +199,7 @@ export function ChartRangePopover({
 
   return (
     <div
+      ref={popoverRef}
       className="tv-range-popover"
       style={{ left: leftStyle }}
       role="dialog"
@@ -189,40 +210,48 @@ export function ChartRangePopover({
           {ordered.start} ~ {ordered.end}
           {changeText && <em>{changeText}</em>}
         </span>
-        <button type="button" onClick={onClose} aria-label="清除框选区间">×</button>
+        <button type="button" onClick={onClose} aria-label="清除框选区间">
+          ×
+        </button>
       </header>
       <div className="tv-range-popover-actions">
         <button
           type="button"
           onClick={() =>
             launchPrompt(
-              `${contextTag}\n请解释该区间内 ${assetLabel}${tenor ? ` ${tenor}` : ''} ${metricLabel} 的变化原因。请严格结合区间内已公开的新闻与数据（不得引用 ${ordered.end} 之后发布的材料），按「判断、依据、反向证据、后续关注」四段给出分析。`,
+              `${contextTag}\n请解释该区间内 ${assetLabel}${tenor ? ` ${tenor}` : ''} ${metricLabel} 的变化原因。请严格结合区间内已公开的新闻与数据（不得引用 ${ordered.end} 之后发布的材料），按「判断、依据、反向证据、后续关注」四段给出分析。`
             )
           }
         >
-          <span className="tv-sparkle" aria-hidden="true">✦</span>
+          <span className="tv-sparkle" aria-hidden="true">
+            ✦
+          </span>
           <span>解释这段走势变化</span>
         </button>
         <button
           type="button"
           onClick={() =>
             launchPrompt(
-              `${contextTag}\n请梳理 ${ordered.start} 至 ${ordered.end} 期间与 ${assetLabel}${tenor ? ` ${tenor}` : ''} 相关的关键新闻、政策与宏观事件，按时间顺序列出事件、影响方向及对 ${metricLabel} 的传导逻辑。`,
+              `${contextTag}\n请梳理 ${ordered.start} 至 ${ordered.end} 期间与 ${assetLabel}${tenor ? ` ${tenor}` : ''} 相关的关键新闻、政策与宏观事件，按时间顺序列出事件、影响方向及对 ${metricLabel} 的传导逻辑。`
             )
           }
         >
-          <span className="tv-sparkle" aria-hidden="true">✦</span>
+          <span className="tv-sparkle" aria-hidden="true">
+            ✦
+          </span>
           <span>查找同期关键事件</span>
         </button>
         <button
           type="button"
           onClick={() =>
             launchPrompt(
-              `${contextTag}\n请分析该区间内 ${assetLabel}${tenor ? ` ${tenor}` : ''} 的核心驱动信号、跨资产联动表现及需要警惕的反向风险。`,
+              `${contextTag}\n请分析该区间内 ${assetLabel}${tenor ? ` ${tenor}` : ''} 的核心驱动信号、跨资产联动表现及需要警惕的反向风险。`
             )
           }
         >
-          <span className="tv-sparkle" aria-hidden="true">✦</span>
+          <span className="tv-sparkle" aria-hidden="true">
+            ✦
+          </span>
           <span>分析该区间信号与联动</span>
         </button>
       </div>
@@ -234,7 +263,9 @@ export function ChartRangePopover({
           placeholder="围绕这段区间自由追问…"
           aria-label="围绕这段区间自由追问"
         />
-        <button type="submit" disabled={!customQuestion.trim()} aria-label="发送区间追问">→</button>
+        <button type="submit" disabled={!customQuestion.trim()} aria-label="发送区间追问">
+          →
+        </button>
       </form>
     </div>
   )
@@ -259,14 +290,12 @@ export function ChartRangeAskBar({
 
   const orderedRange = useMemo(() => {
     if (!hasRange) return { start: '', end: '' }
-    return rangeStart <= rangeEnd
-      ? { start: rangeStart, end: rangeEnd }
-      : { start: rangeEnd, end: rangeStart }
+    return rangeStart <= rangeEnd ? { start: rangeStart, end: rangeEnd } : { start: rangeEnd, end: rangeStart }
   }, [hasRange, rangeStart, rangeEnd])
 
   const changeText = useMemo(
     () => (hasRange ? formatChangeSummary(validDates, values, orderedRange.start, orderedRange.end, unit) : ''),
-    [hasRange, validDates, values, orderedRange, unit],
+    [hasRange, validDates, values, orderedRange, unit]
   )
 
   if (validDates.length < 2) return null
@@ -283,9 +312,7 @@ export function ChartRangeAskBar({
     } else {
       prompt = `${contextTag}\n我想进一步追问：`
     }
-    const params = mode === 'free'
-      ? new URLSearchParams({ prefill: prompt })
-      : new URLSearchParams({ draft: prompt })
+    const params = mode === 'free' ? new URLSearchParams({ prefill: prompt }) : new URLSearchParams({ draft: prompt })
     navigate(`/chat?${params.toString()}`)
   }
 
@@ -304,7 +331,9 @@ export function ChartRangeAskBar({
         >
           <option value="">选择起始日</option>
           {validDates.map((d) => (
-            <option key={`start-${d}`} value={d}>{d}</option>
+            <option key={`start-${d}`} value={d}>
+              {d}
+            </option>
           ))}
         </select>
         <span className="chart-range-sep">→</span>
@@ -319,7 +348,9 @@ export function ChartRangeAskBar({
         >
           <option value="">选择结束日</option>
           {validDates.map((d) => (
-            <option key={`end-${d}`} value={d}>{d}</option>
+            <option key={`end-${d}`} value={d}>
+              {d}
+            </option>
           ))}
         </select>
         {hasRange && (
@@ -332,7 +363,8 @@ export function ChartRangeAskBar({
       {hasRange ? (
         <div className="chart-range-actions">
           <span className="chart-range-summary">
-            已选 {orderedRange.start} ~ {orderedRange.end}{changeText}
+            已选 {orderedRange.start} ~ {orderedRange.end}
+            {changeText}
           </span>
           <button type="button" className="chart-range-btn is-primary" onClick={() => openChat('explain')}>
             解释这段变化

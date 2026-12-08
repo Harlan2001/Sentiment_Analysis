@@ -1,13 +1,36 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { fetchFuturesRanking } from '@/api/futures'
+import { fetchResearchMarketPerformance, type ResearchAssetScope, type ResearchHorizon } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 import type { CreditSpreadOverview, FuturesOverviewResponse, TreasurySpreadOverview } from '@/types'
 
-/** 信用看板底部 Tab 2：历史分位条 + 信用债 vs 同期限国债双曲线对照 */
+const METRIC_LABELS: Record<string, string> = {
+  yield_change: '收益率变化',
+  credit_yield_change: '信用收益率变化',
+  government_yield_change: '同期限国债变化',
+  credit_spread_change: '信用利差变化',
+  member_long_short_ratio_change: '会员多空比变化',
+  top20_long_position_change: '前20多头变化',
+  top20_short_position_change: '前20空头变化',
+  us_yield_change: '美债收益率变化',
+  cn_yield_change: '同期限中债变化',
+  cn_us_spread_change: '中美利差变化',
+}
+
+const VARIETY_LABELS: Record<string, string> = {
+  TS: '2年期(TS)',
+  TF: '5年期(TF)',
+  T: '10年期(T)',
+  TL: '30年期(TL)',
+}
+
+/** 信用看板底部 Tab 2：历史分位条 + 时间序列双曲线 + 期限利差横截面双图 */
 export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
   const series = data?.series ?? []
+  const termStructure = data?.term_structure ?? []
+
   const option = useMemo(() => {
     if (series.length < 2) return null
     return {
@@ -36,13 +59,119 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       series: [
-        { name: '整体信用债', type: 'line', smooth: 0.15, showSymbol: false, data: series.map((s) => s.credit), lineStyle: { color: '#d6a45b', width: 1.8 }, itemStyle: { color: '#d6a45b' } },
-        { name: '同期限国债', type: 'line', smooth: 0.15, showSymbol: false, data: series.map((s) => s.gov), lineStyle: { color: '#65c9b2', width: 1.8 }, itemStyle: { color: '#65c9b2' } },
+        {
+          name: '整体信用债',
+          type: 'line',
+          smooth: 0.15,
+          showSymbol: false,
+          data: series.map((s) => s.credit),
+          lineStyle: { color: '#d6a45b', width: 1.8 },
+          itemStyle: { color: '#d6a45b' },
+        },
+        {
+          name: '同期限国债',
+          type: 'line',
+          smooth: 0.15,
+          showSymbol: false,
+          data: series.map((s) => s.gov),
+          lineStyle: { color: '#65c9b2', width: 1.8 },
+          itemStyle: { color: '#65c9b2' },
+        },
       ],
     }
   }, [series])
 
+  const termSpreadBarOption = useMemo(() => {
+    if (termStructure.length < 2) return null
+    return {
+      animationDuration: 240,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#18181c',
+        borderColor: '#32333b',
+        textStyle: { color: '#ececef', fontSize: 11 },
+        valueFormatter: (v: number) => `${v.toFixed(1)}bp`,
+      },
+      grid: { left: 38, right: 44, top: 8, bottom: 20 },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: '{value}bp' },
+        splitLine: { lineStyle: { color: '#1b1c22' } },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: termStructure.map((item) => item.term),
+        axisLabel: { color: '#b4b6c0', fontSize: 10 },
+        axisLine: { lineStyle: { color: '#26272e' } },
+      },
+      series: [
+        {
+          type: 'bar',
+          data: termStructure.map((item) => item.spread_bp),
+          barMaxWidth: 13,
+          itemStyle: { color: '#9bb4f0', borderRadius: [0, 3, 3, 0] },
+          label: { show: true, position: 'right', color: '#9a9ca6', fontSize: 10, formatter: '{c}bp' },
+        },
+      ],
+    }
+  }, [termStructure])
+
+  const termCurveOption = useMemo(() => {
+    if (termStructure.length < 2) return null
+    return {
+      animationDuration: 240,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#18181c',
+        borderColor: '#32333b',
+        textStyle: { color: '#ececef', fontSize: 11 },
+        valueFormatter: (v: number) => `${v.toFixed(3)}%`,
+      },
+      legend: { top: 0, right: 8, textStyle: { color: '#8e909b', fontSize: 10 } },
+      grid: { left: 14, right: 50, top: 24, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        data: termStructure.map((item) => item.term),
+        axisLabel: { color: '#7c7e88', fontSize: 10 },
+        axisLine: { lineStyle: { color: '#26272e' } },
+      },
+      yAxis: {
+        type: 'value',
+        position: 'right',
+        scale: true,
+        splitNumber: 3,
+        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: '#1b1c22' } },
+      },
+      series: [
+        {
+          name: '整体信用',
+          type: 'line',
+          smooth: 0.2,
+          symbolSize: 5,
+          data: termStructure.map((i) => i.credit),
+          lineStyle: { color: '#d6a45b', width: 1.8 },
+          itemStyle: { color: '#d6a45b' },
+        },
+        {
+          name: '国债曲线',
+          type: 'line',
+          smooth: 0.2,
+          symbolSize: 5,
+          data: termStructure.map((i) => i.gov),
+          lineStyle: { color: '#65c9b2', width: 1.8 },
+          itemStyle: { color: '#65c9b2' },
+        },
+      ],
+    }
+  }, [termStructure])
+
   const pct = data?.percentile
+  const avgPos =
+    data?.avg_bp != null && data?.min_bp != null && data?.max_bp != null && data.max_bp > data.min_bp
+      ? Math.max(0, Math.min(100, ((data.avg_bp - data.min_bp) / (data.max_bp - data.min_bp)) * 100))
+      : null
   return (
     <div className="tv-depth-pane">
       {pct != null && (
@@ -50,19 +179,48 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
           <div className="tv-percentile-meta">
             <span>历史分位（{data?.sample_size ?? 0} 交易日）</span>
             <strong>{pct.toFixed(1)}%</strong>
+            <small>{pct <= 20 ? '历史低位 · 利差偏窄' : pct >= 80 ? '历史高位 · 利差偏宽' : '历史中位区间'}</small>
             {data?.min_bp != null && data?.max_bp != null && (
-              <small>区间 {data.min_bp.toFixed(1)} ~ {data.max_bp.toFixed(1)}bp{data.avg_bp != null ? ` · 均值 ${data.avg_bp.toFixed(1)}bp` : ''}</small>
+              <small>
+                区间 {data.min_bp.toFixed(1)} ~ {data.max_bp.toFixed(1)}bp
+                {data.avg_bp != null ? ` · 均值 ${data.avg_bp.toFixed(1)}bp` : ''}
+              </small>
             )}
           </div>
           <div className="tv-percentile-track">
             <div className="tv-percentile-fill" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+            {avgPos !== null && (
+              <i
+                className="tv-percentile-avg"
+                style={{ left: `${avgPos}%` }}
+                title={`历史均值 ${data?.avg_bp?.toFixed(1)}bp`}
+              />
+            )}
           </div>
         </div>
       )}
       {option ? (
-        <ReactECharts opts={{ renderer: 'svg' }} option={option} style={{ height: 220 }} />
+        <ReactECharts opts={{ renderer: 'svg' }} option={option} style={{ height: 210 }} />
       ) : (
         <div className="tv-empty-state">样本不足，暂无双曲线对照</div>
+      )}
+      {termSpreadBarOption && termCurveOption && (
+        <div className="tv-two-col-charts">
+          <div className="tv-mini-chart-card">
+            <div className="tv-subhead">
+              <span>各期限信用利差对比</span>
+              <span>横截面</span>
+            </div>
+            <ReactECharts opts={{ renderer: 'svg' }} option={termSpreadBarOption} style={{ height: 165 }} />
+          </div>
+          <div className="tv-mini-chart-card">
+            <div className="tv-subhead">
+              <span>当前信用 vs 国债期限曲线</span>
+              <span>{data?.latest?.date ?? ''}</span>
+            </div>
+            <ReactECharts opts={{ renderer: 'svg' }} option={termCurveOption} style={{ height: 165 }} />
+          </div>
+        </div>
       )}
     </div>
   )
@@ -72,13 +230,71 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
 export function FuturesRankingPane({
   overview,
   variety,
+  selectedContract,
 }: {
   overview?: FuturesOverviewResponse
   variety: string
+  selectedContract?: string
 }) {
+  const [viewMode, setViewMode] = useState<'table' | 'net' | 'compare'>('table')
   const contract = useMemo(() => {
+    if (selectedContract && (overview?.contracts ?? []).some((c) => c.contract === selectedContract)) {
+      return selectedContract
+    }
     const match = (overview?.contracts ?? []).find((c) => c.variety === variety)
     return match?.contract ?? ''
+  }, [overview, variety, selectedContract])
+
+  const comparisonOption = useMemo(() => {
+    const items = overview?.comparison ?? []
+    if (items.length === 0) return null
+    return {
+      animationDuration: 240,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#18181c',
+        borderColor: '#32333b',
+        textStyle: { color: '#ececef', fontSize: 11 },
+        valueFormatter: (v: number) => (v != null ? v.toFixed(3) : '—'),
+      },
+      grid: { left: 78, right: 44, top: 12, bottom: 20 },
+      xAxis: {
+        type: 'value',
+        scale: true,
+        axisLabel: { color: '#7c7e88', fontSize: 9 },
+        splitLine: { lineStyle: { color: '#1b1c22' } },
+      },
+      yAxis: {
+        type: 'category',
+        data: items.map((c) => VARIETY_LABELS[c.variety] ?? c.variety),
+        axisLabel: { color: '#c4c6d0', fontSize: 10 },
+        axisLine: { lineStyle: { color: '#26272e' } },
+      },
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 16,
+          data: items.map((c) => ({
+            value: c.ratio,
+            itemStyle: { color: c.variety === variety ? '#e7b66f' : '#65c9b2', borderRadius: [0, 3, 3, 0] },
+          })),
+          label: {
+            show: true,
+            position: 'right',
+            color: '#9ea0ac',
+            fontSize: 10,
+            formatter: (p: { value?: number }) => (p.value != null ? p.value.toFixed(3) : '—'),
+          },
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            lineStyle: { color: '#555764', type: 'dashed', width: 1 },
+            label: { show: true, formatter: '1.0', color: '#7c7e88', fontSize: 9 },
+            data: [{ xAxis: 1 }],
+          },
+        },
+      ],
+    }
   }, [overview, variety])
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -89,12 +305,40 @@ export function FuturesRankingPane({
     retry: false,
   })
 
+  const netTop = useMemo(() => {
+    const byTrader = new Map<string, { trader: string; long: number; short: number }>()
+    for (const row of data?.rows ?? []) {
+      if (row.long_trader) {
+        const cur = byTrader.get(row.long_trader) ?? { trader: row.long_trader, long: 0, short: 0 }
+        cur.long += row.long_position ?? 0
+        byTrader.set(row.long_trader, cur)
+      }
+      if (row.short_trader) {
+        const cur = byTrader.get(row.short_trader) ?? { trader: row.short_trader, long: 0, short: 0 }
+        cur.short += row.short_position ?? 0
+        byTrader.set(row.short_trader, cur)
+      }
+    }
+    return Array.from(byTrader.values())
+      .map((item) => ({ ...item, net: item.long - item.short }))
+      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
+      .slice(0, 10)
+  }, [data])
+
   if (!contract) return <div className="tv-empty-state">当前品种暂无可用主力合约持仓排名</div>
-  if (isLoading) return <div className="tv-chart-skeleton"><Skeleton height="160px" variant="rectangular" /></div>
+  if (isLoading)
+    return (
+      <div className="tv-chart-skeleton">
+        <Skeleton height="160px" variant="rectangular" />
+      </div>
+    )
   if (isError || !data) {
     return (
       <div className="tv-empty-state">
-        会员席位排名加载失败 <button type="button" onClick={() => void refetch()}>重试</button>
+        会员席位排名加载失败{' '}
+        <button type="button" onClick={() => void refetch()}>
+          重试
+        </button>
       </div>
     )
   }
@@ -102,53 +346,123 @@ export function FuturesRankingPane({
   return (
     <div className="tv-table-wrap">
       <div className="tv-ranking-summary">
-        <span>合约 <b>{data.contract}</b> · {data.trade_date}</span>
-        <span>前20多头 {data.summary.long_total.toLocaleString()} ({data.summary.long_change_total >= 0 ? '+' : ''}{data.summary.long_change_total.toLocaleString()})</span>
-        <span>前20空头 {data.summary.short_total.toLocaleString()} ({data.summary.short_change_total >= 0 ? '+' : ''}{data.summary.short_change_total.toLocaleString()})</span>
+        <span>
+          合约 <b>{data.contract}</b> · {data.trade_date}
+        </span>
+        <span>
+          前20多头 {data.summary.long_total.toLocaleString()} ({data.summary.long_change_total >= 0 ? '+' : ''}
+          {data.summary.long_change_total.toLocaleString()})
+        </span>
+        <span>
+          前20空头 {data.summary.short_total.toLocaleString()} ({data.summary.short_change_total >= 0 ? '+' : ''}
+          {data.summary.short_change_total.toLocaleString()})
+        </span>
+        <div className="tv-mini-tabs" style={{ marginLeft: 'auto' }}>
+          <button type="button" className={viewMode === 'table' ? 'active' : ''} onClick={() => setViewMode('table')}>
+            前20席位
+          </button>
+          <button type="button" className={viewMode === 'net' ? 'active' : ''} onClick={() => setViewMode('net')}>
+            机构净仓 Top10
+          </button>
+          <button
+            type="button"
+            className={viewMode === 'compare' ? 'active' : ''}
+            onClick={() => setViewMode('compare')}
+          >
+            四品种多空比
+          </button>
+        </div>
       </div>
-      <table className="tv-table">
-        <thead>
-          <tr>
-            <th>名次</th>
-            <th>多头席位</th>
-            <th>多单量 / 增减</th>
-            <th>空头席位</th>
-            <th>空单量 / 增减</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.slice(0, 12).map((row) => (
-            <tr key={row.rank_no}>
-              <td><b>#{row.rank_no}</b></td>
-              <td>{row.long_trader || '—'}</td>
-              <td>
-                {row.long_position != null ? row.long_position.toLocaleString() : '—'}
-                {row.long_change != null && (
-                  <small className={row.long_change > 0 ? 'is-up' : row.long_change < 0 ? 'is-down' : ''}>
-                    {' '}({row.long_change > 0 ? '+' : ''}{row.long_change})
-                  </small>
-                )}
-              </td>
-              <td>{row.short_trader || '—'}</td>
-              <td>
-                {row.short_position != null ? row.short_position.toLocaleString() : '—'}
-                {row.short_change != null && (
-                  <small className={row.short_change > 0 ? 'is-up' : row.short_change < 0 ? 'is-down' : ''}>
-                    {' '}({row.short_change > 0 ? '+' : ''}{row.short_change})
-                  </small>
-                )}
-              </td>
+      {viewMode === 'compare' ? (
+        <div className="tv-depth-pane">
+          {comparisonOption ? (
+            <ReactECharts opts={{ renderer: 'svg' }} option={comparisonOption} style={{ height: 170 }} />
+          ) : (
+            <div className="tv-empty-state">暂无四品种多空比数据</div>
+          )}
+        </div>
+      ) : viewMode === 'table' ? (
+        <table className="tv-table">
+          <thead>
+            <tr>
+              <th>名次</th>
+              <th>多头席位</th>
+              <th>多单量 / 增减</th>
+              <th>空头席位</th>
+              <th>空单量 / 增减</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.rows.slice(0, 20).map((row) => (
+              <tr key={row.rank_no}>
+                <td>
+                  <b>#{row.rank_no}</b>
+                </td>
+                <td>{row.long_trader || '—'}</td>
+                <td>
+                  {row.long_position != null ? row.long_position.toLocaleString() : '—'}
+                  {row.long_change != null && (
+                    <small className={row.long_change > 0 ? 'is-up' : row.long_change < 0 ? 'is-down' : ''}>
+                      {' '}
+                      ({row.long_change > 0 ? '+' : ''}
+                      {row.long_change})
+                    </small>
+                  )}
+                </td>
+                <td>{row.short_trader || '—'}</td>
+                <td>
+                  {row.short_position != null ? row.short_position.toLocaleString() : '—'}
+                  {row.short_change != null && (
+                    <small className={row.short_change > 0 ? 'is-up' : row.short_change < 0 ? 'is-down' : ''}>
+                      {' '}
+                      ({row.short_change > 0 ? '+' : ''}
+                      {row.short_change})
+                    </small>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <table className="tv-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>期货席位</th>
+              <th>多单</th>
+              <th>空单</th>
+              <th>净持仓 (多−空)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {netTop.map((item, idx) => (
+              <tr key={item.trader}>
+                <td>
+                  <b>#{idx + 1}</b>
+                </td>
+                <td>
+                  <b>{item.trader}</b>
+                </td>
+                <td>{item.long.toLocaleString()}</td>
+                <td>{item.short.toLocaleString()}</td>
+                <td className={item.net > 0 ? 'is-up' : item.net < 0 ? 'is-down' : ''}>
+                  {item.net > 0 ? '+' : ''}
+                  {item.net.toLocaleString()}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }
 
-/** 中美利差看板底部 Tab 2：中债 vs 美债双曲线 + 中美利差走势 */
+/** 中美利差看板底部 Tab 2：中债 vs 美债双曲线 + 美债期限曲线形态 */
 export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }) {
   const series = data?.series ?? []
+  const curve = data?.curve ?? []
   const dualOption = useMemo(() => {
     if (series.length < 2) return null
     return {
@@ -169,21 +483,367 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: [
-        { type: 'value', position: 'right', scale: true, axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' }, splitLine: { lineStyle: { color: '#1b1c22' } } },
-        { type: 'value', position: 'left', scale: true, axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}bp' }, splitLine: { show: false } },
+        {
+          type: 'value',
+          position: 'right',
+          scale: true,
+          axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' },
+          splitLine: { lineStyle: { color: '#1b1c22' } },
+        },
+        {
+          type: 'value',
+          position: 'left',
+          scale: true,
+          axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}bp' },
+          splitLine: { show: false },
+        },
       ],
       series: [
-        { name: '美债 (%)', type: 'line', yAxisIndex: 0, smooth: 0.15, showSymbol: false, data: series.map((s) => s.us), lineStyle: { color: '#65c9b2', width: 1.8 }, itemStyle: { color: '#65c9b2' } },
-        { name: '中债 (%)', type: 'line', yAxisIndex: 0, smooth: 0.15, showSymbol: false, data: series.map((s) => s.cn), lineStyle: { color: '#d6a45b', width: 1.8 }, itemStyle: { color: '#d6a45b' } },
-        { name: '中美利差 (bp)', type: 'line', yAxisIndex: 1, smooth: 0.15, showSymbol: false, data: series.map((s) => s.spread_bp), lineStyle: { color: '#9bb4f0', width: 1.5, type: 'dashed' }, itemStyle: { color: '#9bb4f0' } },
+        {
+          name: '美债 (%)',
+          type: 'line',
+          yAxisIndex: 0,
+          smooth: 0.15,
+          showSymbol: false,
+          data: series.map((s) => s.us),
+          lineStyle: { color: '#65c9b2', width: 1.8 },
+          itemStyle: { color: '#65c9b2' },
+        },
+        {
+          name: '中债 (%)',
+          type: 'line',
+          yAxisIndex: 0,
+          smooth: 0.15,
+          showSymbol: false,
+          data: series.map((s) => s.cn),
+          lineStyle: { color: '#d6a45b', width: 1.8 },
+          itemStyle: { color: '#d6a45b' },
+        },
+        {
+          name: '中美利差 (bp)',
+          type: 'line',
+          yAxisIndex: 1,
+          smooth: 0.15,
+          showSymbol: false,
+          data: series.map((s) => s.spread_bp),
+          lineStyle: { color: '#9bb4f0', width: 1.5, type: 'dashed' },
+          itemStyle: { color: '#9bb4f0' },
+        },
       ],
     }
   }, [series])
 
+  const curveOption = useMemo(() => {
+    if (curve.length < 2) return null
+    return {
+      animationDuration: 240,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#18181c',
+        borderColor: '#32333b',
+        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        valueFormatter: (v: number) => `${v.toFixed(3)}%`,
+      },
+      grid: { left: 16, right: 54, top: 24, bottom: 24 },
+      xAxis: {
+        type: 'category',
+        data: curve.map((c) => c.term),
+        axisLabel: { color: '#7c7e88', fontSize: 10 },
+        axisLine: { lineStyle: { color: '#26272e' } },
+      },
+      yAxis: {
+        type: 'value',
+        position: 'right',
+        scale: true,
+        splitNumber: 3,
+        axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: '#1b1c22' } },
+      },
+      series: [
+        {
+          name: '美债期限曲线',
+          type: 'line',
+          smooth: 0.2,
+          symbolSize: 6,
+          data: curve.map((c) => c.value),
+          lineStyle: { color: '#7dcfff', width: 1.9 },
+          itemStyle: { color: '#7dcfff' },
+          areaStyle: { color: 'rgba(125, 207, 255, 0.08)' },
+        },
+      ],
+    }
+  }, [curve])
+
   if (!dualOption) return <div className="tv-empty-state">共同交易日样本不足，暂无对照图</div>
+  const pct = data?.percentile
+  const pctHint =
+    pct === undefined
+      ? ''
+      : pct <= 20
+        ? '历史低位 · 倒挂相对较深'
+        : pct >= 80
+          ? '历史高位 · 倒挂相对较浅'
+          : '历史中位区间'
+
+  const avgPos =
+    data?.avg_bp != null && data?.min_bp != null && data?.max_bp != null && data.max_bp > data.min_bp
+      ? Math.max(0, Math.min(100, ((data.avg_bp - data.min_bp) / (data.max_bp - data.min_bp)) * 100))
+      : null
+
+  const curveByTerm = Object.fromEntries(curve.map((c) => [c.term, c.value]))
+  const us10y2y =
+    curveByTerm['10Y'] !== undefined && curveByTerm['2Y'] !== undefined
+      ? (curveByTerm['10Y'] - curveByTerm['2Y']) * 100
+      : null
+  const us30y10y =
+    curveByTerm['30Y'] !== undefined && curveByTerm['10Y'] !== undefined
+      ? (curveByTerm['30Y'] - curveByTerm['10Y']) * 100
+      : null
+  const usShape = us10y2y === null ? null : us10y2y > 80 ? '陡峭' : us10y2y > 0 ? '正常上倾' : '倒挂'
+
   return (
     <div className="tv-depth-pane">
-      <ReactECharts opts={{ renderer: 'svg' }} option={dualOption} style={{ height: 230 }} />
+      {pct !== undefined && (
+        <div className="tv-percentile-strip">
+          <div className="tv-percentile-meta">
+            <span>中美利差历史分位</span>
+            <strong>{pct.toFixed(1)}%</strong>
+            <small>{pctHint}</small>
+            {data?.min_bp != null && data?.avg_bp != null && data?.max_bp != null && (
+              <small>
+                区间 {data.min_bp.toFixed(0)}bp · 均值 {data.avg_bp.toFixed(0)}bp · 峰值 {data.max_bp.toFixed(0)}bp
+              </small>
+            )}
+          </div>
+          <div className="tv-percentile-track">
+            <div className="tv-percentile-fill" style={{ width: `${Math.max(4, Math.min(100, pct))}%` }} />
+            {avgPos !== null && (
+              <i
+                className="tv-percentile-avg"
+                style={{ left: `${avgPos}%` }}
+                title={`历史均值 ${data?.avg_bp?.toFixed(0)}bp`}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      <ReactECharts opts={{ renderer: 'svg' }} option={dualOption} style={{ height: 215 }} />
+      {curveOption && (
+        <div className="tv-ust-curve-box">
+          <div className="tv-subhead">
+            <span>最新美债收益率期限曲线</span>
+            <span className="tv-ust-shape-pills">
+              {us10y2y !== null && (
+                <span>
+                  10Y−2Y{' '}
+                  <b className={us10y2y >= 0 ? 'tone-up' : 'tone-down'}>
+                    {us10y2y > 0 ? '+' : ''}
+                    {us10y2y.toFixed(0)}bp
+                  </b>
+                </span>
+              )}
+              {us30y10y !== null && (
+                <span>
+                  30Y−10Y{' '}
+                  <b className={us30y10y >= 0 ? 'tone-up' : 'tone-down'}>
+                    {us30y10y > 0 ? '+' : ''}
+                    {us30y10y.toFixed(0)}bp
+                  </b>
+                </span>
+              )}
+              {usShape && <em className="tv-shape-tag">{usShape}</em>}
+            </span>
+          </div>
+          <ReactECharts opts={{ renderer: 'svg' }} option={curveOption} style={{ height: 150 }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 底部「近期表现」Tab（来自 /returns）：1D/5D/20D 多指标拆解 + 近24日变动柱图 + 近10日明细表 */
+export function AssetPerformanceDockPane({
+  assetScope,
+  selector,
+  dates,
+  values,
+  valueUnit,
+  changeUnit,
+  scale = 1,
+  digits = 2,
+}: {
+  assetScope: ResearchAssetScope
+  selector: string
+  dates: string[]
+  values: Array<number | null>
+  valueUnit: string
+  changeUnit: string
+  scale?: number
+  digits?: number
+}) {
+  const [horizon, setHorizon] = useState<ResearchHorizon>('1D')
+  const perfQ = useQuery({
+    queryKey: ['market-dock-perf', assetScope, selector, horizon],
+    queryFn: () => fetchResearchMarketPerformance(assetScope, selector, horizon),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
+  const changes = useMemo(() => {
+    const valid: Array<{ date: string; value: number; change: number | null }> = []
+    const len = Math.min(dates.length, values.length)
+    for (let i = 0; i < len; i += 1) {
+      const v = values[i]
+      if (v === null || !Number.isFinite(v)) continue
+      const prev = valid.length > 0 ? valid[valid.length - 1].value : null
+      valid.push({
+        date: dates[i],
+        value: v,
+        change: prev === null ? null : (v - prev) * scale,
+      })
+    }
+    return valid
+  }, [dates, values, scale])
+
+  const barOption = useMemo(() => {
+    const visible = changes.slice(-24)
+    if (visible.length < 2) return null
+    const chgDigits = changeUnit === 'bp' ? 1 : 3
+    return {
+      animationDuration: 220,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#18181c',
+        borderColor: '#32333b',
+        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        valueFormatter: (v: number | null) =>
+          v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(chgDigits)}${changeUnit}`,
+      },
+      grid: { left: 12, right: 50, top: 14, bottom: 22 },
+      xAxis: {
+        type: 'category',
+        data: visible.map((p) => p.date.slice(5)),
+        axisLabel: { color: '#7c7e88', fontSize: 9, hideOverlap: true },
+        axisLine: { lineStyle: { color: '#26272e' } },
+      },
+      yAxis: {
+        type: 'value',
+        position: 'right',
+        splitNumber: 3,
+        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: `{value}${changeUnit}` },
+        splitLine: { lineStyle: { color: '#1b1c22' } },
+      },
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 11,
+          data: visible.map((p) => ({
+            value: p.change,
+            itemStyle: {
+              color: p.change == null || p.change === 0 ? '#555764' : p.change > 0 ? '#f7768e' : '#65c9b2',
+              borderRadius: [2, 2, 0, 0],
+            },
+          })),
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: '#3b3c46', width: 1 }, data: [{ yAxis: 0 }] },
+        },
+      ],
+    }
+  }, [changes, changeUnit])
+
+  const chgDigits = changeUnit === 'bp' ? 1 : 3
+
+  return (
+    <div className="tv-depth-pane">
+      <div className="tv-forecast-review-head" style={{ marginBottom: 8 }}>
+        <span style={{ fontSize: 11, color: '#9ea0ac' }}>区间多指标变动拆解</span>
+        <div className="tv-mini-tabs">
+          {(['1D', '5D', '20D'] as ResearchHorizon[]).map((h) => (
+            <button key={h} type="button" className={horizon === h ? 'active' : ''} onClick={() => setHorizon(h)}>
+              {h}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {perfQ.isLoading ? (
+        <Skeleton height="54px" variant="rectangular" />
+      ) : (perfQ.data?.items ?? []).length > 0 ? (
+        <div className="tv-forecast-review-grid" style={{ marginBottom: 10 }}>
+          {(perfQ.data?.items ?? []).map((item) => {
+            const d = item.unit === 'bp' ? 1 : item.unit === 'contracts' ? 0 : 3
+            const val = item.change_value
+            const tone = val == null || val === 0 ? 'flat' : val > 0 ? 'up' : 'down'
+            return (
+              <div key={item.target_metric} className="tv-review-stat">
+                <span>{METRIC_LABELS[item.target_metric] ?? item.target_metric}</span>
+                <strong className={`tone-${tone}`}>
+                  {item.quality_status === 'available' && val !== null
+                    ? `${val > 0 ? '+' : ''}${val.toFixed(d)}${item.unit}`
+                    : '数据不足'}
+                </strong>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
+
+      <div className="tv-perf-split">
+        <div className="tv-mini-chart-card">
+          <div className="tv-subhead">
+            <span>近 24 日变动柱状图</span>
+            <span>{changeUnit || '日变动'}</span>
+          </div>
+          {barOption ? (
+            <ReactECharts opts={{ renderer: 'svg' }} option={barOption} style={{ height: 185 }} />
+          ) : (
+            <div className="tv-empty-state">样本不足</div>
+          )}
+        </div>
+        <div className="tv-mini-chart-card">
+          <div className="tv-subhead">
+            <span>最近 10 个观测日明细</span>
+            <span>精确数值</span>
+          </div>
+          <table className="tv-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>观测值</th>
+                <th>较前值</th>
+              </tr>
+            </thead>
+            <tbody>
+              {changes
+                .slice(-10)
+                .reverse()
+                .map((pt) => (
+                  <tr key={pt.date}>
+                    <td>{pt.date}</td>
+                    <td>
+                      <b>
+                        {pt.value.toFixed(digits)}
+                        {valueUnit}
+                      </b>
+                    </td>
+                    <td
+                      className={
+                        pt.change != null && pt.change > 0
+                          ? 'is-up'
+                          : pt.change != null && pt.change < 0
+                            ? 'is-down'
+                            : ''
+                      }
+                    >
+                      {pt.change == null
+                        ? '—'
+                        : `${pt.change > 0 ? '+' : ''}${pt.change.toFixed(chgDigits)}${changeUnit}`}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   )
 }

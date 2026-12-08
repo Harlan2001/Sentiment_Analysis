@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { fetchMacroData } from '@/api/market'
@@ -7,21 +7,32 @@ import {
   CHART_BRUSH_OPTION,
   ChartRangePopover,
   activateChartBrush,
+  buildRangeMarkArea,
   clearChartBrush,
   parseBrushEndSelection,
 } from './ChartRangeAskBar'
+
+const SUBPANE_OPTS = { renderer: 'svg' as const }
+const SUBPANE_STYLE = { height: 156 }
 
 interface MacroIndicatorSubPaneProps {
   code: string
   name: string
   onClose: () => void
+  onAskInline?: (prompt: string) => void
 }
 
-export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSubPaneProps) {
+export function MacroIndicatorSubPane({ code, name, onClose, onAskInline }: MacroIndicatorSubPaneProps) {
   const [rangeStart, setRangeStart] = useState('')
   const [rangeEnd, setRangeEnd] = useState('')
   const [rangeAnchorX, setRangeAnchorX] = useState<number | null>(null)
   const chartRef = useRef<{ dispatchAction?: (action: { type: string; [key: string]: unknown }) => void } | null>(null)
+
+  useEffect(() => {
+    setRangeStart('')
+    setRangeEnd('')
+    setRangeAnchorX(null)
+  }, [code])
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['market-research', 'macro-subpane', code],
@@ -43,6 +54,8 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
       brush: CHART_BRUSH_OPTION,
       tooltip: {
         trigger: 'axis',
+        confine: true,
+        extraCssText: 'z-index: 15 !important;',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
         textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
@@ -53,7 +66,12 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
         type: 'category',
         boundaryGap: false,
         data: dates,
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true, fontFamily: 'ui-monospace, Consolas, monospace' },
+        axisLabel: {
+          color: '#6e707a',
+          fontSize: 10,
+          hideOverlap: true,
+          fontFamily: 'ui-monospace, Consolas, monospace',
+        },
         axisTick: { show: false },
         axisLine: { lineStyle: { color: '#26272e' } },
         splitLine: { show: true, lineStyle: { color: '#191a1f' } },
@@ -83,10 +101,17 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
           lineStyle: { color: '#9bb4f0', width: 1.7 },
           itemStyle: { color: '#9bb4f0' },
           areaStyle: { color: 'rgba(155, 180, 240, 0.08)' },
+          markArea: buildRangeMarkArea(rangeStart, rangeEnd),
         },
       ],
     }
-  }, [dates, values, name, isPct])
+  }, [dates, values, name, isPct, rangeStart, rangeEnd])
+
+  useEffect(() => {
+    if (chartRef.current && option) {
+      activateChartBrush(chartRef.current)
+    }
+  }, [option])
 
   return (
     <div className="tv-macro-subpane" aria-label={`宏观指标副图：${name}`}>
@@ -111,15 +136,21 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
         </div>
       ) : isError ? (
         <div className="tv-empty-state">
-          宏观指标加载失败 <button type="button" onClick={() => void refetch()}>重试</button>
+          宏观指标加载失败{' '}
+          <button type="button" onClick={() => void refetch()}>
+            重试
+          </button>
         </div>
       ) : option ? (
         <div className="tv-chart-canvas-wrap">
           <ReactECharts
-            opts={{ renderer: 'svg' }}
+            opts={SUBPANE_OPTS}
             option={option}
-            style={{ height: 156 }}
-            onChartReady={(instance: { dispatchAction?: (action: { type: string; [key: string]: unknown }) => void }) => {
+            notMerge={true}
+            style={SUBPANE_STYLE}
+            onChartReady={(instance: {
+              dispatchAction?: (action: { type: string; [key: string]: unknown }) => void
+            }) => {
               chartRef.current = instance
               activateChartBrush(instance)
             }}
@@ -130,6 +161,8 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
                   setRangeStart(next.start)
                   setRangeEnd(next.end)
                   setRangeAnchorX(next.anchorX)
+                  clearChartBrush(chartRef.current)
+                  chartRef.current?.dispatchAction?.({ type: 'hideTip' })
                 } else {
                   setRangeStart('')
                   setRangeEnd('')
@@ -147,6 +180,7 @@ export function MacroIndicatorSubPane({ code, name, onClose }: MacroIndicatorSub
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             anchorX={rangeAnchorX}
+            onAskInline={onAskInline}
             onClose={() => {
               setRangeStart('')
               setRangeEnd('')

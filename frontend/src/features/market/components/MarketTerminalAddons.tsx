@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import ReactECharts from '@/components/ECharts'
 import { Skeleton } from '@/components/ui'
 import type { PortfolioDetail, PortfolioSummary } from '@/api/portfolio'
 import type {
@@ -16,6 +17,12 @@ const QUALITY_LABELS: Record<string, { label: string; tone: 'up' | 'flat' | 'dow
   effective: { label: '有效', tone: 'up' },
   noise: { label: '噪音', tone: 'flat' },
   risk: { label: '风险', tone: 'down' },
+}
+
+const QUALITY_VERDICT: Record<string, string> = {
+  effective: '显著优于多数类基准，该周期的方向判断具备参考价值。',
+  noise: '与多数类基准无显著差异，方向判断未提供额外信息。',
+  risk: '显著弱于多数类基准，方向判断目前不建议直接采信。',
 }
 
 const ASSET_SCOPE_MAP: Record<SingleAssetScope, string> = {
@@ -66,12 +73,7 @@ export function CgbCurveTickerStrip({
       <div className="tv-curve-ticker-items">
         {items.map((item) => {
           const isActive = item.term === activeTenor
-          const bpTone =
-            item.changeBp === null || item.changeBp === 0
-              ? 'flat'
-              : item.changeBp > 0
-                ? 'up'
-                : 'down'
+          const bpTone = item.changeBp === null || item.changeBp === 0 ? 'flat' : item.changeBp > 0 ? 'up' : 'down'
           return (
             <button
               key={item.term}
@@ -140,9 +142,7 @@ export function MarketHorizonStrip({
     const latestYear = latestDate.slice(0, 4)
 
     // Find first observation of the latest year for YTD
-    const ytdIdx = latestYear
-      ? validDates.findIndex((d) => d.startsWith(latestYear))
-      : -1
+    const ytdIdx = latestYear ? validDates.findIndex((d) => d.startsWith(latestYear)) : -1
 
     const defs: Array<{ key: string; idx: number }> = [
       { key: '1D', idx: n - 2 },
@@ -190,16 +190,23 @@ export function MarketHorizonStrip({
   )
 }
 
-/* ── 3. 预测历史复盘（来自 /forecast 诊断 & 日历历史） ─────────────── */
+/* ── 3. 预测历史复盘（来自 /forecast 诊断：校准度走势 + 置信度分档 + 日历历史） ─── */
+
+const CALIB_CHART_OPTS = { renderer: 'svg' as const }
+const CALIB_CHART_STYLE = { height: 176 }
 
 export function ForecastReviewPane({
   diagnosis,
   history,
   isLoading,
+  onOpenForecastDate,
+  onOpenForecastCalendar,
 }: {
   diagnosis?: ForecastDiagnosisResponse
   history?: ForecastHistoryItem[]
   isLoading: boolean
+  onOpenForecastDate?: (date: string) => void
+  onOpenForecastCalendar?: () => void
 }) {
   const [horizon, setHorizon] = useState<'日' | '周' | '月'>('日')
 
@@ -228,85 +235,289 @@ export function ForecastReviewPane({
     return <div className="tv-empty-state">暂无可复盘的历史预测数据</div>
   }
 
-  const quality = active ? QUALITY_LABELS[active.quality] ?? QUALITY_LABELS.noise : null
+  const quality = active ? (QUALITY_LABELS[active.quality] ?? QUALITY_LABELS.noise) : null
+  const calibrationPoints = active?.calibration ?? []
+  const confidenceRows = (active?.confidence_buckets ?? []).filter((b) => b.sufficient)
+
+  const calibrationOption =
+    calibrationPoints.length > 0
+      ? {
+          animation: false,
+          backgroundColor: 'transparent',
+          tooltip: {
+            trigger: 'axis',
+            confine: true,
+            backgroundColor: '#16171c',
+            borderColor: '#32333b',
+            textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+            formatter: (
+              params: Array<{
+                axisValue?: string
+                dataIndex?: number
+                marker?: string
+                seriesName?: string
+                value?: number
+              }>
+            ) =>
+              [
+                `${params[0]?.axisValue ?? ''} · 样本 ${calibrationPoints[params[0]?.dataIndex ?? 0]?.sample_size ?? '—'}`,
+                ...params.map(
+                  (p) => `${p.marker ?? ''}${p.seriesName ?? ''} ${(Number(p.value ?? 0) * 100).toFixed(1)}%`
+                ),
+              ].join('<br/>'),
+          },
+          legend: {
+            top: 0,
+            right: 4,
+            icon: 'roundRect',
+            itemWidth: 10,
+            itemHeight: 6,
+            textStyle: { color: '#8f929f', fontSize: 10 },
+          },
+          grid: { left: 42, right: 14, top: 26, bottom: 22 },
+          xAxis: {
+            type: 'category',
+            boundaryGap: false,
+            data: calibrationPoints.map((p) => p.month),
+            axisLabel: { color: '#6e707a', fontSize: 10 },
+            axisLine: { lineStyle: { color: '#26272e' } },
+          },
+          yAxis: {
+            type: 'value',
+            min: 0,
+            max: 1,
+            axisLabel: { color: '#6e707a', fontSize: 10, formatter: (v: number) => `${Math.round(v * 100)}%` },
+            splitLine: { lineStyle: { color: '#1b1c22' } },
+          },
+          series: [
+            {
+              name: '预测看涨占比',
+              type: 'line',
+              smooth: true,
+              showSymbol: true,
+              symbolSize: 4,
+              data: calibrationPoints.map((p) => p.predicted_up_share),
+              lineStyle: { color: '#f87171', width: 1.8 },
+              itemStyle: { color: '#f87171' },
+            },
+            {
+              name: '实际上涨占比',
+              type: 'line',
+              smooth: true,
+              showSymbol: true,
+              symbolSize: 4,
+              data: calibrationPoints.map((p) => p.actual_up_share),
+              lineStyle: { color: '#4ade80', width: 1.8 },
+              itemStyle: { color: '#4ade80' },
+            },
+          ],
+        }
+      : null
+
+  const hasBiasWarning =
+    active &&
+    (active.horizon === '周' || active.horizon === '月') &&
+    active.predicted_up_share !== null &&
+    active.predicted_up_share >= 0.85
 
   return (
     <div className="tv-forecast-review">
       <div className="tv-forecast-review-head">
         <div className="tv-mini-tabs">
           {(['日', '周', '月'] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              className={horizon === key ? 'active' : ''}
-              onClick={() => setHorizon(key)}
-            >
+            <button key={key} type="button" className={horizon === key ? 'active' : ''} onClick={() => setHorizon(key)}>
               {key}度
             </button>
           ))}
         </div>
-        {quality && (
-          <span className={`tv-review-badge tone-${quality.tone}`}>
-            诊断：{quality.label}
+        {quality && <span className={`tv-review-badge tone-${quality.tone}`}>诊断：{quality.label}</span>}
+        {active?.confidence_interval && (
+          <span className="tv-review-ci">
+            95% CI {(active.confidence_interval[0] * 100).toFixed(1)}%–
+            {(active.confidence_interval[1] * 100).toFixed(1)}%
           </span>
         )}
-        <Link to="/forecast" className="tv-review-link">
-          完整诊断 ↗
-        </Link>
+        <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 10, alignItems: 'center' }}>
+          {onOpenForecastCalendar && (
+            <button type="button" className="tv-inline-action-btn" onClick={onOpenForecastCalendar}>
+              历史预测日历
+            </button>
+          )}
+          <Link to="/forecast" className="tv-review-link">
+            完整预测页 ↗
+          </Link>
+        </div>
       </div>
 
       {active && (
-        <div className="tv-forecast-review-grid">
-          <div className="tv-review-stat">
-            <span>方向命中率</span>
-            <strong>{active.hit_rate !== null ? `${(active.hit_rate * 100).toFixed(1)}%` : '—'}</strong>
+        <>
+          <div className="tv-forecast-review-grid">
+            <div className="tv-review-stat">
+              <span>方向命中率</span>
+              <strong>{active.hit_rate !== null ? `${(active.hit_rate * 100).toFixed(1)}%` : '—'}</strong>
+            </div>
+            <div className="tv-review-stat">
+              <span>多数类基准</span>
+              <strong>{active.majority_base !== null ? `${(active.majority_base * 100).toFixed(1)}%` : '—'}</strong>
+            </div>
+            <div className="tv-review-stat">
+              <span>较基准超额</span>
+              <strong className={active.delta !== null && active.delta >= 0 ? 'tone-up' : 'tone-down'}>
+                {active.delta !== null ? `${active.delta >= 0 ? '+' : ''}${(active.delta * 100).toFixed(1)}pt` : '—'}
+              </strong>
+            </div>
+            <div className="tv-review-stat">
+              <span>平均绝对误差</span>
+              <strong>{active.avg_abs_error_bp !== null ? `${active.avg_abs_error_bp.toFixed(2)}bp` : '—'}</strong>
+            </div>
+            <div className="tv-review-stat">
+              <span>评估样本</span>
+              <strong>
+                {active.sample_size} 次 · T+{active.holding_days}
+              </strong>
+            </div>
+            <div className="tv-review-stat">
+              <span>看涨占比 / 实际</span>
+              <strong>
+                {active.predicted_up_share !== null ? `${(active.predicted_up_share * 100).toFixed(0)}%` : '—'}
+                {' / '}
+                {active.actual_up_share !== null ? `${(active.actual_up_share * 100).toFixed(0)}%` : '—'}
+              </strong>
+            </div>
           </div>
-          <div className="tv-review-stat">
-            <span>多数类基准</span>
-            <strong>{active.majority_base !== null ? `${(active.majority_base * 100).toFixed(1)}%` : '—'}</strong>
+
+          <div className="tv-review-bars-card">
+            <div className="tv-review-bars">
+              <div className="tv-review-bar-row">
+                <span>模型命中</span>
+                <div className="tv-review-bar-track">
+                  <i
+                    className="is-model"
+                    style={{ width: `${Math.min(100, Math.max(0, (active.hit_rate ?? 0) * 100))}%` }}
+                  />
+                </div>
+                <b>{active.hit_rate !== null ? `${(active.hit_rate * 100).toFixed(1)}%` : '—'}</b>
+              </div>
+              <div className="tv-review-bar-row">
+                <span>多数基准</span>
+                <div className="tv-review-bar-track">
+                  <i
+                    className="is-bench"
+                    style={{ width: `${Math.min(100, Math.max(0, (active.majority_base ?? 0) * 100))}%` }}
+                  />
+                </div>
+                <b>{active.majority_base !== null ? `${(active.majority_base * 100).toFixed(1)}%` : '—'}</b>
+              </div>
+            </div>
+            <div className="tv-review-verdict">{QUALITY_VERDICT[active.quality] ?? QUALITY_VERDICT.noise}</div>
           </div>
-          <div className="tv-review-stat">
-            <span>较基准超额</span>
-            <strong className={active.delta !== null && active.delta >= 0 ? 'tone-up' : 'tone-down'}>
-              {active.delta !== null ? `${active.delta >= 0 ? '+' : ''}${(active.delta * 100).toFixed(1)}pt` : '—'}
-            </strong>
+        </>
+      )}
+
+      {hasBiasWarning && active && (
+        <div className="tv-review-warn">
+          偏置提示：{active.horizon}度 {(active.predicted_up_share! * 100).toFixed(0)}% 的预测看涨，而实际仅{' '}
+          {active.actual_up_share !== null ? `${(active.actual_up_share * 100).toFixed(1)}%` : '—'}{' '}
+          上涨，存在明显系统性方向偏置。
+        </div>
+      )}
+
+      {active && (
+        <div className="tv-forecast-diag-grid">
+          <div className="tv-forecast-diag-box">
+            <div className="tv-forecast-diag-head">
+              <strong>校准度月度走势（{active.horizon}度）</strong>
+              <small>预测看涨占比 vs 实际上涨占比</small>
+            </div>
+            {calibrationOption ? (
+              <ReactECharts
+                opts={CALIB_CHART_OPTS}
+                option={calibrationOption}
+                notMerge={true}
+                style={CALIB_CHART_STYLE}
+              />
+            ) : (
+              <p className="tv-method-copy">该周期暂无足够的月度样本绘制校准曲线。</p>
+            )}
           </div>
-          <div className="tv-review-stat">
-            <span>平均绝对误差</span>
-            <strong>{active.avg_abs_error_bp !== null ? `${active.avg_abs_error_bp.toFixed(2)}bp` : '—'}</strong>
-          </div>
-          <div className="tv-review-stat">
-            <span>评估样本</span>
-            <strong>{active.sample_size} 次 · T+{active.holding_days}</strong>
-          </div>
-          <div className="tv-review-stat">
-            <span>看涨占比 / 实际</span>
-            <strong>
-              {active.predicted_up_share !== null ? `${(active.predicted_up_share * 100).toFixed(0)}%` : '—'}
-              {' / '}
-              {active.actual_up_share !== null ? `${(active.actual_up_share * 100).toFixed(0)}%` : '—'}
-            </strong>
+
+          <div className="tv-forecast-diag-box">
+            <div className="tv-forecast-diag-head">
+              <strong>置信度分档命中率</strong>
+              <small>仅展示样本 ≥ 20 的分档</small>
+            </div>
+            {confidenceRows.length === 0 ? (
+              <p className="tv-method-copy">该周期各置信度分档样本均不足 20，暂不展示分档统计。</p>
+            ) : (
+              <div className="tv-table-wrap">
+                <table className="tv-table">
+                  <thead>
+                    <tr>
+                      <th>置信度区间</th>
+                      <th>样本</th>
+                      <th>命中率</th>
+                      <th>多数类基准</th>
+                      <th>平均误差</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {confidenceRows.map((row) => (
+                      <tr key={`${active.horizon}-${row.label}`}>
+                        <td>
+                          <b>{row.label}</b>
+                        </td>
+                        <td>{row.sample_size}</td>
+                        <td>{row.hit_rate !== null ? `${(row.hit_rate * 100).toFixed(1)}%` : '—'}</td>
+                        <td>{row.majority_base !== null ? `${(row.majority_base * 100).toFixed(1)}%` : '—'}</td>
+                        <td>{row.avg_abs_error_bp !== null ? `${row.avg_abs_error_bp.toFixed(2)}bp` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {recentHistory.length > 0 && (
         <div className="tv-forecast-tape">
-          <span className="tv-forecast-tape-label">近期日度方向</span>
+          <span className="tv-forecast-tape-label">近期日度方向（点击原位回看当日报告）</span>
           <div className="tv-forecast-tape-items">
-            {recentHistory.map((item) => (
-              <Link
-                key={item.date}
-                to={`/forecast?date=${item.date}`}
-                className={`tv-forecast-pill tone-${item.dir}`}
-                title={`${item.date} ${item.dir === 'up' ? '看涨' : '看跌'} ${item.probText}`}
-              >
-                <span>{item.date.slice(5)}</span>
-                <b>{item.dir === 'up' ? '↑' : '↓'}</b>
-              </Link>
-            ))}
+            {recentHistory.map((item) =>
+              onOpenForecastDate ? (
+                <button
+                  key={item.date}
+                  type="button"
+                  onClick={() => onOpenForecastDate(item.date)}
+                  className={`tv-forecast-pill tone-${item.dir}`}
+                  title={`原位查看 ${item.date} 预测报告 (${item.dir === 'up' ? '看涨' : '看跌'} ${item.probText})`}
+                >
+                  <span>{item.date.slice(5)}</span>
+                  <b>{item.dir === 'up' ? '↑' : '↓'}</b>
+                </button>
+              ) : (
+                <Link
+                  key={item.date}
+                  to={`/forecast?date=${item.date}`}
+                  className={`tv-forecast-pill tone-${item.dir}`}
+                  title={`${item.date} ${item.dir === 'up' ? '看涨' : '看跌'} ${item.probText}`}
+                >
+                  <span>{item.date.slice(5)}</span>
+                  <b>{item.dir === 'up' ? '↑' : '↓'}</b>
+                </Link>
+              )
+            )}
           </div>
         </div>
+      )}
+
+      {diagnosis && (
+        <p className="tv-review-footnote">
+          共 {diagnosis.report_count} 份报告 · 口径 {diagnosis.period} 国债收益率 · 按交易日对齐 ·
+          对照基准为多数类基准（事后猜多数方向），非 50%
+          {diagnosis.generated_at ? ` · 更新于 ${diagnosis.generated_at}` : ''}
+        </p>
       )}
     </div>
   )
@@ -352,7 +563,10 @@ export function PortfolioExposureCard({
               {primaryDetail.name}
             </Link>
             <span className="tv-exposure-meta">
-              久期 {metrics?.weighted_duration !== null && metrics?.weighted_duration !== undefined ? `${metrics.weighted_duration.toFixed(2)}Y` : '—'}
+              久期{' '}
+              {metrics?.weighted_duration !== null && metrics?.weighted_duration !== undefined
+                ? `${metrics.weighted_duration.toFixed(2)}Y`
+                : '—'}
               {' · '}仓位 {(primaryDetail.invested_weight ?? 0).toFixed(0)}%
             </span>
           </div>
@@ -399,7 +613,9 @@ export function PortfolioExposureCard({
             <li key={String(p.id)}>
               <Link to={`/portfolio/${p.id}`}>
                 <strong>{p.name}</strong>
-                <span>{p.holdings_count} 笔持仓 · 仓位 {(p.invested_weight ?? 0).toFixed(0)}%</span>
+                <span>
+                  {p.holdings_count} 笔持仓 · 仓位 {(p.invested_weight ?? 0).toFixed(0)}%
+                </span>
               </Link>
             </li>
           ))}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import ReactECharts from '@/components/ECharts'
 import {
   fetchBacktestOverview,
@@ -12,9 +12,10 @@ import {
   fetchMarketPanel,
   fetchReturnsCalendar,
 } from '@/api/market'
-import { fetchCreditSpreadOverview } from '@/api/creditSpread'
-import { fetchFuturesOverview, fetchFuturesTrend } from '@/api/futures'
-import { fetchTreasurySpread } from '@/api/treasury'
+import { fetchCreditSpreadOverview, syncCreditSpread } from '@/api/creditSpread'
+import { fetchFuturesOverview, fetchFuturesTrend, syncFuturesPositions } from '@/api/futures'
+import { fetchTreasurySpread, syncTreasury } from '@/api/treasury'
+import { fetchResearchMarket } from '@/api/researchMarket'
 import { listResearchCards } from '@/api/chat'
 import { fetchFileLibrary } from '@/api/fileLibrary'
 import { getWatchlistItems, listResearchAlerts } from '@/api/watchlist'
@@ -24,7 +25,12 @@ import { Skeleton } from '@/components/ui'
 import AIMarketSummary from './AIMarketSummary'
 import { ForecastGaugeCard } from './ForecastGaugeCard'
 import { MacroIndicatorSubPane } from './MacroIndicatorSubPane'
-import { CreditDualCurvePane, FuturesRankingPane, UstSpreadComparePane } from './MarketAssetLowerExtras'
+import {
+  AssetPerformanceDockPane,
+  CreditDualCurvePane,
+  FuturesRankingPane,
+  UstSpreadComparePane,
+} from './MarketAssetLowerExtras'
 import {
   CgbCurveTickerStrip,
   ForecastReviewPane,
@@ -39,11 +45,16 @@ import {
   computePercentiles,
   type IndicatorKey,
 } from './MarketTerminalBatch1'
+import { FactorScreenerPane, ReturnsCalendarPane } from './MarketTerminalBatch2'
+import { TerminalBacktestPane, TerminalStrategyDockPane } from './MarketBacktestStrategy'
+import { AssetForecastCapabilityCard, FactorActivityRankingCard, MacroCompareDockPane } from './MarketResearchAnalysis'
 import {
-  FactorScreenerPane,
-  PortfolioDockPane,
-  ReturnsCalendarPane,
-} from './MarketTerminalBatch2'
+  TerminalAlertsPopover,
+  TerminalPortfolioDockPane,
+  TerminalWatchlistAnalyticsPane,
+  TerminalWatchlistPanel,
+} from './MarketPortfolioWatchlist'
+import { TerminalDocDrawer, type TerminalDrawerTarget } from './MarketTerminalDrawer'
 import {
   ComparePickerPopover,
   DynamicSplitChartPane,
@@ -55,6 +66,7 @@ import {
   CHART_BRUSH_OPTION,
   ChartRangePopover,
   activateChartBrush,
+  buildRangeMarkArea,
   clearChartBrush,
   parseBrushEndSelection,
 } from './ChartRangeAskBar'
@@ -65,8 +77,11 @@ export type SingleAssetScope = Exclude<AssetScope, 'all'>
 export type SideResearchTab = 'quotes' | 'events' | 'signals' | 'research' | 'ai'
 export type TimeRangeKey = '15d' | '30d' | '90d' | 'all'
 
+const CHART_OPTS = { renderer: 'svg' as const }
+const CHART_STYLE = { height: 350 }
+
 const CGB_TERMS = ['3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y']
-const CREDIT_TERMS = ['1Y', '3Y', '5Y', '10Y']
+const CREDIT_TERMS = ['1Y', '2Y', '3Y', '5Y', '7Y', '10Y']
 const UST_TERMS = ['2Y', '10Y', '30Y']
 const FUTURES_VARIETIES = [
   { code: 'TS', label: '2年期 (TS)' },
@@ -122,15 +137,18 @@ interface MarketAssetResearchViewProps {
   asset: SingleAssetScope
   tenor: string
   variety: string
+  contract?: string
   range: TimeRangeKey
   sideTab: SideResearchTab
   onChangeTenor: (next: string) => void
   onChangeVariety: (next: string) => void
+  onChangeContract?: (next: string) => void
   onChangeRange: (next: TimeRangeKey) => void
   onChangeSideTab: (next: SideResearchTab) => void
   onSelectInstrument?: (asset: SingleAssetScope, opts: { tenor?: string; variety?: string }) => void
   onOpenNews: (newsId: number) => void
   onOpenFactor: (factorId: number) => void
+  onOpenResearchFactor?: (factorId: string) => void
   onOpenYield: (period: string) => void
 }
 
@@ -138,43 +156,130 @@ export function MarketAssetResearchView({
   asset,
   tenor,
   variety,
+  contract = '',
   range,
   sideTab,
   onChangeTenor,
   onChangeVariety,
+  onChangeContract,
   onChangeRange,
   onChangeSideTab,
   onSelectInstrument,
   onOpenNews,
   onOpenFactor,
-  onOpenYield,
+  onOpenResearchFactor,
 }: MarketAssetResearchViewProps) {
-  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [rangeStart, setRangeStart] = useState('')
   const [rangeEnd, setRangeEnd] = useState('')
   const [rangeAnchorX, setRangeAnchorX] = useState<number | null>(null)
   const [lowerTab, setLowerTab] = useState<
-    'table' | 'detail' | 'curves' | 'backtest' | 'forecast' | 'screener' | 'calendar' | 'portfolio'
+    | 'table'
+    | 'detail'
+    | 'curves'
+    | 'backtest'
+    | 'forecast'
+    | 'screener'
+    | 'macro'
+    | 'calendar'
+    | 'portfolio'
+    | 'watchlist'
+    | 'strategy'
+    | 'performance'
   >('table')
+  const [cgbSignalFactorMode, setCgbSignalFactorMode] = useState<'today' | 'ranking'>('today')
+  const [ustMetric, setUstMetric] = useState<'us' | 'spread'>('us')
   const [selectedMacroCode, setSelectedMacroCode] = useState('')
   const [selectedFactor, setSelectedFactor] = useState<{ id: number; name: string } | null>(null)
   const [showEventMarkers, setShowEventMarkers] = useState(true)
-  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [openMenu, setOpenMenu] = useState<'indicators' | 'compare' | 'alerts' | null>(null)
   const [activeIndicators, setActiveIndicators] = useState<IndicatorKey[]>([])
-  const [indicatorsOpen, setIndicatorsOpen] = useState(false)
   const [compareKeys, setCompareKeys] = useState<string[]>([])
-  const [compareOpen, setCompareOpen] = useState(false)
   const [splitSymbol, setSplitSymbol] = useState<string>('')
   const [backtestHolding, setBacktestHolding] = useState<1 | 5 | 20>(5)
-  const [backtestSearch, setBacktestSearch] = useState('')
-  const chartInstanceRef = useRef<{ dispatchAction?: (action: { type: string; [key: string]: unknown }) => void } | null>(null)
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false)
+  const [lowerCollapsed, setLowerCollapsed] = useState(false)
+  const [docDrawer, setDocDrawer] = useState<TerminalDrawerTarget>(null)
+  const [pendingAiPrompt, setPendingAiPrompt] = useState<{ id: number; text: string } | null>(null)
+  const [localContract, setLocalContract] = useState('')
+  const [syncNotice, setSyncNotice] = useState('')
+  const chartInstanceRef = useRef<{
+    dispatchAction?: (action: { type: string; [key: string]: unknown }) => void
+  } | null>(null)
+  const toolbarRightRef = useRef<HTMLDivElement | null>(null)
+
+  const selectedContract = onChangeContract ? contract : localContract
+  const setSelectedContract = (next: string) => {
+    if (onChangeContract) onChangeContract(next)
+    else setLocalContract(next)
+  }
+
+  // 切换资产时自动重置不兼容的底部 Tab、框选区与因子打点，避免空白
+  useEffect(() => {
+    setRangeStart('')
+    setRangeEnd('')
+    setRangeAnchorX(null)
+    setSelectedFactor(null)
+    setOpenMenu(null)
+    setLowerTab((prev) => {
+      if (asset === 'cgb' && prev === 'detail') return 'table'
+      if (asset !== 'cgb' && (prev === 'curves' || prev === 'backtest' || prev === 'forecast' || prev === 'calendar')) {
+        return 'table'
+      }
+      return prev
+    })
+  }, [asset])
+
+  // 点空白处关闭顶栏弹窗 + Esc 关闭弹窗或清除框选
+  useEffect(() => {
+    const onMouseDown = (event: MouseEvent) => {
+      if (openMenu && toolbarRightRef.current && !toolbarRightRef.current.contains(event.target as Node)) {
+        setOpenMenu(null)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (openMenu) {
+        setOpenMenu(null)
+      } else if (rangeStart || rangeEnd) {
+        setRangeStart('')
+        setRangeEnd('')
+        setRangeAnchorX(null)
+        clearChartBrush(chartInstanceRef.current)
+      }
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [openMenu, rangeStart, rangeEnd])
+
+  const syncDataMutation = useMutation({
+    mutationFn: async () => {
+      if (asset === 'credit') return syncCreditSpread(365)
+      if (asset === 'futures') return syncFuturesPositions()
+      if (asset === 'ust') return syncTreasury()
+      return null
+    },
+    onSuccess: () => {
+      setSyncNotice('已同步最新数据 ✓')
+      void queryClient.invalidateQueries({ queryKey: ['market-research'] })
+      setTimeout(() => setSyncNotice(''), 4000)
+    },
+    onError: (err: Error) => {
+      setSyncNotice(`同步失败：${err.message}`)
+      setTimeout(() => setSyncNotice(''), 5000)
+    },
+  })
 
   const toggleIndicator = (key: IndicatorKey) => {
     setActiveIndicators((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
   }
   const toggleCompareKey = (key: string) => {
     setCompareKeys((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : prev.length < 4 ? [...prev, key] : prev,
+      prev.includes(key) ? prev.filter((k) => k !== key) : prev.length < 4 ? [...prev, key] : prev
     )
   }
 
@@ -188,10 +293,16 @@ export function MarketAssetResearchView({
   const meta = BOARD_META[asset]
   const activeTenor =
     asset === 'credit'
-      ? CREDIT_TERMS.includes(tenor) ? tenor : '10Y'
+      ? CREDIT_TERMS.includes(tenor)
+        ? tenor
+        : '10Y'
       : asset === 'ust'
-        ? UST_TERMS.includes(tenor) ? tenor : '10Y'
-        : CGB_TERMS.includes(tenor) ? tenor : '10Y'
+        ? UST_TERMS.includes(tenor)
+          ? tenor
+          : '10Y'
+        : CGB_TERMS.includes(tenor)
+          ? tenor
+          : '10Y'
   const activeVariety = FUTURES_VARIETIES.some((v) => v.code === variety) ? variety : 'T'
 
   const cgbQuery = useQuery({
@@ -199,6 +310,13 @@ export function MarketAssetResearchView({
     queryFn: fetchMarketPanel,
     enabled: asset === 'cgb',
     staleTime: 5 * 60 * 1000,
+  })
+  const cgbHistoryQuery = useQuery({
+    queryKey: ['market-research', 'cgb-history', activeTenor],
+    queryFn: () => fetchResearchMarket('cn_gov_bond', activeTenor, 250),
+    enabled: asset === 'cgb',
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   })
   const creditQuery = useQuery({
     queryKey: ['market-research', 'credit', activeTenor],
@@ -213,8 +331,8 @@ export function MarketAssetResearchView({
     staleTime: 5 * 60 * 1000,
   })
   const futuresTrendQuery = useQuery({
-    queryKey: ['market-research', 'futures-trend', activeVariety, range],
-    queryFn: () => fetchFuturesTrend(activeVariety, range === '15d' ? 15 : range === '30d' ? 30 : 90),
+    queryKey: ['market-research', 'futures-trend', activeVariety, selectedContract],
+    queryFn: () => fetchFuturesTrend(activeVariety, 250, selectedContract || undefined),
     enabled: asset === 'futures',
     staleTime: 5 * 60 * 1000,
   })
@@ -319,7 +437,7 @@ export function MarketAssetResearchView({
   const macroOptions = useMemo(() => (macroListQuery.data?.indicators ?? []).slice(0, 20), [macroListQuery.data])
   const selectedMacroItem = useMemo(
     () => macroOptions.find((item) => item.code === selectedMacroCode) ?? null,
-    [macroOptions, selectedMacroCode],
+    [macroOptions, selectedMacroCode]
   )
 
   const primaryChart = useMemo(() => {
@@ -327,8 +445,20 @@ export function MarketAssetResearchView({
       const items = cgbQuery.data?.yields.items ?? []
       const item = items.find((row) => row.period === activeTenor) ?? items[0]
       if (!item) return null
-      const dates = sliceByRange(item.sparkline.dates, range)
-      const values = sliceByRange(item.sparkline.values, range)
+      const histInst =
+        cgbHistoryQuery.data?.instruments.find((inst) => inst.selector === activeTenor) ??
+        cgbHistoryQuery.data?.instruments[0]
+      const histPoints = (histInst?.series ?? []).filter((pt) => pt.value !== null)
+      const fullDates =
+        histPoints.length >= item.sparkline.dates.length
+          ? histPoints.map((pt) => pt.observed_at.slice(0, 10))
+          : item.sparkline.dates
+      const fullValues =
+        histPoints.length >= item.sparkline.values.length
+          ? histPoints.map((pt) => pt.value as number)
+          : item.sparkline.values
+      const dates = sliceByRange(fullDates, range)
+      const values = sliceByRange(fullValues, range)
       return {
         title: `中国国债 ${item.period} 到期收益率`,
         metricLabel: '到期收益率',
@@ -341,8 +471,8 @@ export function MarketAssetResearchView({
         asOf: item.latest_trade_date || cgbQuery.data?.yields.data_as_of || '—',
         dates,
         values,
-        fullDates: item.sparkline.dates,
-        fullValues: item.sparkline.values,
+        fullDates,
+        fullValues,
         color: '#65c9b2',
       }
     }
@@ -380,7 +510,9 @@ export function MarketAssetResearchView({
         tenor: activeVariety,
         unit: '',
         latestDisplay: curRow?.ratio != null ? curRow.ratio.toFixed(3) : '—',
-        changeDisplay: curRow ? `净持仓 ${(curRow.long_total - curRow.short_total) >= 0 ? '+' : ''}${(curRow.long_total - curRow.short_total).toLocaleString()}` : '—',
+        changeDisplay: curRow
+          ? `净持仓 ${curRow.long_total - curRow.short_total >= 0 ? '+' : ''}${(curRow.long_total - curRow.short_total).toLocaleString()}`
+          : '—',
         changeSign: curRow && curRow.long_total - curRow.short_total > 0 ? 'up' : 'down',
         source: '中金所前20会员持仓（非价格走势）',
         asOf: futuresOverviewQuery.data?.trade_date || series[series.length - 1]?.date || '—',
@@ -395,6 +527,25 @@ export function MarketAssetResearchView({
     const series = sliceByRange(allSeries, range)
     const latest = ustQuery.data?.latest
     const prev = series.length > 1 ? series[series.length - 2] : null
+    if (ustMetric === 'spread') {
+      const diffBp = latest && prev ? latest.spread_bp - prev.spread_bp : null
+      return {
+        title: `${activeTenor} 中美利差（中债 − 美债）`,
+        metricLabel: '中美利差',
+        tenor: activeTenor,
+        unit: 'bp',
+        latestDisplay: latest ? `${latest.spread_bp.toFixed(0)}bp` : '—',
+        changeDisplay: diffBp !== null ? `${diffBp > 0 ? '+' : ''}${diffBp.toFixed(1)}bp` : '—',
+        changeSign: diffBp && diffBp > 0 ? 'up' : diffBp && diffBp < 0 ? 'down' : 'flat',
+        source: '中债 − 美债（双边共同交易日）',
+        asOf: latest?.date || '—',
+        dates: series.map((s) => s.date),
+        values: series.map((s) => s.spread_bp),
+        fullDates: allSeries.map((s) => s.date),
+        fullValues: allSeries.map((s) => s.spread_bp),
+        color: '#9bb4f0',
+      }
+    }
     const diffBp = latest && prev ? (latest.us - prev.us) * 100 : null
     return {
       title: `美债 ${activeTenor} 收益率`,
@@ -412,7 +563,19 @@ export function MarketAssetResearchView({
       fullValues: allSeries.map((s) => s.us),
       color: '#65c9b2',
     }
-  }, [asset, activeTenor, activeVariety, range, cgbQuery.data, creditQuery.data, futuresTrendQuery.data, futuresOverviewQuery.data, ustQuery.data])
+  }, [
+    asset,
+    activeTenor,
+    activeVariety,
+    range,
+    ustMetric,
+    cgbQuery.data,
+    cgbHistoryQuery.data,
+    creditQuery.data,
+    futuresTrendQuery.data,
+    futuresOverviewQuery.data,
+    ustQuery.data,
+  ])
 
   const calendarBounds = useMemo(() => {
     const dates = primaryChart?.dates ?? []
@@ -443,7 +606,7 @@ export function MarketAssetResearchView({
     if (asset !== 'cgb' || !showEventMarkers || !primaryChart || !returnsCalendarQuery.data?.news_by_date) return []
     const newsByDate = returnsCalendarQuery.data.news_by_date
     const asOfYear = primaryChart.asOf?.slice(0, 4) || ''
-    const points: Array<{ name: string; coord: [string, number]; newsId: number; title: string }> = []
+    const points: Array<{ name: string; coord: [string, number]; newsId: number; title: string; score: number }> = []
     primaryChart.dates.forEach((d, idx) => {
       const val = primaryChart.values[idx]
       if (val == null) return
@@ -456,10 +619,18 @@ export function MarketAssetResearchView({
           coord: [d, val],
           newsId: lead.id,
           title: lead.title,
+          score: lead.importance_score ?? 0,
         })
       }
     })
-    return points.slice(-12)
+    if (points.length <= 35) return points
+    const topNewsIds = new Set(
+      [...points]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 30)
+        .map((p) => p.newsId)
+    )
+    return points.filter((p) => topNewsIds.has(p.newsId))
   }, [asset, showEventMarkers, primaryChart, returnsCalendarQuery.data])
 
   const factorMarkers = useMemo(() => {
@@ -542,6 +713,19 @@ export function MarketAssetResearchView({
           fontSize: 10,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: () => fmtPrimary(lastVal),
+        },
+      })
+    }
+    if (asset === 'futures') {
+      markLines.push({
+        yAxis: 1.0,
+        lineStyle: { color: '#565864', type: 'dotted', width: 1 },
+        label: {
+          show: true,
+          position: 'insideStartTop',
+          color: '#7c7e88',
+          fontSize: 9,
+          formatter: '多空均衡 1.0',
         },
       })
     }
@@ -645,11 +829,42 @@ export function MarketAssetResearchView({
           color: secondaryAxisItem.color,
           fontSize: 10,
           fontFamily: 'ui-monospace, Consolas, monospace',
-          formatter: (v: number) => (secondaryAxisItem.unit === '%' ? `${v.toFixed(2)}%` : `${v}${secondaryAxisItem.unit}`),
+          formatter: (v: number) =>
+            secondaryAxisItem.unit === '%' ? `${v.toFixed(2)}%` : `${v}${secondaryAxisItem.unit}`,
         },
         axisTick: { show: false },
         axisLine: { show: true, lineStyle: { color: '#26272e' } },
         splitLine: { show: false },
+      })
+    }
+
+    if (activeIndicators.includes('dailyBars')) {
+      const barAxisIndex = yAxes.length
+      const scale = primaryChart.unit === '%' ? 100 : 1
+      const barUnit = primaryChart.unit === '%' ? 'bp' : primaryChart.unit
+      const deltas = primaryChart.values.map((v, idx) => {
+        if (idx === 0 || v == null || primaryChart.values[idx - 1] == null) return 0
+        return Number(((v - (primaryChart.values[idx - 1] as number)) * scale).toFixed(2))
+      })
+      const maxAbs = Math.max(...deltas.map((d) => Math.abs(d)), 1)
+      yAxes.push({
+        type: 'value',
+        show: false,
+        min: -maxAbs * 4.2,
+        max: maxAbs * 4.2,
+      })
+      extraSeries.push({
+        name: `日变动${barUnit ? ` (${barUnit})` : ''}`,
+        type: 'bar',
+        yAxisIndex: barAxisIndex,
+        barMaxWidth: 8,
+        data: deltas.map((d) => ({
+          value: d,
+          itemStyle: {
+            color:
+              d > 0 ? 'rgba(247, 118, 142, 0.42)' : d < 0 ? 'rgba(101, 201, 178, 0.42)' : 'rgba(140, 142, 153, 0.25)',
+          },
+        })),
       })
     }
 
@@ -658,17 +873,28 @@ export function MarketAssetResearchView({
       brush: CHART_BRUSH_OPTION,
       tooltip: {
         trigger: 'axis',
+        confine: true,
+        extraCssText: 'z-index: 15 !important;',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
         textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
-        axisPointer: { type: 'cross', lineStyle: { color: '#454650', type: 'dashed' }, crossStyle: { color: '#454650' } },
+        axisPointer: {
+          type: 'cross',
+          lineStyle: { color: '#454650', type: 'dashed' },
+          crossStyle: { color: '#454650' },
+        },
       },
-      grid: { left: secondaryAxisItem ? 56 : 14, right: 62, top: 44, bottom: 26 },
+      grid: { left: secondaryAxisItem ? 58 : 28, right: 88, top: 44, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: primaryChart.dates,
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true, fontFamily: 'ui-monospace, Consolas, monospace' },
+        axisLabel: {
+          color: '#6e707a',
+          fontSize: 10,
+          hideOverlap: true,
+          fontFamily: 'ui-monospace, Consolas, monospace',
+        },
         axisTick: { show: false },
         axisLine: { lineStyle: { color: '#26272e' } },
         splitLine: { show: true, lineStyle: { color: '#191a1f' } },
@@ -715,11 +941,12 @@ export function MarketAssetResearchView({
                   data: markLines,
                 }
               : undefined,
+          markArea: buildRangeMarkArea(rangeStart, rangeEnd),
         },
         ...extraSeries,
       ],
     }
-  }, [primaryChart, allMarkers, activeIndicators, alignedCompareList])
+  }, [primaryChart, allMarkers, activeIndicators, alignedCompareList, rangeStart, rangeEnd])
 
   const handleBrushEnd = (params: { areas?: Array<{ coordRange?: [number, number]; range?: [number, number] }> }) => {
     if (!primaryChart) return
@@ -728,6 +955,8 @@ export function MarketAssetResearchView({
       setRangeStart(next.start)
       setRangeEnd(next.end)
       setRangeAnchorX(next.anchorX)
+      clearChartBrush(chartInstanceRef.current)
+      chartInstanceRef.current?.dispatchAction?.({ type: 'hideTip' })
     } else {
       setRangeStart('')
       setRangeEnd('')
@@ -735,7 +964,9 @@ export function MarketAssetResearchView({
     }
   }
 
-  const handleChartReady = (instance: { dispatchAction?: (action: { type: string; [key: string]: unknown }) => void }) => {
+  const handleChartReady = (instance: {
+    dispatchAction?: (action: { type: string; [key: string]: unknown }) => void
+  }) => {
     chartInstanceRef.current = instance
     activateChartBrush(instance)
   }
@@ -798,8 +1029,10 @@ export function MarketAssetResearchView({
                   type="button"
                   className={active ? 'active' : ''}
                   onClick={() => {
-                    if (asset === 'futures') onChangeVariety(code)
-                    else onChangeTenor(code)
+                    if (asset === 'futures') {
+                      onChangeVariety(code)
+                      setSelectedContract('')
+                    } else onChangeTenor(code)
                     setRangeStart('')
                     setRangeEnd('')
                   }}
@@ -809,18 +1042,64 @@ export function MarketAssetResearchView({
               )
             })}
           </div>
+          {asset === 'futures' &&
+            (futuresOverviewQuery.data?.contracts ?? []).filter((c) => c.variety === activeVariety).length > 1 && (
+              <select
+                className="tv-tool-select"
+                style={{ maxWidth: 112 }}
+                aria-label="选择期货合约"
+                value={selectedContract}
+                onChange={(e) => {
+                  setSelectedContract(e.target.value)
+                  resetRange()
+                }}
+              >
+                <option value="">主力合约</option>
+                {(futuresOverviewQuery.data?.contracts ?? [])
+                  .filter((c) => c.variety === activeVariety)
+                  .map((c) => (
+                    <option key={c.contract} value={c.contract}>
+                      {c.contract}
+                    </option>
+                  ))}
+              </select>
+            )}
+          {asset === 'ust' && (
+            <div className="tv-mini-tabs" role="group" aria-label="美债主图指标切换">
+              <button
+                type="button"
+                className={ustMetric === 'us' ? 'active' : ''}
+                onClick={() => {
+                  setUstMetric('us')
+                  resetRange()
+                }}
+              >
+                美债收益率
+              </button>
+              <button
+                type="button"
+                className={ustMetric === 'spread' ? 'active' : ''}
+                onClick={() => {
+                  setUstMetric('spread')
+                  resetRange()
+                }}
+              >
+                中美利差
+              </button>
+            </div>
+          )}
         </div>
-        <div className="tv-toolbar-right">
+        <div className="tv-toolbar-right" ref={toolbarRightRef}>
           <div className="tv-alert-wrap">
             <button
               type="button"
-              className={'tv-tool-btn' + (activeIndicators.length > 0 || indicatorsOpen ? ' active' : '')}
-              onClick={() => setIndicatorsOpen((v) => !v)}
-              title="在主图叠加均线或历史分位线"
+              className={'tv-tool-btn' + (activeIndicators.length > 0 || openMenu === 'indicators' ? ' active' : '')}
+              onClick={() => setOpenMenu((v) => (v === 'indicators' ? null : 'indicators'))}
+              title="在主图叠加均线、分位线、日变动柱图或事件打点"
             >
               指标{activeIndicators.length > 0 ? ` (${activeIndicators.length})` : ''}
             </button>
-            {indicatorsOpen && (
+            {openMenu === 'indicators' && (
               <div className="tv-indicator-popover" role="menu" aria-label="主图叠加指标">
                 {(
                   [
@@ -828,6 +1107,7 @@ export function MarketAssetResearchView({
                     ['ma20', 'MA20 均线'],
                     ['ma60', 'MA60 均线'],
                     ['percentiles', '历史分位 (P25/50/75)'],
+                    ['dailyBars', '日变动柱图 (类似成交量)'],
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="tv-indicator-item">
@@ -839,36 +1119,41 @@ export function MarketAssetResearchView({
                     <span>{label}</span>
                   </label>
                 ))}
+                {asset === 'cgb' && (
+                  <label
+                    className="tv-indicator-item"
+                    style={{ borderTop: '1px solid #262730', paddingTop: 6, marginTop: 2 }}
+                  >
+                    <input type="checkbox" checked={showEventMarkers} onChange={() => setShowEventMarkers((v) => !v)} />
+                    <span>重要新闻事件打点 (E)</span>
+                  </label>
+                )}
               </div>
             )}
           </div>
           <div className="tv-alert-wrap">
             <button
               type="button"
-              className={'tv-tool-btn' + (compareKeys.length > 0 || compareOpen ? ' active' : '')}
-              onClick={() => setCompareOpen((v) => !v)}
+              className={'tv-tool-btn' + (compareKeys.length > 0 || openMenu === 'compare' ? ' active' : '')}
+              onClick={() => setOpenMenu((v) => (v === 'compare' ? null : 'compare'))}
               title="叠加对比任意债市品种或宏观指标（支持多条）"
             >
               + 对比{compareKeys.length > 0 ? ` (${compareKeys.length})` : ''}
             </button>
-            {compareOpen && (
+            {openMenu === 'compare' && (
               <ComparePickerPopover
                 catalog={compareCatalog}
                 selectedKeys={compareKeys}
                 onToggleKey={toggleCompareKey}
                 onClearAll={() => setCompareKeys([])}
-                onClose={() => setCompareOpen(false)}
+                onClose={() => setOpenMenu(null)}
               />
             )}
           </div>
           <button
             type="button"
             className={'tv-tool-btn' + (splitSymbol ? ' active' : '')}
-            onClick={() =>
-              setSplitSymbol((prev) =>
-                prev ? '' : asset === 'ust' ? 'cgb:10Y' : 'ust:10Y',
-              )
-            }
+            onClick={() => setSplitSymbol((prev) => (prev ? '' : asset === 'ust' ? 'cgb:10Y' : 'ust:10Y'))}
             title="开启/关闭双图并排分屏"
           >
             {splitSymbol ? '双图 ✓' : '双图'}
@@ -880,7 +1165,7 @@ export function MarketAssetResearchView({
               value={selectedMacroCode}
               onChange={(e) => setSelectedMacroCode(e.target.value)}
             >
-              <option value="">+ 宏观指标副图</option>
+              <option value="">+ 宏观副图</option>
               {macroOptions.map((item) => (
                 <option key={item.code} value={item.code}>
                   {item.name}
@@ -888,66 +1173,62 @@ export function MarketAssetResearchView({
               ))}
             </select>
           </label>
-          {asset === 'cgb' && (
-            <>
-              <button
-                type="button"
-                className={'tv-tool-btn' + (showEventMarkers ? ' active' : '')}
-                onClick={() => setShowEventMarkers((v) => !v)}
-                title="在主图显示每日重要新闻事件打点"
-              >
-                事件打点
-              </button>
-              <button type="button" className="tv-tool-btn" onClick={() => onOpenYield(activeTenor)}>
-                {activeTenor} 详情
-              </button>
-            </>
-          )}
           <div className="tv-alert-wrap">
             <button
               type="button"
-              className={'tv-tool-btn' + (alertsOpen ? ' active' : '')}
-              onClick={() => setAlertsOpen((v) => !v)}
+              className={'tv-tool-btn' + (openMenu === 'alerts' ? ' active' : '')}
+              onClick={() => setOpenMenu((v) => (v === 'alerts' ? null : 'alerts'))}
               aria-label="监控预警"
             >
               预警
-              {(alertsQuery.data?.items?.filter((a) => a.status === 'triggered' || a.status === 'unread').length ?? 0) > 0 && (
+              {(alertsQuery.data?.items?.filter((a) => a.status === 'triggered' || a.status === 'unread').length ?? 0) >
+                0 && (
                 <span className="tv-alert-dot">
                   {alertsQuery.data?.items?.filter((a) => a.status === 'triggered' || a.status === 'unread').length}
                 </span>
               )}
             </button>
-            {alertsOpen && (
-              <div className="tv-alert-popover" role="dialog" aria-label="监控预警列表">
-                <header>
-                  <strong>监控预警</strong>
-                  <Link to="/watchlist" onClick={() => setAlertsOpen(false)}>管理规则 ↗</Link>
-                </header>
-                {(alertsQuery.data?.items ?? []).length === 0 ? (
-                  <p>暂无触发的监控预警。</p>
-                ) : (
-                  <ul>
-                    {(alertsQuery.data?.items ?? []).slice(0, 5).map((alert) => (
-                      <li key={alert.id}>
-                        <Link to={alert.detail_url || '/watchlist'} onClick={() => setAlertsOpen(false)}>
-                          <strong>{alert.instrument_id || alert.asset_type || '监控预警'}</strong>
-                          <span>{(alert.triggered_at || '').slice(0, 16)} · {alert.status}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+            {openMenu === 'alerts' && (
+              <TerminalAlertsPopover
+                asset={asset}
+                assetLabel={meta.assetLabel}
+                instrumentId={asset === 'futures' ? activeVariety : activeTenor}
+                latestDisplay={primaryChart?.latestDisplay}
+                unit={primaryChart?.unit}
+                dataSource={primaryChart?.source}
+                alerts={alertsQuery.data?.items ?? []}
+                onRefreshAlerts={() => void alertsQuery.refetch()}
+                onClose={() => setOpenMenu(null)}
+              />
             )}
           </div>
+          {asset !== 'cgb' && (
+            <button
+              type="button"
+              className="tv-tool-btn"
+              disabled={syncDataMutation.isPending}
+              onClick={() => syncDataMutation.mutate()}
+              title={`从官方数据源同步最新${meta.assetLabel}数据`}
+            >
+              {syncDataMutation.isPending ? '同步中…' : '↻ 同步'}
+            </button>
+          )}
           <Link to={meta.infoUrl} className="tv-tool-btn">
             完整数据 ↗
           </Link>
+          <button
+            type="button"
+            className={'tv-tool-btn' + (inspectorCollapsed ? ' active' : '')}
+            onClick={() => setInspectorCollapsed((v) => !v)}
+            title={inspectorCollapsed ? '展开右侧研究栏' : '收起右侧研究栏，大图全屏查看'}
+          >
+            {inspectorCollapsed ? '展开侧栏 ◧' : '收起侧栏 ◨'}
+          </button>
         </div>
       </header>
 
       {/* Edge-to-edge 2-column TradingView layout */}
-      <div className="tv-workspace">
+      <div className={'tv-workspace' + (inspectorCollapsed ? ' is-collapsed' : '')}>
         <div className="tv-chart-column">
           {asset === 'cgb' && (
             <CgbCurveTickerStrip
@@ -967,7 +1248,16 @@ export function MarketAssetResearchView({
                 <span className="tv-legend-title">{primaryChart.title}</span>
                 <strong className="tv-legend-value">{primaryChart.latestDisplay}</strong>
                 <em className={`tv-legend-chg is-${primaryChart.changeSign}`}>{primaryChart.changeDisplay}</em>
-                <small>{primaryChart.source} · 截至 {primaryChart.asOf}</small>
+                <small>
+                  {primaryChart.source} · 截至 {primaryChart.asOf}
+                  {/^\d{4}-\d{2}-\d{2}$/.test(primaryChart.asOf) &&
+                    Date.now() - Date.parse(primaryChart.asOf) > 5 * 86400 * 1000 && (
+                      <span className="tv-stale-pill" title="距当前已超过 5 天，可点击右上角同步按钮刷新">
+                        偏旧
+                      </span>
+                    )}
+                </small>
+                {syncNotice && <span className="tv-sync-pill">{syncNotice}</span>}
                 {asset === 'cgb' && selectedFactor && (
                   <span className="tv-factor-pin-pill">
                     <span>因子打点：{selectedFactor.name}</span>
@@ -992,20 +1282,24 @@ export function MarketAssetResearchView({
             )}
 
             {isPrimaryLoading ? (
-              <div className="tv-chart-skeleton"><Skeleton height="340px" variant="rectangular" /></div>
+              <div className="tv-chart-skeleton">
+                <Skeleton height="340px" variant="rectangular" />
+              </div>
             ) : isPrimaryError ? (
               <div className="tv-empty-state">
                 {meta.assetLabel}数据加载失败
-                <button type="button" onClick={retryPrimary}>重试</button>
+                <button type="button" onClick={retryPrimary}>
+                  重试
+                </button>
               </div>
             ) : chartOption ? (
               <div className={splitSymbol ? 'tv-chart-split-grid' : ''}>
                 <div className="tv-chart-canvas-wrap">
                   <ReactECharts
-                    opts={{ renderer: 'svg' }}
+                    opts={CHART_OPTS}
                     option={chartOption}
                     notMerge={true}
-                    style={{ height: 350 }}
+                    style={lowerCollapsed ? { height: 470 } : CHART_STYLE}
                     onChartReady={handleChartReady}
                     onEvents={{
                       brushEnd: handleBrushEnd,
@@ -1030,6 +1324,11 @@ export function MarketAssetResearchView({
                       rangeEnd={rangeEnd}
                       anchorX={rangeAnchorX}
                       onClose={resetRange}
+                      onAskInline={(prompt) => {
+                        setInspectorCollapsed(false)
+                        onChangeSideTab('ai')
+                        setPendingAiPrompt({ id: Date.now(), text: prompt })
+                      }}
                     />
                   )}
                 </div>
@@ -1037,6 +1336,7 @@ export function MarketAssetResearchView({
                   <DynamicSplitChartPane
                     symbolKey={splitSymbol}
                     catalog={compareCatalog}
+                    range={range}
                     onChangeSymbol={(next) => setSplitSymbol(next)}
                     onClose={() => setSplitSymbol('')}
                   />
@@ -1049,7 +1349,14 @@ export function MarketAssetResearchView({
             {/* TradingView-style bottom range bar */}
             <div className="tv-chart-footer">
               <div className="tv-range-strip" role="group" aria-label="时间窗口">
-                {([['15d', '15D'], ['30d', '1M'], ['90d', '3M'], ['all', 'All']] as const).map(([key, label]) => (
+                {(
+                  [
+                    ['15d', '15D'],
+                    ['30d', '1M'],
+                    ['90d', '3M'],
+                    ['all', 'All'],
+                  ] as const
+                ).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
@@ -1081,6 +1388,11 @@ export function MarketAssetResearchView({
               code={selectedMacroItem.code}
               name={selectedMacroItem.name}
               onClose={() => setSelectedMacroCode('')}
+              onAskInline={(prompt) => {
+                setInspectorCollapsed(false)
+                onChangeSideTab('ai')
+                setPendingAiPrompt({ id: Date.now(), text: prompt })
+              }}
             />
           )}
 
@@ -1106,6 +1418,15 @@ export function MarketAssetResearchView({
                     onClick={() => setLowerTab('curves')}
                   >
                     多日期曲线叠加
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'performance'}
+                    className={lowerTab === 'performance' ? 'active' : ''}
+                    onClick={() => setLowerTab('performance')}
+                  >
+                    近期表现
                   </button>
                   <button
                     type="button"
@@ -1137,6 +1458,15 @@ export function MarketAssetResearchView({
                   <button
                     type="button"
                     role="tab"
+                    aria-selected={lowerTab === 'macro'}
+                    className={lowerTab === 'macro' ? 'active' : ''}
+                    onClick={() => setLowerTab('macro')}
+                  >
+                    宏观对比
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
                     aria-selected={lowerTab === 'calendar'}
                     className={lowerTab === 'calendar' ? 'active' : ''}
                     onClick={() => setLowerTab('calendar')}
@@ -1152,14 +1482,50 @@ export function MarketAssetResearchView({
                   >
                     组合持仓
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'watchlist'}
+                    className={lowerTab === 'watchlist' ? 'active' : ''}
+                    onClick={() => setLowerTab('watchlist')}
+                  >
+                    关注透视
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'strategy'}
+                    className={lowerTab === 'strategy' ? 'active' : ''}
+                    onClick={() => setLowerTab('strategy')}
+                  >
+                    策略库
+                  </button>
                 </div>
               ) : (
                 <div className="tv-lower-tabs" role="tablist" aria-label="底部研究面板">
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={lowerTab !== 'detail' && lowerTab !== 'screener' && lowerTab !== 'portfolio'}
-                    className={lowerTab !== 'detail' && lowerTab !== 'screener' && lowerTab !== 'portfolio' ? 'active' : ''}
+                    aria-selected={
+                      lowerTab !== 'detail' &&
+                      lowerTab !== 'performance' &&
+                      lowerTab !== 'screener' &&
+                      lowerTab !== 'macro' &&
+                      lowerTab !== 'portfolio' &&
+                      lowerTab !== 'watchlist' &&
+                      lowerTab !== 'strategy'
+                    }
+                    className={
+                      lowerTab !== 'detail' &&
+                      lowerTab !== 'performance' &&
+                      lowerTab !== 'screener' &&
+                      lowerTab !== 'macro' &&
+                      lowerTab !== 'portfolio' &&
+                      lowerTab !== 'watchlist' &&
+                      lowerTab !== 'strategy'
+                        ? 'active'
+                        : ''
+                    }
                     onClick={() => setLowerTab('table')}
                   >
                     {asset === 'credit'
@@ -1176,10 +1542,19 @@ export function MarketAssetResearchView({
                     onClick={() => setLowerTab('detail')}
                   >
                     {asset === 'credit'
-                      ? '分位与双曲线对照'
+                      ? '分位与曲线对照'
                       : asset === 'futures'
-                        ? '前20会员席位明细'
-                        : '双曲线与利差走势'}
+                        ? '前20席位与多空对比'
+                        : '分位与曲线形态'}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'performance'}
+                    className={lowerTab === 'performance' ? 'active' : ''}
+                    onClick={() => setLowerTab('performance')}
+                  >
+                    近期表现
                   </button>
                   <button
                     type="button"
@@ -1193,584 +1568,747 @@ export function MarketAssetResearchView({
                   <button
                     type="button"
                     role="tab"
+                    aria-selected={lowerTab === 'macro'}
+                    className={lowerTab === 'macro' ? 'active' : ''}
+                    onClick={() => setLowerTab('macro')}
+                  >
+                    宏观对比
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
                     aria-selected={lowerTab === 'portfolio'}
                     className={lowerTab === 'portfolio' ? 'active' : ''}
                     onClick={() => setLowerTab('portfolio')}
                   >
                     组合持仓
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'watchlist'}
+                    className={lowerTab === 'watchlist' ? 'active' : ''}
+                    onClick={() => setLowerTab('watchlist')}
+                  >
+                    关注透视
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lowerTab === 'strategy'}
+                    className={lowerTab === 'strategy' ? 'active' : ''}
+                    onClick={() => setLowerTab('strategy')}
+                  >
+                    策略库
+                  </button>
                 </div>
               )}
-              <span>
-                {asset === 'cgb' && lowerTab === 'backtest' ? (
-                  <Link to="/backtest" className="tv-pane-link">完整因子回测 ↗</Link>
-                ) : (
-                  '点击任意行切换上方主图 · 缺少可靠口径不虚构排名'
-                )}
+              <span className="tv-pane-head-right">
+                {asset === 'cgb' && lowerTab === 'backtest' && !lowerCollapsed ? (
+                  <Link to="/backtest" className="tv-pane-link">
+                    完整因子回测 ↗
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  className="tv-pane-collapse-btn"
+                  onClick={() => setLowerCollapsed((v) => !v)}
+                  title={lowerCollapsed ? '展开底部研究面板' : '收起底部面板，放大主图高度'}
+                >
+                  {lowerCollapsed ? '▸ 展开面板' : '▾ 收起'}
+                </button>
               </span>
             </header>
 
-            {asset === 'cgb' && lowerTab === 'curves' && (
-              <div className="tv-curve-pane">
-                <YieldCurveComparisonPanel
-                  latestTradeDate={cgbQuery.data?.yields.data_as_of ?? undefined}
-                  selectedTerm={activeTenor}
-                  onSelectTerm={(next) => {
-                    onChangeTenor(next)
-                    resetRange()
-                  }}
-                />
-              </div>
-            )}
-
-            {asset === 'cgb' && lowerTab === 'forecast' && (
-              <ForecastReviewPane
-                diagnosis={forecastDiagnosisQuery.data}
-                history={forecastHistoryQuery.data?.history}
-                isLoading={forecastDiagnosisQuery.isLoading || forecastHistoryQuery.isLoading}
-              />
-            )}
-
-            {lowerTab === 'screener' && (
-              <FactorScreenerPane
-                pinnedFactorId={selectedFactor?.id ?? null}
-                onPinFactor={(id, name) =>
-                  setSelectedFactor((prev) => (prev?.id === id ? null : { id, name }))
-                }
-                onOpenFactor={onOpenFactor}
-              />
-            )}
-
-            {lowerTab === 'portfolio' && <PortfolioDockPane />}
-
-            {asset === 'cgb' && lowerTab === 'calendar' && (
-              <ReturnsCalendarPane onOpenNews={onOpenNews} />
-            )}
-
-            {asset === 'cgb' && lowerTab === 'backtest' && (
-              <div className="tv-screener-pane">
-                <div className="tv-screener-bar">
-                  <div className="tv-mini-tabs">
-                    {([1, 5, 20] as const).map((h) => (
-                      <button
-                        key={h}
-                        type="button"
-                        className={backtestHolding === h ? 'active' : ''}
-                        onClick={() => setBacktestHolding(h)}
-                      >
-                        T+{h}
-                      </button>
-                    ))}
+            {!lowerCollapsed && (
+              <>
+                {asset === 'cgb' && lowerTab === 'curves' && (
+                  <div className="tv-curve-pane">
+                    <YieldCurveComparisonPanel
+                      latestTradeDate={cgbQuery.data?.yields.data_as_of ?? undefined}
+                      selectedTerm={activeTenor}
+                      onSelectTerm={(next) => {
+                        onChangeTenor(next)
+                        resetRange()
+                      }}
+                    />
                   </div>
-                  <input
-                    type="text"
-                    className="tv-screener-input"
-                    value={backtestSearch}
-                    onChange={(e) => setBacktestSearch(e.target.value)}
-                    placeholder="搜索因子名称..."
+                )}
+
+                {asset === 'cgb' && lowerTab === 'forecast' && (
+                  <ForecastReviewPane
+                    diagnosis={forecastDiagnosisQuery.data}
+                    history={forecastHistoryQuery.data?.history}
+                    isLoading={forecastDiagnosisQuery.isLoading || forecastHistoryQuery.isLoading}
+                    onOpenForecastDate={(date) =>
+                      setDocDrawer({
+                        type: 'forecast',
+                        reports: forecastQuery.data?.reports,
+                        initialDate: date,
+                      })
+                    }
+                    onOpenForecastCalendar={() =>
+                      setDocDrawer({
+                        type: 'forecast',
+                        reports: forecastQuery.data?.reports,
+                        openCalendar: true,
+                      })
+                    }
                   />
-                </div>
-                <div className="tv-table-wrap">
-                  {backtestQuery.isLoading ? (
-                    <div className="tv-chart-skeleton"><Skeleton height="140px" variant="rectangular" /></div>
-                  ) : backtestQuery.isError ? (
-                    <div className="tv-empty-state">
-                      因子回测加载失败 <button type="button" onClick={() => void backtestQuery.refetch()}>重试</button>
-                    </div>
-                  ) : (backtestQuery.data?.items ?? []).length === 0 ? (
-                    <div className="tv-empty-state">暂无达到样本门槛的因子回测数据</div>
-                  ) : (
+                )}
+
+                {lowerTab === 'screener' && (
+                  <FactorScreenerPane
+                    asset={asset}
+                    pinnedFactorId={selectedFactor?.id ?? null}
+                    onPinFactor={(id, name) => setSelectedFactor((prev) => (prev?.id === id ? null : { id, name }))}
+                    onOpenFactor={onOpenFactor}
+                    onOpenResearchFactor={onOpenResearchFactor}
+                  />
+                )}
+
+                {lowerTab === 'macro' && (
+                  <MacroCompareDockPane onPinMacroSubPane={(code) => setSelectedMacroCode(code)} />
+                )}
+
+                {lowerTab === 'portfolio' && <TerminalPortfolioDockPane asset={asset} />}
+
+                {lowerTab === 'watchlist' && (
+                  <TerminalWatchlistAnalyticsPane
+                    onOpenNews={onOpenNews}
+                    onOpenFactor={onOpenFactor}
+                    onOpenResearchFactor={onOpenResearchFactor}
+                    onPinMacroSubPane={(code) => setSelectedMacroCode(code)}
+                  />
+                )}
+
+                {lowerTab === 'strategy' && (
+                  <TerminalStrategyDockPane
+                    asset={asset}
+                    onOpenStrategy={(id) => setDocDrawer({ type: 'strategy', id })}
+                  />
+                )}
+
+                {asset === 'cgb' && lowerTab === 'calendar' && (
+                  <ReturnsCalendarPane onOpenNews={onOpenNews} onOpenFactor={onOpenFactor} />
+                )}
+
+                {lowerTab === 'performance' && primaryChart && (
+                  <AssetPerformanceDockPane
+                    assetScope={
+                      asset === 'cgb'
+                        ? 'cn_gov_bond'
+                        : asset === 'credit'
+                          ? 'credit_bond'
+                          : asset === 'futures'
+                            ? 'cn_treasury_futures'
+                            : 'us_treasury'
+                    }
+                    selector={asset === 'futures' ? activeVariety : activeTenor}
+                    dates={primaryChart.fullDates}
+                    values={primaryChart.fullValues}
+                    valueUnit={primaryChart.unit}
+                    changeUnit={primaryChart.unit === '%' ? 'bp' : primaryChart.unit}
+                    scale={primaryChart.unit === '%' ? 100 : 1}
+                    digits={primaryChart.unit === 'bp' ? 1 : 3}
+                  />
+                )}
+
+                {asset === 'cgb' && lowerTab === 'backtest' && (
+                  <TerminalBacktestPane
+                    data={backtestQuery.data}
+                    holding={backtestHolding}
+                    onChangeHolding={setBacktestHolding}
+                    isLoading={backtestQuery.isLoading}
+                    isError={backtestQuery.isError}
+                    onRetry={() => void backtestQuery.refetch()}
+                    onOpenFactor={onOpenFactor}
+                  />
+                )}
+
+                {asset === 'cgb' && lowerTab === 'table' && (
+                  <div className="tv-table-wrap">
                     <table className="tv-table">
                       <thead>
                         <tr>
-                          <th>因子</th>
-                          <th>样本数</th>
-                          <th>T+{backtestHolding} 均值变动</th>
-                          <th>命中率</th>
-                          <th>超额基准</th>
+                          <th>期限</th>
+                          <th>收益率 (%)</th>
+                          <th>变动 (bp)</th>
+                          <th>交易日</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {(backtestQuery.data?.items ?? [])
-                          .filter((item) => {
-                            if (!item.sufficient) return false
-                            const q = backtestSearch.trim().toLowerCase()
-                            if (!q) return true
-                            return (
-                              (item.factor_name || '').toLowerCase().includes(q) ||
-                              item.factor_code.toLowerCase().includes(q)
-                            )
-                          })
-                          .slice(0, 12)
-                          .map((item) => (
-                            <tr
-                              key={item.factor_code}
-                              onClick={() => item.factor_id && onOpenFactor(item.factor_id)}
-                            >
-                              <td><b>{item.factor_name || item.factor_code}</b></td>
-                              <td>{item.sample_size}</td>
-                              <td className={item.avg_move_bp != null && item.avg_move_bp > 0 ? 'is-up' : item.avg_move_bp != null && item.avg_move_bp < 0 ? 'is-down' : ''}>
-                                {item.avg_move_bp != null ? `${item.avg_move_bp > 0 ? '+' : ''}${item.avg_move_bp.toFixed(2)}bp` : '—'}
-                              </td>
-                              <td>{item.hit_rate != null ? `${(item.hit_rate * 100).toFixed(1)}%` : '—'}</td>
-                              <td className={item.delta != null && item.delta > 0 ? 'is-down' : ''}>
-                                {item.delta != null ? `${item.delta > 0 ? '+' : ''}${(item.delta * 100).toFixed(1)}pt` : '—'}
-                              </td>
-                            </tr>
-                          ))}
+                        {(cgbQuery.data?.yields.items ?? []).map((row) => (
+                          <tr
+                            key={row.period}
+                            className={row.period === activeTenor ? 'is-active' : ''}
+                            onClick={() => {
+                              onChangeTenor(row.period)
+                              setRangeStart('')
+                              setRangeEnd('')
+                            }}
+                          >
+                            <td>
+                              <b>{row.period}</b> <small>{row.label}</small>
+                            </td>
+                            <td>{row.value.toFixed(3)}%</td>
+                            <td className={row.diff_bp > 0 ? 'is-up' : row.diff_bp < 0 ? 'is-down' : ''}>
+                              {row.diff_bp > 0 ? '+' : ''}
+                              {row.diff_bp.toFixed(1)}bp
+                            </td>
+                            <td>{row.latest_trade_date}</td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+
+                {asset === 'credit' && lowerTab === 'detail' && <CreditDualCurvePane data={creditQuery.data} />}
+                {asset === 'credit' &&
+                  lowerTab !== 'detail' &&
+                  lowerTab !== 'performance' &&
+                  lowerTab !== 'screener' &&
+                  lowerTab !== 'macro' &&
+                  lowerTab !== 'portfolio' &&
+                  lowerTab !== 'watchlist' &&
+                  lowerTab !== 'strategy' && (
+                    <div className="tv-table-wrap">
+                      <table className="tv-table">
+                        <thead>
+                          <tr>
+                            <th>期限</th>
+                            <th>状态</th>
+                            <th>信用利差 / 信用 / 国债</th>
+                            <th>有效日期</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {CREDIT_TERMS.map((term) => {
+                            const isCurrent = term === activeTenor
+                            const latest = isCurrent ? creditQuery.data?.latest : null
+                            return (
+                              <tr
+                                key={term}
+                                className={isCurrent ? 'is-active' : ''}
+                                onClick={() => {
+                                  onChangeTenor(term)
+                                  setRangeStart('')
+                                  setRangeEnd('')
+                                }}
+                              >
+                                <td>
+                                  <b>{term}</b> <small>整体信用曲线</small>
+                                </td>
+                                <td>{isCurrent ? '当前主图' : '点击切换'}</td>
+                                <td>
+                                  {latest
+                                    ? `${latest.spread_bp.toFixed(1)}bp (${latest.credit.toFixed(2)}% / ${latest.gov.toFixed(2)}%)`
+                                    : '—'}
+                                </td>
+                                <td>{latest?.date ?? '整体口径'}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
-                </div>
-              </div>
-            )}
 
-            {asset === 'cgb' && lowerTab === 'table' && (
-              <div className="tv-table-wrap">
-                <table className="tv-table">
-                  <thead>
-                    <tr>
-                      <th>期限</th>
-                      <th>收益率 (%)</th>
-                      <th>变动 (bp)</th>
-                      <th>交易日</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(cgbQuery.data?.yields.items ?? []).map((row) => (
-                      <tr
-                        key={row.period}
-                        className={row.period === activeTenor ? 'is-active' : ''}
-                        onClick={() => {
-                          onChangeTenor(row.period)
-                          setRangeStart('')
-                          setRangeEnd('')
-                        }}
-                      >
-                        <td><b>{row.period}</b> <small>{row.label}</small></td>
-                        <td>{row.value.toFixed(3)}%</td>
-                        <td className={row.diff_bp > 0 ? 'is-up' : row.diff_bp < 0 ? 'is-down' : ''}>
-                          {row.diff_bp > 0 ? '+' : ''}{row.diff_bp.toFixed(1)}bp
-                        </td>
-                        <td>{row.latest_trade_date}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                {asset === 'futures' && lowerTab === 'detail' && (
+                  <FuturesRankingPane
+                    overview={futuresOverviewQuery.data}
+                    variety={activeVariety}
+                    selectedContract={selectedContract}
+                  />
+                )}
+                {asset === 'futures' &&
+                  lowerTab !== 'detail' &&
+                  lowerTab !== 'performance' &&
+                  lowerTab !== 'screener' &&
+                  lowerTab !== 'macro' &&
+                  lowerTab !== 'portfolio' &&
+                  lowerTab !== 'watchlist' &&
+                  lowerTab !== 'strategy' && (
+                    <div className="tv-table-wrap">
+                      <table className="tv-table">
+                        <thead>
+                          <tr>
+                            <th>品种</th>
+                            <th>多空比</th>
+                            <th>多头 / 空头持仓</th>
+                            <th>净持仓</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(futuresOverviewQuery.data?.comparison ?? []).map((row) => {
+                            const net = row.long_total - row.short_total
+                            return (
+                              <tr
+                                key={row.variety}
+                                className={row.variety === activeVariety ? 'is-active' : ''}
+                                onClick={() => {
+                                  onChangeVariety(row.variety)
+                                  setRangeStart('')
+                                  setRangeEnd('')
+                                }}
+                              >
+                                <td>
+                                  <b>{row.variety}</b> <small>{row.label}</small>
+                                </td>
+                                <td>{row.ratio !== null ? row.ratio.toFixed(3) : '—'}</td>
+                                <td>
+                                  {row.long_total.toLocaleString()} / {row.short_total.toLocaleString()}
+                                </td>
+                                <td className={net > 0 ? 'is-up' : net < 0 ? 'is-down' : ''}>
+                                  {net > 0 ? '+' : ''}
+                                  {net.toLocaleString()}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
-            {asset === 'credit' && lowerTab === 'detail' && (
-              <CreditDualCurvePane data={creditQuery.data} />
-            )}
-            {asset === 'credit' && lowerTab !== 'detail' && lowerTab !== 'screener' && lowerTab !== 'portfolio' && (
-              <div className="tv-table-wrap">
-                <table className="tv-table">
-                  <thead>
-                    <tr>
-                      <th>期限</th>
-                      <th>状态</th>
-                      <th>信用利差 / 信用 / 国债</th>
-                      <th>有效日期</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {CREDIT_TERMS.map((term) => {
-                      const isCurrent = term === activeTenor
-                      const latest = isCurrent ? creditQuery.data?.latest : null
-                      return (
-                        <tr
-                          key={term}
-                          className={isCurrent ? 'is-active' : ''}
-                          onClick={() => {
-                            onChangeTenor(term)
-                            setRangeStart('')
-                            setRangeEnd('')
-                          }}
-                        >
-                          <td><b>{term}</b> <small>整体信用曲线</small></td>
-                          <td>{isCurrent ? '当前主图' : '点击切换'}</td>
-                          <td>
-                            {latest
-                              ? `${latest.spread_bp.toFixed(1)}bp (${latest.credit.toFixed(2)}% / ${latest.gov.toFixed(2)}%)`
-                              : '—'}
-                          </td>
-                          <td>{latest?.date ?? '整体口径'}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {asset === 'futures' && lowerTab === 'detail' && (
-              <FuturesRankingPane overview={futuresOverviewQuery.data} variety={activeVariety} />
-            )}
-            {asset === 'futures' && lowerTab !== 'detail' && lowerTab !== 'screener' && lowerTab !== 'portfolio' && (
-              <div className="tv-table-wrap">
-                <table className="tv-table">
-                  <thead>
-                    <tr>
-                      <th>品种</th>
-                      <th>多空比</th>
-                      <th>多头 / 空头持仓</th>
-                      <th>净持仓</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(futuresOverviewQuery.data?.comparison ?? []).map((row) => {
-                      const net = row.long_total - row.short_total
-                      return (
-                        <tr
-                          key={row.variety}
-                          className={row.variety === activeVariety ? 'is-active' : ''}
-                          onClick={() => {
-                            onChangeVariety(row.variety)
-                            setRangeStart('')
-                            setRangeEnd('')
-                          }}
-                        >
-                          <td><b>{row.variety}</b> <small>{row.label}</small></td>
-                          <td>{row.ratio !== null ? row.ratio.toFixed(3) : '—'}</td>
-                          <td>{row.long_total.toLocaleString()} / {row.short_total.toLocaleString()}</td>
-                          <td className={net > 0 ? 'is-up' : net < 0 ? 'is-down' : ''}>
-                            {net > 0 ? '+' : ''}{net.toLocaleString()}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {asset === 'ust' && lowerTab === 'detail' && (
-              <UstSpreadComparePane data={ustQuery.data} />
-            )}
-            {asset === 'ust' && lowerTab !== 'detail' && lowerTab !== 'screener' && lowerTab !== 'portfolio' && (
-              <div className="tv-table-wrap">
-                <table className="tv-table">
-                  <thead>
-                    <tr>
-                      <th>期限</th>
-                      <th>状态</th>
-                      <th>美债 / 中债 / 中美利差</th>
-                      <th>共同交易日</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {UST_TERMS.map((term) => {
-                      const isCurrent = term === activeTenor
-                      const latest = isCurrent ? ustQuery.data?.latest : null
-                      return (
-                        <tr
-                          key={term}
-                          className={isCurrent ? 'is-active' : ''}
-                          onClick={() => {
-                            onChangeTenor(term)
-                            setRangeStart('')
-                            setRangeEnd('')
-                          }}
-                        >
-                          <td><b>{term}</b> <small>中美期限对照</small></td>
-                          <td>{isCurrent ? '当前主图' : '点击切换'}</td>
-                          <td>
-                            {latest
-                              ? `${latest.us.toFixed(3)}% / ${latest.cn.toFixed(3)}% / ${latest.spread_bp.toFixed(0)}bp`
-                              : '—'}
-                          </td>
-                          <td>{latest?.date ?? '双边共同交易日'}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                {asset === 'ust' && lowerTab === 'detail' && <UstSpreadComparePane data={ustQuery.data} />}
+                {asset === 'ust' &&
+                  lowerTab !== 'detail' &&
+                  lowerTab !== 'performance' &&
+                  lowerTab !== 'screener' &&
+                  lowerTab !== 'macro' &&
+                  lowerTab !== 'portfolio' &&
+                  lowerTab !== 'watchlist' &&
+                  lowerTab !== 'strategy' && (
+                    <div className="tv-table-wrap">
+                      <table className="tv-table">
+                        <thead>
+                          <tr>
+                            <th>期限</th>
+                            <th>状态</th>
+                            <th>美债 / 中债 / 中美利差</th>
+                            <th>共同交易日</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {UST_TERMS.map((term) => {
+                            const isCurrent = term === activeTenor
+                            const latest = isCurrent ? ustQuery.data?.latest : null
+                            return (
+                              <tr
+                                key={term}
+                                className={isCurrent ? 'is-active' : ''}
+                                onClick={() => {
+                                  onChangeTenor(term)
+                                  setRangeStart('')
+                                  setRangeEnd('')
+                                }}
+                              >
+                                <td>
+                                  <b>{term}</b> <small>中美期限对照</small>
+                                </td>
+                                <td>{isCurrent ? '当前主图' : '点击切换'}</td>
+                                <td>
+                                  {latest
+                                    ? `${latest.us.toFixed(3)}% / ${latest.cn.toFixed(3)}% / ${latest.spread_bp.toFixed(0)}bp`
+                                    : '—'}
+                                </td>
+                                <td>{latest?.date ?? '双边共同交易日'}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+              </>
             )}
           </div>
         </div>
 
         {/* Right TradingView-style Inspector Column */}
-        <aside className="tv-inspector" aria-label="右侧研究资料区">
-          <nav className="tv-inspector-tabs" role="tablist" aria-label="右侧研究分区">
-            {([
-              ['quotes', '行情'],
-              ['events', '相关动态'],
-              ['signals', '关键信号'],
-              ['research', '我的研究'],
-              ['ai', 'AI 追问'],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={sideTab === key}
-                className={sideTab === key ? 'active' : ''}
-                onClick={() => onChangeSideTab(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+        {!inspectorCollapsed && (
+          <aside className="tv-inspector" aria-label="右侧研究资料区">
+            <nav className="tv-inspector-tabs" role="tablist" aria-label="右侧研究分区">
+              {(
+                [
+                  ['quotes', '行情'],
+                  ['events', '相关动态'],
+                  ['signals', '关键信号'],
+                  ['research', '我的研究'],
+                  ['ai', 'AI 追问'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === key}
+                  className={sideTab === key ? 'active' : ''}
+                  onClick={() => onChangeSideTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
 
-          <div className="tv-inspector-body">
-            {sideTab === 'quotes' && (
-              <MarketQuotesPanel
-                activeAsset={asset}
-                activeTenor={activeTenor}
-                activeVariety={activeVariety}
-                onSelectInstrument={(nextAsset, opts) => {
-                  if (onSelectInstrument) {
-                    onSelectInstrument(nextAsset, opts)
-                  } else if (nextAsset === 'futures' && opts.variety) {
-                    onChangeVariety(opts.variety)
-                  } else if (opts.tenor) {
-                    onChangeTenor(opts.tenor)
-                  }
-                  resetRange()
-                }}
-              />
-            )}
-
-            {sideTab === 'events' && (
-              <IntelFeedPanel asset={asset} onOpenNews={onOpenNews} />
-            )}
-
-            {sideTab === 'signals' && (
-              <div className="tv-inspector-section tv-signals">
-                {asset === 'cgb' && cgbQuery.data && (
-                  <>
-                    <ForecastGaugeCard
-                      reports={forecastQuery.data?.reports}
-                      diagnosis={forecastDiagnosisQuery.data}
-                    />
-                    <div className="tv-metric-row">
-                      <span>10Y-2Y 期限利差</span>
-                      <strong>
-                        {cgbQuery.data.yields.spread_10y2y
-                          ? `${cgbQuery.data.yields.spread_10y2y.value.toFixed(2)}%`
-                          : '—'}
-                      </strong>
-                    </div>
-                    <div className="tv-factor-pin-list">
-                      <div className="tv-subhead">
-                        <span>今日活跃因子（点击打点主图）</span>
-                        {selectedFactor && (
-                          <button type="button" className="tv-clear-link" onClick={() => setSelectedFactor(null)}>
-                            清除打点
-                          </button>
-                        )}
-                      </div>
-                      {cgbQuery.data.factors.length === 0 ? (
-                        <p className="tv-method-copy">暂无活跃因子数据</p>
-                      ) : (
-                        <ul className="tv-factor-rows">
-                          {cgbQuery.data.factors.map((f, idx) => {
-                            const pinned = selectedFactor?.id === f.id
-                            return (
-                              <li key={f.id} className={pinned ? 'is-pinned' : ''}>
-                                <button
-                                  type="button"
-                                  className="tv-factor-pin-btn"
-                                  onClick={() =>
-                                    setSelectedFactor((prev) =>
-                                      prev?.id === f.id ? null : { id: f.id, name: f.name },
-                                    )
-                                  }
-                                  title={pinned ? '点击取消主图打点' : '点击在主图叠加该因子历史触发点'}
-                                >
-                                  <span className="tv-factor-rank">{idx + 1}</span>
-                                  <span className="tv-factor-name">{f.name}</span>
-                                  <span className="tv-factor-bar">
-                                    <i style={{ width: `${Math.min(100, Math.round(f.activity_score * 100))}%` }} />
-                                  </span>
-                                  <span className="tv-factor-score">{f.activity_score.toFixed(2)}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="tv-factor-detail-btn"
-                                  onClick={() => onOpenFactor(f.id)}
-                                  title="查看因子详情"
-                                >
-                                  ↗
-                                </button>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                    {cgbQuery.data.ai_summary ? (
-                      <AIMarketSummary data={cgbQuery.data.ai_summary} onClick={() => navigate('/forecast')} />
-                    ) : (
-                      <div className="tv-empty-state">AI 市场摘要暂无数据</div>
-                    )}
-                  </>
-                )}
-
-                {asset === 'credit' && (
-                  <>
-                    <div className="tv-metric-row">
-                      <span>{activeTenor} 整体信用利差</span>
-                      <strong>{creditQuery.data?.latest ? `${creditQuery.data.latest.spread_bp.toFixed(1)}bp` : '—'}</strong>
-                    </div>
-                    <div className="tv-metric-row">
-                      <span>有效样本</span>
-                      <strong>{creditQuery.data?.sample_size ?? 0} 交易日</strong>
-                    </div>
-                    <p className="tv-method-copy">仅展示整体信用曲线相对同期限国债利差；暂无评级、行业或主体细分数据，不虚构细分排名。</p>
-                  </>
-                )}
-
-                {asset === 'futures' && (
-                  <>
-                    <div className="tv-metric-row">
-                      <span>{activeVariety} 会员多空比</span>
-                      <strong>
-                        {futuresOverviewQuery.data?.comparison.find((c) => c.variety === activeVariety)?.ratio?.toFixed(3) ?? '—'}
-                      </strong>
-                    </div>
-                    <div className="tv-metric-row">
-                      <span>持仓日期</span>
-                      <strong>{futuresOverviewQuery.data?.trade_date ?? '—'}</strong>
-                    </div>
-                    <p className="tv-method-copy">当前基于中金所前20会员持仓跟踪机构情绪；缺少连续合约 OHLC 与换月口径前不绘制价格 K 线。</p>
-                  </>
-                )}
-
-                {asset === 'ust' && (
-                  <>
-                    <div className="tv-metric-row">
-                      <span>{activeTenor} 美债收益率</span>
-                      <strong>{ustQuery.data?.latest ? `${ustQuery.data.latest.us.toFixed(3)}%` : '—'}</strong>
-                    </div>
-                    <div className="tv-metric-row">
-                      <span>{activeTenor} 中美利差</span>
-                      <strong>{ustQuery.data?.latest ? `${ustQuery.data.latest.spread_bp.toFixed(0)}bp` : '—'}</strong>
-                    </div>
-                    <p className="tv-method-copy">中美利差严格按双边共同有效交易日对齐，不按自然日硬拼。</p>
-                  </>
-                )}
-              </div>
-            )}
-
-            {sideTab === 'research' && (
-              <div className="tv-inspector-section tv-research-list">
-                <div className="tv-subhead">
-                  <span>我的关注</span>
-                  <Link to="/watchlist">管理 ↗</Link>
-                </div>
-                {watchlistQuery.isLoading ? (
-                  <Skeleton height="64px" variant="rectangular" />
-                ) : (watchlistQuery.data?.items ?? []).length === 0 ? (
-                  <p className="tv-method-copy">暂无关注对象；可在因子、新闻或行情页一键加入关注。</p>
-                ) : (
-                  <ul className="tv-link-list">
-                    {(watchlistQuery.data?.items ?? []).slice(0, 5).map((item) => (
-                      <li key={item.id}>
-                        <Link to={item.source_url || '/watchlist'}>
-                          <strong>{item.title}</strong>
-                          <span>{item.object_type} · {(item.created_at || '').slice(0, 10)}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <div className="tv-subhead">
-                  <span>研究组合与持仓敞口</span>
-                  <Link to="/portfolio">组合管理 ↗</Link>
-                </div>
-                <PortfolioExposureCard
-                  asset={asset}
-                  assetLabel={meta.assetLabel}
-                  portfolios={portfoliosQuery.data?.items ?? []}
-                  primaryDetail={primaryPortfolioDetailQuery.data}
-                  isLoading={portfoliosQuery.isLoading}
+            <div className="tv-inspector-body">
+              {sideTab === 'quotes' && (
+                <MarketQuotesPanel
+                  activeAsset={asset}
+                  activeTenor={activeTenor}
+                  activeVariety={activeVariety}
+                  onSelectInstrument={(nextAsset, opts) => {
+                    if (onSelectInstrument) {
+                      onSelectInstrument(nextAsset, opts)
+                    } else if (nextAsset === 'futures' && opts.variety) {
+                      onChangeVariety(opts.variety)
+                    } else if (opts.tenor) {
+                      onChangeTenor(opts.tenor)
+                    }
+                    resetRange()
+                  }}
                 />
+              )}
 
-                <div className="tv-subhead">
-                  <span>最新 AI 策略</span>
-                  <Link to="/strategy">策略生成 ↗</Link>
-                </div>
-                {strategiesQuery.isLoading ? (
-                  <Skeleton height="64px" variant="rectangular" />
-                ) : (strategiesQuery.data?.items ?? []).length === 0 ? (
-                  <p className="tv-method-copy">暂无策略记录；前往策略生成页可基于当前债市观点生成量化策略。</p>
-                ) : (
-                  <ul className="tv-link-list">
-                    {(strategiesQuery.data?.items ?? []).slice(0, 3).map((st) => (
-                      <li key={st.id}>
-                        <Link to={`/strategy?conversationId=${st.id}`}>
-                          <strong>{st.title}</strong>
-                          <span>
-                            {st.summary?.instrument || st.instrument || '债市策略'}
-                            {st.summary?.annual_return ? ` · 年化 ${st.summary.annual_return}` : ''}
-                            {st.summary?.verdict_passed ? ' · 验收通过' : ''}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              {sideTab === 'events' && (
+                <IntelFeedPanel
+                  asset={asset}
+                  onOpenNews={onOpenNews}
+                  onOpenFactor={onOpenFactor}
+                  onOpenPolicy={(id) => setDocDrawer({ type: 'policy', id })}
+                  onOpenSummary={(id) => setDocDrawer({ type: 'summary', id })}
+                />
+              )}
 
-                <div className="tv-subhead">
-                  <span>已保存的研究卡</span>
-                  <Link to="/file-library">文件库 ↗</Link>
-                </div>
-                {cardsQuery.isLoading ? (
-                  <Skeleton height="80px" variant="rectangular" />
-                ) : relevantCards.length === 0 ? (
-                  <p className="tv-method-copy">暂无研究卡；在对话中点击「保存为研究卡」即可归档至此。</p>
-                ) : (
-                  <ul className="tv-link-list">
-                    {relevantCards.slice(0, 5).map((card) => (
-                      <li key={card.id}>
-                        <Link to={`/file-library?cardId=${card.id}`}>
-                          <strong>{card.title}</strong>
-                          <span>{card.asset_label || '债市综合'}{card.date_range ? ` · ${card.date_range}` : ''}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              {sideTab === 'signals' && (
+                <div className="tv-inspector-section tv-signals">
+                  {asset === 'cgb' && cgbQuery.data && (
+                    <>
+                      <ForecastGaugeCard
+                        reports={forecastQuery.data?.reports}
+                        diagnosis={forecastDiagnosisQuery.data}
+                        onOpenFullReport={
+                          forecastQuery.data?.reports?.length
+                            ? () => setDocDrawer({ type: 'forecast', reports: forecastQuery.data!.reports })
+                            : undefined
+                        }
+                      />
+                      <div className="tv-metric-row">
+                        <span>10Y-2Y 期限利差</span>
+                        <strong>
+                          {cgbQuery.data.yields.spread_10y2y
+                            ? `${cgbQuery.data.yields.spread_10y2y.value.toFixed(2)}%`
+                            : '—'}
+                        </strong>
+                      </div>
+                      <div className="tv-mini-tabs" style={{ marginBottom: 4 }}>
+                        <button
+                          type="button"
+                          className={cgbSignalFactorMode === 'today' ? 'active' : ''}
+                          onClick={() => setCgbSignalFactorMode('today')}
+                        >
+                          今日打点 Top 5
+                        </button>
+                        <button
+                          type="button"
+                          className={cgbSignalFactorMode === 'ranking' ? 'active' : ''}
+                          onClick={() => setCgbSignalFactorMode('ranking')}
+                        >
+                          活跃榜 Top 10
+                        </button>
+                      </div>
 
-                <div className="tv-subhead">
-                  <span>最近文件库资料</span>
-                  <Link to="/file-library">全部 ↗</Link>
+                      {cgbSignalFactorMode === 'today' ? (
+                        <div className="tv-factor-pin-list">
+                          <div className="tv-subhead">
+                            <span>今日活跃因子（点击打点主图）</span>
+                            {selectedFactor && (
+                              <button type="button" className="tv-clear-link" onClick={() => setSelectedFactor(null)}>
+                                清除打点
+                              </button>
+                            )}
+                          </div>
+                          {cgbQuery.data.factors.length === 0 ? (
+                            <p className="tv-method-copy">暂无活跃因子数据</p>
+                          ) : (
+                            <ul className="tv-factor-rows">
+                              {cgbQuery.data.factors.map((f, idx) => {
+                                const pinned = selectedFactor?.id === f.id
+                                return (
+                                  <li key={f.id} className={pinned ? 'is-pinned' : ''}>
+                                    <button
+                                      type="button"
+                                      className="tv-factor-pin-btn"
+                                      onClick={() =>
+                                        setSelectedFactor((prev) =>
+                                          prev?.id === f.id ? null : { id: f.id, name: f.name }
+                                        )
+                                      }
+                                      title={pinned ? '点击取消主图打点' : '点击在主图叠加该因子历史触发点'}
+                                    >
+                                      <span className="tv-factor-rank">{idx + 1}</span>
+                                      <span className="tv-factor-name">{f.name}</span>
+                                      <span className="tv-factor-bar">
+                                        <i style={{ width: `${Math.min(100, Math.round(f.activity_score * 100))}%` }} />
+                                      </span>
+                                      <span className="tv-factor-score">{f.activity_score.toFixed(2)}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="tv-factor-detail-btn"
+                                      onClick={() => onOpenFactor(f.id)}
+                                      title="查看因子详情"
+                                    >
+                                      ↗
+                                    </button>
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          )}
+                        </div>
+                      ) : (
+                        <FactorActivityRankingCard
+                          asset="cgb"
+                          pinnedFactorId={selectedFactor?.id ?? null}
+                          onPinFactor={(id, name) =>
+                            setSelectedFactor((prev) => (prev?.id === id ? null : { id, name }))
+                          }
+                          onOpenFactor={onOpenFactor}
+                          onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
+                        />
+                      )}
+                      {cgbQuery.data.ai_summary ? (
+                        <AIMarketSummary
+                          data={cgbQuery.data.ai_summary}
+                          onClick={() => setDocDrawer({ type: 'forecast', reports: forecastQuery.data?.reports })}
+                        />
+                      ) : (
+                        <div className="tv-empty-state">AI 市场摘要暂无数据</div>
+                      )}
+                    </>
+                  )}
+
+                  {asset === 'credit' && (
+                    <>
+                      <div className="tv-metric-row">
+                        <span>{activeTenor} 整体信用利差</span>
+                        <strong>
+                          {creditQuery.data?.latest ? `${creditQuery.data.latest.spread_bp.toFixed(1)}bp` : '—'}
+                        </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>有效样本</span>
+                        <strong>{creditQuery.data?.sample_size ?? 0} 交易日</strong>
+                      </div>
+                      <p className="tv-method-copy">
+                        仅展示整体信用曲线相对同期限国债利差；暂无评级、行业或主体细分数据，不虚构细分排名。
+                      </p>
+                      <AssetForecastCapabilityCard asset="credit" selector={activeTenor} />
+                      <FactorActivityRankingCard
+                        asset="credit"
+                        onOpenFactor={onOpenFactor}
+                        onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
+                      />
+                    </>
+                  )}
+
+                  {asset === 'futures' && (
+                    <>
+                      <div className="tv-metric-row">
+                        <span>{activeVariety} 会员多空比</span>
+                        <strong>
+                          {futuresOverviewQuery.data?.comparison
+                            .find((c) => c.variety === activeVariety)
+                            ?.ratio?.toFixed(3) ?? '—'}
+                        </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>持仓日期</span>
+                        <strong>{futuresOverviewQuery.data?.trade_date ?? '—'}</strong>
+                      </div>
+                      <p className="tv-method-copy">
+                        当前基于中金所前20会员持仓跟踪机构情绪；缺少连续合约 OHLC 与换月口径前不绘制价格 K 线。
+                      </p>
+                      <AssetForecastCapabilityCard asset="futures" selector={activeVariety} />
+                      <FactorActivityRankingCard
+                        asset="futures"
+                        onOpenFactor={onOpenFactor}
+                        onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
+                      />
+                    </>
+                  )}
+
+                  {asset === 'ust' && (
+                    <>
+                      <div className="tv-metric-row">
+                        <span>{activeTenor} 美债收益率</span>
+                        <strong>{ustQuery.data?.latest ? `${ustQuery.data.latest.us.toFixed(3)}%` : '—'}</strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>{activeTenor} 中美利差</span>
+                        <strong>
+                          {ustQuery.data?.latest ? `${ustQuery.data.latest.spread_bp.toFixed(0)}bp` : '—'}
+                        </strong>
+                      </div>
+                      <p className="tv-method-copy">中美利差严格按双边共同有效交易日对齐，不按自然日硬拼。</p>
+                      <AssetForecastCapabilityCard asset="ust" selector={activeTenor} />
+                      <FactorActivityRankingCard
+                        asset="ust"
+                        onOpenFactor={onOpenFactor}
+                        onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
+                      />
+                    </>
+                  )}
                 </div>
-                {filesQuery.isLoading ? (
-                  <Skeleton height="80px" variant="rectangular" />
-                ) : (filesQuery.data?.items ?? []).length === 0 ? (
-                  <p className="tv-method-copy">文件库暂无资料。</p>
-                ) : (
-                  <ul className="tv-link-list">
-                    {(filesQuery.data?.items ?? []).slice(0, 5).map((file) => (
-                      <li key={file.id}>
-                        <Link to={file.open_url || '/file-library'}>
-                          <strong>{file.name}</strong>
-                          <span>{file.source} · {file.format}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              )}
+
+              {sideTab === 'research' && (
+                <div className="tv-inspector-section tv-research-list">
+                  <div className="tv-subhead">
+                    <span>我的关注</span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="tv-clear-link"
+                        onClick={() => {
+                          setLowerTab('watchlist')
+                          setLowerCollapsed(false)
+                        }}
+                      >
+                        透视图表
+                      </button>
+                      <Link to="/watchlist">管理 ↗</Link>
+                    </div>
+                  </div>
+                  <TerminalWatchlistPanel
+                    items={watchlistQuery.data?.items ?? []}
+                    isLoading={watchlistQuery.isLoading}
+                    onOpenNews={onOpenNews}
+                    onOpenFactor={onOpenFactor}
+                    onOpenResearchFactor={onOpenResearchFactor}
+                    onPinMacroSubPane={(code) => setSelectedMacroCode(code)}
+                    onSelectInstrument={(nextAsset, opts) => {
+                      if (onSelectInstrument) {
+                        onSelectInstrument(nextAsset, opts)
+                      } else if (nextAsset === 'futures' && opts.variety) {
+                        onChangeVariety(opts.variety)
+                      } else if (opts.tenor) {
+                        onChangeTenor(opts.tenor)
+                      }
+                      resetRange()
+                    }}
+                  />
+
+                  <div className="tv-subhead">
+                    <span>研究组合与持仓敞口</span>
+                    <Link to="/portfolio">组合管理 ↗</Link>
+                  </div>
+                  <PortfolioExposureCard
+                    asset={asset}
+                    assetLabel={meta.assetLabel}
+                    portfolios={portfoliosQuery.data?.items ?? []}
+                    primaryDetail={primaryPortfolioDetailQuery.data}
+                    isLoading={portfoliosQuery.isLoading}
+                  />
+
+                  <div className="tv-subhead">
+                    <span>最新 AI 策略</span>
+                    <Link to="/strategy">策略生成 ↗</Link>
+                  </div>
+                  {strategiesQuery.isLoading ? (
+                    <Skeleton height="64px" variant="rectangular" />
+                  ) : (strategiesQuery.data?.items ?? []).length === 0 ? (
+                    <p className="tv-method-copy">暂无策略记录；前往策略生成页可基于当前债市观点生成量化策略。</p>
+                  ) : (
+                    <ul className="tv-event-list">
+                      {(strategiesQuery.data?.items ?? []).slice(0, 3).map((st) => (
+                        <li key={st.id}>
+                          <button type="button" onClick={() => setDocDrawer({ type: 'strategy', id: st.id })}>
+                            <div className="tv-event-row-top">
+                              <span className="tv-event-tag">
+                                {st.summary?.instrument || st.instrument || '债市策略'}
+                              </span>
+                              <time>
+                                {st.summary?.annual_return ? `年化 ${st.summary.annual_return}` : ''}
+                                {st.summary?.verdict_passed ? ' · 通过' : ''}
+                              </time>
+                            </div>
+                            <strong>{st.title}</strong>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="tv-subhead">
+                    <span>已保存的研究卡</span>
+                    <Link to="/file-library">文件库 ↗</Link>
+                  </div>
+                  {cardsQuery.isLoading ? (
+                    <Skeleton height="80px" variant="rectangular" />
+                  ) : relevantCards.length === 0 ? (
+                    <p className="tv-method-copy">暂无研究卡；在对话中点击「保存为研究卡」即可归档至此。</p>
+                  ) : (
+                    <ul className="tv-event-list">
+                      {relevantCards.slice(0, 5).map((card) => (
+                        <li key={card.id}>
+                          <button type="button" onClick={() => setDocDrawer({ type: 'card', id: card.id })}>
+                            <div className="tv-event-row-top">
+                              <span className="tv-event-tag">{card.asset_label || '债市综合'}</span>
+                              <time>{card.date_range || (card.created_at || '').slice(0, 10)}</time>
+                            </div>
+                            <strong>{card.title}</strong>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="tv-subhead">
+                    <span>最近文件库资料</span>
+                    <Link to="/file-library">全部 ↗</Link>
+                  </div>
+                  {filesQuery.isLoading ? (
+                    <Skeleton height="80px" variant="rectangular" />
+                  ) : (filesQuery.data?.items ?? []).length === 0 ? (
+                    <p className="tv-method-copy">文件库暂无资料。</p>
+                  ) : (
+                    <ul className="tv-link-list">
+                      {(filesQuery.data?.items ?? []).slice(0, 5).map((file) => (
+                        <li key={file.id}>
+                          <Link to={file.open_url || '/file-library'}>
+                            <strong>{file.name}</strong>
+                            <span>
+                              {file.source} · {file.format}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display: sideTab === 'ai' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+                <InlineAiDock
+                  assetKey={asset}
+                  assetLabel={meta.assetLabel}
+                  tenor={primaryChart?.tenor}
+                  metricLabel={primaryChart?.metricLabel || meta.boardName}
+                  asOf={primaryChart?.asOf || '最新'}
+                  externalPrompt={pendingAiPrompt}
+                  onExternalPromptConsumed={() => setPendingAiPrompt(null)}
+                />
               </div>
-            )}
-
-            {sideTab === 'ai' && (
-              <InlineAiDock
-                assetKey={asset}
-                assetLabel={meta.assetLabel}
-                tenor={primaryChart?.tenor}
-                metricLabel={primaryChart?.metricLabel || meta.boardName}
-                asOf={primaryChart?.asOf || '最新'}
-              />
-            )}
-          </div>
-        </aside>
+            </div>
+          </aside>
+        )}
       </div>
+
+      <TerminalDocDrawer target={docDrawer} onClose={() => setDocDrawer(null)} onOpenNews={onOpenNews} />
     </section>
   )
 }

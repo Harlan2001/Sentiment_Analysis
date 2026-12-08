@@ -2,17 +2,19 @@
  * 市场研究工作台 — 四资产同屏研究视图 + 今日债市必看 + 预设研究看板
  * 默认“全部资产”保留公共新闻流与跨资产快照；点选任一资产后原位切换为该资产同屏研究视图。
  */
-import React, { FormEvent, useCallback, useState } from 'react'
+import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import DiscoverNewsPanel from '../components/DiscoverNewsPanel'
 import MarketSidePanel from '../components/MarketSidePanel'
 import NewsDetailPanel from '../components/NewsDetailPanel'
 import YieldDetailPanel from '../components/YieldDetailPanel'
 import FactorDetailPanel from '../components/FactorDetailPanel'
+import ResearchFactorDetailPanel from '../components/ResearchFactorDetailPanel'
 import { AssetScopeStrip, type AssetScope } from '../components/AssetScopeStrip'
 import { useQuery } from '@tanstack/react-query'
 import { fetchPlatformReadiness } from '@/api/market'
 import { ResearchContextBar } from '../components/ResearchContextBar'
+import { buildResearchUrl } from '../utils/researchContext'
 import {
   MarketAssetResearchView,
   type SideResearchTab,
@@ -25,6 +27,7 @@ type DetailView =
   | { type: 'news'; newsId: number }
   | { type: 'yield'; period: string }
   | { type: 'factor'; factorId: number }
+  | { type: 'researchFactor'; factorId: string }
   | null
 
 const PRESET_BOARDS: Array<{ asset: SingleAssetScope; label: string }> = [
@@ -45,19 +48,38 @@ const MarketPage: React.FC = () => {
     retry: false,
   })
   const [allAssetQuestion, setAllAssetQuestion] = useState('')
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const savedScrollTopRef = useRef<number>(0)
+  const wasDetailOpenRef = useRef<boolean>(false)
+
+  useEffect(() => {
+    const scroller = workspaceRef.current?.closest('.workspace-content') as HTMLElement | null
+    const isOpen = detailView !== null
+    if (isOpen && !wasDetailOpenRef.current) {
+      if (scroller) {
+        savedScrollTopRef.current = scroller.scrollTop
+        scroller.scrollTop = 0
+      }
+    } else if (!isOpen && wasDetailOpenRef.current) {
+      if (scroller) {
+        const targetTop = savedScrollTopRef.current
+        window.requestAnimationFrame(() => {
+          scroller.scrollTop = targetTop
+        })
+      }
+    }
+    wasDetailOpenRef.current = isOpen
+  }, [detailView])
 
   const rawAsset = searchParams.get('asset')
   const asset: AssetScope =
-    rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust'
-      ? rawAsset
-      : 'all'
+    rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust' ? rawAsset : 'all'
   const tenor = searchParams.get('tenor') || '10Y'
   const variety = searchParams.get('variety') || 'T'
+  const contract = searchParams.get('contract') || ''
   const rawRange = searchParams.get('range')
   const range: TimeRangeKey =
-    rawRange === '15d' || rawRange === '30d' || rawRange === '90d' || rawRange === 'all'
-      ? rawRange
-      : '30d'
+    rawRange === '15d' || rawRange === '30d' || rawRange === '90d' || rawRange === 'all' ? rawRange : '30d'
   const rawSideTab = searchParams.get('sideTab')
   const sideTab: SideResearchTab =
     rawSideTab === 'quotes' ||
@@ -77,22 +99,23 @@ const MarketPage: React.FC = () => {
       }
       setSearchParams(params)
     },
-    [searchParams, setSearchParams],
+    [searchParams, setSearchParams]
   )
 
   const changeAsset = useCallback(
     (next: AssetScope, options?: { tenor?: string; variety?: string }) => {
       if (next === 'all') {
-        updateParams({ asset: null, tenor: null, variety: null, sideTab: null })
+        updateParams({ asset: null, tenor: null, variety: null, contract: null, sideTab: null })
       } else {
         updateParams({
           asset: next,
           tenor: options?.tenor ?? (next === 'futures' ? null : '10Y'),
           variety: options?.variety ?? (next === 'futures' ? 'T' : null),
+          contract: null,
         })
       }
     },
-    [updateParams],
+    [updateParams]
   )
 
   React.useEffect(() => {
@@ -130,7 +153,7 @@ const MarketPage: React.FC = () => {
   }
 
   return (
-    <div className="market-workspace">
+    <div ref={workspaceRef} className={`market-workspace${detailView ? ' is-detail-open' : ''}`}>
       {asset === 'all' ? (
         <div className="market-asset-scope">
           <AssetScopeStrip value={asset} onChange={(next) => changeAsset(next)} />
@@ -145,11 +168,7 @@ const MarketPage: React.FC = () => {
             <div className="market-preset-links">
               <span>预设看板</span>
               {PRESET_BOARDS.map((board) => (
-                <button
-                  key={board.asset}
-                  type="button"
-                  onClick={() => changeAsset(board.asset)}
-                >
+                <button key={board.asset} type="button" onClick={() => changeAsset(board.asset)}>
                   {board.label}
                 </button>
               ))}
@@ -162,17 +181,15 @@ const MarketPage: React.FC = () => {
                 placeholder="询问今日债券市场的任何问题（不遮挡图表）…"
                 aria-label="询问今日债券市场"
               />
-              <button type="submit" disabled={!allAssetQuestion.trim()}>问 AI</button>
+              <button type="submit" disabled={!allAssetQuestion.trim()}>
+                问 AI
+              </button>
             </form>
           </div>
         </div>
       ) : (
         <div className="tv-compact-asset-bar" aria-label="预设研究看板切换">
-          <button
-            type="button"
-            className="tv-back-overview-btn"
-            onClick={() => changeAsset('all')}
-          >
+          <button type="button" className="tv-back-overview-btn" onClick={() => changeAsset('all')}>
             ← 全部资产
           </button>
           <div className="tv-compact-board-tabs">
@@ -211,40 +228,59 @@ const MarketPage: React.FC = () => {
           asset={asset}
           tenor={tenor}
           variety={variety}
+          contract={contract}
           range={range}
           sideTab={sideTab}
           onChangeTenor={(next) => updateParams({ tenor: next })}
-          onChangeVariety={(next) => updateParams({ variety: next })}
+          onChangeVariety={(next) => updateParams({ variety: next, contract: null })}
+          onChangeContract={(next) => updateParams({ contract: next || null })}
           onChangeRange={(next) => updateParams({ range: next })}
           onChangeSideTab={(next) => updateParams({ sideTab: next })}
           onSelectInstrument={(nextAsset, opts) => changeAsset(nextAsset, opts)}
           onOpenNews={(newsId) => openDetail({ type: 'news', newsId })}
           onOpenFactor={(factorId) => openDetail({ type: 'factor', factorId })}
+          onOpenResearchFactor={(factorId) => openDetail({ type: 'researchFactor', factorId })}
           onOpenYield={(period) => openDetail({ type: 'yield', period })}
         />
       )}
 
-      {detailView?.type === 'news' && (
-        <NewsDetailPanel
-          newsId={detailView.newsId}
-          onClose={handleCloseDetail}
-          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
-        />
-      )}
-      {detailView?.type === 'yield' && (
-        <YieldDetailPanel
-          period={detailView.period}
-          onClose={handleCloseDetail}
-          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
-        />
-      )}
-      {detailView?.type === 'factor' && (
-        <FactorDetailPanel
-          factorId={detailView.factorId}
-          onClose={handleCloseDetail}
-          onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
-          onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
-        />
+      {detailView && (
+        <div className="tv-detail-layer">
+          {detailView.type === 'news' && (
+            <NewsDetailPanel
+              key={detailView.newsId}
+              newsId={detailView.newsId}
+              closeLabel={asset === 'all' ? '返回发现页' : '返回看板'}
+              onClose={handleCloseDetail}
+              onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+            />
+          )}
+          {detailView.type === 'yield' && (
+            <YieldDetailPanel
+              key={detailView.period}
+              period={detailView.period}
+              onClose={handleCloseDetail}
+              onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+            />
+          )}
+          {detailView.type === 'factor' && (
+            <FactorDetailPanel
+              key={detailView.factorId}
+              factorId={detailView.factorId}
+              onClose={handleCloseDetail}
+              onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
+              onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
+            />
+          )}
+          {detailView.type === 'researchFactor' && (
+            <ResearchFactorDetailPanel
+              key={detailView.factorId}
+              factorId={detailView.factorId}
+              onClose={handleCloseDetail}
+              onNavigateContext={(pathname, nextContext) => navigate(buildResearchUrl(pathname, nextContext, '/market'))}
+            />
+          )}
+        </div>
       )}
     </div>
   )

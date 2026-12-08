@@ -1,7 +1,9 @@
-import { FormEvent, useRef, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { fetchDiscoverNews, fetchMarketPanel } from '@/api/market'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { fetchDiscoverNews, fetchMarketPanel, fetchRecommendRankings } from '@/api/market'
 import { fetchCreditSpreadOverview } from '@/api/creditSpread'
 import { fetchFuturesOverview } from '@/api/futures'
 import { fetchTreasurySpread } from '@/api/treasury'
@@ -14,15 +16,9 @@ import type { SingleAssetScope } from './MarketAssetResearchView'
 
 /* ── 纯函数：均线 / 分位线 / 对比曲线对齐 ─────────────────────────── */
 
-export type IndicatorKey = 'ma5' | 'ma20' | 'ma60' | 'percentiles'
+export type IndicatorKey = 'ma5' | 'ma20' | 'ma60' | 'percentiles' | 'dailyBars'
 
-export type CompareSymbolKey =
-  | ''
-  | 'cgb:10Y'
-  | 'cgb:30Y'
-  | 'credit:10Y'
-  | 'futures:T'
-  | 'ust:10Y'
+export type CompareSymbolKey = '' | 'cgb:10Y' | 'cgb:30Y' | 'credit:10Y' | 'futures:T' | 'ust:10Y'
 
 export const COMPARE_OPTIONS: Array<{ key: CompareSymbolKey; label: string; unit: string; color: string }> = [
   { key: '', label: '+ 叠加对比', unit: '', color: '#9bb4f0' },
@@ -50,9 +46,7 @@ export function computeMovingAverage(values: Array<number | null>, period: numbe
 }
 
 export function computePercentiles(values: Array<number | null>): { p25: number; p50: number; p75: number } | null {
-  const sorted = values
-    .filter((v): v is number => v !== null && Number.isFinite(v))
-    .sort((a, b) => a - b)
+  const sorted = values.filter((v): v is number => v !== null && Number.isFinite(v)).sort((a, b) => a - b)
   if (sorted.length < 4) return null
   const pick = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))]
   return { p25: pick(0.25), p50: pick(0.5), p75: pick(0.75) }
@@ -62,7 +56,7 @@ export function alignCompareSeries(
   baseDates: string[],
   compareDates: string[],
   compareValues: Array<number | null>,
-  asOfYear: string,
+  asOfYear: string
 ): Array<number | null> {
   const map = new Map<string, number | null>()
   const normalize = (d: string) => {
@@ -125,7 +119,7 @@ export function MarketQuotesPanel({
   })
 
   const cgbItems = (cgbQ.data?.yields.items ?? []).filter((row) =>
-    ['1Y', '3Y', '5Y', '7Y', '10Y', '30Y'].includes(row.period),
+    ['1Y', '3Y', '5Y', '7Y', '10Y', '30Y'].includes(row.period)
   )
   const futuresItems = futuresQ.data?.comparison ?? []
 
@@ -175,7 +169,7 @@ export function MarketQuotesPanel({
         </button>
         {!collapsed.credit && (
           <ul className="tv-quote-rows">
-            {['1Y', '3Y', '5Y', '10Y'].map((term) => {
+            {['1Y', '2Y', '3Y', '5Y', '7Y', '10Y'].map((term) => {
               const isActive = activeAsset === 'credit' && activeTenor === term
               const latest10 = term === '10Y' ? creditQ.data?.latest?.spread_bp : null
               return (
@@ -239,6 +233,8 @@ export function MarketQuotesPanel({
             {['2Y', '10Y', '30Y'].map((term) => {
               const isActive = activeAsset === 'ust' && activeTenor === term
               const latest10 = term === '10Y' ? ustQ.data?.latest : null
+              const curvePt = (ustQ.data?.curve ?? []).find((c) => c.term === term)
+              const yieldVal = latest10 ? latest10.us : (curvePt?.value ?? null)
               return (
                 <li key={term}>
                   <button
@@ -247,9 +243,9 @@ export function MarketQuotesPanel({
                     onClick={() => onSelectInstrument('ust', { tenor: term })}
                   >
                     <span className="tv-quote-sym">UST {term}</span>
-                    <strong>{latest10 ? `${latest10.us.toFixed(3)}%` : '查看'}</strong>
+                    <strong>{yieldVal != null ? `${yieldVal.toFixed(3)}%` : '查看'}</strong>
                     <em className="tone-flat">
-                      {latest10 ? `利差 ${latest10.spread_bp.toFixed(0)}bp` : '双边对齐'}
+                      {latest10 ? `利差 ${latest10.spread_bp.toFixed(0)}bp` : curvePt ? '美债曲线' : '双边对齐'}
                     </em>
                   </button>
                 </li>
@@ -267,19 +263,42 @@ export function MarketQuotesPanel({
 export function IntelFeedPanel({
   asset,
   onOpenNews,
+  onOpenFactor,
+  onOpenPolicy,
+  onOpenSummary,
 }: {
   asset: SingleAssetScope
   onOpenNews: (newsId: number) => void
+  onOpenFactor?: (factorId: number) => void
+  onOpenPolicy?: (docId: number) => void
+  onOpenSummary?: (taskId: number) => void
 }) {
-  const [subTab, setSubTab] = useState<'news' | 'policy' | 'reports' | 'summary'>('news')
+  const [subTab, setSubTab] = useState<'news' | 'hot' | 'policy' | 'reports' | 'summary'>('news')
+  const [sortMode, setSortMode] = useState<'latest' | 'recommend'>('latest')
+  const [hotTab, setHotTab] = useState<'news' | 'factor' | 'direction'>('news')
   const [directionFilter, setDirectionFilter] = useState<'all' | 'positive' | 'negative'>('all')
   const [expandedReportId, setExpandedReportId] = useState<number | null>(null)
 
+  const effectiveDirection = asset === 'cgb' && directionFilter !== 'all' ? directionFilter : undefined
+
   const newsQ = useQuery({
-    queryKey: ['market-intel', 'news', asset],
-    queryFn: () => fetchDiscoverNews({ page: 1, page_size: 16, sort: 'latest' }),
+    queryKey: ['market-intel', 'news', asset, sortMode, effectiveDirection ?? 'all'],
+    queryFn: () =>
+      fetchDiscoverNews({
+        page: 1,
+        page_size: 16,
+        sort: sortMode,
+        ...(effectiveDirection ? { direction: effectiveDirection } : {}),
+      }),
     enabled: subTab === 'news',
     staleTime: 2 * 60 * 1000,
+  })
+  const hotQ = useQuery({
+    queryKey: ['market-intel', 'recommend-rankings', 7],
+    queryFn: () => fetchRecommendRankings(7),
+    enabled: subTab === 'hot',
+    staleTime: 2 * 60 * 1000,
+    retry: false,
   })
   const policyQ = useQuery({
     queryKey: ['market-intel', 'policy'],
@@ -304,8 +323,8 @@ export function IntelFeedPanel({
   })
 
   const filteredNews = (newsQ.data?.items ?? []).filter((item) => {
-    if (directionFilter === 'all') return true
-    return item.direction === directionFilter
+    if (!effectiveDirection) return true
+    return item.direction === effectiveDirection
   })
 
   return (
@@ -314,6 +333,7 @@ export function IntelFeedPanel({
         {(
           [
             ['news', '快讯'],
+            ['hot', '热榜'],
             ['policy', '政策'],
             ['reports', '研报'],
             ['summary', '日报'],
@@ -334,36 +354,54 @@ export function IntelFeedPanel({
 
       {subTab === 'news' && (
         <>
-          {asset === 'cgb' && (
-            <div className="tv-intel-filter-row">
+          <div className="tv-intel-filter-row" style={{ justifyContent: 'space-between' }}>
+            <div style={{ display: 'inline-flex', gap: 4 }}>
               {(
                 [
-                  ['all', '全部'],
-                  ['positive', '利多'],
-                  ['negative', '利空'],
+                  ['latest', '最新'],
+                  ['recommend', '重要'],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
-                  className={directionFilter === key ? 'active' : ''}
-                  onClick={() => setDirectionFilter(key)}
+                  className={sortMode === key ? 'active' : ''}
+                  onClick={() => setSortMode(key)}
                 >
                   {label}
                 </button>
               ))}
             </div>
-          )}
-          {asset !== 'cgb' && (
-            <p className="tv-scope-hint">
-              以下为公共债市事件，不直接等同于当前资产的方向标签。
-            </p>
-          )}
+            {asset === 'cgb' && (
+              <div style={{ display: 'inline-flex', gap: 4 }}>
+                {(
+                  [
+                    ['all', '全部'],
+                    ['positive', '利多'],
+                    ['negative', '利空'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={directionFilter === key ? 'active' : ''}
+                    onClick={() => setDirectionFilter(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {asset !== 'cgb' && <p className="tv-scope-hint">以下为公共债市事件，不直接等同于当前资产的方向标签。</p>}
           {newsQ.isLoading ? (
             <Skeleton height="220px" variant="rectangular" />
           ) : newsQ.isError ? (
             <div className="tv-empty-state">
-              动态加载失败 <button type="button" onClick={() => void newsQ.refetch()}>重试</button>
+              动态加载失败{' '}
+              <button type="button" onClick={() => void newsQ.refetch()}>
+                重试
+              </button>
             </div>
           ) : filteredNews.length === 0 ? (
             <div className="tv-empty-state">暂无匹配的市场动态</div>
@@ -394,6 +432,102 @@ export function IntelFeedPanel({
         </>
       )}
 
+      {subTab === 'hot' && (
+        <>
+          <div className="tv-intel-filter-row">
+            {(
+              [
+                ['news', '新闻榜 Top10'],
+                ['factor', '因子榜 Top10'],
+                ['direction', '多空榜 Top5'],
+              ] as const
+            ).map(([key, label]) => (
+              <button key={key} type="button" className={hotTab === key ? 'active' : ''} onClick={() => setHotTab(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {hotQ.isLoading ? (
+            <Skeleton height="200px" variant="rectangular" />
+          ) : !hotQ.data ? (
+            <div className="tv-empty-state">热榜暂不可用</div>
+          ) : hotTab === 'news' ? (
+            <ul className="tv-event-list">
+              {(hotQ.data.top_news ?? []).slice(0, 10).map((item, idx) => (
+                <li key={item.id}>
+                  <button type="button" onClick={() => onOpenNews(item.id)}>
+                    <div className="tv-event-row-top">
+                      <span className="tv-event-tag">
+                        #{idx + 1} ·{' '}
+                        {item.direction === 'positive' ? '利多' : item.direction === 'negative' ? '利空' : '中性'}
+                      </span>
+                      <time>{(item.pub_time || '').slice(5, 16)}</time>
+                    </div>
+                    <strong>{item.title}</strong>
+                    <small>{item.final_score != null ? `重要度 ${Math.round(item.final_score)}` : '推荐热榜'}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : hotTab === 'factor' ? (
+            <ul className="tv-factor-rows">
+              {(hotQ.data.hot_factors ?? []).slice(0, 10).map((f, idx) => {
+                const maxCnt = Math.max(...(hotQ.data?.hot_factors ?? []).map((x) => x.news_count), 1)
+                return (
+                  <li key={f.id}>
+                    <button type="button" className="tv-factor-pin-btn" onClick={() => onOpenFactor?.(f.id)}>
+                      <span className="tv-factor-rank">{idx + 1}</span>
+                      <span className="tv-factor-name" title={f.name}>
+                        {f.name}
+                      </span>
+                      <span className="tv-factor-bar">
+                        <i style={{ width: `${Math.max(6, Math.round((f.news_count / maxCnt) * 100))}%` }} />
+                      </span>
+                      <span className="tv-factor-score">{f.news_count}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="tv-subhead">
+                <span className="tone-up">利多 Top 5</span>
+              </div>
+              <ul className="tv-event-list">
+                {(hotQ.data.direction_board?.positive ?? []).slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => onOpenNews(item.id)}>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
+                        {(item.pub_time || '').slice(5, 16)}
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="tv-subhead">
+                <span className="tone-down">利空 Top 5</span>
+              </div>
+              <ul className="tv-event-list">
+                {(hotQ.data.direction_board?.negative ?? []).slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => onOpenNews(item.id)}>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
+                        {(item.pub_time || '').slice(5, 16)}
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+
       {subTab === 'policy' && (
         <>
           <div className="tv-subhead">
@@ -405,15 +539,16 @@ export function IntelFeedPanel({
           ) : (policyQ.data?.items ?? []).length === 0 ? (
             <div className="tv-empty-state">暂无已解析政策文件</div>
           ) : (
-            <ul className="tv-link-list">
+            <ul className="tv-event-list">
               {(policyQ.data?.items ?? []).slice(0, 8).map((doc) => (
                 <li key={doc.id}>
-                  <Link to={`/computer/policy/${doc.id}`}>
+                  <button type="button" onClick={() => onOpenPolicy?.(doc.id)}>
+                    <div className="tv-event-row-top">
+                      <span className="tv-event-tag">{doc.issuer || '政策文件'}</span>
+                      <time>{(doc.publish_date || doc.created_at || '').slice(0, 10)}</time>
+                    </div>
                     <strong>{doc.title}</strong>
-                    <span>
-                      {doc.issuer || '政策文件'} · {(doc.publish_date || doc.created_at || '').slice(0, 10)}
-                    </span>
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -437,19 +572,14 @@ export function IntelFeedPanel({
                 const open = expandedReportId === rep.id
                 return (
                   <li key={rep.id}>
-                    <button
-                      type="button"
-                      onClick={() => setExpandedReportId(open ? null : rep.id)}
-                    >
+                    <button type="button" onClick={() => setExpandedReportId(open ? null : rep.id)}>
                       <div className="tv-event-row-top">
                         <span className="tv-event-tag">{rep.institution || '研报'}</span>
                         <time>{(rep.publish_date || '').slice(0, 10)}</time>
                       </div>
                       <strong>{rep.title}</strong>
                       {open && (rep.ai_summary || rep.ai_market_view) && (
-                        <small className="tv-report-excerpt">
-                          {rep.ai_summary || rep.ai_market_view}
-                        </small>
+                        <small className="tv-report-excerpt">{rep.ai_summary || rep.ai_market_view}</small>
                       )}
                     </button>
                   </li>
@@ -471,19 +601,21 @@ export function IntelFeedPanel({
           ) : (summaryQ.data?.items ?? []).length === 0 ? (
             <div className="tv-empty-state">暂无新闻总结任务</div>
           ) : (
-            <ul className="tv-link-list">
+            <ul className="tv-event-list">
               {(summaryQ.data?.items ?? []).slice(0, 6).map((task) => (
                 <li key={task.id}>
-                  <Link to={`/computer/news/${task.id}`}>
+                  <button type="button" onClick={() => onOpenSummary?.(task.id)}>
+                    <div className="tv-event-row-top">
+                      <span className="tv-event-tag">{task.news_count} 条资讯</span>
+                      <time>{task.start_date}</time>
+                    </div>
                     <strong>
                       {task.start_date === task.end_date
                         ? `${task.start_date} 债市日报`
                         : `${task.start_date} ~ ${task.end_date} 总结`}
                     </strong>
-                    <span>
-                      {task.news_count} 条资讯 · {task.focus || '综合复盘'}
-                    </span>
-                  </Link>
+                    <small>{task.focus || '综合复盘'}</small>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -511,12 +643,16 @@ export function InlineAiDock({
   tenor,
   metricLabel,
   asOf,
+  externalPrompt,
+  onExternalPromptConsumed,
 }: {
   assetKey: SingleAssetScope
   assetLabel: string
   tenor?: string
   metricLabel: string
   asOf: string
+  externalPrompt?: { id: number; text: string } | null
+  onExternalPromptConsumed?: () => void
 }) {
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<InlineMsg[]>([])
@@ -524,18 +660,26 @@ export function InlineAiDock({
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const convIdRef = useRef<string | null>(null)
+  const lastExternalIdRef = useRef<number>(0)
+  const threadRef = useRef<HTMLDivElement | null>(null)
 
-  const sendQuestion = async (question: string) => {
+  useEffect(() => {
+    const el = threadRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages])
+
+  const sendQuestion = async (question: string, alreadyHasContext = false) => {
     const trimmed = question.trim()
     if (!trimmed || sending) return
 
     setSending(true)
     setInput('')
+    const displayText = alreadyHasContext ? trimmed.replace(/^\[研究上下文[^\]]*\]\s*/, '') : trimmed
     const userMsgId = `u-${Date.now()}`
     const asstMsgId = `a-${Date.now() + 1}`
     setMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content: trimmed, status: 'done' },
+      { id: userMsgId, role: 'user', content: displayText, status: 'done' },
       { id: asstMsgId, role: 'assistant', content: '', status: 'streaming', toolHint: '正在连接投研助手...' },
     ])
 
@@ -547,47 +691,58 @@ export function InlineAiDock({
         convIdRef.current = cid
         setConversationId(cid)
       }
-      const ctx = `[研究上下文 | 资产：${assetLabel}${tenor ? ` · ${tenor}` : ''} | 指标：${metricLabel} | 数据截至：${asOf}]`
-      await sendMessage(cid, `${ctx}\n${trimmed}`, `mkt-${Date.now()}`, (ev) => {
+      const payload = alreadyHasContext
+        ? trimmed
+        : `[研究上下文 | 资产：${assetLabel}${tenor ? ` · ${tenor}` : ''} | 指标：${metricLabel} | 数据截至：${asOf}]\n${trimmed}`
+      await sendMessage(cid, payload, `mkt-${Date.now()}`, (ev) => {
         if (ev.event === 'assistant.thinking') {
           const hint = ev.data.tool_name ? `正在调用 ${ev.data.tool_name}...` : '正在分析...'
           setMessages((prev) => prev.map((m) => (m.id === asstMsgId ? { ...m, toolHint: hint } : m)))
         } else if (ev.event === 'assistant.delta') {
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === asstMsgId ? { ...m, content: m.content + ev.data.delta, toolHint: undefined } : m,
-            ),
+              m.id === asstMsgId ? { ...m, content: m.content + ev.data.delta, toolHint: undefined } : m
+            )
           )
         } else if (ev.event === 'assistant.completed') {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === asstMsgId
                 ? { ...m, content: ev.data.message.content || m.content, status: 'done', toolHint: undefined }
-                : m,
-            ),
+                : m
+            )
           )
         } else if (ev.event === 'assistant.failed') {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === asstMsgId
                 ? { ...m, content: ev.data.error?.message || '生成失败', status: 'error', toolHint: undefined }
-                : m,
-            ),
+                : m
+            )
           )
         }
       })
       setMessages((prev) =>
-        prev.map((m) => (m.id === asstMsgId && m.status === 'streaming' ? { ...m, status: 'done', toolHint: undefined } : m)),
+        prev.map((m) =>
+          m.id === asstMsgId && m.status === 'streaming' ? { ...m, status: 'done', toolHint: undefined } : m
+        )
       )
     } catch (err) {
       const msg = err instanceof Error ? err.message : '发送失败，请稍后重试'
       setMessages((prev) =>
-        prev.map((m) => (m.id === asstMsgId ? { ...m, content: msg, status: 'error', toolHint: undefined } : m)),
+        prev.map((m) => (m.id === asstMsgId ? { ...m, content: msg, status: 'error', toolHint: undefined } : m))
       )
     } finally {
       setSending(false)
     }
   }
+
+  useEffect(() => {
+    if (!externalPrompt || externalPrompt.id === lastExternalIdRef.current) return
+    lastExternalIdRef.current = externalPrompt.id
+    void sendQuestion(externalPrompt.text, true)
+    onExternalPromptConsumed?.()
+  }, [externalPrompt])
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -618,16 +773,31 @@ export function InlineAiDock({
     `结合最新政策和新闻，给下一步关注点`,
   ]
 
+  const handleNewChat = () => {
+    if (sending) return
+    setMessages([])
+    setConversationId(null)
+    convIdRef.current = null
+  }
+
   return (
     <div className="tv-inline-ai">
       <div className="tv-inline-ai-head">
-        <span>上下文：{assetLabel}{tenor ? ` · ${tenor}` : ''}</span>
-        {conversationId && (
-          <Link to={`/chat/${conversationId}`}>全屏对话 ↗</Link>
-        )}
+        <span>
+          上下文：{assetLabel}
+          {tenor ? ` · ${tenor}` : ''}
+        </span>
+        <div className="tv-inline-ai-head-actions">
+          {messages.length > 0 && (
+            <button type="button" className="tv-clear-link" onClick={handleNewChat} disabled={sending}>
+              + 新对话
+            </button>
+          )}
+          {conversationId && <Link to={`/chat/${conversationId}`}>全屏对话 ↗</Link>}
+        </div>
       </div>
 
-      <div className="tv-inline-ai-thread">
+      <div className="tv-inline-ai-thread" ref={threadRef}>
         {messages.length === 0 ? (
           <div className="tv-inline-ai-empty">
             <p>不离开当前看板直接向 AI 提问，自动附带当前资产与指标上下文。</p>
@@ -643,7 +813,19 @@ export function InlineAiDock({
           messages.map((m) => (
             <div key={m.id} className={`tv-inline-msg is-${m.role}`}>
               <div className="tv-inline-msg-body">
-                {m.content || (m.toolHint ? <em className="tv-inline-hint">{m.toolHint}</em> : '...')}
+                {m.content ? (
+                  m.role === 'assistant' ? (
+                    <div className="tv-inline-md">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    m.content
+                  )
+                ) : m.toolHint ? (
+                  <em className="tv-inline-hint">{m.toolHint}</em>
+                ) : (
+                  '...'
+                )}
               </div>
               {m.role === 'assistant' && m.status === 'done' && m.content && (
                 <div className="tv-inline-msg-actions">
