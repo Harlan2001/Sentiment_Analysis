@@ -55,37 +55,46 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
   }
 
   if (isError || !data) {
-    return (
-      <div className="flex items-center justify-center h-64 text-[#8b949e] text-xs p-4">
-        市场数据加载失败
-      </div>
-    )
+    return <div className="flex items-center justify-center h-64 text-[#8b949e] text-xs p-4">市场数据加载失败</div>
   }
 
   return (
     <div className="flex flex-col gap-2 p-2">
       <section className="cross-asset-snapshot" aria-label="跨资产快照">
-        <header><span>跨资产快照</span><button type="button" onClick={() => navigate('/info')}>市场数据 ↗</button></header>
+        <header>
+          <span>跨资产快照</span>
+          <button type="button" onClick={() => navigate('/info')}>
+            市场 ↗
+          </button>
+        </header>
         <div>
           <button type="button" onClick={() => navigate('/info?asset=cgb')}>
-            <span>中国10Y</span><strong>{data.yields.items.find((item) => item.period === '10Y')?.value.toFixed(3) ?? '—'}%</strong>
+            <span>中国10Y</span>
+            <strong>{data.yields.items.find((item) => item.period === '10Y')?.value.toFixed(3) ?? '—'}%</strong>
           </button>
           <button type="button" onClick={() => navigate('/info?asset=credit')}>
-            <span>10Y信用利差</span><strong>{credit.data?.latest ? `${credit.data.latest.spread_bp.toFixed(1)}bp` : '—'}</strong>
+            <span>10Y信用利差</span>
+            <strong>{credit.data?.latest ? `${credit.data.latest.spread_bp.toFixed(1)}bp` : '—'}</strong>
           </button>
           <button type="button" onClick={() => navigate('/info?asset=futures')}>
-            <span>T会员多空比</span><strong>{futures.data?.comparison.find((item) => item.variety === 'T')?.ratio?.toFixed(3) ?? '—'}</strong>
+            <span>T会员多空比</span>
+            <strong>{futures.data?.comparison.find((item) => item.variety === 'T')?.ratio?.toFixed(3) ?? '—'}</strong>
           </button>
           <button type="button" onClick={() => navigate('/info?asset=ust')}>
-            <span>美国10Y</span><strong>{ust.data?.latest ? `${ust.data.latest.us.toFixed(3)}%` : '—'}</strong>
+            <span>美国10Y</span>
+            <strong>{ust.data?.latest ? `${ust.data.latest.us.toFixed(3)}%` : '—'}</strong>
           </button>
           <button type="button" onClick={() => navigate('/info?asset=ust')}>
-            <span>10Y中美利差</span><strong>{ust.data?.latest ? `${ust.data.latest.spread_bp.toFixed(0)}bp` : '—'}</strong>
+            <span>10Y中美利差</span>
+            <strong>{ust.data?.latest ? `${ust.data.latest.spread_bp.toFixed(0)}bp` : '—'}</strong>
           </button>
         </div>
         <p>各指标使用自身最近有效市场日期，点击进入对应资产详情。</p>
       </section>
-      <div className="market-side-context-label"><span>当前资产详情</span><strong>中国国债</strong></div>
+      <div className="market-side-context-label">
+        <span>当前资产详情</span>
+        <strong>中国国债</strong>
+      </div>
       <YieldCardGrid yields={data.yields} onYieldClick={onYieldClick} />
       <FactorActivityBar factors={data.factors} onFactorClick={onFactorClick} />
       {data.ai_summary ? (

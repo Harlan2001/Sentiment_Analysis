@@ -346,7 +346,7 @@ export function TerminalAlertsPopover({
         object_type: 'instrument',
         object_id: `${asset}:${instrumentId}`,
         title: `${assetLabel} ${instrumentId}`,
-        source_url: `/market?asset=${asset}`,
+        source_url: `/info?asset=${asset}`,
         asset_type: currentAssetType,
         instrument_id: instrumentId,
       })

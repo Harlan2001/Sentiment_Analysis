@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { ForecastGaugeCard } from './ForecastGaugeCard'
+import { InlineAiDock, IntelFeedPanel, MarketQuotesPanel } from './MarketTerminalBatch1'
 import { FactorScreenerPane } from './MarketTerminalBatch2'
 import { TerminalAlertsPopover, TerminalPortfolioDockPane, TerminalWatchlistPanel } from './MarketPortfolioWatchlist'
 import { TerminalBacktestPane, TerminalStrategyDockPane } from './MarketBacktestStrategy'
@@ -20,6 +21,17 @@ const mockMarketApi = vi.hoisted(() => ({
   fetchAllFactors: vi.fn(),
   fetchForecastReport: vi.fn(),
   fetchForecastHistory: vi.fn(),
+  fetchMarketPanel: vi.fn(),
+  fetchDiscoverNews: vi.fn(),
+}))
+
+const mockSideMarketApis = vi.hoisted(() => ({
+  fetchCreditSpreadOverview: vi.fn(),
+  fetchFuturesOverview: vi.fn(),
+  fetchTreasurySpread: vi.fn(),
+  createConversation: vi.fn(),
+  sendMessage: vi.fn(),
+  createResearchCard: vi.fn(),
 }))
 
 const mockWatchlistApi = vi.hoisted(() => ({
@@ -60,6 +72,31 @@ vi.mock('@/api/watchlist', async () => {
   return {
     ...actual,
     ...mockWatchlistApi,
+  }
+})
+
+vi.mock('@/api/creditSpread', async () => {
+  const actual = await vi.importActual<typeof import('@/api/creditSpread')>('@/api/creditSpread')
+  return { ...actual, fetchCreditSpreadOverview: mockSideMarketApis.fetchCreditSpreadOverview }
+})
+
+vi.mock('@/api/futures', async () => {
+  const actual = await vi.importActual<typeof import('@/api/futures')>('@/api/futures')
+  return { ...actual, fetchFuturesOverview: mockSideMarketApis.fetchFuturesOverview }
+})
+
+vi.mock('@/api/treasury', async () => {
+  const actual = await vi.importActual<typeof import('@/api/treasury')>('@/api/treasury')
+  return { ...actual, fetchTreasurySpread: mockSideMarketApis.fetchTreasurySpread }
+})
+
+vi.mock('@/api/chat', async () => {
+  const actual = await vi.importActual<typeof import('@/api/chat')>('@/api/chat')
+  return {
+    ...actual,
+    createConversation: mockSideMarketApis.createConversation,
+    sendMessage: mockSideMarketApis.sendMessage,
+    createResearchCard: mockSideMarketApis.createResearchCard,
   }
 })
 
@@ -705,5 +742,157 @@ describe('TerminalBacktestPane、TerminalStrategyDockPane 与策略报告抽屉'
     // 切到 v1 版本应更新代码区
     await user.selectOptions(screen.getByLabelText('切换策略版本'), '1')
     expect(screen.getByText('def run_v1(): pass')).toBeInTheDocument()
+  })
+})
+
+describe('市场右侧边栏增强（行情、相关动态与侧栏 AI 追问）', () => {
+  it('renders full credit term structure in MarketQuotesPanel and filters instruments', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    mockMarketApi.fetchMarketPanel.mockResolvedValue({
+      yields: {
+        data_as_of: '2026-12-07',
+        items: [{ period: '10Y', label: '10年国债', value: 1.55, diff_bp: -1.0 }],
+      },
+      factors: [],
+      ai_summary: null,
+    })
+    mockSideMarketApis.fetchCreditSpreadOverview.mockResolvedValue({
+      term: '10Y',
+      latest: { date: '2026-12-04', credit: 1.64, gov: 1.55, spread_bp: 9.0 },
+      available_terms: ['1Y', '3Y', '5Y', '10Y'],
+      series: [],
+      term_structure: [
+        { term: '3Y', credit: 1.48, gov: 1.32, spread_bp: 16.2 },
+        { term: '10Y', credit: 1.64, gov: 1.55, spread_bp: 9.0 },
+      ],
+    })
+    mockSideMarketApis.fetchFuturesOverview.mockResolvedValue({
+      trade_date: '2026-12-02',
+      comparison: [{ variety: 'TL', label: '30年期', ratio: 0.912, long_total: 1200, short_total: 1315 }],
+    })
+    mockSideMarketApis.fetchTreasurySpread.mockResolvedValue({
+      term: '10Y',
+      latest: { date: '2026-12-03', us: 4.18, cn: 1.55, spread_bp: -263 },
+      available_terms: ['2Y', '10Y', '30Y'],
+      series: [],
+      curve: [{ term: '30Y', value: 4.35 }],
+    })
+
+    renderWithProviders(
+      <MarketQuotesPanel activeAsset="cgb" activeTenor="10Y" activeVariety="T" onSelectInstrument={onSelect} />
+    )
+
+    expect(await screen.findByText('16.2bp')).toBeInTheDocument()
+    expect(screen.getByText('CGB 10Y')).toBeInTheDocument()
+    await user.click(screen.getByText('TL 合约'))
+    expect(onSelect).toHaveBeenCalledWith('futures', { variety: 'TL' })
+  })
+
+  it('filters IntelFeedPanel news and launches AI prompt directly from news item', async () => {
+    const user = userEvent.setup()
+    const onAskAi = vi.fn()
+    mockMarketApi.fetchDiscoverNews.mockResolvedValue({
+      items: [
+        {
+          id: 101,
+          title: '央行开展逆回购净投放',
+          source: '财联社',
+          pub_time: '2026-12-08 09:10:00',
+          direction: 'positive',
+        },
+        {
+          id: 102,
+          title: '美债拍卖需求偏弱',
+          source: '华尔街见闻',
+          pub_time: '2026-12-08 08:20:00',
+          direction: 'negative',
+        },
+      ],
+      total: 2,
+    })
+
+    renderWithProviders(<IntelFeedPanel asset="cgb" onOpenNews={vi.fn()} onAskAi={onAskAi} />)
+
+    expect(await screen.findByText('央行开展逆回购净投放')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('筛选相关动态'), '逆回购')
+    expect(screen.queryByText('美债拍卖需求偏弱')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '问 AI' }))
+    expect(onAskAi).toHaveBeenCalledWith(expect.stringContaining('新闻ID：101'))
+  })
+
+  it('renders inline citations, entity switches, and charts inside InlineAiDock', async () => {
+    const user = userEvent.setup()
+    const onOpenNews = vi.fn()
+    const onSelectInstrument = vi.fn()
+    mockSideMarketApis.createConversation.mockResolvedValue({ id: 'conv-side-1' })
+    mockSideMarketApis.sendMessage.mockImplementation(
+      async (
+        _cid: string,
+        _payload: string,
+        _reqId: string,
+        onEvent: (ev: { event: string; data: unknown }) => void
+      ) => {
+        onEvent({
+          event: 'assistant.completed',
+          data: {
+            message: {
+              id: 'm-1',
+              role: 'assistant',
+              content: '短端资金面转松，10Y 美债回落。',
+              status: 'completed',
+              created_at: '2026-12-08T10:00:00Z',
+              charts: [
+                {
+                  id: 'ch-1',
+                  title: '10Y 国债收益率',
+                  asset: 'cn_gov_bond',
+                  unit: '%',
+                  source: '中债',
+                  date_range: '2026-12-01 ~ 2026-12-07',
+                  x_labels: ['12-01', '12-07'],
+                  series: [{ name: '10Y', values: [1.58, 1.55] }],
+                  table: {
+                    columns: ['日期', '10Y'],
+                    rows: [
+                      ['12-01', 1.58],
+                      ['12-07', 1.55],
+                    ],
+                  },
+                },
+              ],
+              citations: [
+                { index: 1, citation_id: 'news:501', source_type: 'news', news_id: 501, title: '央行流动性投放点评' },
+              ],
+              entities: [
+                { id: 'us_treasury:10Y', asset: 'us_treasury', label: '10Y 美债', match_text: '10Y 美债', term: '10Y' },
+              ],
+            },
+          },
+        })
+      }
+    )
+
+    renderWithProviders(
+      <InlineAiDock
+        assetKey="cgb"
+        assetLabel="中国国债"
+        tenor="10Y"
+        metricLabel="中国国债收益率"
+        asOf="2026-12-07"
+        onOpenNews={onOpenNews}
+        onSelectInstrument={onSelectInstrument}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: '总结 中国国债 10Y 近期核心驱动' }))
+    expect(await screen.findByText('10Y 国债收益率')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /央行流动性投放点评/ }))
+    expect(onOpenNews).toHaveBeenCalledWith(501)
+
+    await user.click(screen.getByRole('button', { name: '10Y 美债' }))
+    expect(onSelectInstrument).toHaveBeenCalledWith('ust', { tenor: '10Y' })
   })
 })

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
@@ -10,7 +10,15 @@ import { fetchTreasurySpread } from '@/api/treasury'
 import { fetchPolicyDocuments } from '@/api/policyDocuments'
 import { getReportSources } from '@/api/reportGeneration'
 import { getDailyNewsSummaries } from '@/api/newsSummary'
-import { createConversation, createResearchCard, sendMessage } from '@/api/chat'
+import {
+  createConversation,
+  createResearchCard,
+  sendMessage,
+  type ChatChart,
+  type ChatCitation,
+  type ChatEntity,
+} from '@/api/chat'
+import { ChatInlineChartCard } from '@/features/chat/ChatInlineChart'
 import { Skeleton } from '@/components/ui'
 import type { SingleAssetScope } from './MarketAssetResearchView'
 
@@ -77,6 +85,21 @@ export function alignCompareSeries(
   })
 }
 
+function shortDate(raw?: string | null): string {
+  if (!raw) return ''
+  return raw.length >= 10 ? raw.slice(5, 10) : raw
+}
+
+function mapEntityToInstrument(entity: ChatEntity): {
+  asset: SingleAssetScope
+  opts: { tenor?: string; variety?: string }
+} {
+  if (entity.asset === 'credit_bond') return { asset: 'credit', opts: { tenor: entity.term || '10Y' } }
+  if (entity.asset === 'treasury_futures') return { asset: 'futures', opts: { variety: entity.variety || 'T' } }
+  if (entity.asset === 'us_treasury') return { asset: 'ust', opts: { tenor: entity.term || '10Y' } }
+  return { asset: 'cgb', opts: { tenor: entity.term || '10Y' } }
+}
+
 /* ── 1. TradingView 风格右侧全品种行情自选栏 ─────────────────────── */
 
 export function MarketQuotesPanel({
@@ -119,9 +142,20 @@ export function MarketQuotesPanel({
   })
 
   const cgbItems = (cgbQ.data?.yields.items ?? []).filter((row) =>
-    ['1Y', '3Y', '5Y', '7Y', '10Y', '30Y'].includes(row.period)
+    ['1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y'].includes(row.period)
   )
+  const creditTerms = ['1Y', '2Y', '3Y', '5Y', '7Y', '10Y']
+  const creditTermMap = useMemo(() => {
+    const map = new Map<string, { spread_bp: number; credit: number }>()
+    for (const row of creditQ.data?.term_structure ?? []) {
+      map.set(row.term, { spread_bp: row.spread_bp, credit: row.credit })
+    }
+    return map
+  }, [creditQ.data?.term_structure])
+
   const futuresItems = futuresQ.data?.comparison ?? []
+  const futuresCodes = ['TS', 'TF', 'T', 'TL'] as const
+  const ustTerms = ['2Y', '5Y', '10Y', '30Y']
 
   return (
     <div className="tv-quotes-panel">
@@ -129,12 +163,12 @@ export function MarketQuotesPanel({
       <div className="tv-quote-group">
         <button type="button" className="tv-quote-group-head" onClick={() => toggleGroup('cgb')}>
           <span>{collapsed.cgb ? '▸' : '▾'} 中国国债</span>
-          <small>收益率 %</small>
+          <small>{shortDate(cgbQ.data?.yields.data_as_of) || '收益率 %'}</small>
         </button>
         {!collapsed.cgb && (
           <ul className="tv-quote-rows">
             {cgbItems.length === 0 ? (
-              <li className="tv-quote-empty">加载中...</li>
+              <li className="tv-quote-empty">{cgbQ.isLoading ? '加载中...' : '暂无数据'}</li>
             ) : (
               cgbItems.map((row) => {
                 const isActive = activeAsset === 'cgb' && activeTenor === row.period
@@ -165,13 +199,15 @@ export function MarketQuotesPanel({
       <div className="tv-quote-group">
         <button type="button" className="tv-quote-group-head" onClick={() => toggleGroup('credit')}>
           <span>{collapsed.credit ? '▸' : '▾'} 信用债整体利差</span>
-          <small>bp</small>
+          <small>{shortDate(creditQ.data?.latest?.date) || 'bp'}</small>
         </button>
         {!collapsed.credit && (
           <ul className="tv-quote-rows">
-            {['1Y', '2Y', '3Y', '5Y', '7Y', '10Y'].map((term) => {
+            {creditTerms.map((term) => {
               const isActive = activeAsset === 'credit' && activeTenor === term
-              const latest10 = term === '10Y' ? creditQ.data?.latest?.spread_bp : null
+              const ts = creditTermMap.get(term)
+              const spreadVal = ts?.spread_bp ?? (term === '10Y' ? creditQ.data?.latest?.spread_bp : null)
+              const yieldVal = ts?.credit ?? (term === '10Y' ? creditQ.data?.latest?.credit : null)
               return (
                 <li key={term}>
                   <button
@@ -180,8 +216,8 @@ export function MarketQuotesPanel({
                     onClick={() => onSelectInstrument('credit', { tenor: term })}
                   >
                     <span className="tv-quote-sym">信用利差 {term}</span>
-                    <strong>{latest10 != null ? `${latest10.toFixed(1)}bp` : '查看'}</strong>
-                    <em className="tone-flat">整体口径</em>
+                    <strong>{spreadVal != null ? `${spreadVal.toFixed(1)}bp` : '—'}</strong>
+                    <em className="tone-flat">{yieldVal != null ? `${yieldVal.toFixed(2)}%` : '整体口径'}</em>
                   </button>
                 </li>
               )
@@ -194,11 +230,11 @@ export function MarketQuotesPanel({
       <div className="tv-quote-group">
         <button type="button" className="tv-quote-group-head" onClick={() => toggleGroup('futures')}>
           <span>{collapsed.futures ? '▸' : '▾'} 国债期货多空比</span>
-          <small>前20会员</small>
+          <small>{shortDate(futuresQ.data?.trade_date) || '前20会员'}</small>
         </button>
         {!collapsed.futures && (
           <ul className="tv-quote-rows">
-            {(['TS', 'TF', 'T', 'TL'] as const).map((code) => {
+            {futuresCodes.map((code) => {
               const row = futuresItems.find((c) => c.variety === code)
               const isActive = activeAsset === 'futures' && activeVariety === code
               const net = row ? row.long_total - row.short_total : null
@@ -226,24 +262,25 @@ export function MarketQuotesPanel({
       <div className="tv-quote-group">
         <button type="button" className="tv-quote-group-head" onClick={() => toggleGroup('ust')}>
           <span>{collapsed.ust ? '▸' : '▾'} 美债与中美利差</span>
-          <small>收益率 %</small>
+          <small>{shortDate(ustQ.data?.latest?.date) || '收益率 %'}</small>
         </button>
         {!collapsed.ust && (
           <ul className="tv-quote-rows">
-            {['2Y', '10Y', '30Y'].map((term) => {
+            {ustTerms.map((term) => {
               const isActive = activeAsset === 'ust' && activeTenor === term
               const latest10 = term === '10Y' ? ustQ.data?.latest : null
               const curvePt = (ustQ.data?.curve ?? []).find((c) => c.term === term)
               const yieldVal = latest10 ? latest10.us : (curvePt?.value ?? null)
+              const clickableTerm = term === '5Y' ? '10Y' : term
               return (
                 <li key={term}>
                   <button
                     type="button"
                     className={'tv-quote-row' + (isActive ? ' active' : '')}
-                    onClick={() => onSelectInstrument('ust', { tenor: term })}
+                    onClick={() => onSelectInstrument('ust', { tenor: clickableTerm })}
                   >
                     <span className="tv-quote-sym">UST {term}</span>
-                    <strong>{yieldVal != null ? `${yieldVal.toFixed(3)}%` : '查看'}</strong>
+                    <strong>{yieldVal != null ? `${yieldVal.toFixed(3)}%` : '—'}</strong>
                     <em className="tone-flat">
                       {latest10 ? `利差 ${latest10.spread_bp.toFixed(0)}bp` : curvePt ? '美债曲线' : '双边对齐'}
                     </em>
@@ -266,18 +303,22 @@ export function IntelFeedPanel({
   onOpenFactor,
   onOpenPolicy,
   onOpenSummary,
+  onAskAi,
 }: {
   asset: SingleAssetScope
   onOpenNews: (newsId: number) => void
   onOpenFactor?: (factorId: number) => void
   onOpenPolicy?: (docId: number) => void
   onOpenSummary?: (taskId: number) => void
+  onAskAi?: (prompt: string) => void
 }) {
   const [subTab, setSubTab] = useState<'news' | 'hot' | 'policy' | 'reports' | 'summary'>('news')
   const [sortMode, setSortMode] = useState<'latest' | 'recommend'>('latest')
   const [hotTab, setHotTab] = useState<'news' | 'factor' | 'direction'>('news')
   const [directionFilter, setDirectionFilter] = useState<'all' | 'positive' | 'negative'>('all')
   const [expandedReportId, setExpandedReportId] = useState<number | null>(null)
+  const [searchText, setSearchText] = useState('')
+  const [newsVisibleCount, setNewsVisibleCount] = useState(10)
 
   const effectiveDirection = asset === 'cgb' && directionFilter !== 'all' ? directionFilter : undefined
 
@@ -286,7 +327,7 @@ export function IntelFeedPanel({
     queryFn: () =>
       fetchDiscoverNews({
         page: 1,
-        page_size: 16,
+        page_size: 24,
         sort: sortMode,
         ...(effectiveDirection ? { direction: effectiveDirection } : {}),
       }),
@@ -302,7 +343,7 @@ export function IntelFeedPanel({
   })
   const policyQ = useQuery({
     queryKey: ['market-intel', 'policy'],
-    queryFn: () => fetchPolicyDocuments(1, 10),
+    queryFn: () => fetchPolicyDocuments(1, 12),
     enabled: subTab === 'policy',
     staleTime: 5 * 60 * 1000,
     retry: false,
@@ -322,10 +363,36 @@ export function IntelFeedPanel({
     retry: false,
   })
 
+  const kw = searchText.trim().toLowerCase()
   const filteredNews = (newsQ.data?.items ?? []).filter((item) => {
-    if (!effectiveDirection) return true
-    return item.direction === effectiveDirection
+    if (effectiveDirection && item.direction !== effectiveDirection) return false
+    if (!kw) return true
+    return (item.title || '').toLowerCase().includes(kw) || (item.source || '').toLowerCase().includes(kw)
   })
+  const filteredPolicies = (policyQ.data?.items ?? []).filter((doc) => {
+    if (!kw) return true
+    return (doc.title || '').toLowerCase().includes(kw) || (doc.issuer || '').toLowerCase().includes(kw)
+  })
+  const filteredReports = (reportsQ.data?.items ?? []).filter((rep) => {
+    if (!kw) return true
+    return (rep.title || '').toLowerCase().includes(kw) || (rep.institution || '').toLowerCase().includes(kw)
+  })
+  const filteredSummaries = (summaryQ.data?.items ?? []).filter((task) => {
+    if (!kw) return true
+    return (
+      (task.focus || '').toLowerCase().includes(kw) ||
+      (task.start_date || '').includes(kw) ||
+      (task.end_date || '').includes(kw)
+    )
+  })
+
+  const activeRefetch = () => {
+    if (subTab === 'news') void newsQ.refetch()
+    else if (subTab === 'hot') void hotQ.refetch()
+    else if (subTab === 'policy') void policyQ.refetch()
+    else if (subTab === 'reports') void reportsQ.refetch()
+    else void summaryQ.refetch()
+  }
 
   return (
     <div className="tv-inspector-section">
@@ -352,6 +419,35 @@ export function IntelFeedPanel({
         ))}
       </div>
 
+      {subTab !== 'hot' && (
+        <div className="tv-side-search-bar">
+          <input
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder={
+              subTab === 'news'
+                ? '检索快讯标题或来源…'
+                : subTab === 'policy'
+                  ? '检索政策标题或发文机构…'
+                  : subTab === 'reports'
+                    ? '检索研报标题或机构…'
+                    : '检索日报日期或主题…'
+            }
+            aria-label="筛选相关动态"
+          />
+          <button
+            type="button"
+            className="tv-side-icon-btn"
+            onClick={activeRefetch}
+            title="刷新当前列表"
+            aria-label="刷新当前列表"
+          >
+            ↻
+          </button>
+        </div>
+      )}
+
       {subTab === 'news' && (
         <>
           <div className="tv-intel-filter-row" style={{ justifyContent: 'space-between' }}>
@@ -366,7 +462,10 @@ export function IntelFeedPanel({
                   key={key}
                   type="button"
                   className={sortMode === key ? 'active' : ''}
-                  onClick={() => setSortMode(key)}
+                  onClick={() => {
+                    setSortMode(key)
+                    setNewsVisibleCount(10)
+                  }}
                 >
                   {label}
                 </button>
@@ -385,7 +484,10 @@ export function IntelFeedPanel({
                     key={key}
                     type="button"
                     className={directionFilter === key ? 'active' : ''}
-                    onClick={() => setDirectionFilter(key)}
+                    onClick={() => {
+                      setDirectionFilter(key)
+                      setNewsVisibleCount(10)
+                    }}
                   >
                     {label}
                   </button>
@@ -406,28 +508,49 @@ export function IntelFeedPanel({
           ) : filteredNews.length === 0 ? (
             <div className="tv-empty-state">暂无匹配的市场动态</div>
           ) : (
-            <ul className="tv-event-list">
-              {filteredNews.slice(0, 10).map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onOpenNews(item.id)}>
-                    <div className="tv-event-row-top">
-                      <span className="tv-event-tag">
-                        {asset === 'cgb'
-                          ? item.direction === 'positive'
-                            ? '国债利多'
-                            : item.direction === 'negative'
-                              ? '国债利空'
-                              : '国债中性'
-                          : '公共市场事件'}
-                      </span>
-                      <time>{(item.pub_time || '').slice(5, 16)}</time>
-                    </div>
-                    <strong>{item.title}</strong>
-                    <small>{item.source || '公开资讯'}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="tv-event-list">
+                {filteredNews.slice(0, newsVisibleCount).map((item) => (
+                  <li key={item.id} className="tv-event-item">
+                    <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
+                      <div className="tv-event-row-top">
+                        <span className="tv-event-tag">
+                          {asset === 'cgb'
+                            ? item.direction === 'positive'
+                              ? '国债利多'
+                              : item.direction === 'negative'
+                                ? '国债利空'
+                                : '国债中性'
+                            : '公共市场事件'}
+                        </span>
+                        <time>{(item.pub_time || '').slice(5, 16)}</time>
+                      </div>
+                      <strong>{item.title}</strong>
+                      <small>{item.source || '公开资讯'}</small>
+                    </button>
+                    {onAskAi && (
+                      <button
+                        type="button"
+                        className="tv-event-ask-btn"
+                        title="带着该条新闻在侧栏追问 AI"
+                        onClick={() =>
+                          onAskAi(
+                            `请结合新闻「${item.title}」（新闻ID：${item.id}），分析对当前所选资产及债市的影响、传导逻辑与反向风险。`
+                          )
+                        }
+                      >
+                        问 AI
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {filteredNews.length > newsVisibleCount && (
+                <button type="button" className="tv-load-more-btn" onClick={() => setNewsVisibleCount((c) => c + 10)}>
+                  展开更多（已显 {newsVisibleCount} / {filteredNews.length}）
+                </button>
+              )}
+            </>
           )}
         </>
       )}
@@ -454,8 +577,8 @@ export function IntelFeedPanel({
           ) : hotTab === 'news' ? (
             <ul className="tv-event-list">
               {(hotQ.data.top_news ?? []).slice(0, 10).map((item, idx) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onOpenNews(item.id)}>
+                <li key={item.id} className="tv-event-item">
+                  <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
                     <div className="tv-event-row-top">
                       <span className="tv-event-tag">
                         #{idx + 1} ·{' '}
@@ -536,19 +659,31 @@ export function IntelFeedPanel({
           </div>
           {policyQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
-          ) : (policyQ.data?.items ?? []).length === 0 ? (
-            <div className="tv-empty-state">暂无已解析政策文件</div>
+          ) : filteredPolicies.length === 0 ? (
+            <div className="tv-empty-state">暂无匹配的政策文件</div>
           ) : (
             <ul className="tv-event-list">
-              {(policyQ.data?.items ?? []).slice(0, 8).map((doc) => (
-                <li key={doc.id}>
-                  <button type="button" onClick={() => onOpenPolicy?.(doc.id)}>
+              {filteredPolicies.slice(0, 10).map((doc) => (
+                <li key={doc.id} className="tv-event-item">
+                  <button type="button" className="tv-event-main-btn" onClick={() => onOpenPolicy?.(doc.id)}>
                     <div className="tv-event-row-top">
                       <span className="tv-event-tag">{doc.issuer || '政策文件'}</span>
                       <time>{(doc.publish_date || doc.created_at || '').slice(0, 10)}</time>
                     </div>
                     <strong>{doc.title}</strong>
                   </button>
+                  {onAskAi && (
+                    <button
+                      type="button"
+                      className="tv-event-ask-btn"
+                      title="针对该政策文件追问 AI"
+                      onClick={() =>
+                        onAskAi(`请解读政策文件「${doc.title}」对债市流动性、曲线形态及当前所选资产的核心影响。`)
+                      }
+                    >
+                      问 AI
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -564,15 +699,19 @@ export function IntelFeedPanel({
           </div>
           {reportsQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
-          ) : (reportsQ.data?.items ?? []).length === 0 ? (
-            <div className="tv-empty-state">暂无已解析研报</div>
+          ) : filteredReports.length === 0 ? (
+            <div className="tv-empty-state">暂无匹配的已解析研报</div>
           ) : (
             <ul className="tv-event-list">
-              {(reportsQ.data?.items ?? []).slice(0, 8).map((rep) => {
+              {filteredReports.slice(0, 10).map((rep) => {
                 const open = expandedReportId === rep.id
                 return (
-                  <li key={rep.id}>
-                    <button type="button" onClick={() => setExpandedReportId(open ? null : rep.id)}>
+                  <li key={rep.id} className="tv-event-item">
+                    <button
+                      type="button"
+                      className="tv-event-main-btn"
+                      onClick={() => setExpandedReportId(open ? null : rep.id)}
+                    >
                       <div className="tv-event-row-top">
                         <span className="tv-event-tag">{rep.institution || '研报'}</span>
                         <time>{(rep.publish_date || '').slice(0, 10)}</time>
@@ -582,6 +721,20 @@ export function IntelFeedPanel({
                         <small className="tv-report-excerpt">{rep.ai_summary || rep.ai_market_view}</small>
                       )}
                     </button>
+                    {onAskAi && (
+                      <button
+                        type="button"
+                        className="tv-event-ask-btn"
+                        title="结合该研报观点追问 AI"
+                        onClick={() =>
+                          onAskAi(
+                            `请提炼${rep.institution || '机构'}研报「${rep.title}」的核心论点，并与当前市场数据交叉验证，给出反向风险。`
+                          )
+                        }
+                      >
+                        问 AI
+                      </button>
+                    )}
                   </li>
                 )
               })}
@@ -598,11 +751,11 @@ export function IntelFeedPanel({
           </div>
           {summaryQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
-          ) : (summaryQ.data?.items ?? []).length === 0 ? (
-            <div className="tv-empty-state">暂无新闻总结任务</div>
+          ) : filteredSummaries.length === 0 ? (
+            <div className="tv-empty-state">暂无匹配的新闻总结任务</div>
           ) : (
             <ul className="tv-event-list">
-              {(summaryQ.data?.items ?? []).slice(0, 6).map((task) => (
+              {filteredSummaries.slice(0, 8).map((task) => (
                 <li key={task.id}>
                   <button type="button" onClick={() => onOpenSummary?.(task.id)}>
                     <div className="tv-event-row-top">
@@ -626,15 +779,19 @@ export function IntelFeedPanel({
   )
 }
 
-/* ── 3. 看板内直接流式 AI 对话（无需离开图表） ───────────────────── */
+/* ── 3. 看板内直接流式 AI 对话（支持走势小图、引用核查与四资产实体联动） ── */
 
 interface InlineMsg {
   id: string
   role: 'user' | 'assistant'
   content: string
+  rawPrompt?: string
   status?: 'streaming' | 'done' | 'error'
   toolHint?: string
   savedCard?: boolean
+  charts?: ChatChart[]
+  citations?: ChatCitation[]
+  entities?: ChatEntity[]
 }
 
 export function InlineAiDock({
@@ -645,6 +802,8 @@ export function InlineAiDock({
   asOf,
   externalPrompt,
   onExternalPromptConsumed,
+  onOpenNews,
+  onSelectInstrument,
 }: {
   assetKey: SingleAssetScope
   assetLabel: string
@@ -653,12 +812,15 @@ export function InlineAiDock({
   asOf: string
   externalPrompt?: { id: number; text: string } | null
   onExternalPromptConsumed?: () => void
+  onOpenNews?: (newsId: number) => void
+  onSelectInstrument?: (asset: SingleAssetScope, opts: { tenor?: string; variety?: string }) => void
 }) {
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<InlineMsg[]>([])
   const [sending, setSending] = useState(false)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [activeWebCitation, setActiveWebCitation] = useState<ChatCitation | null>(null)
   const convIdRef = useRef<string | null>(null)
   const lastExternalIdRef = useRef<number>(0)
   const threadRef = useRef<HTMLDivElement | null>(null)
@@ -674,13 +836,21 @@ export function InlineAiDock({
 
     setSending(true)
     setInput('')
+    setActiveWebCitation(null)
     const displayText = alreadyHasContext ? trimmed.replace(/^\[研究上下文[^\]]*\]\s*/, '') : trimmed
     const userMsgId = `u-${Date.now()}`
     const asstMsgId = `a-${Date.now() + 1}`
     setMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content: displayText, status: 'done' },
-      { id: asstMsgId, role: 'assistant', content: '', status: 'streaming', toolHint: '正在连接投研助手...' },
+      { id: userMsgId, role: 'user', content: displayText, rawPrompt: trimmed, status: 'done' },
+      {
+        id: asstMsgId,
+        role: 'assistant',
+        content: '',
+        rawPrompt: trimmed,
+        status: 'streaming',
+        toolHint: '正在连接投研助手...',
+      },
     ])
 
     try {
@@ -708,7 +878,15 @@ export function InlineAiDock({
           setMessages((prev) =>
             prev.map((m) =>
               m.id === asstMsgId
-                ? { ...m, content: ev.data.message.content || m.content, status: 'done', toolHint: undefined }
+                ? {
+                    ...m,
+                    content: ev.data.message.content || m.content,
+                    charts: ev.data.message.charts ?? [],
+                    citations: ev.data.message.citations ?? [],
+                    entities: ev.data.message.entities ?? [],
+                    status: 'done',
+                    toolHint: undefined,
+                  }
                 : m
             )
           )
@@ -760,6 +938,8 @@ export function InlineAiDock({
         asset_label: assetLabel,
         date_range: asOf,
         conversation_id: conversationId ?? undefined,
+        citations: msg.citations ?? [],
+        charts: msg.charts ?? [],
       })
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, savedCard: true } : m)))
     } finally {
@@ -770,13 +950,14 @@ export function InlineAiDock({
   const quickPrompts = [
     `总结 ${assetLabel}${tenor ? ` ${tenor}` : ''} 近期核心驱动`,
     `当前 ${metricLabel} 处于什么历史位置？`,
-    `结合最新政策和新闻，给下一步关注点`,
+    `结合最新政策和新闻，给下一步关注点与反向风险`,
   ]
 
   const handleNewChat = () => {
     if (sending) return
     setMessages([])
     setConversationId(null)
+    setActiveWebCitation(null)
     convIdRef.current = null
   }
 
@@ -800,7 +981,7 @@ export function InlineAiDock({
       <div className="tv-inline-ai-thread" ref={threadRef}>
         {messages.length === 0 ? (
           <div className="tv-inline-ai-empty">
-            <p>不离开当前看板直接向 AI 提问，自动附带当前资产与指标上下文。</p>
+            <p>不离开当前看板直接向 AI 提问，自动附带当前资产与指标上下文；回答支持走势小图、原文引用与资产联动。</p>
             <div className="tv-ai-chips">
               {quickPrompts.map((p) => (
                 <button key={p} type="button" onClick={() => void sendQuestion(p)}>
@@ -827,6 +1008,70 @@ export function InlineAiDock({
                   '...'
                 )}
               </div>
+
+              {m.role === 'assistant' && m.charts && m.charts.length > 0 && (
+                <div className="tv-inline-charts">
+                  {m.charts.map((chart) => (
+                    <ChatInlineChartCard key={chart.id} chart={chart} />
+                  ))}
+                </div>
+              )}
+
+              {m.role === 'assistant' && m.citations && m.citations.length > 0 && (
+                <div className="tv-inline-pill-row" aria-label="引用来源">
+                  <span className="tv-inline-pill-label">引用</span>
+                  {m.citations.map((cit, idx) => (
+                    <button
+                      key={cit.citation_id || `${cit.source_type}-${cit.news_id || cit.url || idx}`}
+                      type="button"
+                      className={`tv-inline-pill is-${cit.source_type}`}
+                      title={cit.title}
+                      onClick={() => {
+                        if (cit.source_type === 'news' && cit.news_id && onOpenNews) {
+                          onOpenNews(cit.news_id)
+                        } else {
+                          setActiveWebCitation((prev) =>
+                            prev?.citation_id === cit.citation_id && prev?.url === cit.url ? null : cit
+                          )
+                        }
+                      }}
+                    >
+                      <em>{cit.source_type === 'web' ? '网页' : '新闻'}</em>
+                      <span>
+                        [{cit.index ?? idx + 1}] {cit.title}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {m.role === 'assistant' && m.entities && m.entities.length > 0 && onSelectInstrument && (
+                <div className="tv-inline-pill-row" aria-label="联动切换资产">
+                  <span className="tv-inline-pill-label">切换</span>
+                  {m.entities.map((entity) => (
+                    <button
+                      key={entity.id}
+                      type="button"
+                      className="tv-inline-pill is-entity"
+                      onClick={() => {
+                        const target = mapEntityToInstrument(entity)
+                        onSelectInstrument(target.asset, target.opts)
+                      }}
+                    >
+                      {entity.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {m.role === 'assistant' && m.status === 'error' && m.rawPrompt && (
+                <div className="tv-inline-msg-actions">
+                  <button type="button" disabled={sending} onClick={() => void sendQuestion(m.rawPrompt!, true)}>
+                    重试提问
+                  </button>
+                </div>
+              )}
+
               {m.role === 'assistant' && m.status === 'done' && m.content && (
                 <div className="tv-inline-msg-actions">
                   <button
@@ -840,6 +1085,32 @@ export function InlineAiDock({
               )}
             </div>
           ))
+        )}
+
+        {activeWebCitation && (
+          <div className="tv-inline-web-card" role="region" aria-label="网页证据详情">
+            <div className="tv-inline-web-head">
+              <strong>{activeWebCitation.title}</strong>
+              <button type="button" onClick={() => setActiveWebCitation(null)} aria-label="关闭网页证据">
+                ×
+              </button>
+            </div>
+            <div className="tv-inline-web-meta">
+              <span>发布方：{activeWebCitation.publisher || '外部网页'}</span>
+              {activeWebCitation.published_at && <span>发布：{activeWebCitation.published_at}</span>}
+              {activeWebCitation.fetched_at && <span>检索：{activeWebCitation.fetched_at.slice(0, 16)}</span>}
+            </div>
+            {activeWebCitation.snippet && <p>{activeWebCitation.snippet}</p>}
+            {(activeWebCitation.url || activeWebCitation.source_url) && (
+              <a
+                href={activeWebCitation.url || activeWebCitation.source_url || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                打开原始网页 ↗
+              </a>
+            )}
+          </div>
         )}
       </div>
 

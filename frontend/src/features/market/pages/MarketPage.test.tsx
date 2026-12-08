@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { renderWithProviders } from '@/test/render'
 import MarketPage from './MarketPage'
+import InfoPage from './InfoPage'
 
 vi.mock('@/components/ECharts', () => ({
   default: ({ option }: { option: unknown }) => (
@@ -312,23 +313,64 @@ vi.mock('@/api/fileLibrary', async () => {
   }
 })
 
-describe('MarketPage 同屏研究视图与预设看板', () => {
-  it('switches in-place to 信用研究看板 without leaking CGB signals', async () => {
-    const user = userEvent.setup()
+vi.mock('@/api/researchMarket', () => ({
+  fetchResearchMarket: vi.fn().mockResolvedValue({
+    observed_at: '2026-12-02',
+    source: { name: '中债' },
+    quality: { status: 'fresh', warnings: [] },
+    instruments: [
+      {
+        selector: '10Y',
+        latest: { value: 9.0 },
+        change_value: 0.0,
+        series: [
+          { observed_at: '2026-12-01', value: 9.0 },
+          { observed_at: '2026-12-02', value: 9.0 },
+        ],
+      },
+      {
+        selector: 'T',
+        latest: { value: 0.888 },
+        change_value: -0.001,
+        series: [
+          { observed_at: '2026-12-01', value: 0.889 },
+          { observed_at: '2026-12-02', value: 0.888 },
+        ],
+      },
+    ],
+    details: { contracts: [{ variety: 'T', contract: 'T2603' }] },
+  }),
+}))
+
+describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
+  it('renders /market as clean news workspace without preset board bar', async () => {
     renderWithProviders(
       <Routes>
         <Route path="/market" element={<MarketPage />} />
+        <Route path="/info" element={<InfoPage />} />
       </Routes>,
       { route: '/market' }
     )
 
     expect(await screen.findByTestId('mock-discover-news')).toBeInTheDocument()
+    expect(screen.queryByText('预设看板')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '信用看板' })).not.toBeInTheDocument()
+  })
 
-    // Click preset board "信用看板"
-    await user.click(screen.getByRole('button', { name: '信用看板' }))
+  it('opens 信用研究看板 when clicking 信用债 card on /info without leaking CGB signals', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/market" element={<MarketPage />} />
+        <Route path="/info" element={<InfoPage />} />
+      </Routes>,
+      { route: '/info' }
+    )
+
+    // Click the 信用债 overview card on /info
+    await user.click(await screen.findByRole('button', { name: '查看信用债详情' }))
 
     expect(await screen.findByText('信用债整体利差期限表')).toBeInTheDocument()
-    expect(screen.queryByTestId('mock-discover-news')).not.toBeInTheDocument()
     expect((await screen.findAllByText(/公共市场事件/)).length).toBeGreaterThanOrEqual(1)
 
     // Switch right-side tab to "关键信号" -> credit-only signal, no CGB factor bar
@@ -344,11 +386,12 @@ describe('MarketPage 同屏研究视图与预设看板', () => {
     expect(await screen.findByText('10Y 利率趋势跟踪策略')).toBeInTheDocument()
   })
 
-  it('switches futures main chart when clicking a variety row in the preset table', async () => {
+  it('redirects legacy /market?asset=futures to /info and switches futures main chart on row click', async () => {
     const user = userEvent.setup()
     renderWithProviders(
       <Routes>
         <Route path="/market" element={<MarketPage />} />
+        <Route path="/info" element={<InfoPage />} />
       </Routes>,
       { route: '/market?asset=futures' }
     )
