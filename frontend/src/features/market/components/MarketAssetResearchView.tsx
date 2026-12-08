@@ -98,25 +98,25 @@ const BOARD_META: Record<
     boardName: '利率看板',
     assetLabel: '中国国债',
     subtitle: '中债国债到期收益率曲线与因子信号',
-    infoUrl: '/info?asset=cgb',
+    infoUrl: '/info?asset=cgb&view=classic',
   },
   credit: {
     boardName: '信用看板',
     assetLabel: '信用债',
     subtitle: '整体信用利差与同期限国债对照（不区分评级/主体）',
-    infoUrl: '/info?asset=credit',
+    infoUrl: '/info?asset=credit&view=classic',
   },
   futures: {
     boardName: '国债期货看板',
     assetLabel: '国债期货',
     subtitle: '中金所前20会员持仓多空比（非价格K线）',
-    infoUrl: '/info?asset=futures',
+    infoUrl: '/info?asset=futures&view=classic',
   },
   ust: {
     boardName: '中美利差看板',
     assetLabel: '美债',
     subtitle: '美国财政部收益率曲线与双边共同交易日中美利差',
-    infoUrl: '/info?asset=ust',
+    infoUrl: '/info?asset=ust&view=classic',
   },
 }
 
@@ -1979,11 +1979,31 @@ export function MarketAssetResearchView({
                   onOpenFactor={onOpenFactor}
                   onOpenPolicy={(id) => setDocDrawer({ type: 'policy', id })}
                   onOpenSummary={(id) => setDocDrawer({ type: 'summary', id })}
+                  onAskAi={(prompt) => {
+                    setInspectorCollapsed(false)
+                    onChangeSideTab('ai')
+                    setPendingAiPrompt({ id: Date.now(), text: prompt })
+                  }}
                 />
               )}
 
               {sideTab === 'signals' && (
                 <div className="tv-inspector-section tv-signals">
+                  <button
+                    type="button"
+                    className="tv-signal-ask-btn"
+                    onClick={() => {
+                      setInspectorCollapsed(false)
+                      onChangeSideTab('ai')
+                      setPendingAiPrompt({
+                        id: Date.now(),
+                        text: `[研究上下文 | 资产：${meta.assetLabel}${primaryChart?.tenor ? ` · ${primaryChart.tenor}` : ''} | 指标：${primaryChart?.metricLabel || meta.boardName} | 数据截至：${primaryChart?.asOf || '最新'}]\n请结合当前关键信号、历史分位和近期驱动，按「判断、依据、反向证据、后续关注」给出精炼研判。`,
+                      })
+                    }}
+                  >
+                    <span>✦ AI 解读当前{meta.assetLabel}信号</span>
+                    <small>带入上下文 ↗</small>
+                  </button>
                   {asset === 'cgb' && cgbQuery.data && (
                     <>
                       <ForecastGaugeCard
@@ -2100,8 +2120,24 @@ export function MarketAssetResearchView({
                         </strong>
                       </div>
                       <div className="tv-metric-row">
-                        <span>有效样本</span>
-                        <strong>{creditQuery.data?.sample_size ?? 0} 交易日</strong>
+                        <span>历史分位 / 均值</span>
+                        <strong>
+                          {creditQuery.data?.percentile != null ? `${creditQuery.data.percentile.toFixed(1)}%` : '—'}
+                          {creditQuery.data?.avg_bp != null ? ` · ${creditQuery.data.avg_bp.toFixed(1)}bp` : ''}
+                        </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>区间极值 / 样本</span>
+                        <strong>
+                          {creditQuery.data?.min_bp != null && creditQuery.data?.max_bp != null
+                            ? `${creditQuery.data.min_bp.toFixed(0)}~${creditQuery.data.max_bp.toFixed(0)}bp`
+                            : '—'}{' '}
+                          ({creditQuery.data?.sample_size ?? 0}日)
+                        </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>数据日期</span>
+                        <strong>{creditQuery.data?.latest?.date ?? '—'}</strong>
                       </div>
                       <p className="tv-method-copy">
                         仅展示整体信用曲线相对同期限国债利差；暂无评级、行业或主体细分数据，不虚构细分排名。
@@ -2115,31 +2151,46 @@ export function MarketAssetResearchView({
                     </>
                   )}
 
-                  {asset === 'futures' && (
-                    <>
-                      <div className="tv-metric-row">
-                        <span>{activeVariety} 会员多空比</span>
-                        <strong>
-                          {futuresOverviewQuery.data?.comparison
-                            .find((c) => c.variety === activeVariety)
-                            ?.ratio?.toFixed(3) ?? '—'}
-                        </strong>
-                      </div>
-                      <div className="tv-metric-row">
-                        <span>持仓日期</span>
-                        <strong>{futuresOverviewQuery.data?.trade_date ?? '—'}</strong>
-                      </div>
-                      <p className="tv-method-copy">
-                        当前基于中金所前20会员持仓跟踪机构情绪；缺少连续合约 OHLC 与换月口径前不绘制价格 K 线。
-                      </p>
-                      <AssetForecastCapabilityCard asset="futures" selector={activeVariety} />
-                      <FactorActivityRankingCard
-                        asset="futures"
-                        onOpenFactor={onOpenFactor}
-                        onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
-                      />
-                    </>
-                  )}
+                  {asset === 'futures' &&
+                    (() => {
+                      const activeRow = futuresOverviewQuery.data?.comparison.find((c) => c.variety === activeVariety)
+                      const netPos = activeRow ? activeRow.long_total - activeRow.short_total : null
+                      return (
+                        <>
+                          <div className="tv-metric-row">
+                            <span>{activeVariety} 会员多空比</span>
+                            <strong>{activeRow?.ratio != null ? activeRow.ratio.toFixed(3) : '—'}</strong>
+                          </div>
+                          <div className="tv-metric-row">
+                            <span>前20多头 / 空头</span>
+                            <strong>
+                              {activeRow
+                                ? `${activeRow.long_total.toLocaleString()} / ${activeRow.short_total.toLocaleString()}`
+                                : '—'}
+                            </strong>
+                          </div>
+                          <div className="tv-metric-row">
+                            <span>净持仓</span>
+                            <strong className={netPos != null && netPos > 0 ? 'tone-up' : 'tone-down'}>
+                              {netPos != null ? `${netPos >= 0 ? '+' : ''}${netPos.toLocaleString()} 手` : '—'}
+                            </strong>
+                          </div>
+                          <div className="tv-metric-row">
+                            <span>持仓日期</span>
+                            <strong>{futuresOverviewQuery.data?.trade_date ?? '—'}</strong>
+                          </div>
+                          <p className="tv-method-copy">
+                            当前基于中金所前20会员持仓跟踪机构情绪；缺少连续合约 OHLC 与换月口径前不绘制价格 K 线。
+                          </p>
+                          <AssetForecastCapabilityCard asset="futures" selector={activeVariety} />
+                          <FactorActivityRankingCard
+                            asset="futures"
+                            onOpenFactor={onOpenFactor}
+                            onOpenResearchFactor={(id) => onOpenResearchFactor?.(id)}
+                          />
+                        </>
+                      )
+                    })()}
 
                   {asset === 'ust' && (
                     <>
@@ -2152,6 +2203,17 @@ export function MarketAssetResearchView({
                         <strong>
                           {ustQuery.data?.latest ? `${ustQuery.data.latest.spread_bp.toFixed(0)}bp` : '—'}
                         </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>利差历史分位 / 均值</span>
+                        <strong>
+                          {ustQuery.data?.percentile != null ? `${ustQuery.data.percentile.toFixed(1)}%` : '—'}
+                          {ustQuery.data?.avg_bp != null ? ` · ${ustQuery.data.avg_bp.toFixed(0)}bp` : ''}
+                        </strong>
+                      </div>
+                      <div className="tv-metric-row">
+                        <span>数据日期</span>
+                        <strong>{ustQuery.data?.latest?.date ?? '—'}</strong>
                       </div>
                       <p className="tv-method-copy">中美利差严格按双边共同有效交易日对齐，不按自然日硬拼。</p>
                       <AssetForecastCapabilityCard asset="ust" selector={activeTenor} />
@@ -2301,6 +2363,17 @@ export function MarketAssetResearchView({
                   asOf={primaryChart?.asOf || '最新'}
                   externalPrompt={pendingAiPrompt}
                   onExternalPromptConsumed={() => setPendingAiPrompt(null)}
+                  onOpenNews={onOpenNews}
+                  onSelectInstrument={(nextAsset, opts) => {
+                    if (onSelectInstrument) {
+                      onSelectInstrument(nextAsset, opts)
+                    } else if (nextAsset === 'futures' && opts.variety) {
+                      onChangeVariety(opts.variety)
+                    } else if (opts.tenor) {
+                      onChangeTenor(opts.tenor)
+                    }
+                    resetRange()
+                  }}
                 />
               </div>
             </div>

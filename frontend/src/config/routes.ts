@@ -10,17 +10,17 @@ export type PageGroupId = '市场板块' | '首页' | '工作台' | '自定义' 
 
 export interface RouteMeta {
   path: string
-  title: string                                  // 权威标题（行为统计 + 顶栏回退）
-  shellTitle?: string                            // 顶栏覆盖（如 'Computer · 研报生成'）
+  title: string // 权威标题（行为统计 + 顶栏回退）
+  shellTitle?: string // 顶栏覆盖（如 'Computer · 研报生成'）
   dynamicTitle?: (ctx: { conversationTopic?: string }) => string // 仅 /chat/:conversationId
-  brandTitle?: boolean                           // market tab + /home → 品牌标题
-  group?: PageGroupId                            // 行为统计分组（track 行才有）
-  tabLabel?: string                              // 工作台 tab 标签
-  navLabel?: string                              // 侧边栏产品入口标签
+  brandTitle?: boolean // market tab + /home → 品牌标题
+  group?: PageGroupId // 行为统计分组（track 行才有）
+  tabLabel?: string // 工作台 tab 标签
+  navLabel?: string // 侧边栏产品入口标签
   navIcon?: string
   redirect?: string
-  track?: boolean                                // 是否计入 NEW_PAGE_ROUTES 白名单
-  inShell?: boolean                              // 默认 true；false 表示壳外路由（已无使用）
+  track?: boolean // 是否计入 NEW_PAGE_ROUTES 白名单
+  inShell?: boolean // 默认 true；false 表示壳外路由（已无使用）
 }
 
 export const BRAND_TITLE = '债券市场智能分析'
@@ -30,8 +30,8 @@ export const ROUTES: RouteMeta[] = [
   { path: '/', title: '首页', redirect: '/home' },
 
   // ── 债券市场智能分析页面（视觉上由 SECTION_GROUPS 二级分组） ──
-  { path: '/market', title: '市场', tabLabel: '市场', brandTitle: true, group: '市场板块', track: true },
-  { path: '/info', title: '市场数据', tabLabel: '市场数据', brandTitle: true, group: '市场板块', track: true },
+  { path: '/market', title: '资讯', tabLabel: '资讯', brandTitle: true, group: '市场板块', track: true },
+  { path: '/info', title: '市场', tabLabel: '市场', brandTitle: true, group: '市场板块', track: true },
   { path: '/factors', title: '因子', tabLabel: '因子', brandTitle: true, group: '市场板块', track: true },
   { path: '/returns', title: '市场表现', tabLabel: '市场表现', brandTitle: true, group: '市场板块', track: true },
   { path: '/forecast', title: '预测', tabLabel: '预测', brandTitle: true, group: '市场板块', track: true },
@@ -59,22 +59,52 @@ export const ROUTES: RouteMeta[] = [
   { path: '/chat/new', title: '对话', redirect: '/chat' },
 
   // ── 工作流（原 Computer） ──
-  { path: '/workflow', title: '工作流', shellTitle: '工作流', navLabel: '工作流', navIcon: '◉', group: '工作台', track: true },
+  {
+    path: '/workflow',
+    title: '工作流',
+    shellTitle: '工作流',
+    navLabel: '工作流',
+    navIcon: '◉',
+    group: '工作台',
+    track: true,
+  },
   { path: '/computer', title: '工作流', redirect: '/workflow' },
   { path: '/computer/reports', title: '研报分析', shellTitle: '工作流 · 研报分析', group: '工作台', track: true },
   { path: '/computer/reports/library', title: '研报库', shellTitle: '工作流 · 研报库' },
   { path: '/computer/reports/:taskId', title: '研报分析', shellTitle: '工作流 · 研报分析' },
   { path: '/computer/news', title: '新闻总结', shellTitle: '工作流 · 新闻总结', group: '工作台', track: true },
   { path: '/computer/news/:taskId', title: '新闻总结详情', shellTitle: '工作流 · 新闻总结详情' },
-  { path: '/computer/policy', title: '政策文件分析', shellTitle: '工作流 · 政策文件分析', group: '工作台', track: true },
+  {
+    path: '/computer/policy',
+    title: '政策文件分析',
+    shellTitle: '工作流 · 政策文件分析',
+    group: '工作台',
+    track: true,
+  },
   { path: '/computer/policy/:documentId', title: '政策文件解读', shellTitle: '工作流 · 政策文件解读' },
 
   // ── 自定义 ──
-  { path: '/custom', title: '自定义', shellTitle: '自定义', navLabel: '自定义', navIcon: '◌', group: '自定义', redirect: '/custom/mcp' },
+  {
+    path: '/custom',
+    title: '自定义',
+    shellTitle: '自定义',
+    navLabel: '自定义',
+    navIcon: '◌',
+    group: '自定义',
+    redirect: '/custom/mcp',
+  },
   { path: '/custom/mcp', title: 'MCP连接', shellTitle: '自定义 · MCP 连接', group: '自定义', track: true },
   { path: '/custom/skills', title: 'Skills', shellTitle: '自定义 · Skills', group: '自定义', track: true },
   { path: '/custom/memory', title: '记忆', shellTitle: '自定义 · 记忆', group: '自定义', track: true },
-  { path: '/file-library', title: '文件库', shellTitle: '文件库', navLabel: '文件库', navIcon: '▤', group: '工作台', track: true },
+  {
+    path: '/file-library',
+    title: '文件库',
+    shellTitle: '文件库',
+    navLabel: '文件库',
+    navIcon: '▤',
+    group: '工作台',
+    track: true,
+  },
 
   // ── 项目 ──
   { path: '/projects', title: '项目', shellTitle: '项目空间', group: '项目与对话', track: true },
@@ -179,8 +209,11 @@ export const SECTION_GROUPS: {
 ]
 
 export function sectionGroupForPath(pathname: string) {
-  return SECTION_GROUPS.find((group) => group.routes.some((route) => pathname === route || pathname.startsWith(`${route}/`)))
-    ?? SECTION_GROUPS[0]
+  return (
+    SECTION_GROUPS.find((group) =>
+      group.routes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+    ) ?? SECTION_GROUPS[0]
+  )
 }
 
 /** 侧边栏产品入口（替代 WorkbenchShell 原 productLinks） */

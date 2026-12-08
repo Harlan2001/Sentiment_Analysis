@@ -478,18 +478,23 @@
   min-width: 0;
 }
 .tv-inspector-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
   border-bottom: 1px solid #26272d;
   background: #121216;
 }
 .tv-inspector-tabs button {
+  flex: 1 1 auto;
+  min-width: 0;
   height: 36px;
+  padding: 0 6px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: #7f818c;
-  font-size: 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .tv-inspector-tabs button:hover {
@@ -4077,4 +4082,270 @@
   .tv-bt-charts-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── 市场右侧边栏增强：检索栏、事件问 AI、信号解读、AI 小图/引用/实体联动 ── */
+.tv-side-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tv-side-search-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid #2b2c35;
+  border-radius: 6px;
+  background: #14151a;
+  color: #e6e7ec;
+  font-size: 11px;
+  outline: none;
+}
+.tv-side-search-bar input::placeholder {
+  color: #6f727d;
+}
+.tv-side-search-bar input:focus {
+  border-color: #4d505e;
+}
+.tv-side-icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #2b2c35;
+  border-radius: 6px;
+  background: #17181e;
+  color: #b5b8c2;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tv-side-icon-btn:hover:not(:disabled) {
+  border-color: #4a4d5b;
+  background: #22242c;
+  color: #fff;
+}
+.tv-side-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tv-event-item {
+  position: relative;
+}
+.tv-event-item .tv-event-main-btn {
+  padding-right: 52px;
+}
+.tv-event-ask-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid #353742;
+  border-radius: 5px;
+  background: #191a20;
+  color: #b7bac4;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.tv-event-ask-btn:hover {
+  border-color: #5a5e6d;
+  background: #252730;
+  color: #fff;
+}
+.tv-load-more-btn {
+  width: 100%;
+  height: 30px;
+  margin-top: 6px;
+  border: 1px dashed #32343e;
+  border-radius: 6px;
+  background: transparent;
+  color: #9b9ea9;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tv-load-more-btn:hover {
+  border-color: #4f5260;
+  background: #191a20;
+  color: #e6e7ec;
+}
+.tv-signal-ask-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid #363842;
+  border-radius: 8px;
+  background: #191a20;
+  color: #e6e7ec;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.tv-signal-ask-btn small {
+  color: #8f939e;
+  font-size: 10px;
+  font-weight: 400;
+}
+.tv-signal-ask-btn:hover {
+  border-color: #545766;
+  background: #22242c;
+  color: #fff;
+}
+.tv-inline-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tv-inline-charts .chat-inline-chart {
+  border: 1px solid #2b2d36;
+  border-radius: 8px;
+  background: #131419;
+  padding: 8px;
+}
+.tv-inline-charts .chat-inline-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.tv-inline-charts .chat-inline-chart-head strong {
+  color: #e6e7ec;
+  font-size: 11.5px;
+}
+.tv-inline-charts .chat-inline-chart-head small {
+  display: block;
+  color: #858894;
+  font-size: 10px;
+}
+.tv-inline-charts .chat-inline-chart-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+.tv-inline-charts .chat-inline-chart-actions button {
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid #343640;
+  border-radius: 4px;
+  background: #1b1c22;
+  color: #c5c8d2;
+  font-size: 10px;
+  cursor: pointer;
+}
+.tv-inline-charts .chat-inline-table-wrap {
+  max-height: 180px;
+  overflow: auto;
+}
+.tv-inline-charts .chat-inline-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+.tv-inline-charts .chat-inline-table th,
+.tv-inline-charts .chat-inline-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #24262e;
+  text-align: left;
+  color: #cfd2dc;
+}
+.tv-inline-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.tv-inline-pill-label {
+  color: #7c808c;
+  font-size: 10px;
+}
+.tv-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid #32343e;
+  border-radius: 999px;
+  background: #181920;
+  color: #d2d5de;
+  font-size: 10px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-inline-pill em {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #272932;
+  color: #b4b8c4;
+  font-size: 9px;
+  font-style: normal;
+}
+.tv-inline-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-inline-pill:hover {
+  border-color: #545866;
+  background: #23252e;
+  color: #fff;
+}
+.tv-inline-web-card {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border: 1px solid #353742;
+  border-radius: 8px;
+  background: #16171d;
+  font-size: 11px;
+}
+.tv-inline-web-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tv-inline-web-head strong {
+  color: #eceef2;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.tv-inline-web-head button {
+  border: 0;
+  background: transparent;
+  color: #8c909c;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tv-inline-web-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+  color: #858894;
+  font-size: 10px;
+}
+.tv-inline-web-card p {
+  margin: 6px 0 8px;
+  color: #b4b7c2;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.tv-inline-web-card a {
+  color: #d6d9e2;
+  font-size: 11px;
+  text-decoration: underline;
 }

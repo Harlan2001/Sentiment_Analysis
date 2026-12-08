@@ -69,14 +69,14 @@ def test_get_research_model_name_override(monkeypatch):
 
 
 def test_resolve_provider_model_maps_short_name():
-    assert llm.resolve_provider_model("glm") == "glm-5.2"
-    assert llm.resolve_provider_model("deepseek") == "deepseek-v4-pro"
-    assert llm.resolve_provider_model("qwen") == "qwen3.7-flash"
+    assert llm.resolve_provider_model("glm") == "glm-5.4"
+    assert llm.resolve_provider_model("deepseek") == "deepseek-v4.1-flash-1017"
+    assert llm.resolve_provider_model("qwen") == "qwen3.8-flash"
 
 
 def test_resolve_provider_model_invalid_falls_back_to_glm():
     # 与 config.get_analysis_model_info 一致：未知短名兜底 glm
-    assert llm.resolve_provider_model("nonexistent") == "glm-5.2"
+    assert llm.resolve_provider_model("nonexistent") == "glm-5.4"
 
 
 # ---- strip_code_fence ----
