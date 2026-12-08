@@ -5,6 +5,7 @@
 - `schema_full.sql` —— 测试库的**权威结构快照**：以生产库只读导出为基线，并纳入已在
   测试库验证、但尚未获得生产迁移授权的分阶段结构。`scripts/migrate_test_db.py`
   据此重建 `Sentiment_analysis_test`；禁止将该含 `DROP TABLE` 的快照导入生产库。
+- `039_chat_artifacts_and_research_cards.sql` —— 对话内嵌图表/多来源引用持久化字段（`workbench_messages.charts_json` / `citations_json`）及工作台研究卡归档表（`workbench_research_cards`）。
 
 系统技能等业务数据由目标环境自行维护，不包含在结构快照中，也不再随本目录提供种子脚本。
 

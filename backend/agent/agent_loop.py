@@ -21,6 +21,7 @@ from openai import AsyncOpenAI, BadRequestError
 
 from backend.agent.tool_executor import TOOL_EXECUTORS
 from backend.agent.tools import TOOL_DEFINITIONS
+from backend.agent.web_search import execute_web_tool
 from backend.common.llm_logger import log_llm_usage
 from backend.integrations.feishu.tools import execute_feishu_tool
 
@@ -288,6 +289,13 @@ async def run_agent_loop(
                         except Exception as exc:
                             logger.exception("飞书工具 %s 执行异常", tool_name)
                             result = {"error": f"飞书工具执行失败: {str(exc)}"}
+                        duration_ms = round((time.monotonic() - t_start) * 1000)
+                    elif tool_name in {"web_search", "web_fetch"}:
+                        try:
+                            result = await asyncio.to_thread(execute_web_tool, tool_name, arguments)
+                        except Exception as exc:
+                            logger.exception("联网工具 %s 执行异常", tool_name)
+                            result = {"error": f"联网工具执行失败: {str(exc)}"}
                         duration_ms = round((time.monotonic() - t_start) * 1000)
                     else:
                         executor = TOOL_EXECUTORS.get(tool_name)

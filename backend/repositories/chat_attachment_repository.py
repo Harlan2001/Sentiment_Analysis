@@ -207,6 +207,42 @@ class ChatAttachmentRepository(WorkbenchRepository):
                 rows = cursor.fetchall()
         return select_chat_attachment_context(rows, query)
 
+    def get_attachment_preview(
+        self, username: str, conversation_id: str, attachment_id: str
+    ) -> dict[str, Any]:
+        """Return parsed chunks of a conversation attachment for right-pane preview."""
+        self.get_conversation(username, conversation_id)
+        with self._connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """SELECT id, original_filename, size_bytes, page_count, created_at
+                         FROM workbench_chat_attachments
+                        WHERE id = %s AND conversation_id = %s""",
+                    (attachment_id, conversation_id),
+                )
+                attachment = cursor.fetchone()
+                if not attachment:
+                    raise WorkbenchNotFoundError("附件不存在或无权查看")
+                cursor.execute(
+                    """SELECT chunk_index, source_location, content
+                         FROM workbench_chat_attachment_chunks
+                        WHERE attachment_id = %s
+                        ORDER BY chunk_index ASC
+                        LIMIT 200""",
+                    (attachment_id,),
+                )
+                chunks = cursor.fetchall()
+        data = _serialize_row(attachment) or {}
+        data["chunks"] = [
+            {
+                "chunk_index": int(row["chunk_index"]),
+                "source_location": str(row["source_location"]),
+                "content": str(row["content"]),
+            }
+            for row in chunks
+        ]
+        return data
+
     @staticmethod
     def list_for_messages(cursor: Any, message_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
         if not message_ids:

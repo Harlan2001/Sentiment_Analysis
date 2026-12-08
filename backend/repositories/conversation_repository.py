@@ -7,6 +7,7 @@ from typing import Any
 
 import pymysql
 
+from backend.agent.chat_entities import extract_chat_entities
 from backend.repositories.chat_attachment_repository import (
     ChatAttachmentRepository,
     purge_conversation_files,
@@ -63,7 +64,17 @@ class ConversationRepository(WorkbenchRepository):
                 attachments_by_message = ChatAttachmentRepository.list_for_messages(cursor, message_ids)
                 for message in messages:
                     message["attachments"] = attachments_by_message.get(message["id"], [])
-        return {"conversation": conversation, "messages": [_serialize_row(message) for message in messages]}
+                    if message.get("role") == "assistant":
+                        message["entities"] = extract_chat_entities(str(message.get("content") or ""))
+        serialized_messages = []
+        for message in messages:
+            item = _serialize_row(message) or {}
+            if "charts_json" in item:
+                item["charts"] = item.pop("charts_json") or []
+            if "citations_json" in item:
+                item["citations"] = item.pop("citations_json") or []
+            serialized_messages.append(item)
+        return {"conversation": conversation, "messages": serialized_messages}
 
     def list_conversations(
         self,
