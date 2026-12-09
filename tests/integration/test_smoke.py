@@ -20,7 +20,6 @@ CORE_TABLES = [
     "news_factor",
     "factor_discovery_history",
     "yield_data",      # 收益率数据
-    "news_vectors",
     "task_runs",
     "task_events",
     "users",
@@ -63,7 +62,7 @@ def test_core_table_snapshot_count(mysql_conn, test_db_name):
             "SELECT COUNT(*) FROM information_schema.TABLES "
             "WHERE TABLE_SCHEMA=%s AND TABLE_NAME IN "
             "('news','analysis','factor','yield_data','users','task_runs',"
-            "'news_vectors','news_factor','forecast_report')",
+            "'news_content_blocks','news_factor','forecast_report')",
             (test_db_name,),
         )
         count = cur.fetchone()[0]

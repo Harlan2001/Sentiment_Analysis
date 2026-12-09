@@ -1,207 +1,103 @@
--- 生产库 Sentiment_analysis 表结构只读快照（由 scripts/export_prod_schema.py 生成）
-
--- 生成时间: 2026-11-30 14:27; 用于重建测试库 Sentiment_analysis_test
-
+-- 测试库权威结构快照（以大前台生产 DDL 为基线）
+-- 来源: release/bigfrontend.env，MySQL 8.0.13，导出时间 2026-12-09 12:24:12
+-- 统一排序规则: utf8mb4_unicode_ci（兼容 MySQL 5.7/8.0）
+-- 警告: 含 DROP TABLE，禁止导入任何生产库；仅供结构审阅或重建测试库。
+SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
 
-DROP TABLE IF EXISTS `research_formal_backtest_results`;
-DROP TABLE IF EXISTS `research_strategy_execution_attempts`;
-DROP TABLE IF EXISTS `research_strategy_versions`;
-DROP TABLE IF EXISTS `research_strategy_intelligence_packages`;
-DROP TABLE IF EXISTS `research_strategy_requirements`;
-
-DROP TABLE IF EXISTS `research_forecast_evaluation`;
-DROP TABLE IF EXISTS `research_forecast_run`;
-DROP TABLE IF EXISTS `research_forecast_model`;
+DROP TABLE IF EXISTS `ai_strategy_conversations`;
+DROP TABLE IF EXISTS `ai_strategy_messages`;
+DROP TABLE IF EXISTS `ai_strategy_versions`;
+DROP TABLE IF EXISTS `analysis`;
+DROP TABLE IF EXISTS `credit_curve`;
+DROP TABLE IF EXISTS `daily_news_summary_tasks`;
+DROP TABLE IF EXISTS `dashboard_metric_cache`;
+DROP TABLE IF EXISTS `dashboard_snapshot`;
+DROP TABLE IF EXISTS `factor`;
+DROP TABLE IF EXISTS `factor_discovery_history`;
+DROP TABLE IF EXISTS `factor_event_study`;
+DROP TABLE IF EXISTS `forecast_report`;
+DROP TABLE IF EXISTS `futures_position`;
+DROP TABLE IF EXISTS `graph_augment_jobs`;
+DROP TABLE IF EXISTS `llm_usage_log`;
+DROP TABLE IF EXISTS `macro_indicator_data`;
+DROP TABLE IF EXISTS `macro_signal_request_log`;
+DROP TABLE IF EXISTS `news`;
+DROP TABLE IF EXISTS `news_content_blocks`;
+DROP TABLE IF EXISTS `news_factor`;
+DROP TABLE IF EXISTS `news_importance_score`;
+DROP TABLE IF EXISTS `policy_analysis`;
+DROP TABLE IF EXISTS `policy_document`;
+DROP TABLE IF EXISTS `portfolio_strategy_analysis_cache`;
+DROP TABLE IF EXISTS `report_figure`;
+DROP TABLE IF EXISTS `report_generation_tasks`;
+DROP TABLE IF EXISTS `research_event_analysis_task`;
+DROP TABLE IF EXISTS `research_event_evidence_link`;
+DROP TABLE IF EXISTS `research_event_family`;
+DROP TABLE IF EXISTS `research_event_impact`;
+DROP TABLE IF EXISTS `research_evidence_item`;
+DROP TABLE IF EXISTS `research_factor_alias`;
+DROP TABLE IF EXISTS `research_factor_application`;
+DROP TABLE IF EXISTS `research_factor_definition`;
+DROP TABLE IF EXISTS `research_factor_event`;
+DROP TABLE IF EXISTS `research_factor_lifecycle_event`;
+DROP TABLE IF EXISTS `research_factor_review_run`;
 DROP TABLE IF EXISTS `research_forecast_dataset`;
-DROP TABLE IF EXISTS `research_scenario_results`;
-DROP TABLE IF EXISTS `research_scenario_runs`;
-DROP TABLE IF EXISTS `research_scenario_definitions`;
+DROP TABLE IF EXISTS `research_forecast_evaluation`;
+DROP TABLE IF EXISTS `research_forecast_model`;
+DROP TABLE IF EXISTS `research_forecast_run`;
+DROP TABLE IF EXISTS `research_formal_backtest_results`;
+DROP TABLE IF EXISTS `research_portfolio_holdings`;
+DROP TABLE IF EXISTS `research_portfolio_profiles`;
+DROP TABLE IF EXISTS `research_portfolio_versions`;
+DROP TABLE IF EXISTS `research_portfolios`;
+DROP TABLE IF EXISTS `research_positions`;
+DROP TABLE IF EXISTS `research_public_event`;
+DROP TABLE IF EXISTS `research_report`;
 DROP TABLE IF EXISTS `research_risk_results`;
 DROP TABLE IF EXISTS `research_risk_runs`;
-DROP TABLE IF EXISTS `research_portfolio_versions`;
-DROP TABLE IF EXISTS `research_positions`;
-DROP TABLE IF EXISTS `research_portfolio_profiles`;
-
-DROP TABLE IF EXISTS `research_transmission_relation`;
-
+DROP TABLE IF EXISTS `research_scenario_definitions`;
+DROP TABLE IF EXISTS `research_scenario_results`;
+DROP TABLE IF EXISTS `research_scenario_runs`;
 DROP TABLE IF EXISTS `research_signal_evaluation`;
-
-DROP TABLE IF EXISTS `research_factor_application`;
-
-DROP TABLE IF EXISTS `research_factor_lifecycle_event`;
-
-DROP TABLE IF EXISTS `research_factor_review_run`;
-
-DROP TABLE IF EXISTS `research_factor_event`;
-
-DROP TABLE IF EXISTS `research_factor_alias`;
-
-DROP TABLE IF EXISTS `research_factor_definition`;
-
-DROP TABLE IF EXISTS `research_event_analysis_task`;
-
-DROP TABLE IF EXISTS `research_event_impact`;
-
-DROP TABLE IF EXISTS `research_event_evidence_link`;
-
-DROP TABLE IF EXISTS `research_evidence_item`;
-
-DROP TABLE IF EXISTS `research_public_event`;
-
-DROP TABLE IF EXISTS `research_event_family`;
-
-
-DROP TABLE IF EXISTS `ai_strategy_conversations`;
-
-DROP TABLE IF EXISTS `ai_strategy_messages`;
-
-DROP TABLE IF EXISTS `ai_strategy_recommendation`;
-
-DROP TABLE IF EXISTS `ai_strategy_versions`;
-
-DROP TABLE IF EXISTS `analysis`;
-
-DROP TABLE IF EXISTS `bond_master`;
-
-DROP TABLE IF EXISTS `checkpoint_migrations`;
-
-DROP TABLE IF EXISTS `checkpoint_blobs`;
-
-DROP TABLE IF EXISTS `checkpoint_writes`;
-
-DROP TABLE IF EXISTS `checkpoints`;
-
-DROP TABLE IF EXISTS `credit_curve`;
-
-DROP TABLE IF EXISTS `daily_news_summary_tasks`;
-
-DROP TABLE IF EXISTS `dashboard_metric_cache`;
-
-DROP TABLE IF EXISTS `dashboard_snapshot`;
-
-DROP TABLE IF EXISTS `factor`;
-
-DROP TABLE IF EXISTS `factor_discovery_history`;
-
-DROP TABLE IF EXISTS `factor_event_study`;
-
-DROP TABLE IF EXISTS `forecast_report`;
-
-DROP TABLE IF EXISTS `futures_position`;
-
-DROP TABLE IF EXISTS `graph_augment_jobs`;
-
-DROP TABLE IF EXISTS `llm_usage_log`;
-
-DROP TABLE IF EXISTS `macro_indicator_data`;
-
-DROP TABLE IF EXISTS `macro_signal_request_log`;
-
-DROP TABLE IF EXISTS `news`;
-
-DROP TABLE IF EXISTS `news_content_blocks`;
-
-DROP TABLE IF EXISTS `news_factor`;
-
-DROP TABLE IF EXISTS `news_importance_score`;
-
-DROP TABLE IF EXISTS `news_vectors`;
-
-DROP TABLE IF EXISTS `policy_analysis`;
-
-DROP TABLE IF EXISTS `policy_document`;
-
-DROP TABLE IF EXISTS `policy_event`;
-
-DROP TABLE IF EXISTS `portfolio_strategy_analysis_cache`;
-
-DROP TABLE IF EXISTS `report_analysis`;
-
-DROP TABLE IF EXISTS `report_factor`;
-
-DROP TABLE IF EXISTS `report_figure`;
-
-DROP TABLE IF EXISTS `report_generation_tasks`;
-
-DROP TABLE IF EXISTS `research_portfolio_holdings`;
-
-DROP TABLE IF EXISTS `research_portfolios`;
-
-DROP TABLE IF EXISTS `research_report`;
-
+DROP TABLE IF EXISTS `research_strategy_execution_attempts`;
+DROP TABLE IF EXISTS `research_strategy_intelligence_packages`;
+DROP TABLE IF EXISTS `research_strategy_requirements`;
+DROP TABLE IF EXISTS `research_strategy_versions`;
+DROP TABLE IF EXISTS `research_transmission_relation`;
 DROP TABLE IF EXISTS `strategy_change_snapshot`;
-
-DROP TABLE IF EXISTS `strategy_push_history`;
-
 DROP TABLE IF EXISTS `task_events`;
-
 DROP TABLE IF EXISTS `task_runs`;
-
 DROP TABLE IF EXISTS `treasury_yield`;
-
 DROP TABLE IF EXISTS `user_behavior_profile`;
-
 DROP TABLE IF EXISTS `user_page_view`;
-
 DROP TABLE IF EXISTS `user_session`;
-
 DROP TABLE IF EXISTS `users`;
-
-DROP TABLE IF EXISTS `wechat_article`;
-
 DROP TABLE IF EXISTS `workbench_chat_attachment_chunks`;
-
 DROP TABLE IF EXISTS `workbench_chat_attachments`;
-
 DROP TABLE IF EXISTS `workbench_conversations`;
-
 DROP TABLE IF EXISTS `workbench_feishu_connections`;
-
 DROP TABLE IF EXISTS `workbench_feishu_mcp_audit_logs`;
-
 DROP TABLE IF EXISTS `workbench_feishu_oauth_states`;
-
 DROP TABLE IF EXISTS `workbench_home_layouts`;
-
-DROP TABLE IF EXISTS `workbench_research_alerts`;
-
-DROP TABLE IF EXISTS `workbench_monitoring_evaluations`;
-
-DROP TABLE IF EXISTS `workbench_monitoring_rule_versions`;
-
-DROP TABLE IF EXISTS `workbench_monitoring_rules`;
-
 DROP TABLE IF EXISTS `workbench_message_skills`;
-
 DROP TABLE IF EXISTS `workbench_messages`;
-
+DROP TABLE IF EXISTS `workbench_monitoring_evaluations`;
+DROP TABLE IF EXISTS `workbench_monitoring_rule_versions`;
+DROP TABLE IF EXISTS `workbench_monitoring_rules`;
 DROP TABLE IF EXISTS `workbench_project_members`;
-
 DROP TABLE IF EXISTS `workbench_project_memories`;
-
 DROP TABLE IF EXISTS `workbench_projects`;
-
+DROP TABLE IF EXISTS `workbench_research_alerts`;
+DROP TABLE IF EXISTS `workbench_research_cards`;
 DROP TABLE IF EXISTS `workbench_skill_attachment_chunks`;
-
 DROP TABLE IF EXISTS `workbench_skill_attachments`;
-
 DROP TABLE IF EXISTS `workbench_skill_versions`;
-
 DROP TABLE IF EXISTS `workbench_skills`;
-
 DROP TABLE IF EXISTS `workbench_user_memories`;
-
 DROP TABLE IF EXISTS `workbench_user_memory_settings`;
-
 DROP TABLE IF EXISTS `workbench_user_system_skills`;
-
-DROP TABLE IF EXISTS `workbench_users`;
-
 DROP TABLE IF EXISTS `workbench_watchlist_items`;
-
-DROP TABLE IF EXISTS `workbench_workspaces`;
-
 DROP TABLE IF EXISTS `yield_data`;
 
 CREATE TABLE `ai_strategy_conversations` (
@@ -221,7 +117,7 @@ CREATE TABLE `ai_strategy_conversations` (
   KEY `idx_ai_strategy_conversations_owner_updated` (`owner_username`,`updated_at`),
   KEY `idx_ai_strategy_conversations_owner_status` (`owner_username`,`status`),
   KEY `idx_ai_strategy_conversations_owner_deleted_updated` (`owner_username`,`deleted_at`,`updated_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=94 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `ai_strategy_messages` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -252,21 +148,6 @@ CREATE TABLE `ai_strategy_messages` (
   KEY `idx_ai_strategy_messages_owner_conversation` (`owner_username`,`conversation_id`),
   CONSTRAINT `fk_ai_strategy_messages_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `ai_strategy_conversations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=123 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `ai_strategy_recommendation` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `analysis_date` date NOT NULL,
-  `news_summary` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `outcome` json NOT NULL,
-  `model_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `news_count` int(11) NOT NULL DEFAULT '0',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `analysis_date` (`analysis_date`),
-  KEY `idx_ai_strategy_recommendation_date` (`analysis_date`),
-  KEY `idx_ai_strategy_recommendation_updated` (`updated_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI strategy and target recommendation cache';
 
 CREATE TABLE `ai_strategy_versions` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -304,81 +185,6 @@ CREATE TABLE `analysis` (
   CONSTRAINT `fk_analysis_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻的分析表';
 
-CREATE TABLE `bond_master` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `bond_code` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '债券代码',
-  `bond_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '债券名称',
-  `bond_category` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '债券类别（复用组合分析的 9 类口径）',
-  `bond_market` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '市场：CNSESH=上交所 / CNSESZ=深交所',
-  `issuer` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '发行人',
-  `rating` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '评级',
-  `maturity_date` date DEFAULT NULL COMMENT '到期日',
-  `coupon_rate` decimal(8,4) DEFAULT NULL COMMENT '票面利率(%)',
-  `issue_year` varchar(8) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '发行年份',
-  `issue_scale` decimal(20,4) DEFAULT NULL COMMENT '发行规模（亿元）',
-  `industry` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '行业',
-  `source` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual' COMMENT '数据来源：manual / excel / eastmoney',
-  `source_updated_at` datetime(6) DEFAULT NULL COMMENT '数据源侧的更新时间',
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `deleted_at` datetime(6) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_bond_master_owner_code` (`owner_username`,`bond_code`),
-  KEY `idx_bond_master_filter` (`owner_username`,`deleted_at`,`bond_category`,`rating`),
-  KEY `idx_bond_master_maturity` (`owner_username`,`deleted_at`,`maturity_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='债券档案（券池）';
-
-CREATE TABLE `checkpoint_migrations` (
-  `v` int NOT NULL,
-  PRIMARY KEY (`v`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE `checkpoints` (
-  `thread_id` varchar(150) NOT NULL,
-  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
-  `checkpoint_id` varchar(150) NOT NULL,
-  `parent_checkpoint_id` varchar(150) DEFAULT NULL,
-  `type` varchar(150) DEFAULT NULL,
-  `checkpoint` json NOT NULL,
-  `metadata` json NOT NULL,
-  `checkpoint_ns_hash` binary(16) NOT NULL,
-  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`),
-  KEY `checkpoints_thread_id_idx` (`thread_id`),
-  KEY `checkpoints_checkpoint_id_idx` (`checkpoint_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE `checkpoint_blobs` (
-  `thread_id` varchar(150) NOT NULL,
-  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
-  `channel` varchar(150) NOT NULL,
-  `version` varchar(150) NOT NULL,
-  `type` varchar(150) NOT NULL,
-  `blob` longblob,
-  `checkpoint_ns_hash` binary(16) NOT NULL,
-  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`channel`,`version`),
-  KEY `checkpoint_blobs_thread_id_idx` (`thread_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE `checkpoint_writes` (
-  `thread_id` varchar(150) NOT NULL,
-  `checkpoint_ns` varchar(2000) NOT NULL DEFAULT '',
-  `checkpoint_id` varchar(150) NOT NULL,
-  `task_id` varchar(150) NOT NULL,
-  `task_path` varchar(2000) NOT NULL DEFAULT '',
-  `idx` int NOT NULL,
-  `channel` varchar(150) NOT NULL,
-  `type` varchar(150) DEFAULT NULL,
-  `blob` longblob NOT NULL,
-  `checkpoint_ns_hash` binary(16) NOT NULL,
-  PRIMARY KEY (`thread_id`,`checkpoint_ns_hash`,`checkpoint_id`,`task_id`,`idx`),
-  KEY `checkpoint_writes_thread_id_idx` (`thread_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-INSERT INTO `checkpoint_migrations` (`v`) VALUES
-  (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
-  (12),(13),(14),(15),(16),(17),(18),(19),(20),(21);
-
 CREATE TABLE `credit_curve` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `trade_date` date NOT NULL COMMENT '日期',
@@ -390,7 +196,7 @@ CREATE TABLE `credit_curve` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_credit_curve` (`trade_date`,`term`),
   KEY `idx_credit_curve_date` (`trade_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=8893 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='中债中短期票据收益率曲线';
+) ENGINE=InnoDB AUTO_INCREMENT=15571 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='中债中短期票据收益率曲线';
 
 CREATE TABLE `daily_news_summary_tasks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -435,7 +241,7 @@ CREATE TABLE `dashboard_metric_cache` (
   PRIMARY KEY (`id`),
   KEY `idx_calc_time` (`calc_time`),
   KEY `idx_cache_hit` (`cache_type`,`calc_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=476 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='每5分钟预计算A-F指标，前端直接读取缓存';
+) ENGINE=InnoDB AUTO_INCREMENT=479 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='每5分钟预计算A-F指标，前端直接读取缓存';
 
 CREATE TABLE `dashboard_snapshot` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -444,7 +250,7 @@ CREATE TABLE `dashboard_snapshot` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_snapshot_time` (`snapshot_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='开发者看板历史快照 - 每小时保存一次';
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开发者看板历史快照 - 每小时保存一次';
 
 CREATE TABLE `factor` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -456,7 +262,7 @@ CREATE TABLE `factor` (
   UNIQUE KEY `code` (`code`),
   KEY `idx_factor_code` (`code`),
   KEY `idx_factor_category` (`category`(100))
-) ENGINE=InnoDB AUTO_INCREMENT=385 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子表';
+) ENGINE=InnoDB AUTO_INCREMENT=389 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子表';
 
 CREATE TABLE `factor_discovery_history` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -476,7 +282,7 @@ CREATE TABLE `factor_discovery_history` (
   KEY `idx_discovery_source_news_id` (`source_news_id`),
   KEY `idx_discovery_created_at` (`created_at`),
   KEY `idx_discovery_similarity` (`max_similarity_score`)
-) ENGINE=InnoDB AUTO_INCREMENT=504 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子发现历史表';
+) ENGINE=InnoDB AUTO_INCREMENT=508 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='因子发现历史表';
 
 CREATE TABLE `factor_event_study` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -576,7 +382,7 @@ CREATE TABLE `llm_usage_log` (
   KEY `idx_call_source` (`call_source`),
   KEY `idx_model_name` (`model_name`),
   KEY `idx_user_date` (`user_id`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3338 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM调用Token消耗日志';
+) ENGINE=InnoDB AUTO_INCREMENT=3466 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM调用Token消耗日志';
 
 CREATE TABLE `macro_indicator_data` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -616,7 +422,7 @@ CREATE TABLE `macro_signal_request_log` (
   KEY `idx_factor_signal_started` (`factor_code`,`signal_type`,`started_at`),
   KEY `idx_query_range` (`query_start_time`,`query_end_time`),
   KEY `idx_success_started` (`success`,`started_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=7902 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='宏观信号API请求日志表';
+) ENGINE=InnoDB AUTO_INCREMENT=7915 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='宏观信号API请求日志表';
 
 CREATE TABLE `news` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -635,7 +441,7 @@ CREATE TABLE `news` (
   UNIQUE KEY `uk_global_uid` (`global_uid`),
   KEY `idx_source` (`source`),
   KEY `idx_pub_time` (`pub_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=19801 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻主表';
+) ENGINE=InnoDB AUTO_INCREMENT=19863 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻主表';
 
 CREATE TABLE `news_content_blocks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -657,7 +463,7 @@ CREATE TABLE `news_content_blocks` (
   KEY `idx_block_type` (`block_type`),
   KEY `idx_block_order` (`block_order`),
   CONSTRAINT `fk_news_content_blocks_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=536141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻内容块表（用于前端渲染）';
+) ENGINE=InnoDB AUTO_INCREMENT=537312 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻内容块表（用于前端渲染）';
 
 CREATE TABLE `news_factor` (
   `news_id` bigint(20) unsigned NOT NULL,
@@ -697,18 +503,6 @@ CREATE TABLE `news_importance_score` (
   KEY `idx_nis_computed` (`computed_at`),
   CONSTRAINT `fk_nis_news` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻重要性打分（静态分量预计算，时间衰减读时施加）';
-
-CREATE TABLE `news_vectors` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `news_id` bigint(20) unsigned NOT NULL,
-  `vector` blob NOT NULL,
-  `vector_version` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_news_id_version` (`news_id`,`vector_version`),
-  KEY `idx_vector_version` (`vector_version`),
-  CONSTRAINT `fk_news_vectors_news_id` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=71252 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻文本向量存储表';
 
 CREATE TABLE `policy_analysis` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -759,25 +553,6 @@ CREATE TABLE `policy_document` (
   KEY `idx_policy_task_owner_status` (`owner_username`,`status`,`updated_at`,`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='政策文件（用户上传）';
 
-CREATE TABLE `policy_event` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `news_id` bigint(20) unsigned NOT NULL COMMENT '关联 news.id',
-  `event_date` date NOT NULL COMMENT '事件日期（取新闻发布日期）',
-  `title` varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `source` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `policy_category` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '代表性 POLICY 因子 code',
-  `scope` enum('domestic','overseas') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'domestic' COMMENT '国内 / 涉外',
-  `status` enum('pending','confirmed','excluded') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending' COMMENT '待确认 / 已确认 / 已剔除',
-  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '剔除或确认备注',
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_policy_event_owner_news` (`owner_username`,`news_id`),
-  KEY `idx_policy_event_list` (`owner_username`,`status`,`event_date`),
-  KEY `idx_policy_event_date` (`event_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='政策事件（人工确认态）';
-
 CREATE TABLE `portfolio_strategy_analysis_cache` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键ID，自增',
   `cache_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '缓存唯一键，唯一标识一条缓存记录',
@@ -802,40 +577,6 @@ CREATE TABLE `portfolio_strategy_analysis_cache` (
   KEY `idx_target_news_date` (`target_news_date`),
   KEY `idx_status_created` (`status`,`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='组合策略分析结果缓存表';
-
-CREATE TABLE `report_analysis` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `report_id` bigint(20) NOT NULL COMMENT '关联 research_report.id',
-  `article_id` bigint(20) DEFAULT NULL COMMENT '关联 wechat_article.id',
-  `model` varchar(32) NOT NULL COMMENT 'doubao/deepseek/glm/qwen',
-  `market_view` enum('bullish','bearish','neutral') NOT NULL,
-  `view_strength` decimal(4,3) DEFAULT '0.500' COMMENT '观点强度 0~1',
-  `asset_class` enum('fixed_income','fx','commodity') NOT NULL,
-  `target_products` varchar(512) DEFAULT NULL COMMENT '品种列表（逗号分隔）',
-  `horizon` enum('短期','中期','长期') DEFAULT NULL,
-  `key_logic` text COMMENT '核心逻辑链',
-  `target_yield_change` varchar(128) DEFAULT NULL COMMENT '目标收益率变动预期',
-  `summary` text COMMENT 'AI 摘要',
-  `analyzed_at` datetime DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_report_model` (`report_id`,`model`),
-  KEY `idx_market_view` (`market_view`),
-  KEY `idx_asset_class` (`asset_class`),
-  KEY `idx_analyzed_at` (`analyzed_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='研报AI分析结果';
-
-CREATE TABLE `report_factor` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `report_id` bigint(20) NOT NULL COMMENT '关联 research_report.id',
-  `factor_id` bigint(20) NOT NULL COMMENT '关联 factor.id',
-  `direction` enum('positive','negative','neutral') NOT NULL COMMENT '方向',
-  `driver` text COMMENT '作用机制',
-  `pub_time` datetime DEFAULT NULL COMMENT '冗余研报发布时间',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_report_factor` (`report_id`,`factor_id`),
-  KEY `idx_factor` (`factor_id`),
-  KEY `idx_pub_time` (`pub_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='研报-因子关联';
 
 CREATE TABLE `report_figure` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -887,6 +628,354 @@ CREATE TABLE `report_generation_tasks` (
   KEY `idx_report_task_lease` (`lease_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `research_event_analysis_task` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `news_id` bigint(20) unsigned NOT NULL,
+  `event_id` bigint(20) DEFAULT NULL,
+  `owner_username` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'admin',
+  `status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `stage` varchar(48) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `requested_model` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `queued_at` datetime(6) DEFAULT NULL,
+  `lease_token` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lease_expires_at` datetime(6) DEFAULT NULL,
+  `active_run_id` bigint(20) DEFAULT NULL,
+  `retry_count` int(11) NOT NULL DEFAULT '0',
+  `error_message` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `completed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_event_task_news` (`news_id`),
+  KEY `idx_research_event_task_queue` (`status`,`queued_at`,`id`),
+  KEY `idx_research_event_task_lease` (`lease_token`),
+  KEY `idx_research_event_task_owner` (`owner_username`,`updated_at`,`id`),
+  KEY `fk_research_event_task_event` (`event_id`),
+  CONSTRAINT `fk_research_event_task_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`),
+  CONSTRAINT `fk_research_event_task_news` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公共事件分析任务';
+
+CREATE TABLE `research_event_evidence_link` (
+  `event_id` bigint(20) NOT NULL,
+  `evidence_id` bigint(20) NOT NULL,
+  `relationship` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'supports',
+  `quote_text` text COLLATE utf8mb4_unicode_ci,
+  `location_json` json DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`event_id`,`evidence_id`,`relationship`),
+  KEY `idx_research_event_evidence_item` (`evidence_id`),
+  CONSTRAINT `fk_research_link_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_research_link_evidence` FOREIGN KEY (`evidence_id`) REFERENCES `research_evidence_item` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件与证据的多对多引用';
+
+CREATE TABLE `research_event_family` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `canonical_key` char(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件族稳定指纹',
+  `title` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_event_family_key` (`canonical_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公共事件族';
+
+CREATE TABLE `research_event_impact` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `event_id` bigint(20) NOT NULL,
+  `asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'cgb/credit/futures/ust',
+  `instrument_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ALL',
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_direction` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'up/down/flat',
+  `market_effect` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'bullish/bearish/neutral',
+  `analysis_state` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `horizon` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `strength` decimal(5,4) DEFAULT NULL,
+  `confidence` decimal(5,4) DEFAULT NULL,
+  `reason` text COLLATE utf8mb4_unicode_ci,
+  `transmission_path_json` json DEFAULT NULL,
+  `decomposition_json` json DEFAULT NULL,
+  `invalidations_json` json DEFAULT NULL,
+  `evidence_ids_json` json DEFAULT NULL,
+  `model_name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_model` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `task_run_id` bigint(20) DEFAULT NULL,
+  `data_cutoff_at` datetime(6) NOT NULL,
+  `is_current` tinyint(1) NOT NULL DEFAULT '1',
+  `generated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_impact_version` (`event_id`,`asset_scope`,`instrument_id`,`target_metric`,`model_name`,`prompt_version`,`data_cutoff_at`),
+  KEY `idx_research_impact_event_asset` (`event_id`,`asset_scope`,`analysis_state`),
+  KEY `idx_research_impact_asset_direction` (`asset_scope`,`market_effect`,`generated_at`),
+  KEY `idx_research_impact_current` (`event_id`,`asset_scope`,`is_current`,`generated_at`),
+  KEY `idx_research_impact_task_run` (`task_run_id`),
+  CONSTRAINT `fk_research_impact_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='四资产独立事件影响';
+
+CREATE TABLE `research_evidence_item` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `evidence_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'news/policy/report/manual',
+  `source_table` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `source_url` varchar(2048) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content_nature` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `excerpt` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `available_at` datetime(6) NOT NULL,
+  `ingested_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `content_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `authorization_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'internal',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_evidence_version` (`source_table`,`source_id`,`source_version`),
+  KEY `idx_research_evidence_time` (`available_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='可追溯证据版本';
+
+CREATE TABLE `research_factor_alias` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `alias_text` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alias_normalized` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alias_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'approved',
+  `mapping_basis` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fact_state_scope` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'any',
+  `version` int(11) NOT NULL DEFAULT '1',
+  `model_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `valid_to` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_alias_version` (`factor_id`,`alias_normalized`,`fact_state_scope`,`version`),
+  KEY `idx_research_factor_alias_lookup` (`alias_normalized`,`valid_to`),
+  CONSTRAINT `fk_research_factor_alias_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='版本化因子别名与映射依据';
+
+CREATE TABLE `research_factor_application` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ALL',
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `horizon` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `application_status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'insufficient_evidence',
+  `research_eligible` tinyint(1) NOT NULL DEFAULT '1',
+  `validation_eligible` tinyint(1) NOT NULL DEFAULT '0',
+  `forecast_eligible` tinyint(1) NOT NULL DEFAULT '0',
+  `strategy_eligible` tinyint(1) NOT NULL DEFAULT '0',
+  `limitations_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `updated_by` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_application` (`factor_id`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
+  KEY `idx_research_factor_application_asset` (`asset_scope`,`application_status`),
+  CONSTRAINT `fk_research_factor_application_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立于字典状态的资产应用资格';
+
+CREATE TABLE `research_factor_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `stable_key` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `namespace` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'public/credit.*/futures.*/ust.*',
+  `standard_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `factor_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'conceptual',
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `version` int(11) NOT NULL DEFAULT '1',
+  `status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'candidate',
+  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `valid_to` datetime(6) DEFAULT NULL,
+  `merged_into_factor_id` bigint(20) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_stable_key` (`stable_key`),
+  KEY `idx_research_factor_namespace_status` (`namespace`,`status`),
+  KEY `fk_research_factor_merged_into` (`merged_into_factor_id`),
+  CONSTRAINT `fk_research_factor_merged_into` FOREIGN KEY (`merged_into_factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P3统一因子定义';
+
+CREATE TABLE `research_factor_event` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `event_id` bigint(20) NOT NULL,
+  `impact_assessment_id` bigint(20) DEFAULT NULL,
+  `factor_id` bigint(20) NOT NULL,
+  `raw_factor_label` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `raw_label_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `raw_category` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fact_state` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mapping_state` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mapping_basis` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mapping_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ALL',
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_direction` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `market_effect` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `horizon` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `strength` decimal(5,4) DEFAULT NULL,
+  `confidence` decimal(5,4) DEFAULT NULL,
+  `driver` text COLLATE utf8mb4_unicode_ci,
+  `model_name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `event_time` datetime(6) DEFAULT NULL,
+  `available_at` datetime(6) NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_factor_event_dedup` (`event_id`,`factor_id`,`raw_label_hash`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`,`model_name`,`prompt_version`),
+  KEY `idx_research_factor_event_factor_time` (`factor_id`,`available_at`),
+  KEY `idx_research_factor_event_compare` (`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
+  KEY `fk_research_factor_event_impact` (`impact_assessment_id`),
+  CONSTRAINT `fk_research_factor_event_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_research_factor_event_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`),
+  CONSTRAINT `fk_research_factor_event_impact` FOREIGN KEY (`impact_assessment_id`) REFERENCES `research_event_impact` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件影响到标准因子的可追溯映射';
+
+CREATE TABLE `research_factor_lifecycle_event` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `from_status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `to_status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `effective_at` datetime(6) NOT NULL,
+  `version` int(11) NOT NULL,
+  `actor` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `impact_scope_json` json DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_factor_lifecycle` (`factor_id`,`effective_at`),
+  CONSTRAINT `fk_research_factor_lifecycle_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='只追加的因子生命周期历史';
+
+CREATE TABLE `research_factor_review_run` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `factor_id` bigint(20) NOT NULL,
+  `extraction_id` bigint(20) NOT NULL,
+  `review_status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `isolated_input_json` json NOT NULL,
+  `decision_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `conflict_json` json NOT NULL,
+  `program_checks_json` json NOT NULL,
+  `reviewer_model` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_factor_review_factor` (`factor_id`,`created_at`),
+  KEY `fk_research_factor_review_extraction` (`extraction_id`),
+  CONSTRAINT `fk_research_factor_review_extraction` FOREIGN KEY (`extraction_id`) REFERENCES `research_factor_event` (`id`),
+  CONSTRAINT `fk_research_factor_review_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='与提取输入隔离的因子审核';
+
+CREATE TABLE `research_forecast_dataset` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `dataset_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `qualification` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `builder_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_cutoff_at` datetime(6) DEFAULT NULL,
+  `sample_count` int(11) NOT NULL DEFAULT '0',
+  `excluded_count` int(11) NOT NULL DEFAULT '0',
+  `config_json` json NOT NULL,
+  `limitations_json` json NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_forecast_dataset_version` (`dataset_version`),
+  KEY `idx_forecast_dataset_target` (`target_key`,`qualification`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5版本化预测数据集';
+
+CREATE TABLE `research_forecast_evaluation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `evaluation_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dataset_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `environment` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provenance` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `total_target_count` int(11) NOT NULL,
+  `evaluated_count` int(11) NOT NULL,
+  `refusal_count` int(11) NOT NULL,
+  `metrics_json` json NOT NULL,
+  `denominators_json` json NOT NULL,
+  `limitations_json` json NOT NULL,
+  `evaluated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_forecast_evaluation_version` (`evaluation_version`),
+  KEY `idx_forecast_evaluation_target` (`target_key`,`environment`,`evaluated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5分类评价与独立分母';
+
+CREATE TABLE `research_forecast_model` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `model_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dataset_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_type` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `environment` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `config_json` json NOT NULL,
+  `metrics_json` json NOT NULL,
+  `trained_at` datetime(6) NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_forecast_model_version` (`model_version`),
+  KEY `idx_forecast_model_target` (`target_key`,`environment`,`status`),
+  KEY `fk_forecast_model_dataset` (`dataset_version`),
+  CONSTRAINT `fk_forecast_model_dataset` FOREIGN KEY (`dataset_version`) REFERENCES `research_forecast_dataset` (`dataset_version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5模型版本；测试与正式隔离';
+
+CREATE TABLE `research_forecast_run` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `forecast_version` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `forecast_horizon` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `forecast_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `result_state` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_direction` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `probability_json` json DEFAULT NULL,
+  `expected_move` decimal(20,8) DEFAULT NULL,
+  `prediction_interval_json` json DEFAULT NULL,
+  `generated_at` datetime(6) NOT NULL,
+  `data_cutoff_at` datetime(6) NOT NULL,
+  `forecast_start_at` datetime(6) DEFAULT NULL,
+  `forecast_end_at` datetime(6) DEFAULT NULL,
+  `feature_snapshot_id` varchar(96) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dataset_version` varchar(96) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `model_version` varchar(96) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prompt_version` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `environment` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provenance` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `evidence_json` json NOT NULL,
+  `limitations_json` json NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_forecast_run_version` (`forecast_version`),
+  KEY `idx_forecast_run_target_time` (`target_key`,`generated_at`),
+  KEY `idx_forecast_run_asset_time` (`asset_scope`,`generated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5不可变预测或业务拒绝版本';
+
+CREATE TABLE `research_formal_backtest_results` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `attempt_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `evidence_json` json NOT NULL,
+  `assessment_json` json NOT NULL,
+  `formal_result` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_formal_backtest_attempt` (`attempt_id`),
+  KEY `idx_research_formal_backtest_owner` (`owner_username`,`created_at`,`id`),
+  CONSTRAINT `fk_research_formal_backtest_attempt` FOREIGN KEY (`attempt_id`) REFERENCES `research_strategy_execution_attempts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 evidence and independent quality/performance assessment';
+
 CREATE TABLE `research_portfolio_holdings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -906,6 +995,27 @@ CREATE TABLE `research_portfolio_holdings` (
   CONSTRAINT `fk_research_portfolio_holding_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='研究组合持仓及手工指标快照';
 
+CREATE TABLE `research_portfolio_profiles` (
+  `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_mode` enum('target_allocation','simulated_position') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'target_allocation',
+  `base_currency` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CNY',
+  `hypothetical_capital` decimal(20,2) DEFAULT NULL,
+  `input_source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`portfolio_id`),
+  CONSTRAINT `fk_research_portfolio_profile_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 portfolio mode and currency companion; legacy rows remain target allocations';
+
+CREATE TABLE `research_portfolio_versions` (
+  `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_version` int(11) NOT NULL,
+  `snapshot_json` json NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`portfolio_id`,`portfolio_version`),
+  CONSTRAINT `fk_research_portfolio_version_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable pre-change snapshots; current version remains in live tables';
+
 CREATE TABLE `research_portfolios` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -922,6 +1032,60 @@ CREATE TABLE `research_portfolios` (
   PRIMARY KEY (`id`),
   KEY `idx_research_portfolio_owner_updated` (`owner_username`,`status`,`updated_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号级研究组合（研究配置，不含交易与实时估值）';
+
+CREATE TABLE `research_positions` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `asset_scope` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `position_direction` enum('long','short','neutral_or_not_applicable') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `original_currency` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_weight` decimal(12,8) DEFAULT NULL,
+  `quantity` decimal(28,8) DEFAULT NULL,
+  `face_value` decimal(24,4) DEFAULT NULL,
+  `market_value` decimal(24,4) DEFAULT NULL,
+  `cost_basis` decimal(24,4) DEFAULT NULL,
+  `contract_count` int(11) DEFAULT NULL,
+  `notional_exposure` decimal(24,4) DEFAULT NULL,
+  `margin_amount` decimal(24,4) DEFAULT NULL,
+  `data_as_of` datetime(6) DEFAULT NULL,
+  `input_source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `input_parameter_json` json DEFAULT NULL,
+  `data_quality` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'insufficient',
+  `version` int(11) NOT NULL DEFAULT '1',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_position_instrument` (`portfolio_id`,`instrument_id`),
+  KEY `idx_research_position_portfolio_asset` (`portfolio_id`,`asset_scope`,`id`),
+  CONSTRAINT `fk_research_position_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 typed target allocations and simulated positions; never real accounts';
+
+CREATE TABLE `research_public_event` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `family_id` bigint(20) DEFAULT NULL,
+  `parent_event_id` bigint(20) DEFAULT NULL COMMENT '明确后续进展所对应的父事件',
+  `canonical_key` char(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公共事件稳定指纹',
+  `canonical_title` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `event_type` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fact_state` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'fact/opinion/prediction/market_expectation/confirmed_arrangement',
+  `summary` text COLLATE utf8mb4_unicode_ci,
+  `event_time` datetime(6) DEFAULT NULL,
+  `event_time_precision` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown',
+  `published_at` datetime(6) DEFAULT NULL,
+  `available_at` datetime(6) NOT NULL,
+  `source_timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Asia/Shanghai',
+  `dedup_version` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_public_event_key` (`canonical_key`),
+  KEY `idx_research_event_family` (`family_id`,`event_time`),
+  KEY `idx_research_event_available` (`available_at`,`id`),
+  KEY `fk_research_event_parent` (`parent_event_id`),
+  CONSTRAINT `fk_research_event_family` FOREIGN KEY (`family_id`) REFERENCES `research_event_family` (`id`),
+  CONSTRAINT `fk_research_event_parent` FOREIGN KEY (`parent_event_id`) REFERENCES `research_public_event` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='去重后的公共事件';
 
 CREATE TABLE `research_report` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -978,6 +1142,232 @@ CREATE TABLE `research_report` (
   KEY `idx_research_task_lease` (`lease_token`)
 ) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='券商研报主表';
 
+CREATE TABLE `research_risk_results` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `run_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `position_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `asset_scope` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `risk_type` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `risk_factor` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `risk_direction` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value` decimal(28,10) DEFAULT NULL,
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `original_currency` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `market` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_as_of` datetime(6) DEFAULT NULL,
+  `parameter_source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `parameter_version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `calculation_method` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `result_state` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_quality` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `coverage_numerator` decimal(28,10) DEFAULT NULL,
+  `coverage_denominator` decimal(28,10) DEFAULT NULL,
+  `coverage_basis` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `covered_instrument_count` int(11) NOT NULL DEFAULT '0',
+  `missing_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `assumptions_json` json DEFAULT NULL,
+  `limitations_json` json DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_risk_result_run` (`run_id`,`risk_factor`,`id`),
+  CONSTRAINT `fk_research_risk_result_run` FOREIGN KEY (`run_id`) REFERENCES `research_risk_runs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 risk values and explicit missing/coverage states; missing is never zero';
+
+CREATE TABLE `research_risk_runs` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_version` int(11) NOT NULL,
+  `valuation_as_of` datetime(6) NOT NULL,
+  `parameter_snapshot_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `calculation_version` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_risk_run_idempotency` (`portfolio_id`,`portfolio_version`,`valuation_as_of`,`parameter_snapshot_id`,`calculation_version`),
+  CONSTRAINT `fk_research_risk_run_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable versioned P6 risk calculation runs';
+
+CREATE TABLE `research_scenario_definitions` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scenario_type` enum('predefined','user_defined','historical','ai_candidate') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` int(11) NOT NULL,
+  `shock_set_json` json NOT NULL,
+  `parameter_source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `validation_state` enum('confirmed','rule_validated','candidate') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `effective_from` date NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`,`version`),
+  KEY `idx_research_scenario_owner` (`owner_username`,`created_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Versioned rule, custom, historical-gated, or non-executable AI candidate scenarios';
+
+CREATE TABLE `research_scenario_results` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `run_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `position_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `asset_scope` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `risk_factor` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `shock_value` decimal(20,8) NOT NULL,
+  `shock_unit` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `calculation_method` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estimated_pnl` decimal(28,10) DEFAULT NULL,
+  `currency` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `result_state` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `coverage_numerator` decimal(28,10) DEFAULT NULL,
+  `coverage_denominator` decimal(28,10) DEFAULT NULL,
+  `coverage_basis` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `assumptions_json` json DEFAULT NULL,
+  `limitations_json` json DEFAULT NULL,
+  `missing_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_scenario_result_run` (`run_id`,`risk_factor`,`id`),
+  CONSTRAINT `fk_research_scenario_result_run` FOREIGN KEY (`run_id`) REFERENCES `research_scenario_runs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 deterministic scenario results; AI candidates cannot write estimated PnL';
+
+CREATE TABLE `research_scenario_runs` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `portfolio_version` int(11) NOT NULL,
+  `valuation_as_of` datetime(6) NOT NULL,
+  `scenario_definition_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scenario_version` int(11) NOT NULL,
+  `risk_parameter_snapshot_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `calculation_version` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_scenario_run_idempotency` (`portfolio_id`,`portfolio_version`,`valuation_as_of`,`scenario_definition_id`,`scenario_version`,`risk_parameter_snapshot_id`,`calculation_version`),
+  CONSTRAINT `fk_research_scenario_run_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable versioned P6 scenario runs';
+
+CREATE TABLE `research_signal_evaluation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `factor_id` bigint(20) NOT NULL,
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `horizon` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sample_start` datetime(6) DEFAULT NULL,
+  `sample_end` datetime(6) NOT NULL,
+  `sample_count` int(11) NOT NULL DEFAULT '0',
+  `avg_move` decimal(18,8) DEFAULT NULL,
+  `hit_rate` decimal(8,6) DEFAULT NULL,
+  `majority_base` decimal(8,6) DEFAULT NULL,
+  `volatility` decimal(18,8) DEFAULT NULL,
+  `uncertainty_json` json NOT NULL,
+  `market_regime` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `eligibility_state` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'insufficient_evidence',
+  `calculation_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `metadata_json` json NOT NULL,
+  `computed_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_research_signal_evaluation` (`asset_scope`,`instrument_id`,`factor_id`,`target_metric`,`horizon`,`sample_end`),
+  KEY `fk_research_signal_evaluation_factor` (`factor_id`),
+  CONSTRAINT `fk_research_signal_evaluation_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P4结果接入契约，不在P3伪造历史有效性';
+
+CREATE TABLE `research_strategy_execution_attempts` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `strategy_version_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `attempt_no` int(11) NOT NULL,
+  `execution_class` enum('diagnostic','experimental','formal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `idempotency_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sandbox_profile` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `network_policy` enum('deny_all','dream_only') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `timeout_seconds` int(11) NOT NULL,
+  `memory_limit_mb` int(11) NOT NULL,
+  `status` enum('queued','running','succeeded','failed','timed_out','rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `failure_reason` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `finished_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_strategy_attempt_no` (`strategy_version_id`,`attempt_no`),
+  UNIQUE KEY `uq_research_strategy_attempt_idempotency` (`owner_username`,`idempotency_key`),
+  KEY `idx_research_strategy_attempt_owner` (`owner_username`,`created_at`,`id`),
+  CONSTRAINT `fk_research_strategy_attempt_version` FOREIGN KEY (`strategy_version_id`) REFERENCES `research_strategy_versions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 technical execution attempts separated from business versions';
+
+CREATE TABLE `research_strategy_intelligence_packages` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `requirement_id` bigint(20) unsigned NOT NULL,
+  `package_version` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_cutoff` datetime(6) NOT NULL,
+  `package_json` json NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_strategy_intelligence_version` (`requirement_id`,`package_version`),
+  KEY `idx_research_strategy_intelligence_owner` (`owner_username`,`created_at`,`id`),
+  CONSTRAINT `fk_research_strategy_intelligence_requirement` FOREIGN KEY (`requirement_id`) REFERENCES `research_strategy_requirements` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 time-qualified strategy intelligence packages';
+
+CREATE TABLE `research_strategy_requirements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `instrument_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `asset_scope` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` enum('draft','confirmed','retired') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `current_business_version` int(11) NOT NULL DEFAULT '0',
+  `requirement_json` json NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_strategy_requirement_owner` (`owner_username`,`updated_at`,`id`),
+  KEY `idx_research_strategy_requirement_instrument` (`instrument_code`,`status`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 structured strategy requirements';
+
+CREATE TABLE `research_strategy_versions` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `requirement_id` bigint(20) unsigned NOT NULL,
+  `business_version` int(11) NOT NULL,
+  `content_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `intelligence_package_version` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code_review_state` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `artifact_json` json NOT NULL,
+  `lifecycle_state` enum('draft','confirmed','retired') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `confirmed_at` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_strategy_business_version` (`requirement_id`,`business_version`),
+  UNIQUE KEY `uq_research_strategy_content_hash` (`requirement_id`,`content_hash`),
+  KEY `idx_research_strategy_version_owner` (`owner_username`,`created_at`,`id`),
+  CONSTRAINT `fk_research_strategy_version_requirement` FOREIGN KEY (`requirement_id`) REFERENCES `research_strategy_requirements` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 immutable business strategy versions';
+
+CREATE TABLE `research_transmission_relation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `event_id` bigint(20) DEFAULT NULL,
+  `source_factor_id` bigint(20) DEFAULT NULL,
+  `target_factor_id` bigint(20) DEFAULT NULL,
+  `source_asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_asset_scope` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_metric` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `relation_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'direct/indirect/common_driver',
+  `inference_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'mechanism/ai_inference/case_association/statistical_association',
+  `mechanism` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `horizon` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `conditions_json` json NOT NULL,
+  `evidence_ids_json` json NOT NULL,
+  `uncertainty` text COLLATE utf8mb4_unicode_ci,
+  `validation_status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hypothesis',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_transmission_event` (`event_id`),
+  KEY `fk_research_transmission_source_factor` (`source_factor_id`),
+  KEY `fk_research_transmission_target_factor` (`target_factor_id`),
+  CONSTRAINT `fk_research_transmission_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_research_transmission_source_factor` FOREIGN KEY (`source_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_research_transmission_target_factor` FOREIGN KEY (`target_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='轻量跨资产传导关系';
+
 CREATE TABLE `strategy_change_snapshot` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `version_time` datetime NOT NULL COMMENT '版本整点时间',
@@ -996,20 +1386,6 @@ CREATE TABLE `strategy_change_snapshot` (
   KEY `idx_version_time` (`version_time`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='策略变动快照表-每小时版本';
 
-CREATE TABLE `strategy_push_history` (
-  `slot_time` datetime NOT NULL,
-  `window_start` datetime NOT NULL,
-  `window_end` datetime NOT NULL,
-  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `strategy_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `news_count` int(11) NOT NULL DEFAULT '0',
-  `error_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`slot_time`),
-  KEY `idx_window_start` (`window_start`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE `task_events` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `task_run_id` bigint(20) NOT NULL,
@@ -1021,7 +1397,7 @@ CREATE TABLE `task_events` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_task_events_task_run_id` (`task_run_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=15602 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17332 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `task_runs` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1040,7 +1416,7 @@ CREATE TABLE `task_runs` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_task_runs_idempotency_key` (`idempotency_key`)
-) ENGINE=InnoDB AUTO_INCREMENT=2769 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2830 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `treasury_yield` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1052,7 +1428,7 @@ CREATE TABLE `treasury_yield` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_treasury_yield` (`trade_date`,`term`),
   KEY `idx_treasury_yield_date` (`trade_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=616 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='美债收益率（美国财政部）';
+) ENGINE=InnoDB AUTO_INCREMENT=1990 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='美债收益率（美国财政部）';
 
 CREATE TABLE `user_behavior_profile` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -1083,7 +1459,7 @@ CREATE TABLE `user_behavior_profile` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_last_visit` (`last_visit`),
   KEY `idx_power_user` (`is_power_user`)
-) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户行为画像 - 每日定时聚合，供看板和管理者查阅';
+) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户行为画像 - 每日定时聚合，供看板和管理者查阅';
 
 CREATE TABLE `user_page_view` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1109,7 +1485,7 @@ CREATE TABLE `user_page_view` (
   KEY `idx_action_type` (`action_type`),
   KEY `idx_action_target` (`action_target`(64)),
   KEY `idx_user_action` (`user_id`,`action_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=3153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='页面访问日志 - 每次页面切换记录一条';
+) ENGINE=InnoDB AUTO_INCREMENT=4002 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='页面访问日志 - 每次页面切换记录一条';
 
 CREATE TABLE `user_session` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -1123,7 +1499,7 @@ CREATE TABLE `user_session` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_login_time` (`login_time`),
   KEY `idx_user_login` (`user_id`,`login_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=1827 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户会话记录 - 每次登录建立一条';
+) ENGINE=InnoDB AUTO_INCREMENT=2347 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户会话记录 - 每次登录建立一条';
 
 CREATE TABLE `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '用户ID',
@@ -1143,25 +1519,6 @@ CREATE TABLE `users` (
   UNIQUE KEY `uk_username` (`username`),
   UNIQUE KEY `uk_phone` (`phone`)
 ) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户表';
-
-CREATE TABLE `wechat_article` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `article_hash` varchar(64) NOT NULL COMMENT 'sha256(url+title+pub_time) 去重',
-  `account_name` varchar(128) NOT NULL COMMENT '公众号名称',
-  `account_id` varchar(128) DEFAULT NULL COMMENT '公众号 biz id',
-  `title` varchar(512) NOT NULL,
-  `author` varchar(128) DEFAULT NULL COMMENT '分析师姓名',
-  `pub_time` datetime NOT NULL COMMENT '发布时间',
-  `content` mediumtext COMMENT '纯文本正文',
-  `content_html` mediumtext COMMENT '原始 HTML',
-  `summary` varchar(1024) DEFAULT NULL COMMENT '摘要',
-  `url` varchar(1024) DEFAULT NULL COMMENT '原文链接',
-  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `article_hash` (`article_hash`),
-  KEY `idx_account` (`account_name`),
-  KEY `idx_pub_time` (`pub_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公众号文章';
 
 CREATE TABLE `workbench_chat_attachment_chunks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -1243,6 +1600,15 @@ CREATE TABLE `workbench_feishu_oauth_states` (
   KEY `idx_workbench_feishu_oauth_expiry` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `workbench_home_layouts` (
+  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `config_json` json NOT NULL,
+  `revision` bigint(20) unsigned NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`owner_username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `workbench_message_skills` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `message_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1262,9 +1628,9 @@ CREATE TABLE `workbench_messages` (
   `parent_message_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `role` enum('user','assistant') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `thinking` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `charts_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `citations_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `thinking` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `charts_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `citations_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `status` enum('streaming','completed','failed','interrupted') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `client_message_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `error_code` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1277,6 +1643,67 @@ CREATE TABLE `workbench_messages` (
   CONSTRAINT `fk_workbench_message_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `workbench_conversations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_workbench_message_parent` FOREIGN KEY (`parent_message_id`) REFERENCES `workbench_messages` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `workbench_monitoring_evaluations` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rule_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rule_version` int(10) unsigned NOT NULL,
+  `dedupe_key` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `eligible` tinyint(1) NOT NULL,
+  `matched` tinyint(1) NOT NULL,
+  `disposition` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `observed_value` decimal(24,8) DEFAULT NULL,
+  `comparison_value` decimal(24,8) DEFAULT NULL,
+  `data_at` datetime(6) NOT NULL,
+  `acquired_at` datetime(6) NOT NULL,
+  `evaluated_at` datetime(6) NOT NULL,
+  `source_record_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_monitoring_eval_rule_time` (`rule_id`,`evaluated_at`),
+  KEY `idx_monitoring_eval_owner_time` (`owner_username`,`evaluated_at`),
+  CONSTRAINT `fk_monitoring_evaluation_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6监测评价事实含抑制审计';
+
+CREATE TABLE `workbench_monitoring_rule_versions` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rule_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `asset_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `instrument_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `metric_key` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `condition_type` enum('threshold','change','event') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `operator` enum('gt','gte','lt','lte','eq') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `threshold_value` decimal(24,8) DEFAULT NULL,
+  `threshold_unit` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `data_source` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_frequency_seconds` int(10) unsigned NOT NULL,
+  `check_frequency_seconds` int(10) unsigned NOT NULL,
+  `maximum_data_age_seconds` int(10) unsigned NOT NULL,
+  `user_timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `cooldown_seconds` int(10) unsigned NOT NULL DEFAULT '0',
+  `enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_monitoring_rule_version` (`rule_id`,`version`),
+  CONSTRAINT `fk_monitoring_version_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6不可变监测规则版本';
+
+CREATE TABLE `workbench_monitoring_rules` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `watchlist_item_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `current_version` int(10) unsigned NOT NULL DEFAULT '1',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `deleted_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_monitoring_rules_owner` (`owner_username`,`deleted_at`,`updated_at`),
+  KEY `idx_monitoring_rules_watchlist` (`watchlist_item_id`),
+  CONSTRAINT `fk_monitoring_rule_watchlist` FOREIGN KEY (`watchlist_item_id`) REFERENCES `workbench_watchlist_items` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6账号级监测规则稳定身份';
 
 CREATE TABLE `workbench_project_members` (
   `project_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1319,6 +1746,53 @@ CREATE TABLE `workbench_projects` (
   UNIQUE KEY `uq_workbench_project_create_request` (`owner_username`,`client_request_id`),
   KEY `idx_workbench_projects_updated` (`updated_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `workbench_research_alerts` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rule_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rule_version` int(10) unsigned NOT NULL,
+  `evaluation_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dedupe_key` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `observed_value` decimal(24,8) DEFAULT NULL,
+  `comparison_value` decimal(24,8) DEFAULT NULL,
+  `data_source` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_at` datetime(6) NOT NULL,
+  `acquired_at` datetime(6) NOT NULL,
+  `evaluated_at` datetime(6) NOT NULL,
+  `triggered_at` datetime(6) NOT NULL,
+  `source_record_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('unread','read') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unread',
+  `read_at` datetime(6) DEFAULT NULL,
+  `detail_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_research_alert_dedupe` (`owner_username`,`rule_id`,`dedupe_key`),
+  KEY `idx_research_alert_owner_status` (`owner_username`,`status`,`triggered_at`),
+  KEY `fk_research_alert_rule` (`rule_id`),
+  KEY `fk_research_alert_evaluation` (`evaluation_id`),
+  CONSTRAINT `fk_research_alert_evaluation` FOREIGN KEY (`evaluation_id`) REFERENCES `workbench_monitoring_evaluations` (`id`),
+  CONSTRAINT `fk_research_alert_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6站内研究提醒；不触发下游金融任务';
+
+CREATE TABLE `workbench_research_cards` (
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `conversation_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `message_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `asset_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `asset_label` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `date_range` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `conclusion_markdown` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `citations_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `charts_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `report_markdown` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_research_cards_owner_created` (`owner_username`,`created_at` DESC,`id` DESC),
+  KEY `idx_research_cards_conversation` (`conversation_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作台研究卡与归档报告';
 
 CREATE TABLE `workbench_skill_attachment_chunks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -1368,7 +1842,7 @@ CREATE TABLE `workbench_skill_versions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_workbench_skill_versions` (`skill_id`,`version_no`),
   CONSTRAINT `fk_workbench_skill_versions_skill` FOREIGN KEY (`skill_id`) REFERENCES `workbench_skills` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=478 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=588 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `workbench_skills` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1431,41 +1905,16 @@ CREATE TABLE `workbench_user_system_skills` (
   CONSTRAINT `fk_workbench_user_system_skills_skill` FOREIGN KEY (`skill_id`) REFERENCES `workbench_skills` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `workbench_users` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `workspace_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `display_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` enum('admin','member') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'member',
-  `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `demo_password` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_workbench_users_username` (`username`),
-  KEY `idx_workbench_users_workspace` (`workspace_id`,`role`),
-  CONSTRAINT `fk_workbench_users_workspace` FOREIGN KEY (`workspace_id`) REFERENCES `workbench_workspaces` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_home_layouts` (
-  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `config_json` json NOT NULL,
-  `revision` bigint(20) unsigned NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`owner_username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE `workbench_watchlist_items` (
   `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `object_type` enum('news','event','factor','asset','instrument','macro_signal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `object_type` enum('news','event','factor','asset','instrument','macro_signal') COLLATE utf8mb4_unicode_ci NOT NULL,
   `object_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `asset_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `instrument_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `object_version` varchar(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `reference_type` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `reference_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `asset_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `instrument_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `object_version` varchar(96) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `reference_type` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `reference_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `title` varchar(240) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `source_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `metadata_json` json NOT NULL,
@@ -1477,99 +1926,6 @@ CREATE TABLE `workbench_watchlist_items` (
   KEY `idx_workbench_watchlist_owner_updated` (`owner_username`,`deleted_at`,`updated_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `workbench_monitoring_rules` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `watchlist_item_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `current_version` int(10) unsigned NOT NULL DEFAULT 1,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  `deleted_at` datetime(6) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_monitoring_rules_owner` (`owner_username`,`deleted_at`,`updated_at`),
-  KEY `idx_monitoring_rules_watchlist` (`watchlist_item_id`),
-  CONSTRAINT `fk_monitoring_rule_watchlist` FOREIGN KEY (`watchlist_item_id`) REFERENCES `workbench_watchlist_items` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_monitoring_rule_versions` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rule_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `version` int(10) unsigned NOT NULL,
-  `asset_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `instrument_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `metric_key` varchar(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `condition_type` enum('threshold','change','event') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `operator` enum('gt','gte','lt','lte','eq') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `threshold_value` decimal(24,8) DEFAULT NULL,
-  `threshold_unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `data_source` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `source_frequency_seconds` int(10) unsigned NOT NULL,
-  `check_frequency_seconds` int(10) unsigned NOT NULL,
-  `maximum_data_age_seconds` int(10) unsigned NOT NULL,
-  `user_timezone` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `cooldown_seconds` int(10) unsigned NOT NULL DEFAULT 0,
-  `enabled` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_monitoring_rule_version` (`rule_id`,`version`),
-  CONSTRAINT `fk_monitoring_version_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_monitoring_evaluations` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rule_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rule_version` int(10) unsigned NOT NULL,
-  `dedupe_key` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `eligible` tinyint(1) NOT NULL,
-  `matched` tinyint(1) NOT NULL,
-  `disposition` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `observed_value` decimal(24,8) DEFAULT NULL,
-  `comparison_value` decimal(24,8) DEFAULT NULL,
-  `data_at` datetime(6) NOT NULL,
-  `acquired_at` datetime(6) NOT NULL,
-  `evaluated_at` datetime(6) NOT NULL,
-  `source_record_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_monitoring_eval_rule_time` (`rule_id`,`evaluated_at`),
-  KEY `idx_monitoring_eval_owner_time` (`owner_username`,`evaluated_at`),
-  CONSTRAINT `fk_monitoring_evaluation_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_research_alerts` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rule_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rule_version` int(10) unsigned NOT NULL,
-  `evaluation_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `dedupe_key` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `observed_value` decimal(24,8) DEFAULT NULL,
-  `comparison_value` decimal(24,8) DEFAULT NULL,
-  `data_source` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `data_at` datetime(6) NOT NULL,
-  `acquired_at` datetime(6) NOT NULL,
-  `evaluated_at` datetime(6) NOT NULL,
-  `triggered_at` datetime(6) NOT NULL,
-  `source_record_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('unread','read') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unread',
-  `read_at` datetime(6) DEFAULT NULL,
-  `detail_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_alert_dedupe` (`owner_username`,`rule_id`,`dedupe_key`),
-  KEY `idx_research_alert_owner_status` (`owner_username`,`status`,`triggered_at`),
-  CONSTRAINT `fk_research_alert_rule` FOREIGN KEY (`rule_id`) REFERENCES `workbench_monitoring_rules` (`id`),
-  CONSTRAINT `fk_research_alert_evaluation` FOREIGN KEY (`evaluation_id`) REFERENCES `workbench_monitoring_evaluations` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `workbench_workspaces` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE `yield_data` (
   `date` date NOT NULL,
   `period` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1579,684 +1935,5 @@ CREATE TABLE `yield_data` (
   KEY `idx_yield_period` (`period`),
   KEY `idx_yield_date_period` (`date`,`period`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='国债收益率数据表';
-
--- 033：阶段二公共事件、证据与多资产影响分析
---
--- 新闻原文、旧 analysis 与 news_factor 保持不变。本迁移只新增 P2 领域表：
--- 同一公共事件可关联多份证据，每个资产/标的的影响结论独立保存。
-
-CREATE TABLE `research_event_family` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `canonical_key` char(64) NOT NULL COMMENT '事件族稳定指纹',
-  `title` varchar(512) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_event_family_key` (`canonical_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公共事件族';
-
-CREATE TABLE `research_public_event` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `family_id` bigint(20) DEFAULT NULL,
-  `parent_event_id` bigint(20) DEFAULT NULL COMMENT '明确后续进展所对应的父事件',
-  `canonical_key` char(64) NOT NULL COMMENT '公共事件稳定指纹',
-  `canonical_title` varchar(512) NOT NULL,
-  `event_type` varchar(64) NOT NULL,
-  `fact_state` varchar(48) NOT NULL COMMENT 'fact/opinion/prediction/market_expectation/confirmed_arrangement',
-  `summary` text,
-  `event_time` datetime(6) DEFAULT NULL,
-  `event_time_precision` varchar(16) NOT NULL DEFAULT 'unknown',
-  `published_at` datetime(6) DEFAULT NULL,
-  `available_at` datetime(6) NOT NULL,
-  `source_timezone` varchar(64) NOT NULL DEFAULT 'Asia/Shanghai',
-  `dedup_version` varchar(32) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_public_event_key` (`canonical_key`),
-  KEY `idx_research_event_family` (`family_id`,`event_time`),
-  KEY `idx_research_event_available` (`available_at`,`id`),
-  CONSTRAINT `fk_research_event_family` FOREIGN KEY (`family_id`) REFERENCES `research_event_family` (`id`),
-  CONSTRAINT `fk_research_event_parent` FOREIGN KEY (`parent_event_id`) REFERENCES `research_public_event` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='去重后的公共事件';
-
-CREATE TABLE `research_evidence_item` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `evidence_type` varchar(32) NOT NULL COMMENT 'news/policy/report/manual',
-  `source_table` varchar(64) NOT NULL,
-  `source_id` varchar(128) NOT NULL,
-  `source_version` varchar(64) NOT NULL,
-  `source_name` varchar(128) DEFAULT NULL,
-  `source_url` varchar(2048) DEFAULT NULL,
-  `content_nature` varchar(48) NOT NULL,
-  `title` varchar(512) NOT NULL,
-  `excerpt` text NOT NULL,
-  `published_at` datetime(6) DEFAULT NULL,
-  `available_at` datetime(6) NOT NULL,
-  `ingested_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `content_hash` char(64) NOT NULL,
-  `authorization_scope` varchar(32) NOT NULL DEFAULT 'internal',
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_evidence_version` (`source_table`,`source_id`,`source_version`),
-  KEY `idx_research_evidence_time` (`available_at`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='可追溯证据版本';
-
-CREATE TABLE `research_event_evidence_link` (
-  `event_id` bigint(20) NOT NULL,
-  `evidence_id` bigint(20) NOT NULL,
-  `relationship` varchar(32) NOT NULL DEFAULT 'supports',
-  `quote_text` text,
-  `location_json` json DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`event_id`,`evidence_id`,`relationship`),
-  KEY `idx_research_event_evidence_item` (`evidence_id`),
-  CONSTRAINT `fk_research_link_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_research_link_evidence` FOREIGN KEY (`evidence_id`) REFERENCES `research_evidence_item` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件与证据的多对多引用';
-
-CREATE TABLE `research_event_impact` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `event_id` bigint(20) NOT NULL,
-  `asset_scope` varchar(32) NOT NULL COMMENT 'cgb/credit/futures/ust',
-  `instrument_id` varchar(64) NOT NULL DEFAULT 'ALL',
-  `target_metric` varchar(64) NOT NULL,
-  `target_direction` varchar(32) DEFAULT NULL COMMENT 'up/down/flat',
-  `market_effect` varchar(32) DEFAULT NULL COMMENT 'bullish/bearish/neutral',
-  `analysis_state` varchar(48) NOT NULL,
-  `horizon` varchar(32) DEFAULT NULL,
-  `strength` decimal(5,4) DEFAULT NULL,
-  `confidence` decimal(5,4) DEFAULT NULL,
-  `reason` text,
-  `transmission_path_json` json DEFAULT NULL,
-  `decomposition_json` json DEFAULT NULL,
-  `invalidations_json` json DEFAULT NULL,
-  `evidence_ids_json` json DEFAULT NULL,
-  `model_name` varchar(64) NOT NULL,
-  `provider_model` varchar(128) NOT NULL,
-  `prompt_version` varchar(64) NOT NULL,
-  `data_cutoff_at` datetime(6) NOT NULL,
-  `generated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_impact_version` (`event_id`,`asset_scope`,`instrument_id`,`target_metric`,`model_name`,`prompt_version`),
-  KEY `idx_research_impact_event_asset` (`event_id`,`asset_scope`,`analysis_state`),
-  KEY `idx_research_impact_asset_direction` (`asset_scope`,`market_effect`,`generated_at`),
-  CONSTRAINT `fk_research_impact_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='四资产独立事件影响';
-
-CREATE TABLE `research_event_analysis_task` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `news_id` bigint(20) unsigned NOT NULL,
-  `event_id` bigint(20) DEFAULT NULL,
-  `owner_username` varchar(64) NOT NULL DEFAULT 'admin',
-  `status` varchar(24) NOT NULL DEFAULT 'draft',
-  `stage` varchar(48) DEFAULT NULL,
-  `requested_model` varchar(128) DEFAULT NULL,
-  `prompt_version` varchar(64) NOT NULL,
-  `queued_at` datetime(6) DEFAULT NULL,
-  `lease_token` char(36) DEFAULT NULL,
-  `lease_expires_at` datetime(6) DEFAULT NULL,
-  `active_run_id` bigint(20) DEFAULT NULL,
-  `retry_count` int(11) NOT NULL DEFAULT 0,
-  `error_message` varchar(1000) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  `completed_at` datetime(6) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_event_task_news` (`news_id`),
-  KEY `idx_research_event_task_queue` (`status`,`queued_at`,`id`),
-  KEY `idx_research_event_task_lease` (`lease_token`),
-  KEY `idx_research_event_task_owner` (`owner_username`,`updated_at`,`id`),
-  CONSTRAINT `fk_research_event_task_news` FOREIGN KEY (`news_id`) REFERENCES `news` (`id`),
-  CONSTRAINT `fk_research_event_task_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公共事件分析任务';
-
--- 034：保留多资产影响的历史重跑版本，当前详情只读取 is_current=1。
-ALTER TABLE `research_event_impact`
-  ADD COLUMN `task_run_id` bigint(20) DEFAULT NULL AFTER `prompt_version`,
-  ADD COLUMN `is_current` tinyint(1) NOT NULL DEFAULT 1 AFTER `data_cutoff_at`,
-  DROP INDEX `uk_research_impact_version`,
-  ADD UNIQUE KEY `uk_research_impact_version`
-    (`event_id`,`asset_scope`,`instrument_id`,`target_metric`,`model_name`,`prompt_version`,`data_cutoff_at`),
-  ADD KEY `idx_research_impact_current` (`event_id`,`asset_scope`,`is_current`,`generated_at`),
-  ADD KEY `idx_research_impact_task_run` (`task_run_id`);
-
--- 035：P3 多资产因子研究与治理
---
--- 保留旧 factor/news_factor/factor_event_study，不迁移、不回写旧因子 ID。
--- 新表承载公共/资产专属定义、版本化别名、事件映射、独立审核、生命周期、
--- 资产应用资格、历史有效性接入和轻量传导关系。
-
-CREATE TABLE `research_factor_definition` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `stable_key` varchar(128) NOT NULL,
-  `namespace` varchar(64) NOT NULL COMMENT 'public/credit.*/futures.*/ust.*',
-  `standard_name` varchar(255) NOT NULL,
-  `category` varchar(64) NOT NULL,
-  `factor_type` varchar(32) NOT NULL DEFAULT 'conceptual',
-  `description` text,
-  `version` int(11) NOT NULL DEFAULT 1,
-  `status` varchar(24) NOT NULL DEFAULT 'candidate',
-  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `valid_to` datetime(6) DEFAULT NULL,
-  `merged_into_factor_id` bigint(20) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_factor_stable_key` (`stable_key`),
-  KEY `idx_research_factor_namespace_status` (`namespace`,`status`),
-  CONSTRAINT `fk_research_factor_merged_into` FOREIGN KEY (`merged_into_factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P3统一因子定义';
-
-CREATE TABLE `research_factor_alias` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `factor_id` bigint(20) NOT NULL,
-  `alias_text` varchar(255) NOT NULL,
-  `alias_normalized` varchar(255) NOT NULL,
-  `alias_type` varchar(32) NOT NULL DEFAULT 'approved',
-  `mapping_basis` text NOT NULL,
-  `fact_state_scope` varchar(48) NOT NULL DEFAULT 'any',
-  `version` int(11) NOT NULL DEFAULT 1,
-  `model_name` varchar(128) DEFAULT NULL,
-  `prompt_version` varchar(64) DEFAULT NULL,
-  `valid_from` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `valid_to` datetime(6) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_factor_alias_version` (`factor_id`,`alias_normalized`,`fact_state_scope`,`version`),
-  KEY `idx_research_factor_alias_lookup` (`alias_normalized`,`valid_to`),
-  CONSTRAINT `fk_research_factor_alias_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='版本化因子别名与映射依据';
-
-CREATE TABLE `research_factor_event` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `event_id` bigint(20) NOT NULL,
-  `impact_assessment_id` bigint(20) DEFAULT NULL,
-  `factor_id` bigint(20) NOT NULL,
-  `raw_factor_label` varchar(255) NOT NULL,
-  `raw_label_hash` char(64) NOT NULL,
-  `raw_category` varchar(64) NOT NULL,
-  `fact_state` varchar(48) NOT NULL,
-  `mapping_state` varchar(24) NOT NULL,
-  `mapping_basis` text NOT NULL,
-  `mapping_version` varchar(64) NOT NULL,
-  `asset_scope` varchar(32) NOT NULL,
-  `instrument_id` varchar(64) NOT NULL DEFAULT 'ALL',
-  `target_metric` varchar(64) NOT NULL,
-  `target_direction` varchar(32) DEFAULT NULL,
-  `market_effect` varchar(32) DEFAULT NULL,
-  `horizon` varchar(32) NOT NULL,
-  `strength` decimal(5,4) DEFAULT NULL,
-  `confidence` decimal(5,4) DEFAULT NULL,
-  `driver` text,
-  `model_name` varchar(128) NOT NULL,
-  `prompt_version` varchar(64) NOT NULL,
-  `evidence_ids_json` json NOT NULL,
-  `event_time` datetime(6) DEFAULT NULL,
-  `available_at` datetime(6) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_factor_event_dedup` (`event_id`,`factor_id`,`raw_label_hash`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`,`model_name`,`prompt_version`),
-  KEY `idx_research_factor_event_factor_time` (`factor_id`,`available_at`),
-  KEY `idx_research_factor_event_compare` (`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
-  CONSTRAINT `fk_research_factor_event_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_research_factor_event_impact` FOREIGN KEY (`impact_assessment_id`) REFERENCES `research_event_impact` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_research_factor_event_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='事件影响到标准因子的可追溯映射';
-
-CREATE TABLE `research_factor_review_run` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `factor_id` bigint(20) NOT NULL,
-  `extraction_id` bigint(20) NOT NULL,
-  `review_status` varchar(32) NOT NULL,
-  `isolated_input_json` json NOT NULL,
-  `decision_json` json NOT NULL,
-  `evidence_ids_json` json NOT NULL,
-  `conflict_json` json NOT NULL,
-  `program_checks_json` json NOT NULL,
-  `reviewer_model` varchar(128) NOT NULL,
-  `prompt_version` varchar(64) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_factor_review_factor` (`factor_id`,`created_at`),
-  CONSTRAINT `fk_research_factor_review_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`),
-  CONSTRAINT `fk_research_factor_review_extraction` FOREIGN KEY (`extraction_id`) REFERENCES `research_factor_event` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='与提取输入隔离的因子审核';
-
-CREATE TABLE `research_factor_lifecycle_event` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `factor_id` bigint(20) NOT NULL,
-  `from_status` varchar(24) NOT NULL,
-  `to_status` varchar(24) NOT NULL,
-  `reason` text NOT NULL,
-  `evidence_ids_json` json NOT NULL,
-  `effective_at` datetime(6) NOT NULL,
-  `version` int(11) NOT NULL,
-  `actor` varchar(128) NOT NULL,
-  `impact_scope_json` json DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_factor_lifecycle` (`factor_id`,`effective_at`),
-  CONSTRAINT `fk_research_factor_lifecycle_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='只追加的因子生命周期历史';
-
-CREATE TABLE `research_factor_application` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `factor_id` bigint(20) NOT NULL,
-  `asset_scope` varchar(32) NOT NULL,
-  `instrument_id` varchar(64) NOT NULL DEFAULT 'ALL',
-  `target_metric` varchar(64) NOT NULL,
-  `horizon` varchar(32) NOT NULL,
-  `application_status` varchar(32) NOT NULL DEFAULT 'insufficient_evidence',
-  `research_eligible` tinyint(1) NOT NULL DEFAULT 1,
-  `validation_eligible` tinyint(1) NOT NULL DEFAULT 0,
-  `forecast_eligible` tinyint(1) NOT NULL DEFAULT 0,
-  `strategy_eligible` tinyint(1) NOT NULL DEFAULT 0,
-  `limitations_json` json NOT NULL,
-  `evidence_ids_json` json NOT NULL,
-  `updated_by` varchar(128) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_factor_application` (`factor_id`,`asset_scope`,`instrument_id`,`target_metric`,`horizon`),
-  KEY `idx_research_factor_application_asset` (`asset_scope`,`application_status`),
-  CONSTRAINT `fk_research_factor_application_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立于字典状态的资产应用资格';
-
-CREATE TABLE `research_signal_evaluation` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `asset_scope` varchar(32) NOT NULL,
-  `instrument_id` varchar(64) NOT NULL,
-  `factor_id` bigint(20) NOT NULL,
-  `target_metric` varchar(64) NOT NULL,
-  `horizon` varchar(32) NOT NULL,
-  `sample_start` datetime(6) DEFAULT NULL,
-  `sample_end` datetime(6) NOT NULL,
-  `sample_count` int(11) NOT NULL DEFAULT 0,
-  `avg_move` decimal(18,8) DEFAULT NULL,
-  `hit_rate` decimal(8,6) DEFAULT NULL,
-  `majority_base` decimal(8,6) DEFAULT NULL,
-  `volatility` decimal(18,8) DEFAULT NULL,
-  `uncertainty_json` json NOT NULL,
-  `market_regime` varchar(64) DEFAULT NULL,
-  `eligibility_state` varchar(32) NOT NULL DEFAULT 'insufficient_evidence',
-  `calculation_version` varchar(64) NOT NULL,
-  `metadata_json` json NOT NULL,
-  `computed_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_research_signal_evaluation` (`asset_scope`,`instrument_id`,`factor_id`,`target_metric`,`horizon`,`sample_end`),
-  CONSTRAINT `fk_research_signal_evaluation_factor` FOREIGN KEY (`factor_id`) REFERENCES `research_factor_definition` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P4结果接入契约，不在P3伪造历史有效性';
-
-CREATE TABLE `research_transmission_relation` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `event_id` bigint(20) DEFAULT NULL,
-  `source_factor_id` bigint(20) DEFAULT NULL,
-  `target_factor_id` bigint(20) DEFAULT NULL,
-  `source_asset_scope` varchar(32) NOT NULL,
-  `source_metric` varchar(64) NOT NULL,
-  `target_asset_scope` varchar(32) NOT NULL,
-  `target_metric` varchar(64) NOT NULL,
-  `relation_type` varchar(32) NOT NULL COMMENT 'direct/indirect/common_driver',
-  `inference_type` varchar(32) NOT NULL COMMENT 'mechanism/ai_inference/case_association/statistical_association',
-  `mechanism` text NOT NULL,
-  `horizon` varchar(32) NOT NULL,
-  `conditions_json` json NOT NULL,
-  `evidence_ids_json` json NOT NULL,
-  `uncertainty` text,
-  `validation_status` varchar(32) NOT NULL DEFAULT 'hypothesis',
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_transmission_event` (`event_id`),
-  CONSTRAINT `fk_research_transmission_event` FOREIGN KEY (`event_id`) REFERENCES `research_public_event` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_research_transmission_source_factor` FOREIGN KEY (`source_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_research_transmission_target_factor` FOREIGN KEY (`target_factor_id`) REFERENCES `research_factor_definition` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='轻量跨资产传导关系';
-
--- P5: versioned multi-asset forecast engineering artifacts.
-CREATE TABLE `research_forecast_dataset` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `dataset_version` varchar(96) NOT NULL,
-  `target_key` varchar(255) NOT NULL,
-  `qualification` varchar(32) NOT NULL,
-  `builder_version` varchar(64) NOT NULL,
-  `data_cutoff_at` datetime(6) DEFAULT NULL,
-  `sample_count` int(11) NOT NULL DEFAULT 0,
-  `excluded_count` int(11) NOT NULL DEFAULT 0,
-  `config_json` json NOT NULL,
-  `limitations_json` json NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_forecast_dataset_version` (`dataset_version`),
-  KEY `idx_forecast_dataset_target` (`target_key`,`qualification`,`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5版本化预测数据集';
-
-CREATE TABLE `research_forecast_model` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `model_version` varchar(96) NOT NULL,
-  `target_key` varchar(255) NOT NULL,
-  `dataset_version` varchar(96) NOT NULL,
-  `model_type` varchar(64) NOT NULL,
-  `environment` varchar(32) NOT NULL,
-  `status` varchar(32) NOT NULL,
-  `config_json` json NOT NULL,
-  `metrics_json` json NOT NULL,
-  `trained_at` datetime(6) NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_forecast_model_version` (`model_version`),
-  KEY `idx_forecast_model_target` (`target_key`,`environment`,`status`),
-  CONSTRAINT `fk_forecast_model_dataset` FOREIGN KEY (`dataset_version`) REFERENCES `research_forecast_dataset` (`dataset_version`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5模型版本；测试与正式隔离';
-
-CREATE TABLE `research_forecast_run` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `forecast_version` varchar(96) NOT NULL,
-  `target_key` varchar(255) NOT NULL,
-  `asset_scope` varchar(32) NOT NULL,
-  `instrument_id` varchar(64) NOT NULL,
-  `target_metric` varchar(64) NOT NULL,
-  `forecast_horizon` varchar(16) NOT NULL,
-  `forecast_type` varchar(32) NOT NULL,
-  `result_state` varchar(32) NOT NULL,
-  `target_direction` varchar(16) DEFAULT NULL,
-  `probability_json` json DEFAULT NULL,
-  `expected_move` decimal(20,8) DEFAULT NULL,
-  `prediction_interval_json` json DEFAULT NULL,
-  `generated_at` datetime(6) NOT NULL,
-  `data_cutoff_at` datetime(6) NOT NULL,
-  `forecast_start_at` datetime(6) DEFAULT NULL,
-  `forecast_end_at` datetime(6) DEFAULT NULL,
-  `feature_snapshot_id` varchar(96) DEFAULT NULL,
-  `dataset_version` varchar(96) DEFAULT NULL,
-  `model_version` varchar(96) DEFAULT NULL,
-  `prompt_version` varchar(64) DEFAULT NULL,
-  `environment` varchar(32) NOT NULL,
-  `provenance` varchar(32) NOT NULL,
-  `evidence_json` json NOT NULL,
-  `limitations_json` json NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_forecast_run_version` (`forecast_version`),
-  KEY `idx_forecast_run_target_time` (`target_key`,`generated_at`),
-  KEY `idx_forecast_run_asset_time` (`asset_scope`,`generated_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5不可变预测或业务拒绝版本';
-
-CREATE TABLE `research_forecast_evaluation` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `evaluation_version` varchar(96) NOT NULL,
-  `target_key` varchar(255) NOT NULL,
-  `model_version` varchar(96) NOT NULL,
-  `dataset_version` varchar(96) NOT NULL,
-  `environment` varchar(32) NOT NULL,
-  `provenance` varchar(32) NOT NULL,
-  `total_target_count` int(11) NOT NULL,
-  `evaluated_count` int(11) NOT NULL,
-  `refusal_count` int(11) NOT NULL,
-  `metrics_json` json NOT NULL,
-  `denominators_json` json NOT NULL,
-  `limitations_json` json NOT NULL,
-  `evaluated_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_forecast_evaluation_version` (`evaluation_version`),
-  KEY `idx_forecast_evaluation_target` (`target_key`,`environment`,`evaluated_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P5分类评价与独立分母';
-
--- P6: multi-asset research positions, risk runs, and deterministic scenarios.
-CREATE TABLE `research_portfolio_profiles` (
-  `portfolio_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_mode` enum('target_allocation','simulated_position') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'target_allocation',
-  `base_currency` char(3) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CNY',
-  `hypothetical_capital` decimal(20,2) DEFAULT NULL,
-  `input_source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`portfolio_id`),
-  CONSTRAINT `fk_research_portfolio_profile_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 portfolio mode and currency companion';
-
-CREATE TABLE `research_positions` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `asset_scope` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `instrument_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `position_direction` enum('long','short','neutral_or_not_applicable') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `original_currency` char(3) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `target_weight` decimal(12,8) DEFAULT NULL,
-  `quantity` decimal(28,8) DEFAULT NULL,
-  `face_value` decimal(24,4) DEFAULT NULL,
-  `market_value` decimal(24,4) DEFAULT NULL,
-  `cost_basis` decimal(24,4) DEFAULT NULL,
-  `contract_count` int DEFAULT NULL,
-  `notional_exposure` decimal(24,4) DEFAULT NULL,
-  `margin_amount` decimal(24,4) DEFAULT NULL,
-  `data_as_of` datetime(6) DEFAULT NULL,
-  `input_source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `input_parameter_json` json DEFAULT NULL,
-  `data_quality` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'insufficient',
-  `version` int NOT NULL DEFAULT 1,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_position_instrument` (`portfolio_id`,`instrument_id`),
-  KEY `idx_research_position_portfolio_asset` (`portfolio_id`,`asset_scope`,`id`),
-  CONSTRAINT `fk_research_position_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 typed research positions';
-
-CREATE TABLE `research_portfolio_versions` (
-  `portfolio_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_version` int NOT NULL,
-  `snapshot_json` json NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`portfolio_id`,`portfolio_version`),
-  CONSTRAINT `fk_research_portfolio_version_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable P6 portfolio snapshots';
-
-CREATE TABLE `research_risk_runs` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_version` int NOT NULL,
-  `valuation_as_of` datetime(6) NOT NULL,
-  `parameter_snapshot_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `calculation_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_risk_run_idempotency` (`portfolio_id`,`portfolio_version`,`valuation_as_of`,`parameter_snapshot_id`,`calculation_version`),
-  CONSTRAINT `fk_research_risk_run_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable versioned P6 risk runs';
-
-CREATE TABLE `research_risk_results` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `run_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `position_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `asset_scope` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `instrument_id` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `risk_type` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `risk_factor` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `risk_direction` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `value` decimal(28,10) DEFAULT NULL,
-  `unit` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `original_currency` char(3) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `market` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `data_as_of` datetime(6) DEFAULT NULL,
-  `parameter_source` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `parameter_version` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `calculation_method` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `result_state` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `data_quality` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `coverage_numerator` decimal(28,10) DEFAULT NULL,
-  `coverage_denominator` decimal(28,10) DEFAULT NULL,
-  `coverage_basis` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `covered_instrument_count` int NOT NULL DEFAULT 0,
-  `missing_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `assumptions_json` json DEFAULT NULL,
-  `limitations_json` json DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_risk_result_run` (`run_id`,`risk_factor`,`id`),
-  CONSTRAINT `fk_research_risk_result_run` FOREIGN KEY (`run_id`) REFERENCES `research_risk_runs` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 risk values and explicit missing states';
-
-CREATE TABLE `research_scenario_definitions` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `scenario_type` enum('predefined','user_defined','historical','ai_candidate') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `version` int NOT NULL,
-  `shock_set_json` json NOT NULL,
-  `parameter_source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `validation_state` enum('confirmed','rule_validated','candidate') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `effective_from` date NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`,`version`),
-  KEY `idx_research_scenario_owner` (`owner_username`,`created_at`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Versioned P6 scenarios';
-
-CREATE TABLE `research_scenario_runs` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `portfolio_version` int NOT NULL,
-  `valuation_as_of` datetime(6) NOT NULL,
-  `scenario_definition_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `scenario_version` int NOT NULL,
-  `risk_parameter_snapshot_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `calculation_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_scenario_run_idempotency` (`portfolio_id`,`portfolio_version`,`valuation_as_of`,`scenario_definition_id`,`scenario_version`,`risk_parameter_snapshot_id`,`calculation_version`),
-  CONSTRAINT `fk_research_scenario_run_portfolio` FOREIGN KEY (`portfolio_id`) REFERENCES `research_portfolios` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable versioned P6 scenario runs';
-
-CREATE TABLE `research_scenario_results` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `run_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `position_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `asset_scope` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `risk_factor` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `shock_value` decimal(20,8) NOT NULL,
-  `shock_unit` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `calculation_method` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `estimated_pnl` decimal(28,10) DEFAULT NULL,
-  `currency` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `result_state` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `coverage_numerator` decimal(28,10) DEFAULT NULL,
-  `coverage_denominator` decimal(28,10) DEFAULT NULL,
-  `coverage_basis` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `assumptions_json` json DEFAULT NULL,
-  `limitations_json` json DEFAULT NULL,
-  `missing_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_scenario_result_run` (`run_id`,`risk_factor`,`id`),
-  CONSTRAINT `fk_research_scenario_result_run` FOREIGN KEY (`run_id`) REFERENCES `research_scenario_runs` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P6 deterministic scenario results';
-
-CREATE TABLE `research_strategy_requirements` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `instrument_code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `asset_scope` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` enum('draft','confirmed','retired') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
-  `current_business_version` int NOT NULL DEFAULT 0,
-  `requirement_json` json NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_strategy_requirement_owner` (`owner_username`,`updated_at`,`id`),
-  KEY `idx_research_strategy_requirement_instrument` (`instrument_code`,`status`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 structured strategy requirements';
-
-CREATE TABLE `research_strategy_intelligence_packages` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `requirement_id` bigint unsigned NOT NULL,
-  `package_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `data_cutoff` datetime(6) NOT NULL,
-  `package_json` json NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_strategy_intelligence_version` (`requirement_id`,`package_version`),
-  KEY `idx_research_strategy_intelligence_owner` (`owner_username`,`created_at`,`id`),
-  CONSTRAINT `fk_research_strategy_intelligence_requirement` FOREIGN KEY (`requirement_id`) REFERENCES `research_strategy_requirements` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 time-qualified strategy intelligence packages';
-
-CREATE TABLE `research_strategy_versions` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `requirement_id` bigint unsigned NOT NULL,
-  `business_version` int NOT NULL,
-  `content_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `intelligence_package_version` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `code` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `code_review_state` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `artifact_json` json NOT NULL,
-  `lifecycle_state` enum('draft','confirmed','retired') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
-  `confirmed_at` datetime(6) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_strategy_business_version` (`requirement_id`,`business_version`),
-  UNIQUE KEY `uq_research_strategy_content_hash` (`requirement_id`,`content_hash`),
-  KEY `idx_research_strategy_version_owner` (`owner_username`,`created_at`,`id`),
-  CONSTRAINT `fk_research_strategy_version_requirement` FOREIGN KEY (`requirement_id`) REFERENCES `research_strategy_requirements` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 immutable business strategy versions';
-
-CREATE TABLE `research_strategy_execution_attempts` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `strategy_version_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attempt_no` int NOT NULL,
-  `execution_class` enum('diagnostic','experimental','formal') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `idempotency_key` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `sandbox_profile` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `network_policy` enum('deny_all','dream_only') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `timeout_seconds` int NOT NULL,
-  `memory_limit_mb` int NOT NULL,
-  `status` enum('queued','running','succeeded','failed','timed_out','rejected') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `failure_reason` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `finished_at` datetime(6) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_strategy_attempt_no` (`strategy_version_id`,`attempt_no`),
-  UNIQUE KEY `uq_research_strategy_attempt_idempotency` (`owner_username`,`idempotency_key`),
-  KEY `idx_research_strategy_attempt_owner` (`owner_username`,`created_at`,`id`),
-  CONSTRAINT `fk_research_strategy_attempt_version` FOREIGN KEY (`strategy_version_id`) REFERENCES `research_strategy_versions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 technical execution attempts separated from business versions';
-
-CREATE TABLE `research_formal_backtest_results` (
-  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attempt_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `evidence_json` json NOT NULL,
-  `assessment_json` json NOT NULL,
-  `formal_result` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_research_formal_backtest_attempt` (`attempt_id`),
-  KEY `idx_research_formal_backtest_owner` (`owner_username`,`created_at`,`id`),
-  CONSTRAINT `fk_research_formal_backtest_attempt` FOREIGN KEY (`attempt_id`) REFERENCES `research_strategy_execution_attempts` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='P7 evidence and independent quality/performance assessment';
-
-CREATE TABLE `workbench_research_cards` (
-  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner_username` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `conversation_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `message_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `asset_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `asset_label` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `date_range` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `conclusion_markdown` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `citations_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `charts_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `report_markdown` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`id`),
-  KEY `idx_research_cards_owner_created` (`owner_username`,`created_at` DESC,`id` DESC),
-  KEY `idx_research_cards_conversation` (`conversation_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作台研究卡与归档报告';
 
 SET FOREIGN_KEY_CHECKS=1;
