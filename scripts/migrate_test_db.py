@@ -77,6 +77,24 @@ def _core_table_exists(conn, db_name: str, table: str = "news") -> bool:
         return cur.fetchone() is not None
 
 
+def _server_version(conn) -> str:
+    with conn.cursor() as cur:
+        cur.execute("SELECT VERSION()")
+        row = cur.fetchone()
+    return str(row[0]) if row else ""
+
+
+def _database_collation(version: str) -> str:
+    """MySQL 5.7 不支持 utf8mb4_0900_ai_ci；8.0+ 保持权威快照的默认排序规则。"""
+    return "utf8mb4_unicode_ci" if version.startswith("5.7") else "utf8mb4_0900_ai_ci"
+
+
+def _normalize_schema_for_server(sql_text: str, version: str) -> str:
+    if version.startswith("5.7"):
+        return sql_text.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
+    return sql_text
+
+
 def _apply_schema_file(conn, db_name: str) -> int:
     """应用 sql/schema_full.sql（含 SET FK=0 / DROP / CREATE 全套, 多语句）。"""
     if not SCHEMA_SQL.exists():
@@ -86,7 +104,10 @@ def _apply_schema_file(conn, db_name: str) -> int:
             "--confirm-prod --output sql/schema_full.sql"
         )
     conn.select_db(db_name)
-    sql_text = SCHEMA_SQL.read_text(encoding="utf-8")
+    version = _server_version(conn)
+    sql_text = _normalize_schema_for_server(
+        SCHEMA_SQL.read_text(encoding="utf-8"), version
+    )
     with conn.cursor() as cur:
         cur.execute(sql_text)
     with conn.cursor() as cur:
@@ -108,6 +129,7 @@ def main() -> None:
 
     conn = _connect()
     try:
+        version = _server_version(conn)
         if _core_table_exists(conn, TEST_DB, "news"):
             print(f"[migrate] {TEST_DB} 已含核心表 news")
             if "--if-needed" in sys.argv:
@@ -115,12 +137,13 @@ def main() -> None:
                 return
             print("[migrate] 未带 --if-needed, 继续重建。")
 
+        collation = _database_collation(version)
         conn.query(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
         conn.query(
             f"CREATE DATABASE `{TEST_DB}` "
-            "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+            f"DEFAULT CHARACTER SET utf8mb4 COLLATE {collation}"
         )
-        print(f"[migrate] 已重建数据库 {TEST_DB}")
+        print(f"[migrate] 已重建数据库 {TEST_DB} (MySQL {version}, {collation})")
 
         total = _apply_schema_file(conn, TEST_DB)
         print(f"[migrate] 完成: {TEST_DB} 共 {total} 张表 (来源 {SCHEMA_SQL.name})")
