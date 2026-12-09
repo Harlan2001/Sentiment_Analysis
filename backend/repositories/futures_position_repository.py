@@ -127,6 +127,17 @@ class FuturesPositionRepository(BaseRepository):
             },
         }
 
+    @staticmethod
+    def _is_better_main_contract(candidate: dict[str, Any], current: dict[str, Any] | None) -> bool:
+        """主力合约按多空持仓合计最大选取；并列时固定取合约代码较小者。"""
+        if current is None:
+            return True
+        candidate_total = int(candidate["long_total"] or 0) + int(candidate["short_total"] or 0)
+        current_total = int(current["long_total"] or 0) + int(current["short_total"] or 0)
+        if candidate_total != current_total:
+            return candidate_total > current_total
+        return str(candidate["contract"]) < str(current["contract"])
+
     def get_ratio_trend(
         self, variety: str, limit: int = 60, contract: str | None = None
     ) -> list[dict[str, Any]]:
@@ -149,27 +160,40 @@ class FuturesPositionRepository(BaseRepository):
                             LIMIT %s""",
                         (contract, limit),
                     )
+                    rows = cursor.fetchall()
                 else:
+                    # 项目需兼容 MySQL 5.7，不能使用 ROW_NUMBER()。先取最近
+                    # limit 个交易日，再在 Python 中选择每日主力合约。
                     cursor.execute(
-                        """SELECT t.trade_date, t.contract, t.long_total, t.short_total
-                         FROM (
-                             SELECT trade_date, contract,
-                                    SUM(long_position) AS long_total,
-                                    SUM(short_position) AS short_total,
-                                    ROW_NUMBER() OVER (
-                                        PARTITION BY trade_date
-                                        ORDER BY SUM(long_position) + SUM(short_position) DESC
-                                    ) AS rn
-                               FROM futures_position
-                              WHERE variety = %s
-                              GROUP BY trade_date, contract
-                         ) t
-                        WHERE t.rn = 1
-                        ORDER BY t.trade_date DESC
-                        LIMIT %s""",
+                        """SELECT trade_date
+                             FROM futures_position
+                            WHERE variety = %s
+                            GROUP BY trade_date
+                            ORDER BY trade_date DESC
+                            LIMIT %s""",
                         (variety, limit),
                     )
-                rows = cursor.fetchall()
+                    trade_dates = [row["trade_date"] for row in cursor.fetchall()]
+                    if not trade_dates:
+                        rows = []
+                    else:
+                        placeholders = ",".join(["%s"] * len(trade_dates))
+                        cursor.execute(
+                            f"""SELECT trade_date, contract,
+                                       SUM(long_position) AS long_total,
+                                       SUM(short_position) AS short_total
+                                  FROM futures_position
+                                 WHERE variety = %s
+                                   AND trade_date IN ({placeholders})
+                                 GROUP BY trade_date, contract""",
+                            (variety, *trade_dates),
+                        )
+                        main_by_date: dict[Any, dict[str, Any]] = {}
+                        for row in cursor.fetchall():
+                            trade_date = row["trade_date"]
+                            if self._is_better_main_contract(row, main_by_date.get(trade_date)):
+                                main_by_date[trade_date] = row
+                        rows = [main_by_date[day] for day in trade_dates if day in main_by_date]
 
         series = []
         for row in reversed(rows):  # 倒序取出后翻正，保证时间升序
@@ -191,25 +215,22 @@ class FuturesPositionRepository(BaseRepository):
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """SELECT t.variety, t.long_total, t.short_total
-                         FROM (
-                             SELECT variety, contract,
-                                    SUM(long_position) AS long_total,
-                                    SUM(short_position) AS short_total,
-                                    ROW_NUMBER() OVER (
-                                        PARTITION BY variety
-                                        ORDER BY SUM(long_position) + SUM(short_position) DESC
-                                    ) AS rn
-                               FROM futures_position
-                              WHERE trade_date = %s
-                              GROUP BY variety, contract
-                         ) t
-                        WHERE t.rn = 1""",
+                    """SELECT variety, contract,
+                              SUM(long_position) AS long_total,
+                              SUM(short_position) AS short_total
+                         FROM futures_position
+                        WHERE trade_date = %s
+                        GROUP BY variety, contract""",
                     (trade_date,),
                 )
                 rows = cursor.fetchall()
 
-        by_variety = {row["variety"]: row for row in rows}
+        # MySQL 5.7 不支持 ROW_NUMBER()，主力合约在 Python 中按同一规则选取。
+        by_variety: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            variety = row["variety"]
+            if self._is_better_main_contract(row, by_variety.get(variety)):
+                by_variety[variety] = row
         result = []
         for variety in VARIETIES:  # 固定顺序，保证前端展示稳定
             row = by_variety.get(variety)

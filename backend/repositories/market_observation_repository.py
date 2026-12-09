@@ -18,22 +18,22 @@ class MarketObservationRepository(BaseRepository):
     def get_cn_yield_series(self, terms: list[str], limit: int = 60) -> dict[str, list[dict[str, Any]]]:
         if not terms:
             return {}
-        placeholders = ",".join(["%s"] * len(terms))
+        result: dict[str, list[dict[str, Any]]] = {term: [] for term in terms}
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    f"""SELECT period, date, value FROM (
-                            SELECT period, date, value,
-                                   ROW_NUMBER() OVER (PARTITION BY period ORDER BY date DESC) AS rn
-                              FROM yield_data
-                             WHERE period IN ({placeholders})
-                        ) ranked
-                        WHERE rn <= %s
-                        ORDER BY period, date""",
-                    (*terms, limit),
-                )
-                rows = cursor.fetchall()
-        result = {term: [] for term in terms}
-        for row in rows:
-            result.setdefault(row["period"], []).append({"date": str(row["date"]), "value": float(row["value"])})
+                # 项目需兼容 MySQL 5.7，不能使用窗口函数；按期限分别取最近 N 条。
+                for term in terms:
+                    cursor.execute(
+                        """SELECT date, value
+                             FROM yield_data
+                            WHERE period = %s
+                            ORDER BY date DESC
+                            LIMIT %s""",
+                        (term, limit),
+                    )
+                    rows = cursor.fetchall()
+                    result[term] = [
+                        {"date": str(row["date"]), "value": float(row["value"])}
+                        for row in reversed(rows)
+                    ]
         return result
