@@ -1,15 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { renderWithProviders } from '@/test/render'
 import MarketPage from './MarketPage'
 import InfoPage from './InfoPage'
 
+const chartCapture = vi.hoisted(() => ({
+  option: null as Record<string, unknown> | null,
+  onEvents: null as Record<string, (params: unknown) => void> | null,
+}))
+
 vi.mock('@/components/ECharts', () => ({
-  default: ({ option }: { option: unknown }) => (
-    <div data-testid="mock-market-echarts">{JSON.stringify(Boolean(option))}</div>
-  ),
+  default: ({
+    option,
+    onEvents,
+  }: {
+    option: Record<string, unknown>
+    onEvents?: Record<string, (params: unknown) => void>
+  }) => {
+    chartCapture.option = option
+    chartCapture.onEvents = onEvents ?? null
+    return <div data-testid="mock-market-echarts">{JSON.stringify(Boolean(option))}</div>
+  },
 }))
 
 vi.mock('../components/DiscoverNewsPanel', () => ({
@@ -111,7 +124,40 @@ vi.mock('@/api/market', async () => {
     fetchReturnsCalendar: vi.fn().mockResolvedValue({
       days: [],
       yields_by_date: {},
-      news_by_date: {},
+      news_by_date: {
+        '2026-12-02': [
+          {
+            id: 201,
+            title: '央行加量续作 MLF 呵护跨年流动性',
+            pub_time: '2026-12-02 09:30:00',
+            source: '财联社',
+            direction: 'positive',
+            reason: '流动性预期改善压低长端收益率',
+            horizon: '短期',
+            factors: [],
+            importance_score: 92,
+            score_signals: null,
+            top_category: null,
+            score_version: null,
+            market_alignment: 'supporting',
+          },
+          {
+            id: 202,
+            title: '专项债发行节奏小幅提速',
+            pub_time: '2026-12-02 14:15:00',
+            source: '证券时报',
+            direction: 'negative',
+            reason: '供给扰动阶段性承压',
+            horizon: '中期',
+            factors: [],
+            importance_score: 76,
+            score_signals: null,
+            top_category: null,
+            score_version: null,
+            market_alignment: 'opposing',
+          },
+        ],
+      },
       macro_by_month: {},
       query: { start: '2026-11-25', end: '2026-12-02' },
     }),
@@ -357,7 +403,7 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
     expect(screen.queryByRole('button', { name: '信用看板' })).not.toBeInTheDocument()
   })
 
-  it('opens 信用研究看板 when clicking 信用债 card on /info without leaking CGB signals', async () => {
+  it('opens 信用研究看板 when clicking 信用债 card on /info with TradingView rail and zoom controls', async () => {
     const user = userEvent.setup()
     renderWithProviders(
       <Routes>
@@ -371,22 +417,34 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
     await user.click(await screen.findByRole('button', { name: '查看信用债详情' }))
 
     expect(await screen.findByText('信用债整体利差期限表')).toBeInTheDocument()
+    // Default TradingView right split shows Symbol Details card & zoom controls
+    expect(await screen.findByText('CREDIT 10Y')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '放大图表' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重置缩放' })).toBeInTheDocument()
+
+    // Switch right rail to "相关动态" -> public market events
+    await user.click(screen.getByRole('tab', { name: '相关动态' }))
     expect((await screen.findAllByText(/公共市场事件/)).length).toBeGreaterThanOrEqual(1)
 
-    // Switch right-side tab to "关键信号" -> credit-only signal, no CGB factor bar
-    await user.click(screen.getByRole('tab', { name: '关键信号' }))
+    // Switch right rail to "关键信号与预测复盘" -> credit-only signal, no CGB factor bar
+    await user.click(screen.getByRole('tab', { name: '关键信号与预测复盘' }))
     expect(await screen.findByText('10Y 整体信用利差')).toBeInTheDocument()
     expect(screen.queryByText('10Y-2Y 期限利差')).not.toBeInTheDocument()
 
-    // Switch right-side tab to "我的研究" -> shows watchlist, portfolio summary, strategy, and saved research cards
-    await user.click(screen.getByRole('tab', { name: '我的研究' }))
-    expect(await screen.findByText('10Y 利率复盘')).toBeInTheDocument()
+    // Switch right rail to "组合持仓与关注" -> shows portfolio & watchlist sub-tabs
+    await user.click(screen.getByRole('tab', { name: '组合持仓与关注' }))
+    expect((await screen.findAllByText('利率债核心组合')).length).toBeGreaterThanOrEqual(1)
+    await user.click(screen.getByRole('tab', { name: '我的关注' }))
     expect(await screen.findByText('央行逆回购')).toBeInTheDocument()
-    expect(await screen.findByText('利率债核心组合')).toBeInTheDocument()
+
+    // Switch right rail to "策略与我的研究" -> shows strategy & research cards sub-tabs
+    await user.click(screen.getByRole('tab', { name: '策略与我的研究' }))
     expect(await screen.findByText('10Y 利率趋势跟踪策略')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: '研究卡与文件' }))
+    expect(await screen.findByText('10Y 利率复盘')).toBeInTheDocument()
   })
 
-  it('redirects legacy /market?asset=futures to /info and switches futures main chart on row click', async () => {
+  it('redirects legacy /market?asset=futures to /info, opens lower drawer on demand, and switches variety', async () => {
     const user = userEvent.setup()
     renderWithProviders(
       <Routes>
@@ -396,11 +454,77 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
       { route: '/market?asset=futures' }
     )
 
-    expect(await screen.findByText('国债期货会员持仓对比')).toBeInTheDocument()
+    const lowerTabBtn = await screen.findByRole('tab', { name: '国债期货会员持仓对比' })
     expect(await screen.findByText('国债期货 10年期 (T) 会员持仓多空比')).toBeInTheDocument()
 
-    // Click TL row in the preset table
-    await user.click(screen.getByText('30年期国债期货'))
+    // Expand bottom drawer by clicking its tab, then click TL row
+    await user.click(lowerTabBtn)
+    await user.click(await screen.findByText('30年期国债期货'))
     expect(await screen.findByText('国债期货 30年期 (TL) 会员持仓多空比')).toBeInTheDocument()
+  })
+
+  it('supports Y-axis pan dataZoom, bottom-anchored dailyBars, and multi-news event hover popover', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/info" element={<InfoPage />} />
+      </Routes>,
+      { route: '/info?asset=cgb&tenor=10Y' }
+    )
+
+    expect(await screen.findByText('中国国债 10Y 到期收益率')).toBeInTheDocument()
+    await waitFor(() => expect(chartCapture.option).not.toBeNull())
+
+    // Verify Y-axis dataZoom with filterMode: 'none' and throttle: 0 (60fps) is configured alongside X-axis zoom
+    const dz = (chartCapture.option?.dataZoom ?? []) as Array<{
+      yAxisIndex?: number
+      filterMode?: string
+      throttle?: number
+    }>
+    expect(dz.some((item) => item.yAxisIndex === 0 && item.filterMode === 'none')).toBe(true)
+    expect(dz.every((item) => item.throttle === 0)).toBe(true)
+    expect(chartCapture.option?.animation).toBe(false)
+
+    // Enable dailyBars and verify bottom-anchored bar axis (min: 0) with non-negative heights
+    await user.click(screen.getByRole('button', { name: '指标' }))
+    await user.click(screen.getByLabelText('日变动柱图 (类似成交量)'))
+    await waitFor(() => {
+      const yAxes = (chartCapture.option?.yAxis ?? []) as Array<{ min?: number; show?: boolean }>
+      expect(yAxes.some((ax) => ax.show === false && ax.min === 0)).toBe(true)
+    })
+    const series = (chartCapture.option?.series ?? []) as Array<{
+      id?: string
+      type?: string
+      clip?: boolean
+      animation?: boolean
+      data?: Array<{ value: number }>
+    }>
+    const barSeries = series.find((s) => s.type === 'bar')
+    expect(barSeries?.data?.every((pt) => pt.value >= 0)).toBe(true)
+
+    // Event markers use dedicated clipped scatter series with animation disabled for 60fps pan/zoom
+    const eventSeries = series.find((s) => s.id === 'event-markers-series')
+    expect(eventSeries?.type).toBe('scatter')
+    expect(eventSeries?.clip).toBe(true)
+    expect(eventSeries?.animation).toBe(false)
+
+    // Hover an event scatter point on 2026-12-02 -> popover displays ALL 2 news items of that day
+    await act(async () => {
+      chartCapture.onEvents?.mouseover?.({
+        componentType: 'series',
+        seriesId: 'event-markers-series',
+        data: { eventDate: '2026-12-02' },
+        event: { offsetX: 200, offsetY: 160 },
+      })
+    })
+    expect(await screen.findByText('当日 2 条新闻', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('央行加量续作 MLF 呵护跨年流动性')).toBeInTheDocument()
+    expect(screen.getByText('专项债发行节奏小幅提速')).toBeInTheDocument()
+
+    // Panning / zooming closes the floating event popover cleanly so it never detaches
+    await act(async () => {
+      chartCapture.onEvents?.datazoom?.({ dataZoomId: 'dz-x-inside', start: 20, end: 80 })
+    })
+    expect(screen.queryByText('当日 2 条新闻', { exact: false })).not.toBeInTheDocument()
   })
 })

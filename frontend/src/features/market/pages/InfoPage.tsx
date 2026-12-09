@@ -256,31 +256,14 @@ export default function InfoPage() {
     rawSideTab === 'quotes' ||
     rawSideTab === 'events' ||
     rawSideTab === 'signals' ||
+    rawSideTab === 'portfolio' ||
     rawSideTab === 'research' ||
     rawSideTab === 'ai'
       ? rawSideTab
-      : 'events'
+      : 'quotes'
 
   return (
-    <div ref={workspaceRef} className={`market-workspace${detailView ? ' is-detail-open' : ''}`}>
-      <div className="tv-compact-asset-bar" aria-label="四资产研究看板切换">
-        <button type="button" className="tv-back-overview-btn" onClick={showOverview}>
-          ← 返回市场
-        </button>
-        <div className="tv-compact-board-tabs">
-          {ASSETS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className={asset === item.key ? 'active' : ''}
-              onClick={() => openAsset(item.key)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <div ref={workspaceRef} className={`market-workspace tv-terminal-host${detailView ? ' is-detail-open' : ''}`}>
       <MarketAssetResearchView
         asset={asset as SingleAssetScope}
         tenor={tenor}
@@ -288,6 +271,8 @@ export default function InfoPage() {
         contract={contract}
         range={range}
         sideTab={sideTab}
+        onBackToOverview={showOverview}
+        onChangeAsset={(next) => openAsset(next)}
         onChangeTenor={(next) => updateParams({ tenor: next, term: null })}
         onChangeVariety={(next) => updateParams({ variety: next, contract: null })}
         onChangeContract={(next) => updateParams({ contract: next || null })}

@@ -51,6 +51,12 @@ export function clearChartBrush(instance: BrushChartInstance | null) {
   instance.dispatchAction({ type: 'brush', areas: [] })
 }
 
+export function deactivateChartBrush(instance: BrushChartInstance | null) {
+  if (!instance?.dispatchAction) return
+  instance.dispatchAction({ type: 'brush', areas: [] })
+  instance.dispatchAction({ type: 'takeGlobalCursor' })
+}
+
 export interface BrushSelectionResult {
   start: string
   end: string

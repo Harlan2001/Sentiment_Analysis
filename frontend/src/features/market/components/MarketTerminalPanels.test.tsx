@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { ForecastGaugeCard } from './ForecastGaugeCard'
-import { InlineAiDock, IntelFeedPanel, MarketQuotesPanel } from './MarketTerminalBatch1'
+import { InlineAiDock, IntelFeedPanel, MarketQuotesPanel, selectVisibleEventMarkers } from './MarketTerminalBatch1'
 import { FactorScreenerPane } from './MarketTerminalBatch2'
 import { TerminalAlertsPopover, TerminalPortfolioDockPane, TerminalWatchlistPanel } from './MarketPortfolioWatchlist'
 import { TerminalBacktestPane, TerminalStrategyDockPane } from './MarketBacktestStrategy'
@@ -894,5 +894,41 @@ describe('市场右侧边栏增强（行情、相关动态与侧栏 AI 追问）
 
     await user.click(screen.getByRole('button', { name: '10Y 美债' }))
     expect(onSelectInstrument).toHaveBeenCalledWith('ust', { tenor: '10Y' })
+  })
+
+  it('selectVisibleEventMarkers 在 15D 深度放大全量打标，1M/3M/All 控制同屏 <= 16 个且平移不跳变', () => {
+    const allMarkers = Array.from({ length: 200 }, (_, i) => ({
+      dayIndex: i,
+      eventDate: `2026-01-${String((i % 28) + 1).padStart(2, '0')}-${i}`,
+      score: i % 18 === 5 ? 98 : i % 3 === 1 ? 80 : 40,
+      newsCount: i % 18 === 5 ? 6 : 1,
+    }))
+
+    // 15D 深度放大视窗（约 15 个交易日，startPct=92.5, endPct=100）：全量不截断 + 常规尺寸
+    const fifteenDays = selectVisibleEventMarkers(allMarkers, 200, 92.5, 100)
+    expect(fifteenDays.thinned).toBe(false)
+    expect(fifteenDays.compact).toBe(false)
+    expect(fifteenDays.lodKey).toBe('full-normal')
+    expect(fifteenDays.markers).toHaveLength(200)
+
+    // 1M 视窗（约 30 个交易日，startPct=85, endPct=100）：按步长 3 稳定抽稀，视窗内 <= 14 个不重叠
+    const oneMonth = selectVisibleEventMarkers(allMarkers, 200, 85, 100)
+    expect(oneMonth.thinned).toBe(true)
+    expect(oneMonth.bucketStep).toBe(3)
+    const oneMonthVisible = oneMonth.markers.filter((m) => m.dayIndex >= 169 && m.dayIndex <= 199)
+    expect(oneMonthVisible.length).toBeLessThanOrEqual(14)
+
+    // 全历史（200 个交易日，0%–100%）：稳定抽稀至 <= 14 个，不再堆成一串
+    const fullHistory = selectVisibleEventMarkers(allMarkers, 200, 0, 100)
+    expect(fullHistory.thinned).toBe(true)
+    expect(fullHistory.markers.length).toBeLessThanOrEqual(14)
+    expect(fullHistory.markers.every((m) => m.score >= 80)).toBe(true)
+
+    // 同缩放比例下左右平移（10%–70% vs 12%–72%，可视跨度相同）：LOD 档位与赢家集合完全一致，不跳点
+    const panA = selectVisibleEventMarkers(allMarkers, 200, 10, 70)
+    const panB = selectVisibleEventMarkers(allMarkers, 200, 12, 72)
+    expect(panA.thinned).toBe(true)
+    expect(panA.lodKey).toBe(panB.lodKey)
+    expect(panA.markers.map((m) => m.eventDate)).toEqual(panB.markers.map((m) => m.eventDate))
   })
 })
