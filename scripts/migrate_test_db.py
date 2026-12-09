@@ -84,15 +84,14 @@ def _server_version(conn) -> str:
     return str(row[0]) if row else ""
 
 
-def _database_collation(version: str) -> str:
-    """MySQL 5.7 不支持 utf8mb4_0900_ai_ci；8.0+ 保持权威快照的默认排序规则。"""
-    return "utf8mb4_unicode_ci" if version.startswith("5.7") else "utf8mb4_0900_ai_ci"
+def _database_collation(_version: str) -> str:
+    """两套生产环境统一使用 5.7/8.0 都支持的 utf8mb4_unicode_ci。"""
+    return "utf8mb4_unicode_ci"
 
 
-def _normalize_schema_for_server(sql_text: str, version: str) -> str:
-    if version.startswith("5.7"):
-        return sql_text.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
-    return sql_text
+def _normalize_schema_for_server(sql_text: str, _version: str) -> str:
+    """兼容旧快照：即使在 MySQL 8 上也不再引入 0900 排序规则。"""
+    return sql_text.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
 
 
 def _apply_schema_file(conn, db_name: str) -> int:
@@ -100,8 +99,8 @@ def _apply_schema_file(conn, db_name: str) -> int:
     if not SCHEMA_SQL.exists():
         sys.exit(
             f"[FAIL] 缺少 {SCHEMA_SQL}。请先在可信环境用只读脚本生成并提交: \n"
-            "    uv run python scripts/export_prod_schema.py --db Sentiment_analysis "
-            "--confirm-prod --output sql/schema_full.sql"
+            "    uv run python scripts/export_prod_schema.py --confirm-prod "
+            "--env-file release/bigfrontend.env --output sql/schema_full.sql"
         )
     conn.select_db(db_name)
     version = _server_version(conn)
