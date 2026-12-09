@@ -1,11 +1,7 @@
 import EChartsReactCore from 'echarts-for-react/lib/core'
 import type { EChartsReactProps } from 'echarts-for-react/lib/types'
 import * as echarts from 'echarts/core'
-import {
-  BarChart,
-  LineChart,
-  PieChart,
-} from 'echarts/charts'
+import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts'
 import {
   AriaComponent,
   AxisPointerComponent,
@@ -28,6 +24,7 @@ echarts.use([
   BarChart,
   LineChart,
   PieChart,
+  ScatterChart,
   AriaComponent,
   AxisPointerComponent,
   BrushComponent,
