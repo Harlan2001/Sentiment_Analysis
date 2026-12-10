@@ -19,6 +19,7 @@ import {
   type ChatEntity,
 } from '@/api/chat'
 import { ChatInlineChartCard } from '@/features/chat/ChatInlineChart'
+import { ComplianceDisclaimer } from '@/components/ComplianceDisclaimer'
 import { Skeleton } from '@/components/ui'
 import type { SingleAssetScope } from './MarketAssetResearchView'
 
@@ -1047,11 +1048,14 @@ export function InlineAiDock({
     void sendQuestion(input)
   }
 
+  const [saveFeedback, setSaveFeedback] = useState<{ id: string; text: string; isError?: boolean } | null>(null)
+
   const handleSaveCard = async (msg: InlineMsg) => {
     if (!msg.content || savingId) return
     setSavingId(msg.id)
+    setSaveFeedback(null)
     try {
-      await createResearchCard({
+      const created = await createResearchCard({
         title: `${assetLabel}${tenor ? ` ${tenor}` : ''} 看板研判`,
         conclusion_markdown: msg.content,
         asset_key: assetKey,
@@ -1062,6 +1066,16 @@ export function InlineAiDock({
         charts: msg.charts ?? [],
       })
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, savedCard: true } : m)))
+      setSaveFeedback({
+        id: msg.id,
+        text: created?.id ? '已归档至文件库' : '已保存研究卡',
+      })
+    } catch (err) {
+      setSaveFeedback({
+        id: msg.id,
+        text: err instanceof Error ? err.message : '保存失败，请确认已登录后重试',
+        isError: true,
+      })
     } finally {
       setSavingId(null)
     }
@@ -1201,6 +1215,14 @@ export function InlineAiDock({
                   >
                     {m.savedCard ? '已存研究卡片' : savingId === m.id ? '保存中...' : '存为研究卡片'}
                   </button>
+                  {saveFeedback?.id === m.id && (
+                    <span
+                      className={saveFeedback.isError ? 'text-[11px] text-red-400' : 'text-[11px] text-emerald-400'}
+                      role="status"
+                    >
+                      {saveFeedback.text}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -1246,6 +1268,7 @@ export function InlineAiDock({
           {sending ? '...' : '发送'}
         </button>
       </form>
+      <ComplianceDisclaimer compact />
     </div>
   )
 }

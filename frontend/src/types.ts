@@ -1472,6 +1472,16 @@ export interface AiStrategyConversationCreateResponse {
 
 // ── Discover 页面类型 ────────────────────────────────────────────────
 
+export interface DiscoverNewsAssetImpact {
+  asset_scope: 'cgb' | 'credit' | 'futures' | 'ust';
+  asset_label: string;
+  instrument_id: string;
+  market_effect: 'bullish' | 'bearish' | 'neutral';
+  direction_label: string;
+  target_direction?: string | null;
+  horizon?: string | null;
+}
+
 export interface DiscoverNewsItem {
   id: number;
   title: string;
@@ -1483,6 +1493,7 @@ export interface DiscoverNewsItem {
   direction: string | null;       // positive | negative | neutral
   reason: string;
   factors: { id: number; name: string }[];
+  asset_impacts?: DiscoverNewsAssetImpact[];
   // 推荐排序（sort=recommend）时由后端返回，时间排序模式下为 null
   importance_score: number | null;  // 静态重要性分 0-100
   final_score: number | null;       // 叠加时间衰减后的最终分
