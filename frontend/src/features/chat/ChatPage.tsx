@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useWorkspaceFocusMode } from '@/shell/WorkspaceFocusContext'
 import { ChatContextDrawer, type ChatDrawerTarget } from './ChatContextDrawer'
 import { ChatInlineChartCard } from './ChatInlineChart'
+import { ComplianceDisclaimer } from '@/components/ComplianceDisclaimer'
 import { CHAT_PROMPT_CATEGORIES, type ChatPromptCategoryId } from './chatPrompts'
 import './chat-skills.css'
 
@@ -543,6 +544,7 @@ function AuthenticatedChatPage() {
       {memoryNotice && <p className="chat-memory-notice">{memoryNotice} <Link to="/custom/memory">查看记忆</Link><button type="button" aria-label="关闭记忆提示" onClick={() => setMemoryNotice('')}>×</button></p>}
       {isReadOnlyProjectConversation && <p className="chat-error">这是其他成员的项目会话，管理者仅可查看，不能继续发送或修改。</p>}
       {!isReadOnlyProjectConversation && <div className={`chat-composer-slot${focusHidden ? ' is-focus-hidden' : ''}`}>
+        <div className="chat-composer-stack">
         <form className={'chat-composer' + (isDraggingFile ? ' is-dragging' : '')} onSubmit={submit} ref={formRef} inert={focusHidden ? true : undefined} aria-hidden={focusHidden || undefined} onDragOver={event => { if (isReplying) return; event.preventDefault(); setIsDraggingFile(true) }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDraggingFile(false) }} onDrop={event => { event.preventDefault(); setIsDraggingFile(false); if (!isReplying) chooseFiles(Array.from(event.dataTransfer.files)) }}>
           {(selectedSkills.length > 0 || pendingFiles.length > 0 || pendingLibraryFiles.length > 0) && <div className="chat-composer-chips">
             {selectedSkills.map(skill => <button key={skill.id} className="chat-skill-chip" type="button" onClick={() => toggleSkill(skill.id)} aria-label={`移除 Skill ${skill.name}`} title={`移除 ${skill.name}`}><span className="chip-icon">✳</span><span className="chip-label">{skill.name}</span><span className="chip-remove">×</span></button>)}
@@ -561,6 +563,8 @@ function AuthenticatedChatPage() {
             <button type="submit" disabled={!conversation || ((!draft.trim() && !pendingFiles.length && !pendingLibraryFiles.length) || isReplying)} title={!conversation ? '会话加载中' : undefined} aria-label="发送消息">→</button>
           </div>
         </form>
+        <ComplianceDisclaimer compact />
+        </div>
       </div>}
       {!hasMessages && !isReadOnlyProjectConversation && <div className="chat-prompt-guide" aria-label="常用分析问题模板">
         <div className="chat-prompt-tabs" role="tablist" aria-label="问题分类">
@@ -730,7 +734,10 @@ function VisitorChatPage() {
     <div className="chat-messages" aria-live="polite">{messages.map(message => <article className={'chat-message ' + message.role} key={message.id}><span className="message-avatar">{message.role === 'assistant' ? 'B' : '你'}</span><div className="message-body"><div className="message-meta"><strong>{message.role === 'assistant' ? 'BondSense' : '你'}</strong><time>{timeLabel(message.created_at)}</time></div><div className="message-bubble">{message.content}</div></div></article>)}</div>
     {error && <p className="chat-error">{error}</p>}
     <div className={`chat-composer-slot${focusHidden ? ' is-focus-hidden' : ''}`}>
-      <form className="chat-composer" onSubmit={submit} inert={focusHidden ? true : undefined} aria-hidden={focusHidden || undefined}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="输入你的债券分析问题…" rows={2} /><div className="chat-composer-actions"><span className="composer-status">BondSense · Agent 对话 · 访客会话不会保存到历史记录</span><button type="submit" disabled={!draft.trim() || isReplying} aria-label="发送消息">↑</button></div></form>
+      <div className="chat-composer-stack">
+        <form className="chat-composer" onSubmit={submit} inert={focusHidden ? true : undefined} aria-hidden={focusHidden || undefined}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} placeholder="输入你的债券分析问题…" rows={2} /><div className="chat-composer-actions"><span className="composer-status">BondSense · Agent 对话 · 访客会话不会保存到历史记录</span><button type="submit" disabled={!draft.trim() || isReplying} aria-label="发送消息">↑</button></div></form>
+        <ComplianceDisclaimer compact />
+      </div>
     </div>
   </section>
 }

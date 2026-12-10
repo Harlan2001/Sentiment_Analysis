@@ -3,10 +3,12 @@
  * 最新与推荐排序共用分析摘要；推荐模式复用统一的重要性评分组件。
  */
 import React from 'react'
-import type { DiscoverNewsItem } from '@/types'
+import { useInRouterContext, useNavigate } from 'react-router-dom'
+import type { DiscoverNewsAssetImpact, DiscoverNewsItem } from '@/types'
 import { fmtTime } from '../utils/format'
 import { DirectionBadge, FactorChips } from './NewsListRow'
 import ImportanceBadge from './ImportanceBadge'
+import './market-alpha.css'
 
 const SourceIcon: React.FC = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -27,7 +29,37 @@ interface Props {
   onClick: () => void
 }
 
-const NewsFeedCard: React.FC<Props> = ({ item, variant = 'latest', onClick }) => {
+function buildImpactTerminalUrl(impact: DiscoverNewsAssetImpact): string {
+  const params = new URLSearchParams({ asset: impact.asset_scope })
+  const inst = impact.instrument_id?.trim()
+  if (inst && inst !== 'ALL') {
+    if (impact.asset_scope === 'futures') {
+      const varietyMatch = inst.match(/^(TS|TF|T|TL)/i)
+      if (varietyMatch) params.set('variety', varietyMatch[1].toUpperCase())
+    } else {
+      const tenorMatch = inst.match(/(3M|6M|1Y|2Y|3Y|5Y|7Y|10Y|30Y)/i)
+      if (tenorMatch) params.set('tenor', tenorMatch[1].toUpperCase())
+    }
+  }
+  return `/info?${params.toString()}`
+}
+
+function formatImpactLabel(impact: DiscoverNewsAssetImpact): string {
+  const inst = impact.instrument_id?.trim()
+  if (!inst || inst === 'ALL') return impact.asset_label
+  const shortInst = inst
+    .replace(/^CN_GB_/i, '')
+    .replace(/^CN_CREDIT_/i, '')
+    .replace(/^US_TREASURY_/i, '')
+    .replace(/^UST_/i, '')
+  return `${impact.asset_label} ${shortInst}`
+}
+
+interface CardInnerProps extends Props {
+  onNavigateTo: (to: string) => void
+}
+
+const NewsFeedCardInner: React.FC<CardInnerProps> = ({ item, variant = 'latest', onClick, onNavigateTo }) => {
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -35,6 +67,13 @@ const NewsFeedCard: React.FC<Props> = ({ item, variant = 'latest', onClick }) =>
     }
   }
   const description = item.reason || item.summary
+  const impacts = item.asset_impacts ?? []
+
+  const handleAskAi = (event: React.MouseEvent) => {
+    event.stopPropagation()
+    const prompt = `请结合当前债市行情，分析资讯《${item.title}》（新闻ID：${item.id}）的传导路径、多空影响及后续关注要点。`
+    onNavigateTo(`/chat?prefill=${encodeURIComponent(prompt)}`)
+  }
 
   return (
     <article
@@ -55,6 +94,25 @@ const NewsFeedCard: React.FC<Props> = ({ item, variant = 'latest', onClick }) =>
         <div className="news-card-main">
           <h3 className="news-card-title">{item.title}</h3>
           {description && <p className="news-card-summary">{description}</p>}
+          {impacts.length > 0 && (
+            <div className="news-card-impacts" aria-label="关联资产影响">
+              {impacts.map((impact) => (
+                <button
+                  key={`${impact.asset_scope}-${impact.instrument_id}`}
+                  type="button"
+                  className={`news-impact-pill is-${impact.market_effect}`}
+                  title={`点击查看${impact.asset_label}行情终端`}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onNavigateTo(buildImpactTerminalUrl(impact))
+                  }}
+                >
+                  <span>{formatImpactLabel(impact)}</span>
+                  <em>{impact.direction_label}</em>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {item.thumbnail && (
           <img className="news-card-thumb" src={item.thumbnail} alt="" loading="lazy" />
@@ -64,6 +122,14 @@ const NewsFeedCard: React.FC<Props> = ({ item, variant = 'latest', onClick }) =>
       <div className="news-card-footer">
         <FactorChips factors={item.factors ?? []} />
         <div className="news-card-aside">
+          <button
+            type="button"
+            className="news-ask-ai-btn"
+            aria-label={`针对《${item.title}》问 AI`}
+            onClick={handleAskAi}
+          >
+            问 AI
+          </button>
           {variant === 'recommend' && item.final_score != null && (
             <span className="news-card-score">
               <span>推荐</span><ImportanceBadge score={item.final_score} mode="decayed" />
@@ -75,6 +141,17 @@ const NewsFeedCard: React.FC<Props> = ({ item, variant = 'latest', onClick }) =>
       </div>
     </article>
   )
+}
+
+const RouterNewsFeedCard: React.FC<Props> = (props) => {
+  const navigate = useNavigate()
+  return <NewsFeedCardInner {...props} onNavigateTo={(to) => navigate(to)} />
+}
+
+const NewsFeedCard: React.FC<Props> = (props) => {
+  const inRouter = useInRouterContext()
+  if (inRouter) return <RouterNewsFeedCard {...props} />
+  return <NewsFeedCardInner {...props} onNavigateTo={(to) => window.location.assign(to)} />
 }
 
 export default NewsFeedCard

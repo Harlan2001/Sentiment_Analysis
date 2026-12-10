@@ -9,6 +9,11 @@ export const authHandlers = [
       user_id: 1,
       is_admin: true,
       role: 'admin',
+      latest_agreement_version: 'v1.0',
+      accepted_agreement_version: 'v1.0',
+      agreement_required: false,
+      watermark_enabled: true,
+      require_login_all: false,
     }),
   ),
   http.post(`${API_PREFIX}/auth/login`, () =>
@@ -19,6 +24,25 @@ export const authHandlers = [
       display_name: '测试员',
       is_admin: true,
       role: 'admin',
+      accepted_agreement_version: 'v1.0',
+    }),
+  ),
+  http.post(`${API_PREFIX}/auth/login/phone`, () =>
+    HttpResponse.json({
+      success: true,
+      token: 'test-token',
+      username: '13800138000',
+      display_name: '测试员',
+      is_admin: false,
+      role: 'user',
+      accepted_agreement_version: 'v1.0',
+    }),
+  ),
+  http.post(`${API_PREFIX}/auth/agreement/accept`, () =>
+    HttpResponse.json({
+      success: true,
+      accepted_agreement_version: 'v1.0',
+      agreement_required: false,
     }),
   ),
 ]

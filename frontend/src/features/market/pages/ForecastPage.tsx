@@ -12,6 +12,7 @@ import type {
 } from '@/types'
 import ForecastCalendar from '../components/ForecastCalendar'
 import { ResearchContextBar } from '../components/ResearchContextBar'
+import { ComplianceDisclaimer } from '@/components/ComplianceDisclaimer'
 import './forecast.css'
 
 type HorizonKey = '日' | '周' | '月'
@@ -282,6 +283,7 @@ export default function ForecastPage() {
                     本页为 AI 基于既有行情与新闻生成的研究参考，不构成交易指令。历史预测诊断仅在 admin 监控看板展示。
                   </footer>
                 </>}
+        <ComplianceDisclaimer compact />
       </main>
 
       {legacyView && historyOpen && <HistoryDialog
