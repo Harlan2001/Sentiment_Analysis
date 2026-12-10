@@ -21,6 +21,7 @@ import { fetchFileLibrary } from '@/api/fileLibrary'
 import { getWatchlistItems, listResearchAlerts } from '@/api/watchlist'
 import { getPortfolio, listPortfolios } from '@/api/portfolio'
 import { Skeleton } from '@/components/ui'
+import { STRATEGY_GENERATION_ENABLED } from '@/config/routes'
 import AIMarketSummary from './AIMarketSummary'
 import { ForecastGaugeCard } from './ForecastGaugeCard'
 import { MacroIndicatorSubPane } from './MacroIndicatorSubPane'
@@ -2943,7 +2944,7 @@ export function MarketAssetResearchView({
                     <>
                       <div className="tv-subhead">
                         <span>AI 策略生成与库</span>
-                        <Link to="/strategy">策略生成 ↗</Link>
+                        {STRATEGY_GENERATION_ENABLED && <Link to="/strategy">策略生成 ↗</Link>}
                       </div>
                       <TerminalStrategyDockPane
                         asset={asset}

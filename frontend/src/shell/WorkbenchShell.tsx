@@ -110,6 +110,10 @@ export function WorkbenchShell() {
     setMonitorPanelOpen(false)
   }, [location.pathname, location.search])
 
+  useEffect(() => {
+    if (!isAdmin) setMonitorPanelOpen(false)
+  }, [isAdmin])
+
   const loadSidebar = useCallback(() => {
     getSidebar()
       .then((data) => {
@@ -415,17 +419,19 @@ export function WorkbenchShell() {
                     <span>🗑</span>最近删除
                     <i className="account-menu-caret-right" />
                   </button>
-                  <button
-                    className="account-menu-item"
-                    onClick={() => {
-                      setMonitorPanelOpen(true)
-                      setAccountOpen(false)
-                    }}
-                  >
-                    <span>▦</span>
-                    {isAdmin ? '监控看板' : '我的使用'}
-                    <i className="account-menu-caret-right" />
-                  </button>
+                  {isAdmin && (
+                    <button
+                      className="account-menu-item"
+                      onClick={() => {
+                        setMonitorPanelOpen(true)
+                        setAccountOpen(false)
+                      }}
+                    >
+                      <span>▦</span>
+                      监控看板
+                      <i className="account-menu-caret-right" />
+                    </button>
+                  )}
                   {isAdmin && (
                     <button
                       className="account-menu-item"
@@ -550,6 +556,11 @@ export function WorkbenchShell() {
             )}
           </WorkspaceFocusContext.Provider>
         </div>
+        {monitorPanelOpen && isAdmin && (
+          <Suspense fallback={null}>
+            <MonitorDashboardPanel open onClose={() => setMonitorPanelOpen(false)} />
+          </Suspense>
+        )}
       </main>
       <DeletedItemsPanel open={deletedPanelOpen} onClose={() => setDeletedPanelOpen(false)} />
       <AccountInfoPanel
@@ -559,9 +570,6 @@ export function WorkbenchShell() {
       />
       <UserManagementPanel open={userManagementOpen} onClose={() => setUserManagementOpen(false)} />
       <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} onLoggedIn={loadSidebar} />
-      <Suspense fallback={null}>
-        <MonitorDashboardPanel open={monitorPanelOpen} onClose={() => setMonitorPanelOpen(false)} />
-      </Suspense>
     </div>
   )
 }

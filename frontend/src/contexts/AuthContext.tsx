@@ -83,7 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           displayName: savedUser?.displayName || data.username || null,
           token: savedToken,
           authEnabled: true,
-          isAdmin: data.is_admin || savedUser?.isAdmin || false,
+          // 服务端 /auth/status 每次读取 users.is_admin，是权限的唯一权威来源；
+          // 不能回退到 localStorage 中可能已过期的管理员标记。
+          isAdmin: data.is_admin === true,
           role: data.role || savedUser?.role || 'user',
         })
       } else {

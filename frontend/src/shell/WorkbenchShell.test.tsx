@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkbenchShell } from './WorkbenchShell'
 import { renderWithProviders } from '@/test/render'
+import { useAuth } from '@/contexts/AuthContext'
 
 vi.mock('@/api/chat', () => ({
   getConversations: vi.fn(),
@@ -15,16 +16,46 @@ vi.mock('@/api/projects', () => ({
 }))
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    isAuthenticated: true,
-    username: 'tester',
-    displayName: '测试员',
-    role: 'admin',
-    isAdmin: true,
-    authEnabled: false,
-    logout: vi.fn(),
-  }),
+  useAuth: vi.fn(),
 }))
+
+const adminAuth = {
+  isAuthenticated: true,
+  isLoading: false,
+  username: 'tester',
+  userId: '1',
+  displayName: '测试员',
+  token: null,
+  role: 'admin',
+  isAdmin: true,
+  authEnabled: false,
+  logout: vi.fn(),
+  login: vi.fn(),
+  loginByPhone: vi.fn(),
+}
+
+beforeEach(() => {
+  vi.mocked(useAuth).mockReturnValue(adminAuth)
+})
+
+describe('WorkbenchShell monitor entry', () => {
+  it('shows the monitor entry only for admins', async () => {
+    const { unmount } = renderWithProviders(<WorkbenchShell />, { route: '/factors', withAuth: false })
+    await waitFor(() => expect(document.querySelector('.account-button')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /账户与设置/ }))
+    expect(screen.getByRole('button', { name: /监控看板/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /我的使用/ })).not.toBeInTheDocument()
+    unmount()
+
+    vi.mocked(useAuth).mockReturnValue({ ...adminAuth, isAdmin: false, role: 'member' })
+    renderWithProviders(<WorkbenchShell />, { route: '/factors', withAuth: false })
+    await waitFor(() => expect(document.querySelector('.account-button')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /账户与设置/ }))
+    expect(screen.queryByRole('button', { name: /监控看板|我的使用/ })).not.toBeInTheDocument()
+  })
+})
 
 vi.mock('@/features/account/DeletedItemsPanel', () => ({ DeletedItemsPanel: () => null }))
 vi.mock('@/features/account/AccountInfoPanel', () => ({ AccountInfoPanel: () => null }))

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import ReactECharts from '@/components/ECharts'
 import { createStrategyConversation, getStrategyConversations, type StrategyConversationSummary } from '@/api/strategy'
 import { Skeleton } from '@/components/ui'
+import { STRATEGY_GENERATION_ENABLED } from '@/config/routes'
 import type { BacktestOverviewItem, BacktestOverviewResponse } from '@/types'
 import type { SingleAssetScope } from './MarketAssetResearchView'
 
@@ -596,19 +597,25 @@ export function TerminalStrategyDockPane({
 
   return (
     <div className="tv-portfolio-dock">
-      {/* 一句话快捷创建策略 */}
-      <form className="tv-strategy-quick-form" onSubmit={(e) => void handleQuickCreate(e)}>
-        <input
-          type="text"
-          value={idea}
-          onChange={(e) => setIdea(e.target.value)}
-          placeholder={ASSET_PROMPT_HINTS[asset]}
-          aria-label="一句话输入策略想法"
-        />
-        <button type="submit" disabled={creating || !idea.trim()}>
-          {creating ? '创建中…' : '一句话生成策略 →'}
-        </button>
-      </form>
+      {/* 一句话快捷创建策略；关闭生成时保留历史策略列表。 */}
+      {STRATEGY_GENERATION_ENABLED ? (
+        <form className="tv-strategy-quick-form" onSubmit={(e) => void handleQuickCreate(e)}>
+          <input
+            type="text"
+            value={idea}
+            onChange={(e) => setIdea(e.target.value)}
+            placeholder={ASSET_PROMPT_HINTS[asset]}
+            aria-label="一句话输入策略想法"
+          />
+          <button type="submit" disabled={creating || !idea.trim()}>
+            {creating ? '创建中…' : '一句话生成策略 →'}
+          </button>
+        </form>
+      ) : (
+        <div className="tv-review-warn" style={{ marginTop: 0 }}>
+          策略生成功能暂未开放，以下为历史策略记录。
+        </div>
+      )}
       {createError && (
         <div className="tv-review-warn" style={{ marginTop: 0 }}>
           {createError}
@@ -649,15 +656,19 @@ export function TerminalStrategyDockPane({
           <option value="backtest_error">回测异常</option>
         </select>
         <span className="tv-screener-count">共 {filtered.length} 条</span>
-        <Link to="/strategy" className="tv-review-link">
-          完整策略页 ↗
-        </Link>
+        {STRATEGY_GENERATION_ENABLED && (
+          <Link to="/strategy" className="tv-review-link">
+            完整策略页 ↗
+          </Link>
+        )}
       </div>
 
       {filtered.length === 0 ? (
         <div className="tv-empty-state">
           {allItems.length === 0
-            ? '暂无策略会话，可在上方输入一句话思路直接发起 AI 策略生成。'
+            ? STRATEGY_GENERATION_ENABLED
+              ? '暂无策略会话，可在上方输入一句话思路直接发起 AI 策略生成。'
+              : '暂无历史策略记录。'
             : '没有符合当前筛选条件的策略。'}
         </div>
       ) : (

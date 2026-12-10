@@ -6122,7 +6122,7 @@
           "dashboard"
         ],
         "summary": "Get Dashboard Core",
-        "description": "前端大盘首页核心数据接口（GET请求）\n逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据",
+        "description": "管理员监控看板核心数据；非管理员（含 manager）返回 403。\n\n逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据。",
         "operationId": "get_dashboard_core_sapi_dashboard_core_get",
         "responses": {
           "200": {
@@ -6142,7 +6142,7 @@
           "dashboard"
         ],
         "summary": "Get Dashboard History",
-        "description": "查询历史手动保存的看板快照",
+        "description": "查询历史手动保存的看板快照（仅管理员）",
         "operationId": "get_dashboard_history_sapi_dashboard_history_get",
         "parameters": [
           {
@@ -6186,7 +6186,7 @@
           "dashboard"
         ],
         "summary": "Create Dashboard Snapshot",
-        "description": "POST接口，手动触发保存当前大盘指标到快照表",
+        "description": "手动保存当前大盘指标到快照表（仅管理员）",
         "operationId": "create_dashboard_snapshot_sapi_dashboard_snapshot_post",
         "responses": {
           "200": {
@@ -6246,7 +6246,7 @@
           "dashboard"
         ],
         "summary": "Cleanup Stale Sessions",
-        "description": "批量标记超时会话为已登出",
+        "description": "批量标记超时会话为已登出（仅管理员）",
         "operationId": "cleanup_stale_sessions_sapi_dashboard_cleanup_sessions_post",
         "parameters": [
           {
@@ -6726,7 +6726,7 @@
           "dashboard"
         ],
         "summary": "Token Overview",
-        "description": "Token 消耗全局汇总（今日/本月/总计 + 按来源分组）；经理仅看本部门+本公司",
+        "description": "Token 消耗全局汇总（今日/本月/总计 + 按来源分组，仅管理员）",
         "operationId": "token_overview_sapi_dashboard_token_overview_get",
         "responses": {
           "200": {
@@ -6746,7 +6746,7 @@
           "dashboard"
         ],
         "summary": "Token Trend",
-        "description": "Token 消耗趋势（按天 + 按模型堆叠）；经理仅看本部门+本公司",
+        "description": "Token 消耗趋势（按天 + 按模型堆叠，仅管理员）",
         "operationId": "token_trend_sapi_dashboard_token_trend_get",
         "parameters": [
           {
@@ -6790,7 +6790,7 @@
           "dashboard"
         ],
         "summary": "Token By Model",
-        "description": "各模型 Token 用量分布；经理仅看本部门+本公司",
+        "description": "各模型 Token 用量分布（仅管理员）",
         "operationId": "token_by_model_sapi_dashboard_token_by_model_get",
         "parameters": [
           {
@@ -6834,7 +6834,7 @@
           "dashboard"
         ],
         "summary": "Token Users",
-        "description": "全员 Token 消耗列表（分页、排序、搜索）— 管理员/经理可见；经理仅看本部门+本公司",
+        "description": "全员 Token 消耗列表（分页、排序、搜索，仅管理员）",
         "operationId": "token_users_sapi_dashboard_token_users_get",
         "parameters": [
           {
@@ -6919,7 +6919,7 @@
           "dashboard"
         ],
         "summary": "Leader Overview",
-        "description": "部门概览全局汇总 — 管理员/经理可见；经理仅看本部门+本公司",
+        "description": "全局使用概览（仅管理员）",
         "operationId": "leader_overview_sapi_dashboard_usage_overview_get",
         "responses": {
           "200": {
@@ -6939,7 +6939,7 @@
           "dashboard"
         ],
         "summary": "Dept Behavior",
-        "description": "部门行为统计 — 经理可见；包含活跃趋势、时段热力、页面分布、停留排行",
+        "description": "部门行为统计（仅管理员；管理员请使用 /dashboard/behavior-stats 接口）",
         "operationId": "dept_behavior_sapi_dashboard_usage_behavior_get",
         "parameters": [
           {
@@ -6983,7 +6983,7 @@
           "dashboard"
         ],
         "summary": "My Usage Overview",
-        "description": "当前用户 Token 消耗汇总（今日/本月/总计）",
+        "description": "当前用户 Token 消耗汇总（今日/本月/总计，仅管理员）",
         "operationId": "my_usage_overview_sapi_dashboard_my_usage_overview_get",
         "responses": {
           "200": {
@@ -7003,7 +7003,7 @@
           "dashboard"
         ],
         "summary": "My Usage Trend",
-        "description": "当前用户 Token 消耗趋势（按天）",
+        "description": "当前用户 Token 消耗趋势（按天，仅管理员）",
         "operationId": "my_usage_trend_sapi_dashboard_my_usage_trend_get",
         "parameters": [
           {
@@ -7047,7 +7047,7 @@
           "dashboard"
         ],
         "summary": "My Usage Behavior",
-        "description": "当前用户行为统计（功能使用分布 + 时段分布）",
+        "description": "当前用户行为统计（功能使用分布 + 时段分布，仅管理员）",
         "operationId": "my_usage_behavior_sapi_dashboard_my_usage_behavior_get",
         "responses": {
           "200": {

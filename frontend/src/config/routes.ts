@@ -25,6 +25,9 @@ export interface RouteMeta {
 
 export const BRAND_TITLE = '债券市场智能分析'
 
+/** 临时关闭策略生成：保留页面与接口实现，恢复时改回 true。 */
+export const STRATEGY_GENERATION_ENABLED = false
+
 /** 路由表（静态路由必须声明在其同路径的动态路由之前，findRoute 取首个匹配） */
 export const ROUTES: RouteMeta[] = [
   { path: '/', title: '首页', redirect: '/home' },
@@ -191,7 +194,9 @@ export function shellTitle(pathname: string, conversationTopic?: string): string
 }
 
 /** 工作台板块 tab（替代 WorkbenchShell 原 SECTIONS） */
-export const SECTION_TABS: { name: string; to: string }[] = ROUTES.filter((r) => r.tabLabel).map((r) => ({
+export const SECTION_TABS: { name: string; to: string }[] = ROUTES.filter(
+  (r) => r.tabLabel && (STRATEGY_GENERATION_ENABLED || r.path !== '/strategy'),
+).map((r) => ({
   name: r.tabLabel!,
   to: r.path,
 }))
@@ -205,7 +210,11 @@ export const SECTION_GROUPS: {
   { id: 'market', label: '市场洞察', routes: ['/market', '/info', '/returns'] },
   { id: 'research', label: '研究分析', routes: ['/factors', '/forecast'] },
   { id: 'portfolio', label: '组合管理', routes: ['/watchlist', '/portfolio'] },
-  { id: 'strategy', label: '策略验证', routes: ['/backtest', '/strategy'] },
+  {
+    id: 'strategy',
+    label: '策略验证',
+    routes: ['/backtest', ...(STRATEGY_GENERATION_ENABLED ? ['/strategy'] : [])],
+  },
 ]
 
 export function sectionGroupForPath(pathname: string) {
