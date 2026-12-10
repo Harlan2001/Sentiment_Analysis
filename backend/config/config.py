@@ -391,6 +391,14 @@ JWT_EXPIRY_HOURS = _get_env_int("JWT_EXPIRY_HOURS", 24)
 # 是否启用手机号登录（true=启用，false=关闭，仅账号密码登录；默认 true）
 AUTH_PHONE_LOGIN = _is_truthy(_get_env_str("AUTH_PHONE_LOGIN") or "true")
 
+# 商业化合规与轻量化保护配置
+# 协议版本（升级版本号后，已登录用户下次进入将触发一次协议更新确认）
+AGREEMENT_VERSION = (_get_env_str("AGREEMENT_VERSION") or "v1.0").strip()
+# 是否启用登录后防截屏动态水印（默认 true）
+WATERMARK_ENABLED = _is_truthy(_get_env_str("WATERMARK_ENABLED") or "true")
+# 是否要求全站登录访问（false=保留公开只读浏览 + 个人能力登录墙；true=商业部署全站需登录）
+AUTH_REQUIRE_LOGIN_ALL = _is_truthy(_get_env_str("AUTH_REQUIRE_LOGIN_ALL") or "false")
+
 # 规范角色（全库唯一词汇表）：普通用户一律为 user，member 为历史遗留叫法
 ROLE_ADMIN = "admin"
 ROLE_MANAGER = "manager"

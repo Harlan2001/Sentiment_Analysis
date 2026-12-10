@@ -62,6 +62,18 @@ _BEST_ANALYSIS_JOIN = AnalysisQueries.best_analysis_join()
 # 排行榜进程内缓存：TTL 120s，key=(days)，分页新闻流不缓存
 _rankings_cache: TTLCache[Dict[str, Any]] = TTLCache(ttl_seconds=120)
 
+_ASSET_SCOPE_LABELS: Dict[str, str] = {
+    "cgb": "中国国债",
+    "credit": "信用债",
+    "futures": "国债期货",
+    "ust": "美债",
+}
+_MARKET_EFFECT_LABELS: Dict[str, str] = {
+    "bullish": "利多",
+    "bearish": "利空",
+    "neutral": "中性",
+}
+
 
 # ── 1. 发现页新闻列表 ──────────────────────────────────────────────────
 
@@ -122,6 +134,52 @@ def _enrich_news_items(news_rows: List[tuple]) -> List[Dict[str, Any]]:
     for nid, fid, fname in factor_rows:
         factors_map.setdefault(nid, []).append({"id": fid, "name": fname})
 
+    # 批量取已通过分析的四资产事件影响（仅真实存在记录的资讯返回，无记录则为空数组）
+    asset_impacts_map: Dict[int, List[Dict[str, Any]]] = {}
+    try:
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+            ph = build_in_placeholders(news_ids)
+            cur.execute(
+                f"""
+                SELECT t.news_id, i.asset_scope, i.instrument_id, i.market_effect,
+                       i.target_direction, i.horizon
+                FROM research_event_analysis_task t
+                JOIN research_event_impact i ON i.event_id = t.event_id
+                WHERE t.news_id IN ({ph})
+                  AND t.status = 'completed'
+                  AND i.is_current = 1
+                  AND i.analysis_state = 'impact_identified'
+                  AND i.market_effect IN ('bullish', 'bearish', 'neutral')
+                ORDER BY t.news_id, COALESCE(i.confidence, 0) DESC, i.generated_at DESC
+                """,
+                news_ids,
+            )
+            impact_rows = cur.fetchall()
+        seen_impacts: set[tuple[int, str, str]] = set()
+        for nid, scope, instrument_id, effect, target_dir, horizon in impact_rows:
+            if scope not in _ASSET_SCOPE_LABELS:
+                continue
+            inst = (instrument_id or "ALL").strip() or "ALL"
+            dedup_key = (nid, scope, inst)
+            if dedup_key in seen_impacts:
+                continue
+            bucket = asset_impacts_map.setdefault(nid, [])
+            if len(bucket) >= 4:
+                continue
+            seen_impacts.add(dedup_key)
+            bucket.append({
+                "asset_scope": scope,
+                "asset_label": _ASSET_SCOPE_LABELS[scope],
+                "instrument_id": inst,
+                "market_effect": effect,
+                "direction_label": _MARKET_EFFECT_LABELS.get(effect, "中性"),
+                "target_direction": target_dir,
+                "horizon": horizon,
+            })
+    except Exception as exc:
+        logger.warning("discover/news: 批量查询资产影响降级为空: %s", exc)
+
     items = []
     for r in news_rows:
         nid, title, pub_time, src, url, gid = r[:6]
@@ -140,6 +198,7 @@ def _enrich_news_items(news_rows: List[tuple]) -> List[Dict[str, Any]]:
             "direction": adir,
             "reason": areason or "",
             "factors": factors_map.get(nid, []),
+            "asset_impacts": asset_impacts_map.get(nid, []),
             "importance_score": float(importance) if importance is not None else None,
             "final_score": round(float(final_score), 4) if final_score is not None else None,
             "score_signals": parse_score_signals(signals),

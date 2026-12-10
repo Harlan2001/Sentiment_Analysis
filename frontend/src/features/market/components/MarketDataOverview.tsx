@@ -1,13 +1,15 @@
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
+import './market-alpha.css'
 
 export type MarketDataAsset = 'cgb' | 'credit' | 'futures' | 'ust'
 
 interface Props {
   onOpen: (asset: MarketDataAsset, context?: { term?: string; variety?: string; contract?: string }) => void
+  onOpenQuickSwitcher?: () => void
   kicker?: string
   title?: string
   description?: string
@@ -339,8 +341,137 @@ function UstCard({ onOpen }: { onOpen: (term: string) => void }) {
   )
 }
 
+function OverviewAnomalyStrip({
+  onOpen,
+  onOpenQuickSwitcher,
+}: {
+  onOpen: Props['onOpen']
+  onOpenQuickSwitcher?: () => void
+}) {
+  const cgb = useQuery({
+    queryKey: ['market-data', 'cn_gov_bond', '10Y'],
+    queryFn: () => fetchResearchMarket('cn_gov_bond', '10Y'),
+    staleTime: 5 * 60 * 1000,
+  })
+  const credit = useQuery({
+    queryKey: ['market-data', 'credit-overview', '10Y'],
+    queryFn: () => fetchResearchMarket('credit_bond', '10Y'),
+    staleTime: 5 * 60 * 1000,
+  })
+  const futures = useQuery({
+    queryKey: ['market-data', 'futures-overview', 'T'],
+    queryFn: () => fetchResearchMarket('cn_treasury_futures', 'T'),
+    staleTime: 5 * 60 * 1000,
+  })
+  const ust = useQuery({
+    queryKey: ['market-data', 'ust-overview', '10Y'],
+    queryFn: () => fetchResearchMarket('us_treasury', '10Y'),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const anomalies = useMemo(() => {
+    const items: Array<{
+      id: string
+      label: string
+      change: number
+      formatted: string
+      sortWeight: number
+      onClick: () => void
+    }> = []
+
+    const cgbItem = cgb.data?.instruments.find((row) => row.selector === '10Y')
+    if (cgbItem?.change_value !== null && cgbItem?.change_value !== undefined) {
+      items.push({
+        id: 'cgb-10y',
+        label: '10Y国债',
+        change: cgbItem.change_value,
+        formatted: formatDelta(cgbItem.change_value, 'bp'),
+        sortWeight: Math.abs(cgbItem.change_value),
+        onClick: () => onOpen('cgb', { term: '10Y' }),
+      })
+    }
+
+    const creditItem = credit.data?.instruments.find((row) => row.selector === '10Y')
+    if (creditItem?.change_value !== null && creditItem?.change_value !== undefined) {
+      items.push({
+        id: 'credit-10y',
+        label: '10Y信用利差',
+        change: creditItem.change_value,
+        formatted: formatDelta(creditItem.change_value, 'bp'),
+        sortWeight: Math.abs(creditItem.change_value),
+        onClick: () => onOpen('credit', { term: '10Y' }),
+      })
+    }
+
+    const ustItem = ust.data?.instruments.find((row) => row.selector === '10Y')
+    if (ustItem?.change_value !== null && ustItem?.change_value !== undefined) {
+      items.push({
+        id: 'ust-10y',
+        label: '10Y美债',
+        change: ustItem.change_value,
+        formatted: formatDelta(ustItem.change_value, 'bp'),
+        sortWeight: Math.abs(ustItem.change_value),
+        onClick: () => onOpen('ust', { term: '10Y' }),
+      })
+    }
+
+    const futItem = futures.data?.instruments.find((row) => row.selector === 'T')
+    if (futItem?.change_value !== null && futItem?.change_value !== undefined) {
+      items.push({
+        id: 'futures-t',
+        label: 'T会员多空比',
+        change: futItem.change_value,
+        formatted: formatDelta(futItem.change_value, ''),
+        sortWeight: Math.abs(futItem.change_value) * 10,
+        onClick: () => onOpen('futures', { variety: 'T' }),
+      })
+    }
+
+    return items.sort((a, b) => b.sortWeight - a.sortWeight)
+  }, [cgb.data, credit.data, futures.data, ust.data, onOpen])
+
+  if (anomalies.length === 0 && !onOpenQuickSwitcher) return null
+
+  return (
+    <div className="info-anomaly-strip" aria-label="最新重点异动与快捷切换">
+      <div className="info-anomaly-items">
+        <span className="info-anomaly-label">最新变动排行</span>
+        {anomalies.length > 0 ? (
+          anomalies.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="info-anomaly-chip"
+              onClick={item.onClick}
+            >
+              <span>{item.label}</span>
+              <em className={item.change > 0 ? 'is-up' : item.change < 0 ? 'is-down' : ''}>
+                {item.formatted}
+              </em>
+            </button>
+          ))
+        ) : (
+          <span className="text-xs text-[#7c879c]">正在汇总四资产最新变动…</span>
+        )}
+      </div>
+      {onOpenQuickSwitcher && (
+        <button
+          type="button"
+          className="quick-switcher-trigger"
+          onClick={onOpenQuickSwitcher}
+          aria-label="打开快捷品种切换器"
+        >
+          <span>⌕ 快速切换品种</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function MarketDataOverview({
   onOpen,
+  onOpenQuickSwitcher,
   kicker = 'MARKET DATA',
   title = '四资产市场数据',
   description = '选择期限或品种查看真实历史序列；点击图表进入完整资产详情。',
@@ -358,6 +489,7 @@ export function MarketDataOverview({
           各卡片独立显示实际数据日期
         </div>
       </header>
+      <OverviewAnomalyStrip onOpen={onOpen} onOpenQuickSwitcher={onOpenQuickSwitcher} />
       <div className="market-data-overview-grid">
         <ChinaGovernmentCard onOpen={(term) => onOpen('cgb', { term })} />
         <CreditCard onOpen={(term) => onOpen('credit', { term })} />

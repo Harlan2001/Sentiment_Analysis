@@ -220,7 +220,10 @@ def test_auth_status_without_token_is_unauthenticated(chat_client):
         response = client.get(f"{PREFIX}/auth/status")
 
     assert response.status_code == 200
-    assert response.json() == {"auth_enabled": True, "authenticated": False}
+    body = response.json()
+    assert body["auth_enabled"] is True
+    assert body["authenticated"] is False
+    assert body["agreement_required"] is False
 
 
 def test_removing_token_changes_status_to_unauthenticated(chat_client):

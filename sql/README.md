@@ -14,6 +14,9 @@
   历史表统一为 `utf8mb4_unicode_ci`。列/索引检查可重复执行；角色和排序规则语句也可
   重复执行，但 `CONVERT TO` 会重建表，须低峰操作并先备份。执行前必须显式 `USE`
   目标库，生产执行需单独确认授权。
+- `041_user_agreement_columns.sql` —— 为 `users` 表增量补充轻量化合规协议字段
+  `agreement_version` 与 `agreement_accepted_at`（MySQL 5.7/8.0 幂等兼容），同步更新
+  至 `schema_full.sql`。未迁移环境后端自动降级兼容，不会阻断登录。
 
 系统技能等业务数据由目标环境自行维护，不包含在结构快照中，也不再随本目录提供种子脚本。
 

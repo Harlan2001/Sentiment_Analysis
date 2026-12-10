@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui'
 import type { BacktestOverviewItem, BacktestOverviewResponse } from '@/types'
 import { ResearchContextBar } from '../components/ResearchContextBar'
 import { buildResearchUrl } from '../utils/researchContext'
+import { ComplianceDisclaimer } from '@/components/ComplianceDisclaimer'
 
 /**
  * 因子事件研究（保留旧 /backtest URL）。
@@ -254,6 +255,7 @@ export default function BacktestPage() {
             对照基准为**多数类基准**（无后猜多数方向的命中率），非 50%。
             样本不足 {data.min_samples} 的因子统计波动较大，供参考。
           </p>
+          <ComplianceDisclaimer compact text="历史事件统计与因子命中率仅供专业研究参考，不代表未来收益或可交易盈利保证。" />
         </main>
 
         <aside className="home-section-sidebar cs-sidebar bt-sidebar">

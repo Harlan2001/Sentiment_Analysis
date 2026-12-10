@@ -7,6 +7,9 @@ import { AccountInfoPanel } from '@/features/account/AccountInfoPanel'
 import { UserManagementPanel } from '@/features/account/UserManagementPanel'
 import { useAuth } from '@/contexts/AuthContext'
 import LoginModal from '@/features/auth/LoginModal'
+import { AgreementReacceptModal } from '@/features/auth/AgreementReacceptModal'
+import { LoginRequiredPage } from '@/features/auth/LoginRequiredPage'
+import { ComplianceWatermark } from '@/components/ComplianceWatermark'
 import {
   SECTION_GROUPS,
   SECTION_TABS,
@@ -74,7 +77,7 @@ export function WorkbenchShell() {
   const [conversationsOpen, setConversationsOpen] = useState(true)
   const [conversationTopic, setConversationTopic] = useState('新建对话')
   const [sidebarError, setSidebarError] = useState('')
-  const { isAuthenticated, username, displayName, role, isAdmin, authEnabled, logout } = useAuth()
+  const { isAuthenticated, username, displayName, role, isAdmin, authEnabled, requireLoginAll, logout } = useAuth()
   const [accountOpen, setAccountOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const [accountInfoPanelOpen, setAccountInfoPanelOpen] = useState(false)
@@ -538,7 +541,11 @@ export function WorkbenchShell() {
         )}
         <div className="workspace-content">
           <WorkspaceFocusContext.Provider value={focusMode}>
-            {homeChatPlaceholder ? (
+            {authEnabled && requireLoginAll && !isAuthenticated ? (
+              <LoginRequiredPage>
+                <Outlet />
+              </LoginRequiredPage>
+            ) : homeChatPlaceholder ? (
               <div className="home-chat-workspace">
                 <div className="home-chat-scroll">
                   <Outlet />
@@ -551,6 +558,8 @@ export function WorkbenchShell() {
           </WorkspaceFocusContext.Provider>
         </div>
       </main>
+      <ComplianceWatermark />
+      <AgreementReacceptModal />
       <DeletedItemsPanel open={deletedPanelOpen} onClose={() => setDeletedPanelOpen(false)} />
       <AccountInfoPanel
         open={accountInfoPanelOpen}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MarketDataOverview, type MarketDataAsset } from '@/features/market/components/MarketDataOverview'
+import { SymbolQuickSwitcher } from '@/features/market/components/SymbolQuickSwitcher'
 import ChinaGovernmentDataPage from '@/features/market/pages/ChinaGovernmentDataPage'
 import FuturesPage from '@/features/market/pages/FuturesPage'
 import CreditSpreadPage from '@/features/market/pages/CreditSpreadPage'
@@ -60,6 +61,18 @@ export default function InfoPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [detailView, setDetailView] = useState<DetailView>(null)
+  const [quickSwitchOpen, setQuickSwitchOpen] = useState(false)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setQuickSwitchOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const savedScrollTopRef = useRef<number>(0)
   const wasDetailOpenRef = useRef<boolean>(false)
@@ -200,7 +213,12 @@ export default function InfoPage() {
     return (
       <>
         <ResearchContextBar />
-        <MarketDataOverview onOpen={openAsset} />
+        <MarketDataOverview onOpen={openAsset} onOpenQuickSwitcher={() => setQuickSwitchOpen(true)} />
+        <SymbolQuickSwitcher
+          open={quickSwitchOpen}
+          onClose={() => setQuickSwitchOpen(false)}
+          onSelect={(nextAsset, opts) => openAsset(nextAsset, opts)}
+        />
       </>
     )
   }
@@ -326,6 +344,11 @@ export default function InfoPage() {
           )}
         </div>
       )}
+      <SymbolQuickSwitcher
+        open={quickSwitchOpen}
+        onClose={() => setQuickSwitchOpen(false)}
+        onSelect={(nextAsset, opts) => openAsset(nextAsset, opts)}
+      />
     </div>
   )
 }
