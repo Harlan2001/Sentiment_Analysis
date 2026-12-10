@@ -1,8 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { AgreementViewerModal } from './AgreementViewerModal'
+import type { LegalDocKey } from './legalDocuments'
+import '@/styles/compliance.css'
 
 type LoginMode = 'phone' | 'password'
 
@@ -15,16 +18,25 @@ interface LoginModalProps {
 
 /**
  * 登录弹窗：替代原全屏登录页。
- * 未登录时左下角账户区点击打开，登录成功后关闭并回填账户状态。
+ * 未登录时左下角账户区点击打开，登录前需勾选同意三份合规协议。
  */
 const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) => {
-  const { login, loginByPhone } = useAuth()
+  const { login, loginByPhone, latestAgreementVersion } = useAuth()
   const [mode, setMode] = useState<LoginMode>('phone')
   const [phone, setPhone] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [viewerDoc, setViewerDoc] = useState<LegalDocKey | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (isOpen) {
+      setAgreed(false)
+      setError('')
+    }
+  }, [isOpen])
 
   const resetForm = () => {
     setPhone('')
@@ -47,6 +59,11 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
     e.preventDefault()
     setError('')
 
+    if (!agreed) {
+      setError('请先阅读并勾选同意《用户服务协议》《隐私保护政策》及《AI 投研免责声明》')
+      return
+    }
+
     if (mode === 'phone') {
       if (!phone.trim()) {
         setError('请输入手机号')
@@ -59,7 +76,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
 
       setLoading(true)
       try {
-        const result = await loginByPhone(phone.trim())
+        const result = await loginByPhone(phone.trim(), latestAgreementVersion)
         if (!result.success) {
           setError(result.message)
         } else {
@@ -82,7 +99,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
 
       setLoading(true)
       try {
-        const result = await login(username.trim(), password)
+        const result = await login(username.trim(), password, latestAgreementVersion)
         if (!result.success) {
           setError(result.message)
         } else {
@@ -210,6 +227,32 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
           </>
         )}
 
+        <label className="compliance-consent-row">
+          <input
+            type="checkbox"
+            className="compliance-consent-checkbox"
+            checked={agreed}
+            onChange={(e) => {
+              setAgreed(e.target.checked)
+              if (e.target.checked) setError('')
+            }}
+          />
+          <span>
+            我已阅读并同意
+            <button type="button" className="compliance-doc-link" onClick={() => setViewerDoc('service')}>
+              《用户服务协议》
+            </button>
+            、
+            <button type="button" className="compliance-doc-link" onClick={() => setViewerDoc('privacy')}>
+              《隐私保护政策》
+            </button>
+            及
+            <button type="button" className="compliance-doc-link" onClick={() => setViewerDoc('ai_disclaimer')}>
+              《AI 投研免责声明》
+            </button>
+          </span>
+        </label>
+
         {error && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-red-400/10 border border-red-400/30 text-red-400 text-sm">
             <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,8 +271,17 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
           登 录
         </Button>
 
-        <p className="pt-0.5 text-center text-[#777] text-xs leading-5">仅供授权用户使用 · 如有问题请联系管理员</p>
+        <p className="pt-0.5 text-center text-[#777] text-xs leading-5">
+          仅供机构/专业授权用户使用 · 协议版本 {latestAgreementVersion}
+        </p>
       </form>
+
+      <AgreementViewerModal
+        open={viewerDoc !== null}
+        initialDoc={viewerDoc ?? 'service'}
+        version={latestAgreementVersion}
+        onClose={() => setViewerDoc(null)}
+      />
     </Modal>
   )
 }

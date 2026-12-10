@@ -106,6 +106,46 @@
         }
       }
     },
+    "/sapi/auth/agreement/accept": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Accept Agreement",
+        "description": "已登录用户在协议版本升级后执行一次性轻量确认。",
+        "operationId": "accept_agreement_sapi_auth_agreement_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementAcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/auth/me": {
       "get": {
         "tags": [
@@ -12575,6 +12615,19 @@
   },
   "components": {
     "schemas": {
+      "AgreementAcceptRequest": {
+        "properties": {
+          "agreement_version": {
+            "type": "string",
+            "title": "Agreement Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agreement_version"
+        ],
+        "title": "AgreementAcceptRequest"
+      },
       "AnalysisTriggerRequest": {
         "properties": {
           "idempotency_key": {
@@ -14576,6 +14629,17 @@
           "password": {
             "type": "string",
             "title": "Password"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           }
         },
         "type": "object",
@@ -14644,6 +14708,17 @@
               }
             ],
             "title": "User Id"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           },
           "message": {
             "type": "string",
@@ -15642,6 +15717,17 @@
           "phone": {
             "type": "string",
             "title": "Phone"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           }
         },
         "type": "object",

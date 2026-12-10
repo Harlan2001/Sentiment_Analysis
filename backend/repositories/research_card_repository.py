@@ -28,6 +28,7 @@ def build_research_card_report(
     citations: list[dict[str, Any]],
     charts: list[dict[str, Any]],
     created_at_iso: str,
+    owner_username: str | None = None,
 ) -> str:
     """生成可归档至文件库、可下载复查的标准 Markdown 研究报告。"""
     lines = [
@@ -36,11 +37,15 @@ def build_research_card_report(
         f"- **适用资产**：{asset_label}",
         f"- **观察区间**：{date_range or '未限定'}",
         f"- **生成时间**：{created_at_iso}",
+    ]
+    if owner_username:
+        lines.append(f"- **归档账号**：{owner_username}")
+    lines.extend([
         "",
         "## 研究结论",
         "",
         conclusion_markdown.strip(),
-    ]
+    ])
 
     if charts:
         lines.extend(["", "## 关联数据图表", ""])
@@ -66,7 +71,14 @@ def build_research_card_report(
                 loc = f"新闻ID：{item.get('news_id')}" if item.get("news_id") else "—"
             lines.append(f"| [{idx}] | {source_type} | {c_title} | {publisher} | {pub_time} | {loc} |")
 
-    lines.extend(["", "---", "*由 BondSense 投研工作台研究卡自动归档生成，仅供内部投研复查。*", ""])
+    attribution = f"导出账号：{owner_username} · " if owner_username else ""
+    lines.extend([
+        "",
+        "---",
+        f"*{attribution}生成时间：{created_at_iso}*",
+        "*免责与版权声明：本报告由 BondSense 投研工作台基于公开信息与 AI 辅助生成，仅供机构/专业内部投研复查与参考，不构成任何投资建议、收益承诺或交易指令。请核对原始数据与出处，未经授权禁止对外传播或二次分发。*",
+        "",
+    ])
     return "\n".join(lines)
 
 
@@ -103,6 +115,7 @@ class ResearchCardRepository(BaseRepository):
             citations=clean_citations,
             charts=clean_charts,
             created_at_iso=now_iso,
+            owner_username=username,
         )
 
         with self._connection() as conn:
