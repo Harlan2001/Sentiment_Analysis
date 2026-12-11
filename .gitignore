@@ -165,6 +165,7 @@ celerybeat.pid
 !.env.example
 .envrc
 .venv
+.venv-wsl/
 env/
 venv/
 ENV/

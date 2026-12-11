@@ -1,7 +1,10 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+    // 不写死解释器路径，按平台自动发现：Windows 用 .venv（Scripts/python.exe），WSL/Linux 用 .venv-wsl（bin/python）
+    // 首次使用按 Ctrl+Shift+P → "Python: Select Interpreter" 选择一次，选择会按机器本地保存，不入库
+    "python.venvFolders": [".venv", ".venv-wsl"],
     "python.terminal.activateEnvironment": true,
     "terminal.integrated.defaultProfile.windows": "PowerShell",
+    "terminal.integrated.defaultProfile.linux": "bash",
     "terminal.integrated.shellIntegration.enabled": true,
     "python.terminal.useEnvFile": true,
     "python-envs.pythonProjects": []
