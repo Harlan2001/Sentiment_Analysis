@@ -8,8 +8,8 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, AsyncIterator, Optional, TypedDict
-from urllib.parse import quote_plus
 
+import aiomysql
 from langgraph.checkpoint.mysql.aio import AIOMySQLSaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
@@ -117,6 +117,9 @@ async def _run_structured_stage(
                 messages=messages,
                 temperature=temperature,
                 timeout=600,
+                max_tokens=2000,
+                response_format={"type": "json_object"},
+                extra_body={"enable_thinking": False},
             )
         except Exception as exc:
             logger.error(
@@ -344,21 +347,60 @@ async def news_analysis_lock(news_id: int, model_name: str) -> AsyncIterator[Non
         conn.close()
 
 
-def _mysql_url() -> str:
-    params = get_active_database_config().get_connection_params()
-    user = quote_plus(str(params.get("user", "")))
-    password = quote_plus(str(params.get("password", "")))
-    host = params.get("host", "127.0.0.1")
-    port = params.get("port", 3306)
-    database = params.get("database", "")
-    charset = quote_plus(str(params.get("charset", "utf8mb4")))
-    return f"mysql://{user}:{password}@{host}:{port}/{database}?charset={charset}"
-
-
 @asynccontextmanager
 async def open_mysql_checkpointer() -> AsyncIterator[AIOMySQLSaver]:
-    async with AIOMySQLSaver.from_conn_string(_mysql_url()) as saver:
-        yield saver
+    """创建与业务库一致排序规则的异步检查点连接。
+
+    ``AIOMySQLSaver.from_conn_string`` 会忽略 URL 中的 charset 参数，导致 MySQL 8
+    默认 ``utf8mb4_0900_ai_ci`` 与既有检查点表的 ``utf8mb4_unicode_ci`` 在 JOIN
+    时触发 1267。这里显式设置字符集和连接排序规则，不修改表结构。
+    """
+    params = get_active_database_config().get_connection_params()
+    connection = await aiomysql.connect(
+        host=str(params.get("host", "127.0.0.1")),
+        port=int(params.get("port", 3306)),
+        user=str(params.get("user", "")),
+        password=str(params.get("password", "")),
+        db=str(params.get("database", "")),
+        charset="utf8mb4",
+        init_command="SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
+        autocommit=True,
+    )
+    class UnicodeCollationSaver(AIOMySQLSaver):
+        UPSERT_CHECKPOINTS_SQL = """
+            INSERT INTO checkpoints
+                (thread_id, checkpoint_ns, checkpoint_ns_hash, checkpoint_id,
+                 parent_checkpoint_id, checkpoint, metadata)
+            VALUES (%s, %s, UNHEX(MD5(%s)), %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                checkpoint = VALUES(checkpoint), metadata = VALUES(metadata)
+        """
+        UPSERT_CHECKPOINT_WRITES_SQL = """
+            INSERT INTO checkpoint_writes
+                (thread_id, checkpoint_ns, checkpoint_ns_hash, checkpoint_id,
+                 task_id, task_path, idx, channel, type, `blob`)
+            VALUES (%s, %s, UNHEX(MD5(%s)), %s, %s, %s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                channel = VALUES(channel), type = VALUES(type), `blob` = VALUES(`blob`)
+        """
+
+        @staticmethod
+        def _select_sql(where: str) -> str:
+            sql = AIOMySQLSaver._select_sql(where)
+            return sql.replace(
+                "bl.channel = channel_versions.channel",
+                "bl.channel COLLATE utf8mb4_unicode_ci = "
+                "channel_versions.channel COLLATE utf8mb4_unicode_ci",
+            ).replace(
+                "bl.version = channel_versions.version",
+                "bl.version COLLATE utf8mb4_unicode_ci = "
+                "channel_versions.version COLLATE utf8mb4_unicode_ci",
+            )
+
+    try:
+        yield UnicodeCollationSaver(conn=connection)
+    finally:
+        connection.close()
 
 
 def _can_resume(snapshot: Any) -> bool:

@@ -12,7 +12,9 @@ from dotenv import load_dotenv
 
 # 基础路径配置
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-load_dotenv(dotenv_path=BASE_DIR / ".env", override=True)
+# 显式进程环境优先；测试、E2E 和运维脚本必须能够安全覆盖仓库 .env，
+# 否则单元测试中的 dummy 连接会被真实数据库/LLM 配置反向覆盖。
+load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
 
 DATA_DIR = BASE_DIR / "data"
 MODEL_DIR = BASE_DIR / "models"
@@ -152,7 +154,7 @@ FACTOR_CATEGORY_MAP = {
 }
 
 # ====================== 分析模型配置 ======================
-# 分析模型优先级（越小越优先，default 兜底；历史 doubao 走 ELSE 999）
+# 分析模型优先级（越小越优先，default 兜底；历史 qwen/doubao 结果仍可只读）
 ANALYSIS_MODEL_PRIORITY = ["glm", "kimi", "deepseek", "qwen", "default"]
 
 # 简化注册表
@@ -160,11 +162,6 @@ ANALYSIS_MODEL_REGISTRY = {
     "deepseek": {
         "provider_model": "deepseek-v4-pro",
         "description": "DeepSeek 模型",
-        "enabled": True,
-    },
-    "qwen": {
-        "provider_model": "qwen3.7-flash",
-        "description": "Qwen 模型",
         "enabled": True,
     },
     "glm": {

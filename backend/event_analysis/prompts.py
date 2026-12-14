@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-PROMPT_BATCH_VERSION = "event-impact-v1"
+PROMPT_BATCH_VERSION = "event-impact-v6"
 NORMALIZE_PROMPT_VERSION = "event-normalize-v1"
 ASSET_PROMPT_VERSIONS = {
-    "cgb": "cgb-impact-v1",
-    "credit": "credit-impact-v1",
-    "futures": "futures-impact-v1",
-    "ust": "ust-impact-v1",
+    "cgb": "cgb-impact-v6",
+    "credit": "credit-impact-v6",
+    "futures": "futures-impact-v6",
+    "ust": "ust-impact-v6",
 }
 
 COMMON_RULES = """
@@ -41,10 +41,10 @@ fact_state 只能是 fact/opinion/prediction/market_expectation/confirmed_arrang
 
 
 _ASSET_RULES = {
-    "cgb": """独立分析中国国债收益率。target_metric 固定 yield；instrument_id 使用 2Y/5Y/10Y/30Y 或 ALL。收益率下行=bullish，上行=bearish。""",
-    "credit": """独立分析信用债，target_metric 优先 credit_spread。必须在 decomposition 中分别说明 risk_free_rate、credit_spread、credit_risk、liquidity、supply_demand。信用利差上行=bearish，下行=bullish；不得仅因总收益率下行推断信用改善。""",
-    "futures": """独立分析中国国债期货价格，target_metric 固定 futures_price，instrument_id 只能是 TS/TF/T/TL/ALL。中国国债收益率下行对应期货价格上涨，收益率上行对应期货价格下跌。会员持仓只是持仓结构证据，不得当成价格收益或伪造 OHLC。""",
-    "ust": """独立分析美债收益率，target_metric 固定 yield，并分别考虑 2Y、10Y、30Y；可返回多个 impacts。考虑美联储、通胀、就业、增长、供给/拍卖和避险，不得照搬中国债市结论。收益率下行=bullish，上行=bearish。""",
+    "cgb": """独立分析中国国债收益率。target_metric 固定 yield；instrument_id 使用 2Y/5Y/10Y/30Y 或 ALL。收益率下行=bullish，上行=bearish。若证据只有境外央行或境外市场事件，没有中国货币政策、中国宏观数据、中国债市行情或跨境资金数据，不得把可能的外溢路径写成已识别方向，必须返回 insufficient_evidence。""",
+    "credit": """独立分析中国信用债整体曲线，instrument_id 固定使用 ALL，不得输出境外信用标的或自造代码；target_metric 优先 credit_spread。必须在 decomposition 中分别说明 risk_free_rate、credit_spread、credit_risk、liquidity、supply_demand。信用利差上行=bearish，下行=bullish；不得仅因总收益率下行推断信用改善。若证据只有境外央行或境外市场事件，没有中国信用风险、信用利差、流动性或供需证据，不得推断中国信用利差方向，必须返回 insufficient_evidence。""",
+    "futures": """独立分析中国国债期货价格，target_metric 固定 futures_price，instrument_id 只能是 TS/TF/T/TL/ALL。中国国债收益率下行对应期货价格上涨，收益率上行对应期货价格下跌。会员持仓只是持仓结构证据，不得当成价格收益或伪造 OHLC。若证据只有境外央行或境外市场事件，没有中国货币政策、中国国债现券、期货行情或跨境资金数据，不得推断中国国债期货方向，必须返回 insufficient_evidence。""",
+    "ust": """独立分析美债收益率，target_metric 固定 yield，并分别考虑 2Y、10Y、30Y；instrument_id 必须精确使用 2Y、10Y、30Y，不得添加 US_、UST_ 等前缀；可返回多个 impacts。考虑美联储、通胀、就业、增长、供给/拍卖和避险，不得照搬中国债市结论。收益率下行=bullish，上行=bearish。""",
 }
 
 
@@ -63,6 +63,8 @@ def asset_messages(
 证据：E{evidence['id']} | {evidence.get('title')} | {evidence.get('excerpt')}
 数据截止：{data_cutoff}
 输出 {{"impacts": [...]}}。每项字段：instrument_id,target_metric,target_direction(up/down/flat或null),market_effect(bullish/bearish/neutral或null),analysis_state,horizon,strength,confidence,reason,transmission_path,decomposition,invalidations,evidence_refs。
-analysis_state 只能是 not_analyzed/no_significant_impact/insufficient_evidence/impact_identified/analysis_failed。无显著影响用 flat/neutral；其余无结论状态的方向必须为 null。""",
+strength 和 confidence 只能是 0 到 1（含边界）的 JSON 数值，例如 0.6；不得使用 high、moderate、low、高、中、低等文字。证据不足时这两个字段必须为 null。
+transmission_path、invalidations、evidence_refs 必须是 JSON 字符串数组，例如 ["政策利率下调","收益率下行"]、["通胀重新上行"]、["E1"]；不得返回对象数组。decomposition 必须是 JSON 对象，reason 必须是字符串，horizon 必须是字符串或 null。
+analysis_state 只能是 not_analyzed/no_significant_impact/insufficient_evidence/impact_identified/analysis_failed。no_significant_impact 的 target_direction/market_effect 必须严格为 flat/neutral；insufficient_evidence、not_analyzed、analysis_failed 的方向必须严格为 null。""",
         },
     ]

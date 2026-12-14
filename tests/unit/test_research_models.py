@@ -61,8 +61,8 @@ def test_get_research_model_name_default(monkeypatch):
 
 
 def test_get_research_model_name_override(monkeypatch):
-    monkeypatch.setenv(llm.RESEARCH_MODEL_ENV, "qwen")
-    assert llm.get_research_model_name() == "qwen"
+    monkeypatch.setenv(llm.RESEARCH_MODEL_ENV, "deepseek")
+    assert llm.get_research_model_name() == "deepseek"
 
 
 # ---- resolve_provider_model ----
@@ -71,7 +71,6 @@ def test_get_research_model_name_override(monkeypatch):
 def test_resolve_provider_model_maps_short_name():
     assert llm.resolve_provider_model("glm") == "glm-5.2"
     assert llm.resolve_provider_model("deepseek") == "deepseek-v4-pro"
-    assert llm.resolve_provider_model("qwen") == "qwen3.7-flash"
 
 
 def test_resolve_provider_model_invalid_falls_back_to_glm():

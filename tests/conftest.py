@@ -30,6 +30,9 @@ def _seed_default_env() -> None:
         # （真正调用 LLM 的用例一律用 respx/MockTransport mock，见 P2 的 unit conftest。）
         "LLM_API_KEY": "ci-dummy-key",
         "LLM_BASE_URL": "https://ci-dummy.example.com/v1",
+        # 模型默认值也固定，避免本机 .env 的公司模型配置改变单元测试期望。
+        "ANALYSIS_MODEL_NAME": "glm",
+        "CHAT_MODEL_NAME": "glm",
     }
     for key, value in defaults.items():
         os.environ.setdefault(key, value)

@@ -5791,11 +5791,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "模型短名: glm / deepseek / qwen / kimi",
+              "description": "模型短名: glm / deepseek / kimi",
               "default": "glm",
               "title": "Model"
             },
-            "description": "模型短名: glm / deepseek / qwen / kimi"
+            "description": "模型短名: glm / deepseek / kimi"
           },
           {
             "name": "force",

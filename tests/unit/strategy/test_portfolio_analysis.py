@@ -98,7 +98,14 @@ def _cached_success_row() -> dict:
 
 @pytest.mark.asyncio
 async def test_happy_path_builds_analysis_and_meta(monkeypatch):
-    fake = _patch_env(monkeypatch, news=_sample_news(), llm_content=json.dumps(_valid_analysis()))
+    calls = []
+
+    async def _llm(*args, **kwargs):
+        calls.append(kwargs)
+        return json.dumps(_valid_analysis())
+
+    fake = _patch_env(monkeypatch, news=_sample_news())
+    monkeypatch.setattr(pa, "llm_chat_async", _llm)
 
     result = await pa.analyze_portfolio_strategy()
 
@@ -115,6 +122,12 @@ async def test_happy_path_builds_analysis_and_meta(monkeypatch):
     assert fake.saved_success_kwargs is not None
     assert fake.saved_success_kwargs["cache_key"].startswith("portfolio-analysis:2026-09-04:glm:")
     assert fake.saved_success_kwargs["news_ids"] == [1, 2]
+    assert calls[0]["max_tokens"] == 2000
+    assert calls[0]["response_format"] == {"type": "json_object"}
+    assert calls[0]["extra_body"] == {"enable_thinking": False}
+    assert "不得声称已经计算 DV01" in pa.build_prompt(
+        _sample_news(), date(2026, 9, 4), "glm"
+    )
 
 
 @pytest.mark.asyncio

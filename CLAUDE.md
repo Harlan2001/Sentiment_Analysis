@@ -82,7 +82,7 @@ Vitest 使用 jsdom 和 MSW；组件测试优先复用 `frontend/src/test/render
 
 ## 测试库、集成测试与 E2E
 
-`backend/config/config.py` 使用 `load_dotenv(..., override=True)`，因此仓库 `.env` 会覆盖进程中的 `MYSQL_*`。运行集成测试前必须显式确认目标连接和数据库，不要依赖临时导出的变量一定优先于 `.env`。
+`backend/config/config.py` 使用 `load_dotenv(..., override=False)`，显式进程环境优先于仓库 `.env`。运行集成测试仍必须显式确认目标连接和数据库；`MYSQL_TEST_DATABASE` 必须以 `_test` 结尾。
 
 ```bash
 # 同时显式设置 MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD

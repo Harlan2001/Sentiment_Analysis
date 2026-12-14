@@ -9,7 +9,6 @@ import {
 const MODEL_OPTIONS = [
   { value: 'glm', label: 'GLM（默认）' },
   { value: 'deepseek', label: 'DeepSeek' },
-  { value: 'qwen', label: 'Qwen' },
   { value: 'kimi', label: 'Kimi' },
 ]
 

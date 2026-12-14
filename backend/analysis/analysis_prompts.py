@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CHAIN_PROMPT_VERSION = "bond_analysis_chain_v1"
-ANALYSIS_PROCESS_VERSION = "news_analysis_chain_v1"
+CHAIN_PROMPT_VERSION = "bond_analysis_chain_v2"
+ANALYSIS_PROCESS_VERSION = "news_analysis_chain_v2"
 
 EVENT_STAGE = "event_extraction"
 FACTOR_STAGE = "factor_linking"
@@ -22,6 +22,9 @@ _DIRECTION_RULE = """方向口径（中国国债）：
 - positive：债券利多 / 收益率下行
 - negative：债券利空 / 收益率上行
 - neutral：影响中性或证据不足
+证据边界：若新闻只有境外经济数据、境外央行或境外市场事件，没有中国货币政策、
+中国宏观数据、中国债市行情或跨境资金证据，不得把可能的外溢路径写成中国国债的
+已识别方向；因子方向和最终 direction 必须为 neutral，并明确说明证据不足。
 禁止提供投资建议。"""
 
 
