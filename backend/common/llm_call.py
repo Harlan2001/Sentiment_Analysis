@@ -112,6 +112,9 @@ def llm_chat(
     call_source: str,
     temperature: float = 0.7,
     timeout: float = 600.0,
+    max_tokens: Optional[int] = None,
+    response_format: Optional[Dict[str, str]] = None,
+    extra_body: Optional[Dict[str, Any]] = None,
     client: Optional[OpenAI] = None,
 ) -> str:
     """发起一次同步 LLM 调用并统一记录 token/延迟，返回 response content 文本。
@@ -124,13 +127,20 @@ def llm_chat(
         raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
 
     t0 = time.time()
+    call_params: Dict[str, Any] = {
+        "model": provider_model,
+        "messages": messages,
+        "temperature": temperature,
+        "timeout": timeout,
+    }
+    if max_tokens is not None:
+        call_params["max_tokens"] = max_tokens
+    if response_format is not None:
+        call_params["response_format"] = response_format
+    if extra_body is not None:
+        call_params["extra_body"] = extra_body
     try:
-        response = llm_client.chat.completions.create(
-            model=provider_model,
-            messages=messages,
-            temperature=temperature,
-            timeout=timeout,
-        )
+        response = llm_client.chat.completions.create(**call_params)
     except Exception as exc:
         _log_failure(
             call_source, model, provider_model, int((time.time() - t0) * 1000), str(exc)
@@ -152,6 +162,8 @@ async def llm_chat_async(
     timeout: float = 600.0,
     max_tokens: Optional[int] = None,
     retry: bool = False,
+    response_format: Optional[Dict[str, str]] = None,
+    extra_body: Optional[Dict[str, Any]] = None,
     client: Optional[AsyncOpenAI] = None,
 ) -> str:
     """异步版 llm_chat；``retry=True`` 时走 ``llm_completion_with_retry``（指数退避重试）。"""
@@ -167,6 +179,10 @@ async def llm_chat_async(
     }
     if max_tokens is not None:
         call_params["max_tokens"] = max_tokens
+    if response_format is not None:
+        call_params["response_format"] = response_format
+    if extra_body is not None:
+        call_params["extra_body"] = extra_body
 
     t0 = time.time()
     try:

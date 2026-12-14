@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from backend.event_analysis.service import run_event_analysis
 
 
@@ -84,7 +86,12 @@ def test_four_assets_are_isolated_and_saved_with_evidence():
         ]
     )
 
+    call_kwargs = []
+    call_messages = []
+
     def fake_llm(messages, **kwargs):
+        call_messages.append(messages)
+        call_kwargs.append(kwargs)
         return json.dumps(next(responses), ensure_ascii=False)
 
     stages = []
@@ -106,3 +113,48 @@ def test_four_assets_are_isolated_and_saved_with_evidence():
     assert impacts[2]["analysis_state"] == "impact_identified"
     assert impacts[3]["instrument_id"] == "2Y"
     assert stages[-1] == "saving"
+    assert len(call_kwargs) == 5
+    assert all(item["max_tokens"] == 2000 for item in call_kwargs)
+    assert all(item["response_format"] == {"type": "json_object"} for item in call_kwargs)
+    assert all(item["extra_body"] == {"enable_thinking": False} for item in call_kwargs)
+    assert all("不得返回对象数组" in item[1]["content"] for item in call_messages[1:])
+    assert all("只有境外央行" in item[0]["content"] for item in call_messages[1:4])
+
+
+def test_all_asset_failures_raise_instead_of_completing():
+    repo = FakeRepository()
+    invalid_impact = _impact("yield", "down", "bullish")
+    invalid_impact["impacts"][0]["strength"] = "moderate"
+    responses = iter(
+        [
+            {
+                "canonical_title": "美联储维持政策利率不变",
+                "event_type": "central_bank_decision",
+                "fact_state": "fact",
+                "summary": "美联储维持利率不变。",
+                "event_time": "2026-11-30T09:00:00",
+                "event_time_precision": "minute",
+                "family_title": "美联储政策利率决定",
+                "is_material_update": False,
+            },
+            invalid_impact,
+            invalid_impact,
+            invalid_impact,
+            invalid_impact,
+        ]
+    )
+
+    def fake_llm(messages, **kwargs):
+        return json.dumps(next(responses), ensure_ascii=False)
+
+    with pytest.raises(RuntimeError, match="四资产影响分析全部失败"):
+        run_event_analysis(
+            3,
+            "admin",
+            lease_token="lease",
+            run_id=8,
+            repository=repo,
+            llm_caller=fake_llm,
+        )
+
+    assert repo.completed is None

@@ -65,6 +65,9 @@ def _call_json(
         call_source=call_source,
         temperature=0.1,
         timeout=180,
+        max_tokens=2000,
+        response_format={"type": "json_object"},
+        extra_body={"enable_thinking": False},
     )
     return extract_json(raw)
 
@@ -193,6 +196,9 @@ def run_event_analysis(
         except Exception as exc:
             logger.exception("事件资产影响分析失败: task=%s asset=%s", task_id, asset_scope)
             impacts.append(_failed_impact(asset_scope, str(exc) or exc.__class__.__name__))
+
+    if impacts and all(item["analysis_state"] == "analysis_failed" for item in impacts):
+        raise RuntimeError("四资产影响分析全部失败；任务不得标记为 completed")
 
     if stage_callback:
         stage_callback("saving", "四资产分析已完成，正在原子保存结果")

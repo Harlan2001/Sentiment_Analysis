@@ -109,6 +109,9 @@ async def _run_structured_stage(
                 messages=messages,
                 temperature=temperature,
                 timeout=600,
+                max_tokens=2000,
+                response_format={"type": "json_object"},
+                extra_body={"enable_thinking": False},
             )
         except Exception as exc:
             logger.error(

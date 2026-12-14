@@ -29,9 +29,15 @@ const adminAuth = {
   role: 'admin',
   isAdmin: true,
   authEnabled: false,
+  latestAgreementVersion: '2026-12-01',
+  acceptedAgreementVersion: '2026-12-01',
+  agreementRequired: false,
+  watermarkEnabled: false,
+  requireLoginAll: false,
   logout: vi.fn(),
   login: vi.fn(),
   loginByPhone: vi.fn(),
+  acceptAgreement: vi.fn(),
 }
 
 beforeEach(() => {

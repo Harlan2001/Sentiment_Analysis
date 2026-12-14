@@ -9,11 +9,6 @@
   `Sentiment_analysis_test` 测试库 DDL 与三组两两差异报告，仅用于本地结构审阅和
   比对，不参与 `migrate_test_db.py` 的测试库重建；该目录已加入 `.gitignore`，
   避免把每次导出的 AUTO_INCREMENT 等噪声提交到仓库。
-- `040_prod_schema_parity.sql` —— 2026-12-09 双库审计后的待执行对齐脚本：补齐
-  SaaS 缺少的 `validation_json`、研报筛选字段及索引，转换项目历史角色，并把五张
-  历史表统一为 `utf8mb4_unicode_ci`。列/索引检查可重复执行；角色和排序规则语句也可
-  重复执行，但 `CONVERT TO` 会重建表，须低峰操作并先备份。执行前必须显式 `USE`
-  目标库，生产执行需单独确认授权。
 - `041_user_agreement_columns.sql` —— 为 `users` 表增量补充轻量化合规协议字段
   `agreement_version` 与 `agreement_accepted_at`（MySQL 5.7/8.0 幂等兼容），同步更新
   至 `schema_full.sql`。未迁移环境后端自动降级兼容，不会阻断登录。
@@ -70,17 +65,6 @@ git add sql/schema_full.sql && git commit -m "schema: 同步生产表结构"
 
 ## 2026-12-09 审计差异的处理口径
 
-- **排序规则**：统一为 MySQL 5.7/8.0 均支持、且现有绝大多数表已经使用的
-  `utf8mb4_unicode_ci`，不使用 `utf8mb4_0900_ai_ci`。`040_prod_schema_parity.sql`
-  同时处理大前台的 5 张 `0900_ai_ci` 表和 SaaS 的 5 张库默认 `general_ci` 表。
-- **SaaS 缺失定义**：`ai_strategy_messages.validation_json` 和 `research_report`
-  的 `asset_class` / `target_products` / `analyst_name` / `wechat_article_id` /
-  `report_factor_ids` 及 `idx_asset_class` 由 `040_prod_schema_parity.sql` 补齐。
-  `validation_json` 也加入了应用启动时的幂等兜底。
-- **项目成员角色**：代码只写入 `manager/editor`，并兼容读取旧 `owner/viewer`。
-  因此沿用历史 `009` 的角色映射：`owner→manager`、`viewer→editor`，但先把列转为
-  `VARCHAR` 再更新，避免枚举序号重排误伤存量 `editor`；最后收敛为
-  `manager/editor`，修复 SaaS 创建项目写入 `manager` 失败的问题。
 - **索引升降序**：`workbench_research_cards` 的 DESC/ASC 元数据差异不做物理重建。
   MySQL 5.7 会忽略 DESC，反向扫描普通复合索引即可满足当前排序；比较器在任一库为
   5.7 时忽略 A/D 方向，但两个 MySQL 8 环境之间仍会报告真实方向差异。

@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import pymysql
+from dotenv import load_dotenv
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -30,6 +31,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCHEMA_SQL = BASE_DIR / "sql" / "schema_full.sql"
+load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def _env(name: str, default: str = "") -> str:
@@ -151,10 +153,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        from dotenv import load_dotenv
-
-        load_dotenv(BASE_DIR / ".env")
-    except ImportError:
-        pass
     main()

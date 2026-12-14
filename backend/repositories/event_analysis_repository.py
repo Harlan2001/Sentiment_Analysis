@@ -210,14 +210,12 @@ class EventAnalysisRepository(BaseRepository):
     ) -> None:
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                for asset_scope, prompt_version in {
-                    (item["asset_scope"], item["prompt_version"]) for item in impacts
-                }:
+                for asset_scope in {item["asset_scope"] for item in impacts}:
                     cursor.execute(
                         """UPDATE research_event_impact SET is_current=0
                             WHERE event_id=%s AND asset_scope=%s AND model_name=%s
-                              AND prompt_version=%s AND is_current=1""",
-                        (event_id, asset_scope, model_name, prompt_version),
+                              AND is_current=1""",
+                        (event_id, asset_scope, model_name),
                     )
                 for impact in impacts:
                     cursor.execute(
