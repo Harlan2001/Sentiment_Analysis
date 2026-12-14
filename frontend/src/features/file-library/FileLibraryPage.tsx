@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { authHeaders } from '@/api/client'
+import { getResearchCard, type ResearchCard } from '@/api/chat'
 import { fetchFileLibrary } from '@/api/fileLibrary'
 import type { FileLibraryItem, FileLibraryResponse } from '@/api/fileLibrary'
 import './file-library.css'
@@ -53,12 +56,41 @@ async function downloadFile(item: FileLibraryItem): Promise<void> {
 
 export function FileLibraryPage() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeCardId = searchParams.get('cardId')
   const [data, setData] = useState<FileLibraryResponse | null>(null)
   const [filters, setFilters] = useState({ source: '', format: '', date_start: '', date_end: '' })
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [previewCard, setPreviewCard] = useState<ResearchCard | null>(null)
+  const [previewCardLoading, setPreviewCardLoading] = useState(false)
+  const [previewCardError, setPreviewCardError] = useState('')
+
+  useEffect(() => {
+    if (!activeCardId) {
+      setPreviewCard(null)
+      setPreviewCardError('')
+      return
+    }
+    let cancelled = false
+    setPreviewCardLoading(true)
+    setPreviewCardError('')
+    getResearchCard(activeCardId)
+      .then((card) => { if (!cancelled) setPreviewCard(card) })
+      .catch((reason: unknown) => {
+        if (!cancelled) setPreviewCardError(reason instanceof Error ? reason.message : '读取研究卡失败')
+      })
+      .finally(() => { if (!cancelled) setPreviewCardLoading(false) })
+    return () => { cancelled = true }
+  }, [activeCardId])
+
+  const closeCardPreview = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('cardId')
+    setSearchParams(next, { replace: true })
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -241,6 +273,64 @@ export function FileLibraryPage() {
           <span>{page} / {pages}</span>
           <button type="button" onClick={() => setPage((current) => Math.min(pages, current + 1))} disabled={page >= pages}>下一页</button>
         </nav>
+      )}
+
+      {activeCardId && (
+        <div className="file-card-modal-backdrop" role="dialog" aria-label="研究卡详情">
+          <div className="file-card-modal">
+            <header className="file-card-modal-head">
+              <div>
+                <strong>{previewCard?.title || '研究卡报告'}</strong>
+                {previewCard && (
+                  <span>
+                    {previewCard.asset_label || '债市综合'}
+                    {previewCard.date_range ? ` · ${previewCard.date_range}` : ''}
+                    {previewCard.created_at ? ` · ${formatDate(previewCard.created_at)}` : ''}
+                  </span>
+                )}
+              </div>
+              <button type="button" onClick={closeCardPreview} aria-label="关闭研究卡预览">×</button>
+            </header>
+            <div className="file-card-modal-body">
+              {previewCardLoading && <p>正在读取研究卡内容…</p>}
+              {previewCardError && <p className="file-card-error">{previewCardError}</p>}
+              {!previewCardLoading && !previewCardError && previewCard && (
+                <>
+                  <div className="file-card-markdown">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{previewCard.conclusion_markdown}</ReactMarkdown>
+                  </div>
+                  {previewCard.citations?.length > 0 && (
+                    <section className="file-card-citations">
+                      <h4>证据引用 ({previewCard.citations.length})</h4>
+                      <ul>
+                        {previewCard.citations.map((c, idx) => (
+                          <li key={c.citation_id || idx}>
+                            <span>[{c.source_type === 'web' ? '网页' : '库内新闻'}]</span>{' '}
+                            <strong>{c.title}</strong>
+                            {c.publisher ? ` · ${c.publisher}` : ''}
+                            {c.url ? (
+                              <> · <a href={c.url} target="_blank" rel="noopener noreferrer">原链接 ↗</a></>
+                            ) : c.news_id ? (
+                              <> · 新闻ID：{c.news_id}</>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
+            <footer className="file-card-modal-foot">
+              {previewCard?.conversation_id && (
+                <button type="button" onClick={() => navigate(`/chat/${previewCard.conversation_id}`)}>
+                  回到原对话
+                </button>
+              )}
+              <button type="button" className="primary" onClick={closeCardPreview}>关闭</button>
+            </footer>
+          </div>
+        </div>
       )}
     </section>
   )

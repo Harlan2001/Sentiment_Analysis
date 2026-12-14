@@ -160,7 +160,8 @@ class ResearchReportRepository(BaseRepository):
                 institutions = [row["institution"] for row in cursor.fetchall()]
                 cursor.execute(
                     f"""SELECT DISTINCT industry FROM research_report
-                        WHERE industry IS NOT NULL AND industry <> '' {status_cond}"""
+                        WHERE industry IS NOT NULL AND industry <> '' {status_cond}""",
+                    status_param,
                 )
                 industries: set[str] = set()
                 for row in cursor.fetchall():

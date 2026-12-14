@@ -9,6 +9,7 @@ import { fetchDiscoverNews } from '@/api/market'
 import NewsFeedCard from './NewsFeedCard'
 import NewsSortSegmented, { readSort } from './NewsSortSegmented'
 import RecommendRankingPanel from './RecommendRankingPanel'
+import MarketMustReadStrip from './MarketMustReadStrip'
 import FilterDropdown from './FilterDropdown'
 import { Skeleton } from '@/components/ui'
 import '../market-news.css'
@@ -75,7 +76,21 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
   const [direction, setDirection] = useState('ALL')
   const [source, setSource] = useState('ALL')
   const [days, setDays] = useState('')
-  const [assetScope, setAssetScope] = useState('ALL')
+  const rawScope = searchParams.get('asset_scope')
+  const assetScope = rawScope && ['cgb', 'credit', 'futures', 'ust'].includes(rawScope) ? rawScope : 'ALL'
+
+  const handleAssetScopeChange = (nextScope: string) => {
+    const params = new URLSearchParams(searchParams)
+    if (nextScope === 'ALL') params.delete('asset_scope')
+    else params.set('asset_scope', nextScope)
+    setSearchParams(params, { replace: true })
+  }
+
+  const switchToRecommend = () => {
+    const params = new URLSearchParams(searchParams)
+    params.set('sort', 'recommend')
+    setSearchParams(params, { replace: true })
+  }
 
   // recommend 硬窗口：未选天数时兜底 7 天；latest 模式空串 = 不限窗口
   const effectiveDays = sort === 'recommend' ? Number(days || 7) : days ? Number(days) : undefined
@@ -129,11 +144,19 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
         </div>
       </header>
 
+      {sort !== 'recommend' && (
+        <MarketMustReadStrip
+          onNewsClick={onNewsClick}
+          isRecommendMode={false}
+          onSwitchToRecommend={switchToRecommend}
+        />
+      )}
+
       <div className="news-toolbar">
         <NewsSortSegmented />
         <div className="news-toolbar-filters">
           <FilterDropdown label="方向" value={direction} options={DIRECTION_OPTIONS} onChange={setDirection} />
-          <FilterDropdown label="资产" value={assetScope} options={ASSET_OPTIONS} onChange={setAssetScope} />
+          <FilterDropdown label="资产" value={assetScope} options={ASSET_OPTIONS} onChange={handleAssetScopeChange} />
           <FilterDropdown label="来源" value={source} options={SOURCE_OPTIONS} onChange={setSource} />
           <FilterDropdown label="时间" value={days} options={DAYS_OPTIONS} onChange={setDays} />
         </div>

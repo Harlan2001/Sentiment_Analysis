@@ -3,7 +3,6 @@
  * 二级导航：数据看板 / Token监控（按角色权限展示，与旧版一致）
  */
 import React, { useState } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
 import { useCoreDashboard } from '@/features/monitor/hooks/useCoreDashboard'
 import { TopSummaryCards } from './TopSummaryCards'
 import { NewsPanel } from './NewsPanel'
@@ -19,14 +18,12 @@ import TokenOverviewPanel from './TokenOverviewPanel'
 type SubTab = 'data' | 'token'
 
 export const SystemOverviewPanel: React.FC = () => {
-  const { isAdmin, role } = useAuth()
-  const canViewMonitor = isAdmin || role === 'manager'
   const [subTab, setSubTab] = useState<SubTab>('data')
 
   const subTabs = [
-    { key: 'data' as SubTab, label: '数据看板', visible: canViewMonitor },
-    { key: 'token' as SubTab, label: 'Token监控', visible: isAdmin },
-  ].filter((t) => t.visible)
+    { key: 'data' as SubTab, label: '数据看板' },
+    { key: 'token' as SubTab, label: 'Token监控' },
+  ]
 
   return (
     <div className="space-y-4">

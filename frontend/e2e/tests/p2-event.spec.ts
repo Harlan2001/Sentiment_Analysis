@@ -52,7 +52,7 @@ test('资产筛选到事件影响、证据详情并返回原筛选', async ({ pa
   await page.getByText(/E7 · FOMC statement/).click()
   await expect(page.getByText('委员会决定将目标区间下调50个基点。')).toBeVisible()
   await page.getByText('← 返回影响分析').click()
-  await page.getByRole('button', { name: '返回发现页' }).click()
+  await page.getByRole('button', { name: '返回资讯页' }).click()
   await expect(page.getByText('FOMC 下调政策利率 50 个基点')).toBeVisible()
   await expect(toolbar.getByText('美债')).toBeVisible()
 })

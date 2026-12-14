@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+import pymysql
+
+from backend.agent.chat_entities import extract_chat_entities
 from backend.repositories.chat_attachment_repository import ChatAttachmentRepository
 from backend.repositories.conversation_repository import ConversationRepository
 from backend.repositories.workbench_repository import WorkbenchNotFoundError, _serialize_row
@@ -39,16 +43,32 @@ class MessageRepository(ConversationRepository):
         status: str,
         error_code: str | None = None,
         thinking: str | None = None,
+        charts: list[dict[str, Any]] | None = None,
+        citations: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """在 SSE 结束、失败或断连时保存完整或部分助手内容及思维链。"""
+        """在 SSE 结束、失败或断连时保存完整或部分助手内容、思维链、内嵌图表及引用。"""
+        charts_payload = json.dumps(charts, ensure_ascii=False) if charts else None
+        citations_payload = json.dumps(citations, ensure_ascii=False) if citations else None
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    """UPDATE workbench_messages
-                         SET content = %s, thinking = %s, status = %s, error_code = %s, completed_at = CURRENT_TIMESTAMP(6)
-                       WHERE id = %s AND role = 'assistant'""",
-                    (content, thinking, status, error_code, assistant_message_id),
-                )
+                try:
+                    cursor.execute(
+                        """UPDATE workbench_messages
+                             SET content = %s, thinking = %s, charts_json = %s, citations_json = %s,
+                                 status = %s, error_code = %s, completed_at = CURRENT_TIMESTAMP(6)
+                           WHERE id = %s AND role = 'assistant'""",
+                        (content, thinking, charts_payload, citations_payload, status, error_code, assistant_message_id),
+                    )
+                except pymysql.err.OperationalError as exc:
+                    if exc.args and exc.args[0] == 1054:
+                        cursor.execute(
+                            """UPDATE workbench_messages
+                                 SET content = %s, thinking = %s, status = %s, error_code = %s, completed_at = CURRENT_TIMESTAMP(6)
+                               WHERE id = %s AND role = 'assistant'""",
+                            (content, thinking, status, error_code, assistant_message_id),
+                        )
+                    else:
+                        raise
                 cursor.execute(
                     """SELECT m.*, c.project_id FROM workbench_messages m
                          INNER JOIN workbench_conversations c ON c.id = m.conversation_id
@@ -68,7 +88,18 @@ class MessageRepository(ConversationRepository):
                     cursor.execute("UPDATE workbench_projects SET updated_at = CURRENT_TIMESTAMP(6) WHERE id = %s", (message["project_id"],))
                 message.pop("project_id", None)
             conn.commit()
-        return _serialize_row(message) or {}
+        serialized = _serialize_row(message) or {}
+        if "charts_json" in serialized:
+            serialized["charts"] = serialized.pop("charts_json") or []
+        elif charts:
+            serialized["charts"] = charts
+        if "citations_json" in serialized:
+            serialized["citations"] = serialized.pop("citations_json") or []
+        elif citations:
+            serialized["citations"] = citations
+        if serialized.get("role") == "assistant":
+            serialized["entities"] = extract_chat_entities(str(serialized.get("content") or ""))
+        return serialized
 
     def mark_streaming_messages_interrupted(self) -> int:
         """服务重启后不让旧的 streaming 状态永久卡住。"""

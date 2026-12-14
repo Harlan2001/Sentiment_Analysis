@@ -1,6 +1,6 @@
 /**
- * 个人使用 Dashboard — 所有登录用户可见
- * 显示个人 Token 汇总、趋势、功能使用分布、时段分布、模型偏好
+ * 个人使用 Dashboard — 接口仅管理员可用；当前监控面板不再展示“我的使用”页签。
+ * 显示个人 Token 汇总、趋势、功能使用分布、时段分布、模型偏好。
  */
 import React, { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'

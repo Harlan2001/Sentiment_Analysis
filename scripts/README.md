@@ -12,7 +12,7 @@
 | `migrate_test_db.py` | 重建集成测试/E2E 测试库 |
 | `mock_llm_server.py` | 本地及 CI 的 mock LLM |
 | `run_e2e_backend.py` | Playwright 后端启动与测试环境防护 |
-| `export_prod_schema.py` | 在可信内网导出生产结构快照，属于开发维护工具 |
+| `export_prod_schema.py` | 在可信内网只读导出大前台/SaaS 生产库和 `Sentiment_analysis_test`，生成三组两两比较报告；SaaS 支持经 SSH 跳板机连接，属于开发维护工具 |
 | `deploy_backend_code.sh` | 构建机后端代码部署入口 |
 | `deploy-backend-image.sh` | 构建机后端镜像部署入口 |
 | `deploy_frontend.sh` | 构建机前端镜像部署入口 |

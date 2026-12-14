@@ -9,6 +9,7 @@ import {
 } from '@/api/strategy'
 import './strategy-workbench.css'
 import { ResearchContextBar } from '@/features/market/components/ResearchContextBar'
+import { ComplianceDisclaimer } from '@/components/ComplianceDisclaimer'
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
@@ -322,6 +323,7 @@ export function StrategyPage() {
           </button>
         </div>
       </form>
+      <ComplianceDisclaimer compact text="AI 策略生成与历史回测结果仅供专业研究验证，不构成任何投资建议或实盘交易指令。" />
     </section>
   )
 }

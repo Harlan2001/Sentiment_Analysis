@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env", override=True)
 
 EXPECTED_SHORT_MODEL = "deepseek"
-EXPECTED_PROVIDER_MODEL = "deepseek-v4-pro"
+EXPECTED_PROVIDER_MODEL = "deepseek-v4.1-flash-1017"
 CALLS_PER_CASE = 5
 MAX_CASES = 4
 MAX_ESTIMATED_COST_CNY = 2.00

@@ -236,6 +236,38 @@ export function fetchMarketPanel(): Promise<MarketPanelResponse> {
   return request<MarketPanelResponse>(`${BASE}/discover/market-panel`);
 }
 
+export interface YieldCurveSnapshot {
+  label: string;
+  requested_date: string;
+  effective_date: string | null;
+  substituted: boolean;
+  missing: boolean;
+  values: Record<string, number | null>;
+}
+
+export interface YieldCurveComparisonRow {
+  period: string;
+  values: Array<number | null>;
+  diffs_bp: Array<number | null>;
+}
+
+export interface YieldCurveComparisonResponse {
+  asset: string;
+  asset_label: string;
+  source: string;
+  unit: string;
+  diff_unit: string;
+  latest_trade_date: string | null;
+  periods: string[];
+  curves: YieldCurveSnapshot[];
+  comparison_rows: YieldCurveComparisonRow[];
+}
+
+export function fetchYieldCurveComparison(dates?: string[]): Promise<YieldCurveComparisonResponse> {
+  const query = dates && dates.length > 0 ? `?dates=${encodeURIComponent(dates.join(','))}` : '';
+  return request<YieldCurveComparisonResponse>(`${BASE}/discover/yield-curves${query}`);
+}
+
 export function fetchFactorDetail(factorId: number): Promise<FactorDetailData> {
   return request<FactorDetailData>(`${BASE}/discover/factor-detail?factor_id=${factorId}`);
 }

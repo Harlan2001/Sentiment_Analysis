@@ -62,6 +62,18 @@ _BEST_ANALYSIS_JOIN = AnalysisQueries.best_analysis_join()
 # 排行榜进程内缓存：TTL 120s，key=(days)，分页新闻流不缓存
 _rankings_cache: TTLCache[Dict[str, Any]] = TTLCache(ttl_seconds=120)
 
+_ASSET_SCOPE_LABELS: Dict[str, str] = {
+    "cgb": "中国国债",
+    "credit": "信用债",
+    "futures": "国债期货",
+    "ust": "美债",
+}
+_MARKET_EFFECT_LABELS: Dict[str, str] = {
+    "bullish": "利多",
+    "bearish": "利空",
+    "neutral": "中性",
+}
+
 
 # ── 1. 发现页新闻列表 ──────────────────────────────────────────────────
 
@@ -122,6 +134,52 @@ def _enrich_news_items(news_rows: List[tuple]) -> List[Dict[str, Any]]:
     for nid, fid, fname in factor_rows:
         factors_map.setdefault(nid, []).append({"id": fid, "name": fname})
 
+    # 批量取已通过分析的四资产事件影响（仅真实存在记录的资讯返回，无记录则为空数组）
+    asset_impacts_map: Dict[int, List[Dict[str, Any]]] = {}
+    try:
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+            ph = build_in_placeholders(news_ids)
+            cur.execute(
+                f"""
+                SELECT t.news_id, i.asset_scope, i.instrument_id, i.market_effect,
+                       i.target_direction, i.horizon
+                FROM research_event_analysis_task t
+                JOIN research_event_impact i ON i.event_id = t.event_id
+                WHERE t.news_id IN ({ph})
+                  AND t.status = 'completed'
+                  AND i.is_current = 1
+                  AND i.analysis_state = 'impact_identified'
+                  AND i.market_effect IN ('bullish', 'bearish', 'neutral')
+                ORDER BY t.news_id, COALESCE(i.confidence, 0) DESC, i.generated_at DESC
+                """,
+                news_ids,
+            )
+            impact_rows = cur.fetchall()
+        seen_impacts: set[tuple[int, str, str]] = set()
+        for nid, scope, instrument_id, effect, target_dir, horizon in impact_rows:
+            if scope not in _ASSET_SCOPE_LABELS:
+                continue
+            inst = (instrument_id or "ALL").strip() or "ALL"
+            dedup_key = (nid, scope, inst)
+            if dedup_key in seen_impacts:
+                continue
+            bucket = asset_impacts_map.setdefault(nid, [])
+            if len(bucket) >= 4:
+                continue
+            seen_impacts.add(dedup_key)
+            bucket.append({
+                "asset_scope": scope,
+                "asset_label": _ASSET_SCOPE_LABELS[scope],
+                "instrument_id": inst,
+                "market_effect": effect,
+                "direction_label": _MARKET_EFFECT_LABELS.get(effect, "中性"),
+                "target_direction": target_dir,
+                "horizon": horizon,
+            })
+    except Exception as exc:
+        logger.warning("discover/news: 批量查询资产影响降级为空: %s", exc)
+
     items = []
     for r in news_rows:
         nid, title, pub_time, src, url, gid = r[:6]
@@ -140,6 +198,7 @@ def _enrich_news_items(news_rows: List[tuple]) -> List[Dict[str, Any]]:
             "direction": adir,
             "reason": areason or "",
             "factors": factors_map.get(nid, []),
+            "asset_impacts": asset_impacts_map.get(nid, []),
             "importance_score": float(importance) if importance is not None else None,
             "final_score": round(float(final_score), 4) if final_score is not None else None,
             "score_signals": parse_score_signals(signals),
@@ -777,4 +836,125 @@ def factor_detail(factor_id: int = Query(...)):
         "daily_counts": daily,
         "related_news": related_news,
         "related_factors": related_factors,
+    })
+
+
+_CURVE_PERIODS = ["3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "30Y"]
+
+
+@router.get("/discover/yield-curves")
+def get_yield_curve_comparison(
+    dates: Optional[str] = Query(
+        default=None,
+        description="逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前",
+    ),
+):
+    """中国国债多日期同口径收益率曲线叠加与期限对比表。"""
+    requested_items: List[tuple[str, date]] = []
+    if dates is not None and dates.strip():
+        raw_parts = [part.strip() for part in dates.split(",") if part.strip()]
+        if len(raw_parts) > 4:
+            raise HTTPException(status_code=400, detail="最多同时比较 4 个日期的收益率曲线")
+        seen: set[date] = set()
+        for idx, raw in enumerate(raw_parts):
+            try:
+                parsed = datetime.strptime(raw, "%Y-%m-%d").date()
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=f"日期格式错误: {raw}，请使用 YYYY-MM-DD") from exc
+            if parsed in seen:
+                continue
+            seen.add(parsed)
+            requested_items.append((raw if idx > 0 else f"基准 {raw}", parsed))
+
+    with get_db_connection() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT MAX(date) FROM yield_data")
+        row = cur.fetchone()
+        latest_raw = row[0] if row else None
+        if not latest_raw:
+            return ok({
+                "asset": "cn_gov_bond",
+                "asset_label": "中国国债",
+                "source": "中债国债收益率曲线",
+                "unit": "%",
+                "diff_unit": "bp",
+                "latest_trade_date": None,
+                "periods": _CURVE_PERIODS,
+                "curves": [],
+                "comparison_rows": [],
+            })
+
+        latest_date = latest_raw if isinstance(latest_raw, date) else datetime.strptime(str(latest_raw)[:10], "%Y-%m-%d").date()
+        if not requested_items:
+            requested_items = [
+                ("当前", latest_date),
+                ("1周前", latest_date - timedelta(days=7)),
+                ("1个月前", latest_date - timedelta(days=30)),
+            ]
+
+        curves: List[Dict[str, Any]] = []
+        for label, req_dt in requested_items:
+            cur.execute(
+                "SELECT MAX(date) FROM yield_data WHERE date <= %s",
+                (req_dt,),
+            )
+            eff_row = cur.fetchone()
+            eff_raw = eff_row[0] if eff_row else None
+            if not eff_raw:
+                curves.append({
+                    "label": label,
+                    "requested_date": req_dt.isoformat(),
+                    "effective_date": None,
+                    "substituted": False,
+                    "missing": True,
+                    "values": {p: None for p in _CURVE_PERIODS},
+                })
+                continue
+            eff_dt = eff_raw if isinstance(eff_raw, date) else datetime.strptime(str(eff_raw)[:10], "%Y-%m-%d").date()
+            cur.execute(
+                "SELECT period, value FROM yield_data WHERE date = %s",
+                (eff_dt,),
+            )
+            val_map: Dict[str, Optional[float]] = {p: None for p in _CURVE_PERIODS}
+            for period, val in cur.fetchall():
+                if period in val_map and val is not None:
+                    val_map[period] = round(float(val), 4)
+            curves.append({
+                "label": label,
+                "requested_date": req_dt.isoformat(),
+                "effective_date": eff_dt.isoformat(),
+                "substituted": eff_dt != req_dt,
+                "missing": False,
+                "values": val_map,
+            })
+
+    comparison_rows: List[Dict[str, Any]] = []
+    baseline_values = curves[0]["values"] if curves else {}
+    for period in _CURVE_PERIODS:
+        base_val = baseline_values.get(period)
+        row_values: List[Optional[float]] = []
+        row_diffs: List[Optional[float]] = []
+        for idx, curve in enumerate(curves):
+            val = curve["values"].get(period)
+            row_values.append(val)
+            if idx == 0 or base_val is None or val is None:
+                row_diffs.append(None)
+            else:
+                row_diffs.append(round((base_val - val) * 100.0, 1))
+        comparison_rows.append({
+            "period": period,
+            "values": row_values,
+            "diffs_bp": row_diffs,
+        })
+
+    return ok({
+        "asset": "cn_gov_bond",
+        "asset_label": "中国国债",
+        "source": "中债国债收益率曲线",
+        "unit": "%",
+        "diff_unit": "bp",
+        "latest_trade_date": latest_date.isoformat(),
+        "periods": _CURVE_PERIODS,
+        "curves": curves,
+        "comparison_rows": comparison_rows,
     })

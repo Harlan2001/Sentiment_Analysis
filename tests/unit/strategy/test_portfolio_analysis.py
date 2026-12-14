@@ -69,6 +69,8 @@ class _FakeRepo:
 
 def _patch_env(monkeypatch, *, repo=None, news=None, llm_content=None):
     """搭好默认打桩；返回 fake repo 供断言。"""
+    # config 以 override=True 加载本地 .env；单测仍固定使用 CI 的默认模型名。
+    monkeypatch.setenv("ANALYSIS_MODEL_NAME", "glm")
     fake = repo if repo is not None else _FakeRepo()
 
     async def _llm(*args, **kwargs):

@@ -51,7 +51,6 @@ from backend.dashboard.helpers import (
     admin_check,
     assemble_trend,
     fmt_dt2,
-    manager_check,
     page_title,
     safe_one,
     to_iso,
@@ -64,10 +63,10 @@ router = APIRouter(prefix=f"{API_PREFIX}/dashboard", tags=["dashboard"])
 # 核心看板指标接口
 # ============================================================
 @router.get("/core")
-def get_dashboard_core():
-    """
-    前端大盘首页核心数据接口（GET请求）
-    逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据
+def get_dashboard_core(_a=Depends(admin_check)):
+    """管理员监控看板核心数据；非管理员（含 manager）返回 403。
+
+    逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据。
     """
     cached = read_cache()
     if cached:
@@ -113,8 +112,10 @@ def get_dashboard_core():
 # 历史指标快照查询接口
 # ============================================================
 @router.get("/history")
-def get_dashboard_history(days: int = Query(7, ge=1, le=90)):
-    """查询历史手动保存的看板快照"""
+def get_dashboard_history(
+    days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
+):
+    """查询历史手动保存的看板快照（仅管理员）"""
     rs = execute_query(
         "SELECT id,snapshot_time,metrics_json FROM dashboard_snapshot "
         "WHERE snapshot_time>=DATE_SUB(NOW(),INTERVAL %s DAY) ORDER BY snapshot_time DESC",
@@ -134,8 +135,8 @@ def get_dashboard_history(days: int = Query(7, ge=1, le=90)):
 # 手动保存当前大盘快照接口
 # ============================================================
 @router.post("/snapshot")
-def create_dashboard_snapshot():
-    """POST接口，手动触发保存当前大盘指标到快照表"""
+def create_dashboard_snapshot(_a=Depends(admin_check)):
+    """手动保存当前大盘指标到快照表（仅管理员）"""
     core = get_dashboard_core()
     execute_update(
         "INSERT INTO dashboard_snapshot (snapshot_time,metrics_json) VALUES (NOW(),%s)",
@@ -240,8 +241,10 @@ def post_behavior_batch(body: BehaviorBatchRequest, request: Request):
 # 清理长时间无操作的闲置会话接口（管理员）
 # ============================================================
 @router.post("/cleanup-sessions")
-def cleanup_stale_sessions(minutes: int = Query(30)):
-    """批量标记超时会话为已登出"""
+def cleanup_stale_sessions(
+    minutes: int = Query(30), _a=Depends(admin_check)
+):
+    """批量标记超时会话为已登出（仅管理员）"""
     n = execute_update(
         """UPDATE user_session s
         LEFT JOIN (SELECT session_id,MAX(leave_time)last FROM user_page_view GROUP BY session_id) p ON p.session_id=s.id
@@ -571,36 +574,38 @@ def trigger_all_profiles_compute(_a=Depends(admin_check)):
 
 
 @router.get("/token/overview")
-def token_overview(dep=Depends(manager_check)):
-    """Token 消耗全局汇总（今日/本月/总计 + 按来源分组）；经理仅看本部门+本公司"""
-    cache_key = f"token_{dep['department']}_{dep['company']}"
+def token_overview(_a=Depends(admin_check)):
+    """Token 消耗全局汇总（今日/本月/总计 + 按来源分组，仅管理员）"""
+    cache_key = "token__"
     cached = read_cache(cache_key)
     if cached:
         return cached
-    data = get_token_overview(
-        manager_department=dep["department"], manager_company=dep["company"]
-    )
+    data = get_token_overview(manager_department="", manager_company="")
     data["_ts"] = datetime.now().isoformat()
     write_cache(data, cache_key)
     return data
 
 
 @router.get("/token/trend")
-def token_trend(days: int = Query(7, ge=1, le=90), dep=Depends(manager_check)):
-    """Token 消耗趋势（按天 + 按模型堆叠）；经理仅看本部门+本公司"""
+def token_trend(
+    days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
+):
+    """Token 消耗趋势（按天 + 按模型堆叠，仅管理员）"""
     return {
         "trend": get_token_trend(
-            days, manager_department=dep["department"], manager_company=dep["company"]
+            days, manager_department="", manager_company=""
         )
     }
 
 
 @router.get("/token/by-model")
-def token_by_model(days: int = Query(7, ge=1, le=90), dep=Depends(manager_check)):
-    """各模型 Token 用量分布；经理仅看本部门+本公司"""
+def token_by_model(
+    days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
+):
+    """各模型 Token 用量分布（仅管理员）"""
     return {
         "models": get_token_by_model(
-            days, manager_department=dep["department"], manager_company=dep["company"]
+            days, manager_department="", manager_company=""
         )
     }
 
@@ -612,46 +617,42 @@ def token_users(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     search: str = Query(""),
-    dep=Depends(manager_check),
+    _a=Depends(admin_check),
 ):
-    """全员 Token 消耗列表（分页、排序、搜索）— 管理员/经理可见；经理仅看本部门+本公司"""
+    """全员 Token 消耗列表（分页、排序、搜索，仅管理员）"""
     return get_user_token_list(
         sort_by=sort_by,
         order=order,
         limit=limit,
         offset=offset,
         search=search,
-        manager_department=dep["department"],
-        manager_company=dep["company"],
+        manager_department="",
+        manager_company="",
     )
 
 
 @router.get("/usage/overview")
-def leader_overview(dep=Depends(manager_check)):
-    """部门概览全局汇总 — 管理员/经理可见；经理仅看本部门+本公司"""
-    return get_leader_overview(
-        manager_department=dep["department"], manager_company=dep["company"]
-    )
+def leader_overview(_a=Depends(admin_check)):
+    """全局使用概览（仅管理员）"""
+    return get_leader_overview(manager_department="", manager_company="")
 
 
 @router.get("/usage/behavior")
-def dept_behavior(days: int = Query(7, ge=1, le=90), dep=Depends(manager_check)):
-    """部门行为统计 — 经理可见；包含活跃趋势、时段热力、页面分布、停留排行"""
-    if not dep["department"]:
-        raise HTTPException(400, "管理员请使用 /dashboard/behavior-stats 接口")
-    return build_behavior_stats(
-        department=dep["department"], company=dep["company"], days=days
-    )
+def dept_behavior(
+    days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
+):
+    """部门行为统计（仅管理员；管理员请使用 /dashboard/behavior-stats 接口）"""
+    raise HTTPException(400, "管理员请使用 /dashboard/behavior-stats 接口")
 
 
 # ============================================================
-# 个人使用看板接口（Task 4: 所有登录用户可见）
+# 个人使用数据接口（仅管理员；普通用户入口已移除）
 # ============================================================
 
 
 @router.get("/my-usage/overview")
-def my_usage_overview(request: Request):
-    """当前用户 Token 消耗汇总（今日/本月/总计）"""
+def my_usage_overview(request: Request, _a=Depends(admin_check)):
+    """当前用户 Token 消耗汇总（今日/本月/总计，仅管理员）"""
     username = getattr(request.state, "username", None)
     if not username or username == "anonymous":
         return {
@@ -691,8 +692,12 @@ def my_usage_overview(request: Request):
 
 
 @router.get("/my-usage/trend")
-def my_usage_trend(request: Request, days: int = Query(7, ge=1, le=90)):
-    """当前用户 Token 消耗趋势（按天）"""
+def my_usage_trend(
+    request: Request,
+    days: int = Query(7, ge=1, le=90),
+    _a=Depends(admin_check),
+):
+    """当前用户 Token 消耗趋势（按天，仅管理员）"""
     username = getattr(request.state, "username", None)
     if not username or username == "anonymous":
         return {"trend": []}
@@ -708,8 +713,8 @@ def my_usage_trend(request: Request, days: int = Query(7, ge=1, le=90)):
 
 
 @router.get("/my-usage/behavior")
-def my_usage_behavior(request: Request):
-    """当前用户行为统计（功能使用分布 + 时段分布）"""
+def my_usage_behavior(request: Request, _a=Depends(admin_check)):
+    """当前用户行为统计（功能使用分布 + 时段分布，仅管理员）"""
     username = getattr(request.state, "username", None)
     if not username or username == "anonymous":
         return {"page_distribution": [], "hour_distribution": {}}

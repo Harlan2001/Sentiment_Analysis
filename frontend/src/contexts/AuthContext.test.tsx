@@ -9,6 +9,7 @@ function Probe() {
     <span data-testid="loading">{String(auth.isLoading)}</span>
     <span data-testid="authenticated">{String(auth.isAuthenticated)}</span>
     <span data-testid="username">{auth.username ?? ''}</span>
+    <span data-testid="admin">{String(auth.isAdmin)}</span>
     <button onClick={auth.logout}>退出登录</button>
   </div>
 }
@@ -32,6 +33,17 @@ describe('AuthProvider logout', () => {
     cleanup()
     vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  it('uses the current server admin flag instead of a stale cached admin flag', async () => {
+    const cachedUser = JSON.parse(localStorage.getItem('auth_user') || '{}')
+    localStorage.setItem('auth_user', JSON.stringify({ ...cachedUser, isAdmin: true, role: 'admin' }))
+    const queryClient = new QueryClient()
+
+    render(<QueryClientProvider client={queryClient}><AuthProvider><Probe /></AuthProvider></QueryClientProvider>)
+
+    await waitFor(() => expect(screen.getByTestId('username')).toHaveTextContent('user1'))
+    expect(screen.getByTestId('admin')).toHaveTextContent('false')
   })
 
   it('removes both persisted auth records and clears the in-memory identity', async () => {

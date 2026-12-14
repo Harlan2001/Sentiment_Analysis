@@ -6,7 +6,6 @@ import numpy as np
 
 from backend.common.database import (
     build_in_placeholders,
-    execute_batch,
     execute_query,
     execute_update,
 )
@@ -14,16 +13,8 @@ from backend.config.config import ID_MAP_PATH, INDEX_PATH, MODEL_DIR
 
 logger = logging.getLogger(__name__)
 
-# news_vectors 表 upsert 语句（add / batch_add 共用）
-_UPSERT_NEWS_VECTOR_SQL = """
-    INSERT INTO news_vectors (news_id, vector, vector_version)
-    VALUES (%s, %s, %s)
-    ON DUPLICATE KEY UPDATE vector = VALUES(vector)
-"""
-
 # 全局单例实例
 _faiss_store_instance = None
-VECTOR_VERSION = "v1.0"  # 向量模型版本，升级模型时修改
 
 
 def get_faiss_store() -> "FaissStore":
@@ -84,17 +75,10 @@ class FaissStore:
             convert_to_numpy=True,
         ).astype("float32")
 
-        # 1. 添加到 Faiss 索引
+        # 添加到 Faiss 索引；调用方随后通过 save() 持久化索引和 id_map。
         self.index.add(emb)
         self.id_map.append(news_id)
         self.id_set.add(news_id)
-
-        # 2. 持久化到 MySQL
-        vector_blob = emb[0].tobytes()
-        execute_update(
-            _UPSERT_NEWS_VECTOR_SQL,
-            (news_id, vector_blob, VECTOR_VERSION),
-        )
 
         return True
 
@@ -120,18 +104,11 @@ class FaissStore:
             convert_to_numpy=True,
         ).astype("float32")
 
-        # 1. 添加到 Faiss 索引
+        # 添加到 Faiss 索引；调用方随后通过 save() 持久化索引和 id_map。
         self.index.add(embs)
         for news_id, _ in new_items:
             self.id_map.append(news_id)
             self.id_set.add(news_id)
-
-        # 2. 批量插入 MySQL
-        params = [
-            (news_id, emb.tobytes(), VECTOR_VERSION)
-            for (news_id, _), emb in zip(new_items, embs)
-        ]
-        execute_batch(_UPSERT_NEWS_VECTOR_SQL, params)
 
         return len(new_items)
 

@@ -95,17 +95,6 @@ def _ensure_pools() -> None:
         init_database(DatabaseConfig(**MYSQL_CONFIG))
 
 
-def get_active_database_config() -> "DatabaseConfig":
-    """返回当前连接池实际使用的数据库配置。
-
-    独立异步组件（如 LangGraph checkpointer）必须以此为准，尤其是集成测试通过
-    init_database() 显式指向测试库时，不能直接读取可能被 .env 覆盖的 MYSQL_CONFIG。
-    """
-    _ensure_pools()
-    assert _db_config is not None
-    return _db_config
-
-
 # ====================== 公共连接方法（删除重复逻辑）======================
 def _get_raw_connection():
     """底层获取连接（池未初始化时惰性建池）"""

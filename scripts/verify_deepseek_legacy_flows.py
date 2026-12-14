@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env", override=True)
 
 EXPECTED_SHORT_MODEL = "deepseek"
-EXPECTED_PROVIDER_MODEL = "deepseek-v4-pro"
+EXPECTED_PROVIDER_MODEL = "deepseek-v4.1-flash-1017"
 SOURCE_IDS = ("pboc-rrr-cut-2024-09-27", "us-cpi-2024-01-hot")
 REPORT_DATE = "2024-09-27"
 MAX_CALLS = 8
@@ -147,7 +147,7 @@ async def _run() -> None:
     if any(not row["success"] for row in usage):
         raise SystemExit("[阻断] 旧链路存在失败调用")
     if any(str(row["provider_model"]) != EXPECTED_PROVIDER_MODEL for row in usage):
-        raise SystemExit("[阻断] 旧链路实际模型不是公司 deepseek-v4-pro")
+        raise SystemExit("[阻断] 旧链路实际模型不是公司 deepseek-v4.1-flash-1017")
     prompt_tokens = sum(int(row["prompt_tokens"] or 0) for row in usage)
     completion_tokens = sum(int(row["completion_tokens"] or 0) for row in usage)
     estimated_cost = prompt_tokens * 12 / 1_000_000 + completion_tokens * 24 / 1_000_000

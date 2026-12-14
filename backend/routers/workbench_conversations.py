@@ -13,6 +13,7 @@ from backend.agent.chat_service import (
     reset_trace_queue,
     set_trace_queue,
 )
+from backend.agent.references import cited_references
 from backend.config.config import API_PREFIX, CONVERSATION_HISTORY_LIMIT
 from backend.repositories.chat_attachment_repository import (
     MAX_CHAT_ATTACHMENT_BYTES,
@@ -106,7 +107,7 @@ class MessageCreateRequest(BaseModel):
 
 
 class LibraryAttachmentRequest(BaseModel):
-    source_key: Literal["skill_attachment", "research_report", "policy_document"]
+    source_key: Literal["skill_attachment", "research_report", "policy_document", "research_card"]
     source_ref: str = Field(min_length=1, max_length=191)
 
 
@@ -219,6 +220,17 @@ def attach_library_file(request: Request, conversation_id: str, body: LibraryAtt
         raise_repository_error(exc)
 
 
+@router.get("/{conversation_id}/attachments/{attachment_id}/preview")
+def preview_chat_attachment(request: Request, conversation_id: str, attachment_id: str):
+    try:
+        result = ChatAttachmentRepository.from_environment().get_attachment_preview(
+            request.state.username, conversation_id, attachment_id
+        )
+        return {"data": result}
+    except Exception as exc:
+        raise_repository_error(exc)
+
+
 @router.post("/{conversation_id}/messages")
 async def create_message(request: Request, conversation_id: str, body: MessageCreateRequest):
     repository: MessageRepository = request.app.state.repository
@@ -267,14 +279,25 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
         yield _sse("assistant.started", {"message_id": assistant_message["id"]})
         parts: list[str] = []
         thinking_parts: list[str] = []
+        collected_references: list[dict] = []
+        collected_charts: list[dict] = []
 
         def _thinking_text() -> str | None:
             text = "".join(thinking_parts).strip()
             return text or None
 
-        def _finish_kwargs() -> dict[str, str]:
+        def _finish_kwargs() -> dict:
+            kwargs: dict = {}
             text = _thinking_text()
-            return {"thinking": text} if text else {}
+            if text:
+                kwargs["thinking"] = text
+            if collected_charts:
+                kwargs["charts"] = collected_charts
+            if collected_references:
+                verified = cited_references("".join(parts), collected_references)
+                if verified:
+                    kwargs["citations"] = verified
+            return kwargs
 
         try:
             history = repository.get_agent_history(request.state.username, conversation_id, CONVERSATION_HISTORY_LIMIT)
@@ -307,7 +330,9 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
                         selected_skills,
                         attachment_context,
                         personal_context,
+                        reference_collector=collected_references,
                         chat_attachment_context=chat_attachment_context,
+                        chart_collector=collected_charts,
                     ):
                         trace_queue.put_nowait({"kind": "content", "delta": delta})
                 except BaseException as exc:

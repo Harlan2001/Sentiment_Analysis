@@ -19,17 +19,21 @@ from backend.routers import discover
 
 
 class ScriptedCursor:
-    """主查询返回预置行，COUNT 返回行数，其余 enrichment 查询返回空。"""
+    """主查询返回预置行，COUNT 返回行数，其余 enrichment 查询返回空或预置资产影响。"""
 
-    def __init__(self, main_rows: list[tuple], capture: dict):
+    def __init__(self, main_rows: list[tuple], capture: dict, impact_rows: list[tuple] | None = None):
         self._main_rows = main_rows
         self._capture = capture
+        self._impact_rows = impact_rows or []
         self._result: list = []
 
     def execute(self, sql: str, params=()):
         normalized = " ".join(sql.split())
         if "COUNT(*)" in normalized:
             self._result = [(len(self._main_rows),)]
+            return
+        if "FROM research_event_analysis_task t JOIN research_event_impact i" in normalized:
+            self._result = self._impact_rows
             return
         # 注意：主查询在方向筛选时带 best_analysis_join 子查询（内含 FROM analysis a2），
         # 故 enrichment 查询必须用各自 SELECT 列特征识别，不能只匹配表名。
@@ -54,8 +58,8 @@ class ScriptedCursor:
 def patch_connection(monkeypatch):
     capture: dict = {}
 
-    def install(main_rows: list[tuple]):
-        cursor = ScriptedCursor(main_rows, capture)
+    def install(main_rows: list[tuple], impact_rows: list[tuple] | None = None):
+        cursor = ScriptedCursor(main_rows, capture, impact_rows=impact_rows)
         fake_conn = MagicMock()
         fake_conn.cursor.return_value = cursor
 
@@ -112,6 +116,31 @@ class TestLatestMode:
         assert item["final_score"] is None
         assert item["score_signals"] is None
         assert item["top_category"] is None
+        assert item["asset_impacts"] == []
+
+    def test_enriches_verified_asset_impacts_and_deduplicates(self, patch_connection):
+        patch_connection(
+            [_news_row(id=1)],
+            impact_rows=[
+                (1, "cgb", "CN_GB_10Y", "bullish", "down", "5D"),
+                (1, "cgb", "CN_GB_10Y", "bullish", "down", "20D"),  # duplicate (scope, instrument)
+                (1, "ust", "2Y", "bearish", "up", "1D"),
+                (1, "unknown_scope", "ALL", "bullish", "down", "5D"),
+            ],
+        )
+        item = _call()["items"][0]
+        assert len(item["asset_impacts"]) == 2
+        assert item["asset_impacts"][0] == {
+            "asset_scope": "cgb",
+            "asset_label": "中国国债",
+            "instrument_id": "CN_GB_10Y",
+            "market_effect": "bullish",
+            "direction_label": "利多",
+            "target_direction": "down",
+            "horizon": "5D",
+        }
+        assert item["asset_impacts"][1]["asset_scope"] == "ust"
+        assert item["asset_impacts"][1]["direction_label"] == "利空"
 
     def test_days_param_adds_window_clause(self, patch_connection):
         capture = patch_connection([_news_row()])

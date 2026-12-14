@@ -106,6 +106,46 @@
         }
       }
     },
+    "/sapi/auth/agreement/accept": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Accept Agreement",
+        "description": "已登录用户在协议版本升级后执行一次性轻量确认。",
+        "operationId": "accept_agreement_sapi_auth_agreement_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementAcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/auth/me": {
       "get": {
         "tags": [
@@ -6122,7 +6162,7 @@
           "dashboard"
         ],
         "summary": "Get Dashboard Core",
-        "description": "前端大盘首页核心数据接口（GET请求）\n逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据",
+        "description": "管理员监控看板核心数据；非管理员（含 manager）返回 403。\n\n逻辑：先读缓存→无缓存加锁再读一次缓存→无缓存全量计算→写入缓存→返回数据。",
         "operationId": "get_dashboard_core_sapi_dashboard_core_get",
         "responses": {
           "200": {
@@ -6142,7 +6182,7 @@
           "dashboard"
         ],
         "summary": "Get Dashboard History",
-        "description": "查询历史手动保存的看板快照",
+        "description": "查询历史手动保存的看板快照（仅管理员）",
         "operationId": "get_dashboard_history_sapi_dashboard_history_get",
         "parameters": [
           {
@@ -6186,7 +6226,7 @@
           "dashboard"
         ],
         "summary": "Create Dashboard Snapshot",
-        "description": "POST接口，手动触发保存当前大盘指标到快照表",
+        "description": "手动保存当前大盘指标到快照表（仅管理员）",
         "operationId": "create_dashboard_snapshot_sapi_dashboard_snapshot_post",
         "responses": {
           "200": {
@@ -6246,7 +6286,7 @@
           "dashboard"
         ],
         "summary": "Cleanup Stale Sessions",
-        "description": "批量标记超时会话为已登出",
+        "description": "批量标记超时会话为已登出（仅管理员）",
         "operationId": "cleanup_stale_sessions_sapi_dashboard_cleanup_sessions_post",
         "parameters": [
           {
@@ -6726,7 +6766,7 @@
           "dashboard"
         ],
         "summary": "Token Overview",
-        "description": "Token 消耗全局汇总（今日/本月/总计 + 按来源分组）；经理仅看本部门+本公司",
+        "description": "Token 消耗全局汇总（今日/本月/总计 + 按来源分组，仅管理员）",
         "operationId": "token_overview_sapi_dashboard_token_overview_get",
         "responses": {
           "200": {
@@ -6746,7 +6786,7 @@
           "dashboard"
         ],
         "summary": "Token Trend",
-        "description": "Token 消耗趋势（按天 + 按模型堆叠）；经理仅看本部门+本公司",
+        "description": "Token 消耗趋势（按天 + 按模型堆叠，仅管理员）",
         "operationId": "token_trend_sapi_dashboard_token_trend_get",
         "parameters": [
           {
@@ -6790,7 +6830,7 @@
           "dashboard"
         ],
         "summary": "Token By Model",
-        "description": "各模型 Token 用量分布；经理仅看本部门+本公司",
+        "description": "各模型 Token 用量分布（仅管理员）",
         "operationId": "token_by_model_sapi_dashboard_token_by_model_get",
         "parameters": [
           {
@@ -6834,7 +6874,7 @@
           "dashboard"
         ],
         "summary": "Token Users",
-        "description": "全员 Token 消耗列表（分页、排序、搜索）— 管理员/经理可见；经理仅看本部门+本公司",
+        "description": "全员 Token 消耗列表（分页、排序、搜索，仅管理员）",
         "operationId": "token_users_sapi_dashboard_token_users_get",
         "parameters": [
           {
@@ -6919,7 +6959,7 @@
           "dashboard"
         ],
         "summary": "Leader Overview",
-        "description": "部门概览全局汇总 — 管理员/经理可见；经理仅看本部门+本公司",
+        "description": "全局使用概览（仅管理员）",
         "operationId": "leader_overview_sapi_dashboard_usage_overview_get",
         "responses": {
           "200": {
@@ -6939,7 +6979,7 @@
           "dashboard"
         ],
         "summary": "Dept Behavior",
-        "description": "部门行为统计 — 经理可见；包含活跃趋势、时段热力、页面分布、停留排行",
+        "description": "部门行为统计（仅管理员；管理员请使用 /dashboard/behavior-stats 接口）",
         "operationId": "dept_behavior_sapi_dashboard_usage_behavior_get",
         "parameters": [
           {
@@ -6983,7 +7023,7 @@
           "dashboard"
         ],
         "summary": "My Usage Overview",
-        "description": "当前用户 Token 消耗汇总（今日/本月/总计）",
+        "description": "当前用户 Token 消耗汇总（今日/本月/总计，仅管理员）",
         "operationId": "my_usage_overview_sapi_dashboard_my_usage_overview_get",
         "responses": {
           "200": {
@@ -7003,7 +7043,7 @@
           "dashboard"
         ],
         "summary": "My Usage Trend",
-        "description": "当前用户 Token 消耗趋势（按天）",
+        "description": "当前用户 Token 消耗趋势（按天，仅管理员）",
         "operationId": "my_usage_trend_sapi_dashboard_my_usage_trend_get",
         "parameters": [
           {
@@ -7047,7 +7087,7 @@
           "dashboard"
         ],
         "summary": "My Usage Behavior",
-        "description": "当前用户行为统计（功能使用分布 + 时段分布）",
+        "description": "当前用户行为统计（功能使用分布 + 时段分布，仅管理员）",
         "operationId": "my_usage_behavior_sapi_dashboard_my_usage_behavior_get",
         "responses": {
           "200": {
@@ -7680,6 +7720,56 @@
               "type": "integer",
               "title": "Factor Id"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/discover/yield-curves": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "summary": "Get Yield Curve Comparison",
+        "description": "中国国债多日期同口径收益率曲线叠加与期限对比表。",
+        "operationId": "get_yield_curve_comparison_sapi_discover_yield_curves_get",
+        "parameters": [
+          {
+            "name": "dates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前",
+              "title": "Dates"
+            },
+            "description": "逗号分隔的目标日期 YYYY-MM-DD（最多 4 个）；缺省返回当前、1周前、1个月前"
           }
         ],
         "responses": {
@@ -8917,6 +9007,55 @@
         }
       }
     },
+    "/sapi/workbench/conversations/{conversation_id}/attachments/{attachment_id}/preview": {
+      "get": {
+        "tags": [
+          "workbench-conversations"
+        ],
+        "summary": "Preview Chat Attachment",
+        "operationId": "preview_chat_attachment_sapi_workbench_conversations__conversation_id__attachments__attachment_id__preview_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/workbench/conversations/{conversation_id}/messages": {
       "post": {
         "tags": [
@@ -9343,6 +9482,164 @@
             "schema": {
               "type": "string",
               "title": "Memory Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/workbench/research-cards": {
+      "post": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Create Research Card",
+        "operationId": "create_research_card_sapi_workbench_research_cards_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCardCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "List Research Cards",
+        "operationId": "list_research_cards_sapi_workbench_research_cards_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/workbench/research-cards/{card_id}": {
+      "get": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Get Research Card",
+        "operationId": "get_research_card_sapi_workbench_research_cards__card_id__get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workbench-research-cards"
+        ],
+        "summary": "Delete Research Card",
+        "operationId": "delete_research_card_sapi_workbench_research_cards__card_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
             }
           }
         ],
@@ -12318,6 +12615,19 @@
   },
   "components": {
     "schemas": {
+      "AgreementAcceptRequest": {
+        "properties": {
+          "agreement_version": {
+            "type": "string",
+            "title": "Agreement Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agreement_version"
+        ],
+        "title": "AgreementAcceptRequest"
+      },
       "AnalysisTriggerRequest": {
         "properties": {
           "idempotency_key": {
@@ -14254,7 +14564,8 @@
             "enum": [
               "skill_attachment",
               "research_report",
-              "policy_document"
+              "policy_document",
+              "research_card"
             ],
             "title": "Source Key"
           },
@@ -14318,6 +14629,17 @@
           "password": {
             "type": "string",
             "title": "Password"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           }
         },
         "type": "object",
@@ -14386,6 +14708,17 @@
               }
             ],
             "title": "User Id"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           },
           "message": {
             "type": "string",
@@ -15384,6 +15717,17 @@
           "phone": {
             "type": "string",
             "title": "Phone"
+          },
+          "accepted_agreement_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Agreement Version"
           }
         },
         "type": "object",
@@ -16047,6 +16391,106 @@
         ],
         "title": "ReportGenerationRegenerateRequest",
         "description": "基于历史任务改需求/来源再生成：标题与日期默认沿用原任务。"
+      },
+      "ResearchCardCreateRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "conclusion_markdown": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Conclusion Markdown"
+          },
+          "asset_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Key"
+          },
+          "asset_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Label"
+          },
+          "date_range": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Range"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "citations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Citations"
+          },
+          "charts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Charts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "conclusion_markdown"
+        ],
+        "title": "ResearchCardCreateRequest"
       },
       "ResearchPortfolioContract": {
         "properties": {

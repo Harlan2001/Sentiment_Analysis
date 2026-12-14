@@ -1,45 +1,31 @@
 /**
- * 监控看板 — 全屏详情页（仅保留左侧边栏）
- * 一级导航（按角色权限展示，与旧版一致）：
- *   系统监控 — admin + manager
- *   用户管理 — admin
- *   部门概览 — manager
- *   流量统计 — 所有用户
- * 二级导航由各 Tab 内部管理
+ * 监控看板 — 主工作区全屏详情页（仅 is_admin=1 的管理员可见）
+ * 一级导航：系统概览、用户与使用、预测诊断。
+ * 二级导航由各 Tab 内部管理。
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { SystemOverviewPanel } from './components/SystemOverviewPanel'
 import { UserUsagePanel } from './components/UserUsagePanel'
-import { MyUsagePanel } from './components/MyUsagePanel'
 import ForecastDiagnosis from '@/features/market/components/ForecastDiagnosis'
 import './monitor.css'
 
-type TopTab = 'system' | 'user' | 'forecast' | 'traffic'
+type TopTab = 'system' | 'user' | 'forecast'
+
+const TABS: { key: TopTab; label: string }[] = [
+  { key: 'system', label: '系统概览' },
+  { key: 'user', label: '用户与使用' },
+  // 预测诊断属内部质量信息，仅放在管理员监控看板。
+  { key: 'forecast', label: '预测诊断' },
+]
 
 export function MonitorDashboardPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useAuth()
-
-  const tabs = useMemo(() => {
-    return (
-      [
-        { key: 'system' as TopTab, label: '系统概览', visible: isAdmin },
-        { key: 'user' as TopTab, label: '用户与使用', visible: isAdmin },
-        // 预测诊断属**内部质量信息**（会显示"预测跑输无脑基准"等结论），
-        // 仅 admin 可见，故置于监控看板而非面向客户的预测页。
-        { key: 'forecast' as TopTab, label: '预测诊断', visible: isAdmin },
-        { key: 'traffic' as TopTab, label: '我的使用', visible: true },
-      ]
-    ).filter((t) => t.visible)
-  }, [isAdmin])
-
-  const defaultTab = (): TopTab => (isAdmin ? 'system' : 'traffic')
-  const [tab, setTab] = useState<TopTab>(defaultTab())
+  const [tab, setTab] = useState<TopTab>('system')
 
   useEffect(() => {
-    if (open) setTab(defaultTab())
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, isAdmin])
+    if (open) setTab('system')
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -50,7 +36,7 @@ export function MonitorDashboardPanel({ open, onClose }: { open: boolean; onClos
     return () => document.removeEventListener('keydown', h)
   }, [open, onClose])
 
-  if (!open) return null
+  if (!open || !isAdmin) return null
 
   return (
     <>
@@ -64,7 +50,7 @@ export function MonitorDashboardPanel({ open, onClose }: { open: boolean; onClos
         </div>
 
         <nav className="monitor-drawer-tabs">
-          {tabs.map((t) => (
+          {TABS.map((t) => (
             <button
               key={t.key}
               className={tab === t.key ? 'active' : ''}
@@ -83,7 +69,6 @@ export function MonitorDashboardPanel({ open, onClose }: { open: boolean; onClos
               <ForecastDiagnosis />
             </div>
           )}
-          {tab === 'traffic' && <MyUsagePanel />}
         </div>
       </section>
     </>

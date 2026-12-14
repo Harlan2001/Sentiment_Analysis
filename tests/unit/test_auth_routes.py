@@ -55,12 +55,16 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "user1", "password": "pass123"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "user1", "password": "pass123", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["success"] is True
             assert data["token"] is not None
             assert data["username"] == "user1"
+            assert data["accepted_agreement_version"] == "v1.0"
 
     def test_login_wrong_password(self):
         cursor = _make_cursor(fetchone_result=(1, "user1", "correct", "用户一", 1, 0, "user"))
@@ -69,7 +73,10 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "user1", "password": "wrong"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "user1", "password": "wrong", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 401
 
     def test_login_disabled_account(self):
@@ -79,7 +86,10 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "disabled", "password": "pass"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "disabled", "password": "pass", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 403
 
     def test_login_nonexistent_user(self):
@@ -89,7 +99,10 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "nobody", "password": "x"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "nobody", "password": "x", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 401
 
     def test_login_returns_admin_role(self):
@@ -99,7 +112,10 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "admin", "password": "admin123"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "admin", "password": "admin123", "accepted_agreement_version": "v1.0"},
+            )
             data = r.json()
             assert data["is_admin"] is True
             assert data["role"] == "admin"
@@ -111,7 +127,10 @@ class TestLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "user1", "password": "pass"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "user1", "password": "pass", "accepted_agreement_version": "v1.0"},
+            )
             data = r.json()
             assert data["is_admin"] is False
             assert data["role"] == "user"
@@ -146,7 +165,10 @@ class TestPhoneLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login/phone", json={"phone": "13800138000"})
+            r = client.post(
+                f"{PREFIX}/auth/login/phone",
+                json={"phone": "13800138000", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["success"] is True
@@ -159,7 +181,10 @@ class TestPhoneLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login/phone", json={"phone": "13900000000"})
+            r = client.post(
+                f"{PREFIX}/auth/login/phone",
+                json={"phone": "13900000000", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 401
 
     def test_login_phone_disabled_account(self):
@@ -169,7 +194,10 @@ class TestPhoneLogin:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login/phone", json={"phone": "13800138001"})
+            r = client.post(
+                f"{PREFIX}/auth/login/phone",
+                json={"phone": "13800138001", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 403
 
     def test_login_phone_auth_disabled(self, monkeypatch):
@@ -178,7 +206,10 @@ class TestPhoneLogin:
              patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login/phone", json={"phone": "13800138000"})
+            r = client.post(
+                f"{PREFIX}/auth/login/phone",
+                json={"phone": "13800138000", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 200
             assert "免登录" in r.json()["message"]
 
@@ -310,7 +341,10 @@ class TestPublicPaths:
         with patch("backend.routers.auth.get_db_connection", mock_conn):
             from backend.app import app
             client = TestClient(app)
-            r = client.post(f"{PREFIX}/auth/login", json={"username": "user1", "password": "pass"})
+            r = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "user1", "password": "pass", "accepted_agreement_version": "v1.0"},
+            )
             assert r.status_code == 200
 
     def test_health_no_auth_required(self):
@@ -328,3 +362,106 @@ class TestPublicPaths:
             client = TestClient(app)
             r = client.get("/docs")
             assert r.status_code == 200
+
+
+# ── 商业化轻量化协议签署与版本升级确认 ──
+
+class TestAgreementCompliance:
+    @pytest.fixture(autouse=True)
+    def _setup(self, monkeypatch):
+        monkeypatch.setenv("LLM_API_KEY", "test-key")
+        with patch("backend.routers.auth.AUTH_ENABLED", True), \
+             patch("backend.routers.auth.AGREEMENT_VERSION", "v1.0"), \
+             patch("backend.auth.auth.JWT_SECRET_KEY", TEST_JWT_SECRET):
+            yield
+
+    def test_login_requires_latest_agreement_version(self):
+        cursor = _make_cursor(fetchone_result=(1, "user1", "pass123", "用户一", 1, 0, "user"))
+        mock_conn = _mock_get_connection(cursor)
+
+        with patch("backend.routers.auth.get_db_connection", mock_conn):
+            from backend.app import app
+            client = TestClient(app)
+            r_missing = client.post(f"{PREFIX}/auth/login", json={"username": "user1", "password": "pass123"})
+            assert r_missing.status_code == 400
+            r_stale = client.post(
+                f"{PREFIX}/auth/login",
+                json={"username": "user1", "password": "pass123", "accepted_agreement_version": "v0.9"},
+            )
+            assert r_stale.status_code == 400
+
+    def test_phone_login_requires_latest_agreement_version(self):
+        cursor = _make_cursor(fetchone_result=(1, "user1", "用户一", 1, 0, "user"))
+        mock_conn = _mock_get_connection(cursor)
+
+        with patch("backend.routers.auth.get_db_connection", mock_conn):
+            from backend.app import app
+            client = TestClient(app)
+            r = client.post(f"{PREFIX}/auth/login/phone", json={"phone": "13800138000"})
+            assert r.status_code == 400
+
+    def test_status_flags_outdated_agreement_and_accept_updates_it(self):
+        from backend.auth.auth import create_jwt_token
+
+        token = create_jwt_token("user1", is_admin=False, role="user")
+        cursor = _make_cursor()
+        cursor.fetchone.side_effect = [
+            (1, "user1", "用户一", 1, 0, "user"),
+            ("v0.9",),
+        ]
+        mock_conn = _mock_get_connection(cursor)
+
+        with patch("backend.routers.auth.get_db_connection", mock_conn):
+            from backend.app import app
+            client = TestClient(app)
+            status_resp = client.get(
+                f"{PREFIX}/auth/status",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert status_resp.status_code == 200
+            status_data = status_resp.json()
+            assert status_data["latest_agreement_version"] == "v1.0"
+            assert status_data["accepted_agreement_version"] == "v0.9"
+            assert status_data["agreement_required"] is True
+
+        accept_cursor = _make_cursor(fetchone_result=(1, 1))
+        accept_conn = _mock_get_connection(accept_cursor)
+        with patch("backend.routers.auth.get_db_connection", accept_conn):
+            from backend.app import app
+            client = TestClient(app)
+            accept_resp = client.post(
+                f"{PREFIX}/auth/agreement/accept",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"agreement_version": "v1.0"},
+            )
+            assert accept_resp.status_code == 200
+            assert accept_resp.json()["agreement_required"] is False
+            assert accept_resp.json()["accepted_agreement_version"] == "v1.0"
+
+    def test_status_degrades_gracefully_when_agreement_column_unmigrated(self):
+        import pymysql
+
+        from backend.auth.auth import create_jwt_token
+
+        token = create_jwt_token("user1", is_admin=False, role="user")
+        cursor = _make_cursor()
+
+        def _exec(sql, params=None):
+            if "SELECT agreement_version" in sql:
+                raise pymysql.err.OperationalError(1054, "Unknown column 'agreement_version'")
+
+        cursor.execute.side_effect = _exec
+        cursor.fetchone.return_value = (1, "user1", "用户一", 1, 0, "user")
+        mock_conn = _mock_get_connection(cursor)
+
+        with patch("backend.routers.auth.get_db_connection", mock_conn):
+            from backend.app import app
+            client = TestClient(app)
+            r = client.get(
+                f"{PREFIX}/auth/status",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert r.status_code == 200
+            data = r.json()
+            assert data["authenticated"] is True
+            assert data["agreement_required"] is False

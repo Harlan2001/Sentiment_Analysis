@@ -13,6 +13,9 @@ docs/多资产投研/
 /data/pdf/
 /data/chat_attachments/
 
+# 本地生产库/测试库结构审阅快照（export_prod_schema.py 生成，不提交）
+/sql/prod/
+
 # SQLite / database files
 *.db
 
@@ -162,6 +165,7 @@ celerybeat.pid
 !.env.example
 .envrc
 .venv
+.venv-wsl/
 env/
 venv/
 ENV/

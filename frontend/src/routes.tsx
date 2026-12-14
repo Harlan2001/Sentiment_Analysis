@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { ROUTES } from '@/config/routes'
+import { ROUTES, STRATEGY_GENERATION_ENABLED } from '@/config/routes'
 import { WorkbenchShell } from '@/shell/WorkbenchShell'
 import { LoginRequiredPage } from '@/features/auth/LoginRequiredPage'
 
@@ -43,6 +43,10 @@ const FactorDetailPage = lazy(() => import('@/features/market/pages/FactorDetail
  * 仅此文件持有 React 元素；config/routes.ts 是纯数据（防循环依赖）。
  * 若某条 ROUTES 记录缺少元素，会静默跳过 —— 保持元素映射与路由表一一对应。
  */
+const strategyDisabledElement = (
+  <div className="route-loading" role="status">策略生成功能暂未开放，已有策略记录与代码均已保留。</div>
+)
+
 const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/market': <MarketPage />,
   '/info': <InfoPage />,
@@ -63,8 +67,8 @@ const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/computer/reports': <ReportGenerationPage />,
   '/computer/reports/library': <ReportLibraryPage />,
   '/computer/reports/:taskId': <ReportGenerationDetailPage />,
-  '/strategy': <StrategyPage />,
-  '/strategy/prompt': <StrategyPromptPage />,
+  '/strategy': STRATEGY_GENERATION_ENABLED ? <StrategyPage /> : strategyDisabledElement,
+  '/strategy/prompt': STRATEGY_GENERATION_ENABLED ? <StrategyPromptPage /> : strategyDisabledElement,
   '/computer/news': <NewsSummaryPage />,
   '/computer/news/:taskId': <NewsSummaryDetailPage />,
   '/computer/policy': <PolicyDocumentsPage />,

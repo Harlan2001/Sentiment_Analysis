@@ -197,7 +197,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
             conn.commit()
 
     def ensure_progress_schema(self) -> None:
-        """B1 进度回写所需的四列，幂等迁移。
+        """策略进度与验收门所需字段，幂等迁移。
 
         权威定义见 sql/schema_full.sql；这里补一道运行时兜底，让早期环境也能
         随启动自动补列。
@@ -207,6 +207,11 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
             ("stage_updated_at", "ALTER TABLE ai_strategy_messages ADD COLUMN stage_updated_at DATETIME NULL"),
             ("run_started_at", "ALTER TABLE ai_strategy_messages ADD COLUMN run_started_at DATETIME NULL"),
             ("log_tail", "ALTER TABLE ai_strategy_messages ADD COLUMN log_tail MEDIUMTEXT NULL"),
+            (
+                "validation_json",
+                "ALTER TABLE ai_strategy_messages ADD COLUMN validation_json JSON NULL "
+                "COMMENT '我方验收门结论' AFTER context_json",
+            ),
         )
         with self._connection() as conn:
             with conn.cursor() as cursor:

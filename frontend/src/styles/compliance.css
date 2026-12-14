@@ -1,0 +1,333 @@
+/* Commercial protection: strictly aligned with BondSense neutral monochrome dark tokens (--sw-*) */
+
+dialog.compliance-dialog {
+  padding: 0;
+  border: 1px solid #3a3a3a;
+  border-radius: var(--sw-radius-lg, 12px);
+  background: #181818;
+  color: var(--sw-color-text, #f0f0f0);
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(82vh, 680px);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72);
+  margin: auto;
+}
+
+dialog.compliance-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+dialog.compliance-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.compliance-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.compliance-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--sw-color-border, #2a2a2a);
+}
+
+.compliance-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sw-color-text, #f0f0f0);
+}
+
+.compliance-dialog-meta {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--sw-color-text-tertiary, #757575);
+}
+
+.compliance-dialog-close {
+  border: 1px solid var(--sw-color-border, #2a2a2a);
+  background: var(--sw-color-surface-2, #1d1d1d);
+  color: var(--sw-color-text-secondary, #9ca3af);
+  border-radius: var(--sw-radius-sm, 6px);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease;
+}
+
+.compliance-dialog-close:hover {
+  color: #ffffff;
+  border-color: var(--sw-color-border-strong, #3a3a3a);
+}
+
+.compliance-dialog-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 20px;
+  border-bottom: 1px solid #242424;
+  background: #141414;
+  flex-wrap: wrap;
+}
+
+.compliance-dialog-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sw-color-text-tertiary, #757575);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: var(--sw-radius-sm, 6px);
+  cursor: pointer;
+  transition: background-color var(--sw-duration-fast, 120ms) ease, color var(--sw-duration-fast, 120ms) ease;
+}
+
+.compliance-dialog-tab:hover {
+  color: var(--sw-color-text, #f0f0f0);
+  background: #202020;
+}
+
+.compliance-dialog-tab.is-active {
+  color: var(--sw-color-on-primary, #0e0e0e);
+  background: var(--sw-color-primary, #ffffff);
+  border-color: var(--sw-color-primary, #ffffff);
+}
+
+.compliance-dialog-body {
+  padding: 16px 20px 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.compliance-doc-summary {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: var(--sw-radius-sm, 6px);
+  background: #141414;
+  border: 1px solid var(--sw-color-border, #2a2a2a);
+  color: #b8b8be;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.compliance-doc-section {
+  margin-bottom: 14px;
+}
+
+.compliance-doc-section h3 {
+  margin: 0 0 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sw-color-text, #f0f0f0);
+}
+
+.compliance-doc-section p {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--sw-color-text-secondary, #9ca3af);
+}
+
+.compliance-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--sw-color-border, #2a2a2a);
+  background: #141414;
+}
+
+.compliance-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.compliance-btn-primary,
+.compliance-btn-secondary {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease, color var(--sw-duration-fast, 120ms) ease;
+}
+
+.compliance-btn-primary {
+  border: 1px solid #f2f2f2;
+  background: #f2f2f2;
+  color: #141414;
+}
+
+.compliance-btn-primary:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #0e0e0e;
+}
+
+.compliance-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.compliance-btn-secondary {
+  border: 1px solid #3a3a3a;
+  background: #1d1d1d;
+  color: #d4d4d8;
+}
+
+.compliance-btn-secondary:hover:not(:disabled) {
+  border-color: #555555;
+  background: #282828;
+  color: #ffffff;
+}
+
+.compliance-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Native brand-consistent checkbox (neutral high-contrast monochrome) */
+.compliance-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #8e8e8e;
+  cursor: pointer;
+}
+
+.compliance-consent-checkbox {
+  color-scheme: dark;
+  accent-color: #e5e5e5;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.compliance-consent-checkbox:focus {
+  outline: none;
+}
+
+.compliance-consent-checkbox:focus-visible {
+  outline: 1.5px solid #8e8e96;
+  outline-offset: 2px;
+}
+
+@supports not (accent-color: #e5e5e5) {
+  .compliance-consent-checkbox {
+    appearance: none;
+    border: 1.5px solid #8e8e8e;
+    border-radius: 3px;
+    background: #181818;
+    position: relative;
+  }
+
+  .compliance-consent-checkbox:checked {
+    background: #e5e5e5;
+    border-color: #e5e5e5;
+  }
+
+  .compliance-consent-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #0e0e0e;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.compliance-doc-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0 1px;
+  color: #d4d4d8;
+  font-size: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: rgba(212, 212, 216, 0.4);
+  transition: color var(--sw-duration-fast, 120ms) ease;
+}
+
+.compliance-doc-link:hover {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
+}
+
+/* Low-noise inline disclaimer matching ChatGPT/BondSense monochrome footer */
+.compliance-disclaimer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 4px 2px;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.compliance-disclaimer.is-compact {
+  padding: 4px 2px 0;
+  margin-top: 4px;
+  font-size: 10.5px;
+}
+
+.compliance-disclaimer .compliance-doc-link {
+  color: #8e8e96;
+}
+
+.compliance-disclaimer .compliance-doc-link:hover {
+  color: #e5e5e5;
+}
+
+.chat-composer-stack {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.chat-composer-stack > .chat-composer {
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* Anti-screenshot watermark overlay */
+.compliance-watermark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  user-select: none;
+  background-repeat: repeat;
+  background-position: 0 0;
+}

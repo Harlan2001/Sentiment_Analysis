@@ -7,6 +7,66 @@ const apiBaseUrl = ''
 
 type ListData<T> = { items: T[]; next_cursor?: string | null }
 
+export type ChatEntityAsset = 'cn_gov_bond' | 'credit_bond' | 'treasury_futures' | 'us_treasury'
+
+export type ChatEntity = {
+  id: string
+  asset: ChatEntityAsset
+  label: string
+  match_text: string
+  term?: string | null
+  variety?: string | null
+}
+
+export type ChatChart = {
+  id: string
+  title: string
+  asset: string
+  unit: string
+  source: string
+  date_range: string
+  x_labels: string[]
+  series: Array<{ name: string; values: Array<number | null> }>
+  table: {
+    columns: string[]
+    rows: Array<Array<string | number | null>>
+  }
+}
+
+export type ChatCitation = {
+  index?: number
+  citation_id?: string
+  source_type: 'news' | 'web'
+  news_id?: number
+  title: string
+  publisher?: string | null
+  source?: string | null
+  publish_time?: string | null
+  published_at?: string | null
+  fetched_at?: string | null
+  url?: string | null
+  source_url?: string | null
+  snippet?: string | null
+}
+
+export type ResearchCard = {
+  id: string
+  owner_username?: string
+  conversation_id?: string | null
+  message_id?: string | null
+  title: string
+  asset_key?: string | null
+  asset_label?: string | null
+  date_range?: string | null
+  conclusion_markdown: string
+  citations: ChatCitation[]
+  charts: ChatChart[]
+  report_markdown: string
+  file_library_id?: string
+  created_at: string
+  updated_at?: string | null
+}
+
 export type Message = {
   id: string
   role: 'user' | 'assistant'
@@ -16,6 +76,9 @@ export type Message = {
   error_code?: string | null
   skill_names?: string[]
   attachments?: ChatAttachment[]
+  entities?: ChatEntity[]
+  charts?: ChatChart[]
+  citations?: ChatCitation[]
   created_at: string
   completed_at?: string | null
 }
@@ -25,6 +88,15 @@ export type ChatAttachment = {
   original_filename: string
   size_bytes: number
   page_count: number | null
+}
+
+export type ChatAttachmentPreview = ChatAttachment & {
+  created_at?: string | null
+  chunks: Array<{
+    chunk_index: number
+    source_location: string
+    content: string
+  }>
 }
 
 type StreamEvent =
@@ -87,6 +159,44 @@ export function attachChatLibraryFile(conversationId: string, sourceKey: string,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source_key: sourceKey, source_ref: sourceRef }),
+  })
+}
+
+export function getChatAttachmentPreview(conversationId: string, attachmentId: string) {
+  return request<ChatAttachmentPreview>(
+    `/sapi/workbench/conversations/${conversationId}/attachments/${attachmentId}/preview`,
+  )
+}
+
+export function createResearchCard(input: {
+  title: string
+  conclusion_markdown: string
+  asset_key?: string
+  asset_label?: string
+  date_range?: string
+  conversation_id?: string
+  message_id?: string
+  citations?: ChatCitation[]
+  charts?: ChatChart[]
+}) {
+  return request<ResearchCard>('/sapi/workbench/research-cards', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}
+
+export function listResearchCards(limit = 50) {
+  return request<{ items: ResearchCard[]; total: number }>(`/sapi/workbench/research-cards?limit=${limit}`)
+}
+
+export function getResearchCard(cardId: string) {
+  return request<ResearchCard>(`/sapi/workbench/research-cards/${cardId}`)
+}
+
+export function deleteResearchCard(cardId: string) {
+  return request<{ id: string; deleted: boolean }>(`/sapi/workbench/research-cards/${cardId}`, {
+    method: 'DELETE',
   })
 }
 
