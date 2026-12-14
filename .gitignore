@@ -7,6 +7,10 @@ logs/
 
 *.gz
 
+.vscode/
+
+release/
+
 docs/会议/
 docs/多资产投研/
 
