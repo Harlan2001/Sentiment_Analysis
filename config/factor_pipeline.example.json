@@ -1,0 +1,22 @@
+{
+  "policy": {
+    "model_name": "deepseek",
+    "reviewer_model": "deepseek",
+    "provider_model": "deepseek-v4.1-flash-1017",
+    "reviewer_provider_model": "deepseek-v4.1-flash-1017",
+    "start_time": "2026-09-14 00:00:00",
+    "end_time": "2026-12-15 09:53:38.751249",
+    "validation_cutoff_at": "2026-12-15T01:53:38.751249Z",
+    "limit": 1,
+    "batch_size": 1,
+    "news_ids": [1],
+    "context_hashes": [[1, "0000000000000000000000000000000000000000000000000000000000000000"]],
+    "approved_plan_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected_server_uuid": "replace-with-verified-test-server-uuid",
+    "max_requests": 2,
+    "max_cost_cny": "0.50",
+    "input_cny_per_million": null,
+    "output_cny_per_million": null,
+    "pricing_reference": ""
+  }
+}

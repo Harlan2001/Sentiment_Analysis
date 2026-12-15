@@ -12,12 +12,14 @@ class BatchStopped(RuntimeError):
 
 class RequestBudget:
     def __init__(self, provider: str, input_price: str, output_price: str,
-                 reserve: Callable[[Decimal], None], record: Callable[[dict], None]):
+                 reserve: Callable[[Decimal], None], record: Callable[[dict], None],
+                 *, strict_usage: bool = False):
         self.provider = provider
         self.input_price = Decimal(input_price)
         self.output_price = Decimal(output_price)
         self.reserve = reserve
         self.record = record
+        self.strict_usage = strict_usage
 
     def before_request(self, params: dict[str, Any]):
         import json
@@ -30,17 +32,31 @@ class RequestBudget:
         if prompt_bound > 100000:
             raise BatchStopped("输入超过批次费用核算允许的上限")
         self.last_bound = (prompt_bound * self.input_price + maximum * self.output_price) / 1000000
+        self.prompt_bound = prompt_bound
+        self.output_bound = maximum
         self.reserve(self.last_bound)
 
     def after_request(self, response: Any):
         usage = getattr(response, "usage", None)
-        prompt = int(getattr(usage, "prompt_tokens", 0) or 0)
-        completion = int(getattr(usage, "completion_tokens", 0) or 0)
+        try:
+            prompt = int(getattr(usage, "prompt_tokens", 0) or 0)
+            completion = int(getattr(usage, "completion_tokens", 0) or 0)
+        except (TypeError, ValueError):
+            prompt = completion = 0
+        known = (usage is not None and isinstance(getattr(usage, 'prompt_tokens', None), int)
+                 and isinstance(getattr(usage, 'completion_tokens', None), int)
+                 and prompt > 0 and completion >= 0)
+        if self.strict_usage and not known:
+            prompt = completion = 0
         cost = (prompt * self.input_price + completion * self.output_price) / 1000000
-        exceeded = cost > self.last_bound
+        exceeded = (cost > self.last_bound or (self.strict_usage and
+                    (prompt > self.prompt_bound or completion > self.output_bound)))
         self.record({"prompt_tokens": prompt, "completion_tokens": completion,
                      "cost_estimate_cny": str(cost), "bound_exceeded": exceeded,
-                     "usage_available": usage is not None})
+                     "usage_available": known if self.strict_usage else usage is not None,
+                     "request_id": str(getattr(response, "_request_id", "") or getattr(response, "id", ""))[:128]})
+        if self.strict_usage and not known:
+            raise BatchStopped("供应商用量未知，保留预留费用并停止；禁止自动重发")
         if exceeded:
             raise BatchStopped("供应商用量超出请求上界，停止并核查计价")
 

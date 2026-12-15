@@ -67,4 +67,5 @@ def test_event_study_and_correlation_routes_keep_result_types_separate():
     )
 
     assert study["data"].result_type == "event_study"
+    assert study["data"].eligibility_state == "unverified_input"
     assert correlation["data"].result_type == "historical_correlation"

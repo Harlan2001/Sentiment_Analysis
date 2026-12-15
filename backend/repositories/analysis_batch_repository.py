@@ -41,6 +41,9 @@ class BatchSession:
 
 
 class AnalysisBatchRepository(BaseRepository):
+    task_name = "analysis_batch"
+    key_prefix = "analysis-batch:"
+
     @staticmethod
     def require_test(conn) -> str:
         with conn.cursor() as cur:
@@ -72,8 +75,8 @@ class AnalysisBatchRepository(BaseRepository):
     def read_job(self, key: str) -> dict | None:
         with self._connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT * FROM task_runs WHERE idempotency_key=%s AND task_name='analysis_batch'",
-                            ("analysis-batch:" + key,))
+                cur.execute("SELECT * FROM task_runs WHERE idempotency_key=%s AND task_name=%s",
+                            (self.key_prefix + key, self.task_name))
                 return cur.fetchone()
 
     def open(self, conn, name: str, key: str, policy: BatchPolicy, *, resume: bool,
@@ -81,12 +84,12 @@ class AnalysisBatchRepository(BaseRepository):
         with conn.cursor() as cur:
             cur.execute("SELECT UNIX_TIMESTAMP() AS epoch")
             epoch = int(cur.fetchone()["epoch"])
-            cur.execute("SELECT * FROM task_runs WHERE idempotency_key=%s", ("analysis-batch:" + key,))
+            cur.execute("SELECT * FROM task_runs WHERE idempotency_key=%s", (self.key_prefix + key,))
             row = cur.fetchone()
             token = str(uuid.uuid4())
             if row:
                 payload = decode(row["payload_json"])
-                if row["task_name"] != "analysis_batch" or payload.get("fingerprint") != policy.fingerprint:
+                if row["task_name"] != self.task_name or payload.get("fingerprint") != policy.fingerprint:
                     raise ValueError("幂等键对应的模型、窗口或门控参数不同")
                 state = decode(row["result_json"])
                 if row["status"] in {"completed", "completed_with_errors"}:
@@ -101,8 +104,8 @@ class AnalysisBatchRepository(BaseRepository):
                     raise ValueError("恢复键不存在")
                 payload = {"version": 1, "policy": policy.to_dict(), "fingerprint": policy.fingerprint}
                 state = initial_checkpoint(policy)
-                cur.execute("INSERT INTO task_runs (task_name,task_type,idempotency_key,status,payload_json,result_json) VALUES ('analysis_batch',%s,%s,'running',%s,%s)",
-                            (policy.mode, "analysis-batch:" + key, json.dumps(payload), json.dumps(state)))
+                cur.execute("INSERT INTO task_runs (task_name,task_type,idempotency_key,status,payload_json,result_json) VALUES (%s,%s,%s,'running',%s,%s)",
+                            (self.task_name, policy.mode, self.key_prefix + key, json.dumps(payload), json.dumps(state)))
                 run_id = cur.lastrowid
             payload["_batch_lease"] = {"token": token, "lock_name": name, "expires_at": epoch + lease_seconds}
             payload["stop_requested"] = False
@@ -152,8 +155,8 @@ class AnalysisBatchRepository(BaseRepository):
         with self._connection() as conn:
             self.require_test(conn)
             with conn.cursor() as cur:
-                count = cur.execute("UPDATE task_runs SET payload_json=JSON_SET(payload_json,'$.stop_requested',true) WHERE idempotency_key=%s AND task_name='analysis_batch' AND status='running'",
-                                    ("analysis-batch:" + key,))
+                count = cur.execute("UPDATE task_runs SET payload_json=JSON_SET(payload_json,'$.stop_requested',true) WHERE idempotency_key=%s AND task_name=%s AND status='running'",
+                                    (self.key_prefix + key, self.task_name))
             conn.commit()
             return count == 1
 
@@ -166,11 +169,11 @@ class AnalysisBatchRepository(BaseRepository):
             with conn.cursor() as cur:
                 cur.execute("SELECT *,UNIX_TIMESTAMP() AS epoch,updated_at < DATE_SUB(NOW(),INTERVAL 24 HOUR) AS stale FROM task_runs WHERE id=%s", (run_id,))
                 row = cur.fetchone()
-                if not row or row["task_name"] not in {"analysis_batch", "analysis_trigger"}:
+                if not row or row["task_name"] not in {self.task_name, "analysis_trigger"}:
                     return {"run_id": run_id, "eligible": False, "reason": "not_analysis_batch"}
                 payload = decode(row["payload_json"])
                 lease = payload.get("_batch_lease", {})
-                if row["task_name"] == "analysis_batch":
+                if row["task_name"] == self.task_name:
                     cur.execute("SELECT IS_USED_LOCK(%s) AS owner", (lease.get("lock_name", ""),))
                     owner = cur.fetchone()["owner"]
                     eligible = bool(lease.get("token")) and lease.get("expires_at", row["epoch"] + 1) <= row["epoch"] and (owner is None if dry_run else owner == recovery_owner_id)
@@ -206,9 +209,9 @@ class AnalysisBatchRepository(BaseRepository):
                 cur.execute("SELECT task_name,idempotency_key FROM task_runs WHERE id=%s", (run_id,))
                 row = cur.fetchone()
             conn.commit()
-        if not row or row["task_name"] not in {"analysis_batch", "analysis_trigger"}:
+        if not row or row["task_name"] not in {self.task_name, "analysis_trigger"}:
             return {"run_id": run_id, "eligible": False, "reason": "not_analysis_batch"}
-        resource = ("batch:" + row["idempotency_key"].removeprefix("analysis-batch:")) if row["task_name"] == "analysis_batch" else f"legacy:{run_id}"
+        resource = ("batch:" + row["idempotency_key"].removeprefix(self.key_prefix)) if row["task_name"] == self.task_name else f"legacy:{run_id}"
         try:
             with self.locked(resource) as (owner, _name):
                 with owner.cursor() as cur:
