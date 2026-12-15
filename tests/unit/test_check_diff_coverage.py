@@ -64,3 +64,33 @@ def test_coverage_xml_normalizes_windows_paths(tmp_path):
     assert check_diff_coverage.load_coverage_xml(coverage_xml) == {
         "backend/routers/research.py": {3: True, 4: False}
     }
+
+
+def test_coverage_source_directory_resolves_ci_relative_filenames(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_diff_coverage, "ROOT", tmp_path)
+    module = tmp_path / "backend" / "research" / "study.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("value = 1\n", encoding="utf-8")
+    xml = tmp_path / "coverage.xml"
+    xml.write_text(
+        f"""<coverage><sources><source>{(tmp_path / "backend").as_posix()}</source></sources>
+    <packages><package><classes><class filename="research/study.py"><lines>
+    <line number="1" hits="0" /></lines></class></classes></package></packages></coverage>""",
+        encoding="utf-8",
+    )
+    assert check_diff_coverage.load_coverage_xml(xml) == {"backend/research/study.py": {1: False}}
+
+
+def test_coverage_sources_outside_checkout_cannot_create_matches(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_diff_coverage, "ROOT", tmp_path / "checkout")
+    module = tmp_path / "outside" / "study.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("value = 1\n", encoding="utf-8")
+    xml = tmp_path / "coverage.xml"
+    xml.write_text(
+        f"""<coverage><sources><source>{module.parent.as_posix()}</source></sources>
+    <packages><package><classes><class filename="study.py"><lines><line number="1" hits="1" />
+    </lines></class></classes></package></packages></coverage>""",
+        encoding="utf-8",
+    )
+    assert check_diff_coverage.load_coverage_xml(xml) == {"study.py": {1: True}}
