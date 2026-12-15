@@ -102,7 +102,13 @@ def test_us_yield_remains_available_when_same_day_cn_benchmark_is_missing():
 
 def test_invalid_selector_is_rejected_instead_of_silently_returning_all_terms():
     with pytest.raises(ValueError, match="不支持选择项"):
-        service().snapshot("us_treasury", selector="5Y")
+        service().snapshot("us_treasury", selector="4Y")
+
+
+def test_five_year_us_treasury_is_an_explicit_supported_target():
+    result = service().snapshot("us_treasury", selector="5Y")
+    assert result.instruments[0].instrument_id == "UST_5Y"
+    assert len(result.instruments) == 1 and result.instruments[0].latest.value == 4.1
 
 
 def test_overview_isolates_one_asset_failure():

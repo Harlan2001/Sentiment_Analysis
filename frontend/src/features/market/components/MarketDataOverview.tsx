@@ -4,6 +4,7 @@ import ReactECharts from '@/components/ECharts'
 import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 import './market-alpha.css'
+import { MarketDataConnectionPanel } from './MarketDataConnectionPanel'
 
 export type MarketDataAsset = 'cgb' | 'credit' | 'futures' | 'ust'
 
@@ -321,7 +322,7 @@ function UstCard({ onOpen }: { onOpen: (term: string) => void }) {
       asset="ust"
       title="美债"
       subtitle="美国国债收益率"
-      selectors={['2Y', '10Y', '30Y']}
+      selectors={['2Y', '5Y', '10Y', '30Y']}
       selected={term}
       onSelect={setTerm}
       value={item?.latest?.value !== null && item?.latest?.value !== undefined ? `${item.latest.value.toFixed(3)}%` : '—'}
@@ -489,6 +490,7 @@ export function MarketDataOverview({
           各卡片独立显示实际数据日期
         </div>
       </header>
+      <MarketDataConnectionPanel />
       <OverviewAnomalyStrip onOpen={onOpen} onOpenQuickSwitcher={onOpenQuickSwitcher} />
       <div className="market-data-overview-grid">
         <ChinaGovernmentCard onOpen={(term) => onOpen('cgb', { term })} />

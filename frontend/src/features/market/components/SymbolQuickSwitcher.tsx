@@ -72,7 +72,7 @@ export const FIXED_INCOME_SYMBOLS: QuickSymbolItem[] = [
     keywords: 'futures tl 30y 30年期 超长端 国债期货 期货 持仓 多空比',
   },
   // 美债（3 个期限）
-  ...(['2Y', '10Y', '30Y'] as const).map((tenor) => ({
+  ...(['2Y', '5Y', '10Y', '30Y'] as const).map((tenor) => ({
     id: `ust:${tenor}`,
     code: `UST ${tenor}`,
     label: `${tenor} 美国国债收益率与中美利差`,

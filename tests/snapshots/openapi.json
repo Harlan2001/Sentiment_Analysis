@@ -1952,6 +1952,7 @@
           "pipeline"
         ],
         "summary": "Trigger Hourly Pipeline",
+        "description": "同一有界执行器；默认只读，不恢复旧任务或启动向量/事件批处理。",
         "operationId": "trigger_hourly_pipeline_sapi_internal_pipeline_trigger_post",
         "requestBody": {
           "content": {
@@ -1978,6 +1979,148 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/contract": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Contract",
+        "operationId": "data_contract_sapi_research_market_data_contract_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/status": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Status",
+        "operationId": "data_status_sapi_research_market_data_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/observations": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Observations",
+        "operationId": "data_observations_sapi_research_market_data_observations_get",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "default": "customer",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 64,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DataReply"
+                  },
+                  "title": "Response Data Observations Sapi Research Market Data Observations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/connection-test": {
+      "post": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Connection Test",
+        "operationId": "data_connection_test_sapi_research_market_data_connection_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DataReply"
+                  },
+                  "type": "object",
+                  "title": "Response Data Connection Test Sapi Research Market Data Connection Test Post"
                 }
               }
             }
@@ -12411,11 +12554,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "期限码：2Y/10Y/30Y",
+              "description": "期限码：2Y/5Y/10Y/30Y",
               "default": "10Y",
               "title": "Term"
             },
-            "description": "期限码：2Y/10Y/30Y"
+            "description": "期限码：2Y/5Y/10Y/30Y"
           }
         ],
         "responses": {
@@ -12640,15 +12783,9 @@
             "default": "model_missing"
           },
           "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
+            "type": "integer",
+            "title": "Limit",
+            "default": 100
           },
           "model_name": {
             "anyOf": [
@@ -12700,7 +12837,7 @@
           "run_vector_index": {
             "type": "boolean",
             "title": "Run Vector Index",
-            "default": true
+            "default": false
           },
           "vector_batch_size": {
             "type": "integer",
@@ -12717,6 +12854,58 @@
               }
             ],
             "title": "Vector Limit"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          },
+          "resume": {
+            "type": "boolean",
+            "title": "Resume",
+            "default": false
+          },
+          "batch_size": {
+            "type": "integer",
+            "title": "Batch Size",
+            "default": 20
+          },
+          "max_cost_cny": {
+            "type": "string",
+            "title": "Max Cost Cny",
+            "default": "0"
+          },
+          "input_cny_per_million": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Cny Per Million"
+          },
+          "output_cny_per_million": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Cny Per Million"
+          },
+          "max_failure_rate": {
+            "type": "number",
+            "title": "Max Failure Rate",
+            "default": 0.2
+          },
+          "min_attempts": {
+            "type": "integer",
+            "title": "Min Attempts",
+            "default": 1
           }
         },
         "type": "object",
@@ -13626,6 +13815,95 @@
           "insufficient"
         ],
         "title": "DataQuality"
+      },
+      "DataReply": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "partial",
+              "not_configured",
+              "configuration_error",
+              "timeout",
+              "unauthorized",
+              "forbidden",
+              "missing_fields",
+              "invalid_data",
+              "connection_error",
+              "not_found"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version",
+            "default": "customer-market-v1"
+          },
+          "validation_cutoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Cutoff At"
+          },
+          "observation_anchor_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Anchor Date"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "coverage": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Coverage"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "message"
+        ],
+        "title": "DataReply"
       },
       "DateRangeRequest": {
         "properties": {
@@ -15596,6 +15874,204 @@
           "maximum_data_age_seconds"
         ],
         "title": "MonitoringRuleSpec"
+      },
+      "Observation": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "open",
+              "high",
+              "low",
+              "close",
+              "settlement",
+              "volume",
+              "open_interest",
+              "member_long_short_ratio"
+            ],
+            "title": "Metric"
+          },
+          "dataset_kind": {
+            "type": "string",
+            "enum": [
+              "curve_yield",
+              "futures_price",
+              "member_positions"
+            ],
+            "title": "Dataset Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "price_per_100_face",
+              "contracts",
+              "ratio"
+            ],
+            "title": "Unit"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "observed_at_precision": {
+            "type": "string",
+            "enum": [
+              "date",
+              "datetime"
+            ],
+            "title": "Observed At Precision",
+            "default": "datetime"
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "available_at_basis": {
+            "type": "string",
+            "enum": [
+              "source_published_at",
+              "client_recorded_at",
+              "first_seen_at_retrieval"
+            ],
+            "title": "Available At Basis"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "quality_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "validation_only",
+              "partial",
+              "missing",
+              "invalid"
+            ],
+            "title": "Quality Status"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Quality Issues"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "row_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Reference"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "pattern": "^(TS|TF|TL|T)\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "curve_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curve Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "instrument_id",
+          "metric",
+          "dataset_kind",
+          "value",
+          "unit",
+          "observed_at",
+          "available_at",
+          "available_at_basis",
+          "source",
+          "source_version",
+          "retrieved_at",
+          "quality_status"
+        ],
+        "title": "Observation"
       },
       "PageVisitEvent": {
         "properties": {

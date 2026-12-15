@@ -148,7 +148,7 @@ const RAIL_ITEMS: Array<{ key: RailTabKey; label: string; shortLabel: string }> 
 
 const CGB_TERMS = ['3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y']
 const CREDIT_TERMS = ['1Y', '2Y', '3Y', '5Y', '7Y', '10Y']
-const UST_TERMS = ['2Y', '10Y', '30Y']
+const UST_TERMS = ['2Y', '5Y', '10Y', '30Y']
 const FUTURES_VARIETIES = [
   { code: 'TS', label: '2年期 (TS)' },
   { code: 'TF', label: '5年期 (TF)' },

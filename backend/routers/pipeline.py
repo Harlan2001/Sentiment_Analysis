@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from backend.analysis.analyzer import process_single_news_analysis
-from backend.common.database import get_db_connection
-from backend.common.db_operations import DBOperations
-from backend.common.task_logging import add_task_event, finish_task_run, start_task_run
 from backend.common.vector_store import get_faiss_store
 from backend.config.config import (
     API_PREFIX,
@@ -25,14 +20,22 @@ logger = logging.getLogger(__name__)
 class AnalysisTriggerRequest(BaseModel):
     idempotency_key: str
     mode: str = "model_missing"
-    limit: Optional[int] = None
+    limit: int = 100
     model_name: Optional[str] = None
     news_ids: Optional[List[int]] = None
     start_time: Optional[str] = None
     end_time: Optional[str] = None
-    run_vector_index: bool = True
+    run_vector_index: bool = False
     vector_batch_size: int = 200
     vector_limit: Optional[int] = None
+    dry_run: bool = True
+    resume: bool = False
+    batch_size: int = 20
+    max_cost_cny: str = "0"
+    input_cny_per_million: Optional[str] = None
+    output_cny_per_million: Optional[str] = None
+    max_failure_rate: float = 0.2
+    min_attempts: int = 1
 
 
 def _run_vector_index_update(
@@ -80,180 +83,24 @@ def _run_vector_index_update(
 
 @router.post("/internal/pipeline/trigger")
 async def trigger_hourly_pipeline(payload: AnalysisTriggerRequest):
-    selected_model_name = payload.model_name or get_default_analysis_model_name()
+    """同一有界执行器；默认只读，不恢复旧任务或启动向量/事件批处理。"""
+    from fastapi import HTTPException
 
-    with get_db_connection() as conn:
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT id, status, total_count, processed_count, result_json
-                    FROM task_runs
-                    WHERE idempotency_key = %s
-                      AND task_name = 'analysis_trigger'
-                    """,
-                    (payload.idempotency_key,),
-                )
-                existing = cur.fetchone()
+    from backend.analysis.analyzer_runner import NewsAnalyzerRunner
 
-                if existing and existing[1] == "completed" and existing[4]:
-                    return {
-                        "success": True,
-                        "idempotency_key": payload.idempotency_key,
-                        "status": "completed",
-                        "replayed": True,
-                        "result": json.loads(existing[4]),
-                    }
-
-                if existing and existing[1] == "running":
-                    return {
-                        "success": True,
-                        "idempotency_key": payload.idempotency_key,
-                        "status": "running",
-                        "accepted": False,
-                        "message": "相同幂等键的触发请求正在处理中",
-                    }
-
-                payload_json = payload.model_dump()
-                if existing:
-                    task_run_id = existing[0]
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            """
-                            UPDATE task_runs
-                            SET status = 'running',
-                                task_type = %s,
-                                payload_json = %s,
-                                total_count = 0,
-                                processed_count = 0,
-                                result_json = NULL,
-                                error_message = NULL,
-                                started_at = NOW(),
-                                finished_at = NULL,
-                                updated_at = NOW()
-                            WHERE id = %s
-                              AND task_name = 'analysis_trigger'
-                            """,
-                            (
-                                payload.mode,
-                                json.dumps(payload_json, ensure_ascii=False),
-                                task_run_id,
-                            ),
-                        )
-                else:
-                    task_run_id = start_task_run(
-                        conn,
-                        task_name="analysis_trigger",
-                        task_type=payload.mode,
-                        idempotency_key=payload.idempotency_key,
-                        payload=payload_json,
-                    )
-                conn.commit()
-
-            pending_news = DBOperations.get_pending_news_by_mode(
-                mode=payload.mode,
-                limit=payload.limit,
-                start_time=payload.start_time,
-                end_time=payload.end_time,
-                news_ids=payload.news_ids,
-            )
-
-            results: List[Dict[str, Any]] = []
-            success_count = 0
-            for item in pending_news:
-                item_result = await process_single_news_analysis(
-                    item["news_id"],
-                    model_name=selected_model_name,
-                    force_restart=payload.mode == "force_rerun",
-                )
-                results.append(item_result)
-                if item_result.get("success"):
-                    success_count += 1
-                add_task_event(
-                    conn,
-                    task_run_id=task_run_id,
-                    event_type="news_processed",
-                    news_id=item["news_id"],
-                    status="success" if item_result.get("success") else "failed",
-                    message=item_result.get("message", ""),
-                    payload=item_result,
-                )
-
-            vector_result: Dict[str, Any] = {"skipped": True}
-            if payload.run_vector_index:
-                add_task_event(
-                    conn,
-                    task_run_id=task_run_id,
-                    event_type="vector_index_started",
-                    status="running",
-                    message="开始执行新闻向量化与索引落盘",
-                    payload={
-                        "batch_size": payload.vector_batch_size,
-                        "limit": payload.vector_limit,
-                    },
-                )
-                vector_result = _run_vector_index_update(
-                    batch_size=payload.vector_batch_size, limit=payload.vector_limit
-                )
-                add_task_event(
-                    conn,
-                    task_run_id=task_run_id,
-                    event_type="vector_index_completed",
-                    status="success",
-                    message="新闻向量化与索引落盘完成",
-                    payload=vector_result,
-                )
-
-            combined_result = {
-                "analysis": {
-                    "model_name": selected_model_name,
-                    "total_count": len(pending_news),
-                    "processed_count": success_count,
-                    "results": results,
-                },
-                "vector_index": vector_result,
-            }
-
-            final_status = (
-                "completed"
-                if success_count == len(pending_news)
-                else "completed_with_errors"
-            )
-            finish_task_run(
-                conn,
-                task_run_id=task_run_id,
-                status=final_status,
-                total_count=len(pending_news),
-                processed_count=success_count,
-                result=combined_result,
-            )
-            conn.commit()
-
-            return {
-                "success": True,
-                "idempotency_key": payload.idempotency_key,
-                "status": final_status,
-                "analysis": combined_result["analysis"],
-                "vector_index": combined_result["vector_index"],
-            }
-        except Exception as exc:
-            conn.rollback()
-            try:
-                with get_db_connection() as retry_conn:
-                    with retry_conn.cursor() as cur:
-                        cur.execute(
-                            """
-                            UPDATE task_runs
-                            SET status = 'failed',
-                                error_message = %s,
-                                finished_at = NOW(),
-                                updated_at = NOW()
-                            WHERE idempotency_key = %s
-                              AND task_name = 'analysis_trigger'
-                            """,
-                            (str(exc), payload.idempotency_key),
-                        )
-                    retry_conn.commit()
-            except Exception:
-                logger.exception("pipeline 触发失败后无法记录任务失败状态")
-            return {"success": False, "message": f"触发失败: {str(exc)}"}
+    if payload.run_vector_index:
+        raise HTTPException(status_code=422, detail="新闻分析批次不隐式执行向量批处理")
+    runner = NewsAnalyzerRunner(model_name=payload.model_name or get_default_analysis_model_name())
+    try:
+        result = await runner.run(
+            mode=payload.mode, batch_size=payload.batch_size, limit=payload.limit,
+            start_time=payload.start_time, end_time=payload.end_time, news_ids=payload.news_ids,
+            dry_run=payload.dry_run, idempotency_key=payload.idempotency_key, resume=payload.resume,
+            max_cost_cny=payload.max_cost_cny,
+            input_cny_per_million=payload.input_cny_per_million,
+            output_cny_per_million=payload.output_cny_per_million,
+            max_failure_rate=payload.max_failure_rate, min_attempts=payload.min_attempts,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"success": True, "idempotency_key": payload.idempotency_key, **result}
