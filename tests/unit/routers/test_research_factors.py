@@ -1,6 +1,29 @@
 from __future__ import annotations
 
+import pytest
+from fastapi import HTTPException
+
 from backend.routers import research_factors
+
+
+@pytest.mark.parametrize("flag", ["validation_eligible", "forecast_eligible", "strategy_eligible"])
+def test_application_endpoint_cannot_grant_post_p3_eligibility(flag):
+    request = type(
+        "Request", (), {"state": type("State", (), {"role": "admin", "username": "admin"})()}
+    )()
+    payload = research_factors.ApplicationPayload.model_validate(
+        {
+            "asset_scope": "ust",
+            "instrument_id": "5Y",
+            "target_metric": "yield",
+            "horizon": "short",
+            "application_status": "eligible",
+            flag: True,
+        }
+    )
+    with pytest.raises(HTTPException) as error:
+        research_factors.upsert_application(request, "r-1", payload)
+    assert error.value.status_code == 422
 
 
 class FakeRepository:
@@ -11,21 +34,25 @@ class FakeRepository:
         return [{"id": "r-1", "name": "货币政策", "filters": filters}]
 
     def get_factor(self, factor_id):
-        return {"id": f"r-{factor_id}", "applications": [], "events": []} if factor_id == 1 else None
+        return (
+            {"id": f"r-{factor_id}", "applications": [], "events": []} if factor_id == 1 else None
+        )
 
     def save_review(self, factor_id, extraction_id, **kwargs):
         self.review = {"factor_id": factor_id, "extraction_id": extraction_id, **kwargs}
         return self.review
 
     def load_matchable_definitions(self):
-        return [{
-            "id": 8,
-            "stable_key": "public.monetary_easing",
-            "namespace": "public",
-            "standard_name": "货币政策宽松",
-            "status": "active",
-            "aliases": [{"alias_text": "联储下调政策利率", "fact_state_scope": "fact"}],
-        }]
+        return [
+            {
+                "id": 8,
+                "stable_key": "public.monetary_easing",
+                "namespace": "public",
+                "standard_name": "货币政策宽松",
+                "status": "active",
+                "aliases": [{"alias_text": "联储下调政策利率", "fact_state_scope": "fact"}],
+            }
+        ]
 
     def create_candidate_from_event(self, payload):
         return payload
@@ -42,7 +69,9 @@ def test_list_and_detail_contract(monkeypatch):
 def test_review_contract_strips_extractor_conclusion_and_keeps_conflict_candidate(monkeypatch):
     repo = FakeRepository()
     monkeypatch.setattr(research_factors, "_repository", lambda: repo)
-    request = type("Request", (), {"state": type("State", (), {"role": "admin", "username": "admin"})()})()
+    request = type(
+        "Request", (), {"state": type("State", (), {"role": "admin", "username": "admin"})()}
+    )()
     payload = research_factors.ReviewPayload.model_validate(
         {
             "extraction": {
@@ -59,14 +88,18 @@ def test_review_contract_strips_extractor_conclusion_and_keeps_conflict_candidat
                 "suggested_factor_id": 1,
                 "extraction_reasoning": "应隔离",
             },
-            "decision": {"outcome": "conflict", "reason": "证据方向冲突", "evidence_ids": [8]},
+            "decision": {
+                "outcome": "needs_evidence",
+                "reason": "证据方向冲突",
+                "evidence_ids": [8],
+            },
             "program_checks": {"passed": True},
             "reviewer_model": "mock-reviewer",
             "prompt_version": "factor-review-v1",
         }
     )
     saved = research_factors.review_factor(request, "r-1", payload)["data"]
-    assert saved["program_checks"]["passed"] is True
+    assert saved["program_checks"]["passed"] is False
     assert "suggested_factor_id" not in saved["isolated_input"]
     assert "extraction_reasoning" not in saved["isolated_input"]
 
@@ -74,7 +107,9 @@ def test_review_contract_strips_extractor_conclusion_and_keeps_conflict_candidat
 def test_extraction_endpoint_standardizes_with_approved_alias(monkeypatch):
     repo = FakeRepository()
     monkeypatch.setattr(research_factors, "_repository", lambda: repo)
-    request = type("Request", (), {"state": type("State", (), {"role": "admin", "username": "admin"})()})()
+    request = type(
+        "Request", (), {"state": type("State", (), {"role": "admin", "username": "admin"})()}
+    )()
     payload = research_factors.ExtractionPayload.model_validate(
         {
             "event_id": 5,
@@ -99,4 +134,3 @@ def test_extraction_endpoint_standardizes_with_approved_alias(monkeypatch):
     assert saved["factor_id"] == 8
     assert saved["mapping_state"] == "matched"
     assert saved["mapping_basis"] == "approved_alias"
-

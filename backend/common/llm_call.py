@@ -139,6 +139,12 @@ def llm_chat(
         call_params["response_format"] = response_format
     if extra_body is not None:
         call_params["extra_body"] = extra_body
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None:
+        guard.before_request(call_params)
+        llm_client = llm_client.with_options(max_retries=0)
     try:
         response = llm_client.chat.completions.create(**call_params)
     except Exception as exc:
@@ -148,6 +154,8 @@ def llm_chat(
         raise
 
     latency_ms = int((time.time() - t0) * 1000)
+    if guard is not None:
+        guard.after_request(response)
     _log_success(call_source, model, provider_model, latency_ms, response)
     return response.choices[0].message.content or ""
 
@@ -183,6 +191,12 @@ async def llm_chat_async(
         call_params["response_format"] = response_format
     if extra_body is not None:
         call_params["extra_body"] = extra_body
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None and not retry:
+        guard.before_request(call_params)
+        llm_client = llm_client.with_options(max_retries=0)
 
     t0 = time.time()
     try:
@@ -197,6 +211,8 @@ async def llm_chat_async(
         raise
 
     latency_ms = int((time.time() - t0) * 1000)
+    if guard is not None and not retry:
+        guard.after_request(response)
     _log_success(call_source, model, provider_model, latency_ms, response)
     return response.choices[0].message.content or ""
 
@@ -217,7 +233,17 @@ async def llm_completion_with_retry(client, **kwargs):
     """
     if client is None:
         raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
-    return await client.chat.completions.create(**kwargs)
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None:
+        guard.before_request(kwargs)
+        # Every retry must pass the guard; do not allow hidden SDK retries.
+        client = client.with_options(max_retries=0)
+    response = await client.chat.completions.create(**kwargs)
+    if guard is not None:
+        guard.after_request(response)
+    return response
 
 
 async def async_chat_completion(client: Optional[AsyncOpenAI] = None, **kwargs):

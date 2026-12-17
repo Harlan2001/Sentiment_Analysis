@@ -64,7 +64,7 @@ def _instrument_id(asset_scope: str, payload: dict[str, Any]) -> str:
         "cgb": {"2Y", "5Y", "10Y", "30Y", "ALL"},
         "credit": {"ALL"},
         "futures": {"TS", "TF", "T", "TL", "ALL"},
-        "ust": {"2Y", "10Y", "30Y", "ALL"},
+        "ust": {"2Y", "5Y", "10Y", "30Y", "ALL"},
     }
     prefixes = {
         "cgb": ("CGB_", "CGB"),

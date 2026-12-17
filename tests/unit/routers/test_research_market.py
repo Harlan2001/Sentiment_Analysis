@@ -31,7 +31,7 @@ def test_invalid_asset_or_selector_returns_404(monkeypatch):
     with pytest.raises(HTTPException) as unknown:
         research_market.asset_market("unknown", selector=None, limit=60)
     with pytest.raises(HTTPException) as invalid_selector:
-        research_market.asset_market("us_treasury", selector="5Y", limit=60)
+        research_market.asset_market("us_treasury", selector="4Y", limit=60)
 
     assert unknown.value.status_code == 404
     assert invalid_selector.value.status_code == 404
@@ -67,4 +67,5 @@ def test_event_study_and_correlation_routes_keep_result_types_separate():
     )
 
     assert study["data"].result_type == "event_study"
+    assert study["data"].eligibility_state == "unverified_input"
     assert correlation["data"].result_type == "historical_correlation"

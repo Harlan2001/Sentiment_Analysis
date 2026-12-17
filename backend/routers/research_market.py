@@ -50,9 +50,10 @@ def market_overview(limit: int = Query(60, ge=2, le=250)):
 
 @router.post("/event-study/calculate")
 def event_study(payload: EventStudyRequest):
-    return ok(
-        calculate_event_study(payload.observations, minimum_samples=payload.minimum_samples)
-    )
+    result = calculate_event_study(payload.observations, minimum_samples=payload.minimum_samples)
+    result.eligibility_state = "unverified_input"
+    result.limitations.append("手工输入仅用于算术预览；不能作为 P4 审核凭证或授予后续资格")
+    return ok(result)
 
 
 @router.post("/historical-correlation/calculate")

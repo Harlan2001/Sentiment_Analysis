@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { STRATEGY_GENERATION_ENABLED } from '../../src/config/routes'
 
 function json(route: Route, data: unknown) {
   return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) })
@@ -58,21 +59,49 @@ async function mockStrategy(page: Page) {
   }))
 }
 
-test('策略工作台展示真实能力限制且不把旧结果包装为正式回测', async ({ page }) => {
-  await mockStrategy(page)
-  await page.goto('/strategy/prompt?id=7&step=requirement')
+if (!STRATEGY_GENERATION_ENABLED) {
+  for (const entry of ['/strategy', '/strategy/prompt?id=7&step=requirement']) {
+    test(`策略入口关闭时保留提示且不请求策略接口：${entry}`, async ({ page }) => {
+      const strategyRequests: string[] = []
+      page.on('request', (request) => {
+        const pathname = new URL(request.url()).pathname
+        if (/^\/sapi\/(ai-strategy-generation|research\/strategies)(\/|$)/.test(pathname)) {
+          strategyRequests.push(request.url())
+        }
+      })
+      await mockStrategy(page)
+      await page.goto(entry)
 
-  await expect(page.getByText('标的策略能力')).toBeVisible()
-  await expect(page.getByText('基础验证')).toBeVisible()
-  await expect(page.getByText(/可继续使用原 DreamStrategy 实验链路/)).toBeVisible()
-  await expect(page.getByText(/缺少具体合约映射/)).toBeVisible()
+      const notice = page.getByRole('status').filter({
+        hasText: '策略生成功能暂未开放，已有策略记录与代码均已保留。',
+      })
+      await expect(notice).toBeVisible()
+      await expect(page.getByLabel('交易标的')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: '确认并生成', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: '策略生成', exact: true })).toHaveCount(0)
 
-  await page.getByLabel('交易标的').selectOption('FCT_TL_MAIN')
-  await expect(page.getByText('已配置')).toBeVisible()
-  await expect(page.getByText(/连续序列不能直接成交/)).toBeVisible()
+      await page.reload()
+      await expect(notice).toBeVisible()
+      expect(strategyRequests).toEqual([])
+    })
+  }
+} else {
+  test('策略工作台展示真实能力限制且不把旧结果包装为正式回测', async ({ page }) => {
+    await mockStrategy(page)
+    await page.goto('/strategy/prompt?id=7&step=requirement')
 
-  await page.getByRole('button', { name: /结果报告/ }).click()
-  await expect(page.getByText('实验执行结果')).toBeVisible()
-  await expect(page.getByText('非正式回测')).toBeVisible()
-  await expect(page.getByText(/不代表该标的已通过 P7 正式研究回测能力验收/)).toBeVisible()
-})
+    await expect(page.getByText('标的策略能力')).toBeVisible()
+    await expect(page.getByText('基础验证')).toBeVisible()
+    await expect(page.getByText(/可继续使用原 DreamStrategy 实验链路/)).toBeVisible()
+    await expect(page.getByText(/缺少具体合约映射/)).toBeVisible()
+
+    await page.getByLabel('交易标的').selectOption('FCT_TL_MAIN')
+    await expect(page.getByText('已配置')).toBeVisible()
+    await expect(page.getByText(/连续序列不能直接成交/)).toBeVisible()
+
+    await page.getByRole('button', { name: /结果报告/ }).click()
+    await expect(page.getByText('实验执行结果')).toBeVisible()
+    await expect(page.getByText('非正式回测')).toBeVisible()
+    await expect(page.getByText(/不代表该标的已通过 P7 正式研究回测能力验收/)).toBeVisible()
+  })
+}

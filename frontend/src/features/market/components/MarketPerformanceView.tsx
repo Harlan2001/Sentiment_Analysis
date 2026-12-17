@@ -320,7 +320,7 @@ function UstPerformance() {
   const cnChange = latest && previous ? (latest.cn - previous.cn) * 100 : null
   const spreadChange = latest && previous ? latest.spread_bp - previous.spread_bp : null
   return (
-    <PerformanceDetailShell asset="ust" title="美债表现" subtitle="观察美债收益率日变动及其与中国国债、中美利差的同步变化。" terms={query.data?.available_terms ?? ['2Y', '10Y', '30Y']} term={term} onTerm={setTerm}>
+    <PerformanceDetailShell asset="ust" title="美债表现" subtitle="观察美债收益率日变动及其与中国国债、中美利差的同步变化。" terms={query.data?.available_terms ?? ['2Y', '5Y', '10Y', '30Y']} term={term} onTerm={setTerm}>
       {query.isLoading ? <Skeleton height="420px" variant="rectangular" /> : query.isError || !latest ? <div className="performance-detail-state">美债表现数据暂不可用</div> : <>
         <div className="performance-kpis"><div><span>当前美债收益率</span><strong>{latest.us.toFixed(3)}%</strong></div><div><span>美债收益率日变动</span><strong className={tone(latestPoint?.change ?? null)}>{signed(latestPoint?.change ?? null, 'bp')}</strong></div><div><span>同期限中债日变动</span><strong className={tone(cnChange)}>{signed(cnChange, 'bp')}</strong></div><div><span>中美利差日变动</span><strong className={tone(spreadChange)}>{signed(spreadChange, 'bp')}</strong></div></div>
         <PerformanceWindowSummary assetScope="us_treasury" selector={term} />

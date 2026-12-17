@@ -9,6 +9,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from backend.common.llm_budget import BatchStopped
 from backend.common.llm_call import llm_chat
 from backend.common.llm_json import extract_json
 from backend.config.config import get_analysis_model_info, get_default_analysis_model_name
@@ -19,10 +20,15 @@ from backend.event_analysis.prompts import (
     asset_messages,
     normalization_messages,
 )
+from backend.repositories.base import ExecutionLeaseError
 from backend.repositories.event_analysis_repository import EventAnalysisRepository
 
 logger = logging.getLogger(__name__)
 DEDUP_VERSION = "event-dedup-v1"
+
+
+class EventAnalysisFailed(RuntimeError):
+    """A bounded run saved its valid and failed asset states, then stopped."""
 
 
 def _fingerprint(*parts: str) -> str:
@@ -107,6 +113,10 @@ def run_event_analysis(
     stage_callback: Callable[[str, str], None] | None = None,
     repository: EventAnalysisRepository | None = None,
     llm_caller: Callable[..., str] = llm_chat,
+    data_cutoff_at: datetime | None = None,
+    fail_fast: bool = False,
+    strict_coverage: bool = False,
+    on_stage_validated: Callable[[str], None] | None = None,
 ) -> None:
     """规范化一次公共事件，再按资产逐一分析；单资产失败不会拖垮其他资产。"""
     repo = repository or EventAnalysisRepository.from_environment()
@@ -130,6 +140,8 @@ def run_event_analysis(
         llm_caller=llm_caller,
     )
     normalized = NormalizedEvent.from_payload(normalized_payload)
+    if on_stage_validated:
+        on_stage_validated("event_normalization")
     event_key, family_key = _event_keys(normalized)
     available_at = evidence.get("available_at") or news.get("pub_time") or datetime.now()
     event = repo.upsert_event(
@@ -151,7 +163,7 @@ def run_event_analysis(
         int(event["id"]), int(evidence["id"]), quote_text=str(evidence.get("excerpt") or "")[:2000]
     )
 
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None)
+    cutoff = _naive_utc(data_cutoff_at or datetime.now(timezone.utc))
     impacts: list[dict[str, Any]] = []
     event_context = {
         "event_id": event["id"],
@@ -161,7 +173,8 @@ def run_event_analysis(
         "summary": normalized.summary,
         "event_time": normalized.event_time.isoformat() if normalized.event_time else None,
     }
-    for asset_scope in ASSET_SCOPES:
+    failure = None
+    for asset_index, asset_scope in enumerate(ASSET_SCOPES):
         if stage_callback:
             stage_callback(f"analyzing_{asset_scope}", f"正在独立分析 {asset_scope} 资产影响")
         try:
@@ -180,24 +193,52 @@ def run_event_analysis(
             raw_impacts = payload.get("impacts")
             if not isinstance(raw_impacts, list) or not raw_impacts:
                 raise ValueError("模型未返回 impacts 数组")
+            asset_impacts = []
             for raw in raw_impacts:
                 if not isinstance(raw, dict):
                     raise ValueError("impact 必须是对象")
                 impact = AssetImpact.from_payload(asset_scope, raw)
+                expected_metric = {"cgb":"yield", "credit":"credit_spread", "futures":"futures_price", "ust":"yield"}[asset_scope]
+                if strict_coverage and impact.target_metric != expected_metric:
+                    raise ValueError("模型混用了本资产目标指标")
+                if strict_coverage and impact.analysis_state == "insufficient_evidence" and (
+                    impact.strength is not None or impact.confidence is not None
+                ):
+                    raise ValueError("证据不足不得输出强度或置信度")
+                if impact.analysis_state in {"analysis_failed", "not_analyzed"}:
+                    raise ValueError("模型未完成本资产分析")
                 refs = impact.evidence_refs
                 expected_ref = f"E{evidence['id']}"
                 if refs and any(ref != expected_ref for ref in refs):
                     raise ValueError("模型引用了未提供的证据")
+                if (strict_coverage or impact.analysis_state == "impact_identified") and expected_ref not in refs:
+                    raise ValueError("有方向影响必须引用给定证据")
                 item = asdict(impact)
                 item["evidence_ids"] = [int(evidence["id"])] if expected_ref in refs else []
                 item.pop("evidence_refs", None)
                 item["prompt_version"] = ASSET_PROMPT_VERSIONS[asset_scope]
-                impacts.append(item)
+                asset_impacts.append(item)
+            keys = [(item["instrument_id"], item["target_metric"]) for item in asset_impacts]
+            if len(keys) != len(set(keys)):
+                raise ValueError("同资产标的指标重复")
+            if strict_coverage and asset_scope == "ust" and {k[0] for k in keys} != {"2Y", "5Y", "10Y", "30Y"}:
+                raise ValueError("美债必须分别覆盖 2Y/5Y/10Y/30Y")
+            impacts.extend(asset_impacts)
+            if on_stage_validated:
+                on_stage_validated(f"event_impact_{asset_scope}")
+        except (BatchStopped, ExecutionLeaseError):
+            # Cancellation/billing/lease failures are never ordinary asset failures.
+            raise
         except Exception as exc:
             logger.exception("事件资产影响分析失败: task=%s asset=%s", task_id, asset_scope)
             impacts.append(_failed_impact(asset_scope, str(exc) or exc.__class__.__name__))
+            if fail_fast:
+                failure = type(exc).__name__
+                impacts.extend(_failed_impact(scope, "前序资产失败，未发送请求")
+                               for scope in ASSET_SCOPES[asset_index + 1:])
+                break
 
-    if impacts and all(item["analysis_state"] == "analysis_failed" for item in impacts):
+    if not fail_fast and impacts and all(item["analysis_state"] == "analysis_failed" for item in impacts):
         raise RuntimeError("四资产影响分析全部失败；任务不得标记为 completed")
 
     if stage_callback:
@@ -211,7 +252,10 @@ def run_event_analysis(
         data_cutoff_at=cutoff,
         lease_token=lease_token,
         run_id=run_id,
+        **({"task_status": "failed"} if failure else {}),
     )
+    if failure:
+        raise EventAnalysisFailed("资产分析失败；已保留成功资产与失败状态，批次停止")
 
 
 def enqueue_news_analysis(

@@ -1,0 +1,29 @@
+{
+  "url": "https://customer-data.example.com/v1/observations",
+  "source": "customer_authorized_market",
+  "auth_mode": "bearer",
+  "credential_env": "CUSTOMER_MARKET_TOKEN",
+  "timeout_seconds": 10,
+  "max_response_bytes": 1000000,
+  "records_path": "data.observations",
+  "field_map": {
+    "asset_scope": "asset",
+    "instrument_id": "symbol",
+    "metric": "metric",
+    "dataset_kind": "dataset_kind",
+    "value": "quote.value",
+    "unit": "quote.unit",
+    "observed_at": "time.observed_at",
+    "available_at": "time.available_at",
+    "available_at_basis": "time.available_at_basis",
+    "quality_status": "quality.status"
+  },
+  "asset_map": {
+    "CGB": "cn_gov_bond",
+    "AAA_MTN": "credit_bond",
+    "CFFEX": "cn_treasury_futures",
+    "UST": "us_treasury"
+  },
+  "instrument_map": {},
+  "static_fields": {}
+}

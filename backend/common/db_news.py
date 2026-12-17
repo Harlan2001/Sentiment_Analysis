@@ -2,6 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 
+from backend.analysis.batch_policy import NEWS_FLOOR, NewsCursor, batch_datetime
 from backend.common.database import build_in_placeholders, get_db_connection
 
 
@@ -15,28 +16,36 @@ class NewsQueries:
         start_time: Optional[str] = None,
         end_time: Optional[str] = None,
         news_ids: Optional[List[int]] = None,
+        model_name: Optional[str] = None,
+        cursor: Optional[NewsCursor] = None,
     ) -> List[Dict[str, Any]]:
         """根据执行模式获取待处理新闻。"""
+        from backend.config.config import get_default_analysis_model_name
+
+        if mode not in {"model_missing", "force_rerun"}:
+            raise ValueError(f"不支持的 mode: {mode}")
+        if limit is None or limit <= 0:
+            raise ValueError("选数必须提供正数上限")
+        selected_model = model_name or get_default_analysis_model_name()
+        start = max(batch_datetime(start_time), NEWS_FLOOR) if start_time else NEWS_FLOOR
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                conditions: List[str] = []
-                params: List[Any] = []
+                cur.execute("START TRANSACTION READ ONLY")
+                conditions: List[str] = ["n.pub_time >= %s"]
+                params: List[Any] = [start]
 
                 if mode == "model_missing":
-                    # 只挑完全没有分析记录的新闻（任何模型都没有），
-                    # 避免历史旧新闻被反复 re-analysis
                     conditions.append(
-                        "NOT EXISTS (SELECT 1 FROM analysis a WHERE a.news_id = n.id)"
+                        "NOT EXISTS (SELECT 1 FROM analysis a WHERE a.news_id = n.id AND a.model = %s)"
                     )
-                elif mode != "force_rerun":
-                    raise ValueError(f"不支持的 mode: {mode}")
-
-                if start_time:
-                    conditions.append("n.pub_time >= %s")
-                    params.append(start_time)
+                    params.append(selected_model)
                 if end_time:
                     conditions.append("n.pub_time <= %s")
                     params.append(end_time)
+
+                if cursor:
+                    conditions.append("(n.pub_time < %s OR (n.pub_time = %s AND n.id < %s))")
+                    params.extend([cursor.pub_time, cursor.pub_time, cursor.news_id])
 
                 if news_ids:
                     conditions.append(f"n.id IN ({build_in_placeholders(news_ids)})")
@@ -48,7 +57,7 @@ class NewsQueries:
                     SELECT n.id, n.pub_time
                     FROM news n
                     WHERE {where_clause}
-                    ORDER BY n.pub_time ASC, n.id ASC
+                    ORDER BY n.pub_time DESC, n.id DESC
                 """
                 if limit is not None:
                     sql += "\n                    LIMIT %s"

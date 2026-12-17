@@ -66,12 +66,13 @@ class EventAnalysisRepository(BaseRepository):
         return serialize_row(row)
 
     def upsert_news_evidence(self, news: dict[str, Any]) -> dict[str, Any]:
-        content = str(news.get("content") or "").strip()
+        raw_content = str(news.get("content") or "")
+        content = raw_content.strip()
         excerpt = content[:12000] or str(news.get("title") or "")
         import hashlib
 
         content_hash = hashlib.sha256(
-            f"{news.get('title') or ''}\n{content}".encode("utf-8")
+            f"{news.get('title') or ''}\n{raw_content}".encode("utf-8")
         ).hexdigest()
         source_version = content_hash[:32]
         available_at = news.get("pub_time") or datetime.now()
@@ -207,7 +208,10 @@ class EventAnalysisRepository(BaseRepository):
         data_cutoff_at: datetime | str,
         lease_token: str,
         run_id: int,
+        task_status: str = "completed",
     ) -> None:
+        if task_status not in {"completed", "failed"}:
+            raise ValueError("无效事件任务终态")
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 for asset_scope in {item["asset_scope"] for item in impacts}:
@@ -266,11 +270,14 @@ class EventAnalysisRepository(BaseRepository):
                     )
                 affected = cursor.execute(
                     """UPDATE research_event_analysis_task
-                          SET event_id=%s, status='completed', stage='succeeded',
-                              error_message=NULL, lease_token=NULL, lease_expires_at=NULL,
+                          SET event_id=%s, status=%s, stage=%s,
+                              error_message=%s, lease_token=NULL, lease_expires_at=NULL,
                               active_run_id=NULL, completed_at=CURRENT_TIMESTAMP(6)
-                        WHERE id=%s AND status='analyzing' AND lease_token=%s""",
-                    (event_id, task_id, lease_token),
+                        WHERE id=%s AND status='analyzing' AND lease_token=%s
+                          AND active_run_id=%s AND lease_expires_at>NOW(6)""",
+                    (event_id, task_status, "succeeded" if task_status == "completed" else "failed",
+                     None if task_status == "completed" else "部分或全部资产失败；已保留阶段结果",
+                     task_id, lease_token, run_id),
                 )
                 if affected != 1:
                     conn.rollback()
@@ -278,13 +285,14 @@ class EventAnalysisRepository(BaseRepository):
                 finish_task_run(
                     conn,
                     run_id,
-                    "succeeded",
+                    "succeeded" if task_status == "completed" else "failed",
                     processed_count=len(impacts),
                     result={"event_id": event_id, "impact_count": len(impacts)},
                 )
-                add_task_event(
-                    conn, run_id, "succeeded", "公共事件及四资产影响已保存", status="succeeded"
-                )
+                add_task_event(conn, run_id,
+                    "succeeded" if task_status == "completed" else "failed",
+                    "公共事件及资产状态已保存",
+                    status="succeeded" if task_status == "completed" else "failed")
             conn.commit()
 
     def list_impacts_by_news_ids(self, news_ids: list[int]) -> dict[int, list[dict[str, Any]]]:
