@@ -44,6 +44,7 @@ export const ROUTES: RouteMeta[] = [
   { path: '/backtest', title: '事件研究', tabLabel: '事件研究', brandTitle: true, group: '市场板块', track: true },
   { path: '/strategy', title: '策略生成', tabLabel: '策略生成', brandTitle: true, group: '市场板块', track: true },
   { path: '/strategy/prompt', title: '策略生成', shellTitle: '策略生成' },
+  { path: '/strategy/research', title: '策略研究证据', tabLabel: '策略研究', brandTitle: true, group: '市场板块', track: true },
   // ── FICC 扩展（追加于末尾，不打乱既有标签顺序） ──
   { path: '/futures', title: '期货持仓', shellTitle: '期货持仓' },
   { path: '/credit-spread', title: '信用利差', shellTitle: '信用利差' },
@@ -213,7 +214,7 @@ export const SECTION_GROUPS: {
   {
     id: 'strategy',
     label: '策略验证',
-    routes: ['/backtest', ...(STRATEGY_GENERATION_ENABLED ? ['/strategy'] : [])],
+    routes: ['/backtest', '/strategy/research', ...(STRATEGY_GENERATION_ENABLED ? ['/strategy'] : [])],
   },
 ]
 

@@ -1,5 +1,37 @@
 import { request } from './client'
 
+export type StrategyStages = {
+  generation: 'succeeded' | 'failed' | 'not_started'
+  code_review: 'passed' | 'rejected' | 'not_started'
+  sandbox: 'succeeded' | 'failed' | 'timed_out' | 'blocked' | 'not_started'
+  experimental_backtest: 'passed' | 'blocked' | 'failed'
+  formal_backtest: 'passed' | 'blocked'
+}
+
+export type StrategyExecutionResult = {
+  id: string
+  attempt_id: string
+  formal_result: boolean
+  assessment_json: {
+    usage: 'research' | 'development_test'
+    stages: StrategyStages
+    formal_status: 'passed' | 'blocked'
+    experimental_status: 'passed' | 'blocked' | 'failed'
+    reasons: string[]
+  }
+  evidence_json: {
+    usage: 'research' | 'development_test'
+    strategy_content_hash: string | null
+    execution_fingerprint: string | null
+    data_snapshot_version: string
+    proofs: { kind: string; source_version: string }[]
+  }
+}
+
+export function getStrategyExecutionResult(attemptId: string) {
+  return request<StrategyExecutionResult>(`/sapi/research/strategies/attempts/${encodeURIComponent(attemptId)}/result`)
+}
+
 /** 列表卡片所需的最近一轮摘要（后端 build_conversation_summary） */
 export type StrategyConversationSummary = {
   /** 最后一条 assistant 消息状态：idle/pending_confirmation/running/succeeded/failed/timed_out/cancelled */

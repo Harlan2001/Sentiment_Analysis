@@ -1,0 +1,574 @@
+{
+  "api_summaries": [
+    {
+      "path": "/sapi/research/market/overview",
+      "http": 200,
+      "assets": {
+        "cn_gov_bond": {
+          "quality": {
+            "status": "fresh",
+            "latest_observation": "2026-12-11",
+            "warnings": [],
+            "stale_after_days": 7
+          },
+          "calendar": "CN_BOND",
+          "observed_at": "2026-12-11",
+          "instruments": 9,
+          "source": {
+            "code": "chinabond",
+            "name": "中债国债收益率曲线"
+          }
+        },
+        "credit_bond": {
+          "quality": {
+            "status": "partial",
+            "latest_observation": "2026-12-11",
+            "warnings": [
+              "部分信用债观测缺少同日同期限国债，未计算对应信用利差"
+            ],
+            "stale_after_days": 7
+          },
+          "calendar": "CN_BOND",
+          "observed_at": "2026-12-11",
+          "instruments": 6,
+          "source": {
+            "code": "chinabond",
+            "name": "中债中短期票据收益率曲线"
+          }
+        },
+        "cn_treasury_futures": {
+          "quality": {
+            "status": "stale",
+            "latest_observation": "2026-12-02",
+            "warnings": [
+              "最新观测距今 16 个自然日；7 日为展示级新鲜度提示，非数据源 SLA"
+            ],
+            "stale_after_days": 7
+          },
+          "calendar": "CFFEX",
+          "observed_at": "2026-12-02",
+          "instruments": 4,
+          "source": {
+            "code": "cffex",
+            "name": "中国金融期货交易所成交持仓排名"
+          }
+        },
+        "us_treasury": {
+          "quality": {
+            "status": "stale",
+            "latest_observation": "2026-12-03",
+            "warnings": [
+              "部分美债观测缺少同日同期限中债，未计算对应中美利差",
+              "最新观测距今 15 个自然日；7 日为展示级新鲜度提示，非数据源 SLA"
+            ],
+            "stale_after_days": 7
+          },
+          "calendar": "US_BOND",
+          "observed_at": "2026-12-03",
+          "instruments": 4,
+          "source": {
+            "code": "us_treasury",
+            "name": "美国财政部日度国债收益率曲线"
+          }
+        }
+      }
+    },
+    {
+      "path": "/sapi/research/cn_gov_bond/performance?selector=10Y&horizon=20D",
+      "http": 200,
+      "result_type": "market_performance",
+      "items": [
+        {
+          "instrument_id": "CN_GB_10Y",
+          "target_metric": "yield_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "end_yield_minus_start_yield_times_100",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        }
+      ]
+    },
+    {
+      "path": "/sapi/research/credit_bond/performance?selector=3Y&horizon=20D",
+      "http": 200,
+      "result_type": "market_performance",
+      "items": [
+        {
+          "instrument_id": "CREDIT_CURVE_ALL_3Y",
+          "target_metric": "credit_yield_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "matched_credit_yield_end_minus_start_times_100",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "CREDIT_CURVE_ALL_3Y",
+          "target_metric": "government_yield_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "same_tenor_same_date_government_yield_end_minus_start_times_100",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "CREDIT_CURVE_ALL_3Y",
+          "target_metric": "credit_spread_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "same_tenor_same_date_credit_spread_end_minus_start",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        }
+      ]
+    },
+    {
+      "path": "/sapi/research/cn_treasury_futures/performance?selector=T&horizon=20D",
+      "http": 200,
+      "result_type": "market_performance",
+      "items": [
+        {
+          "instrument_id": "FUT_T",
+          "target_metric": "member_long_short_ratio_change",
+          "quality_status": "insufficient_data",
+          "unit": "ratio",
+          "horizon": "20D",
+          "calculation_method": "end_member_long_short_ratio_minus_start",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "FUT_T",
+          "target_metric": "top20_long_position_change",
+          "quality_status": "insufficient_data",
+          "unit": "contracts",
+          "horizon": "20D",
+          "calculation_method": "end_top20_long_position_minus_start",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "FUT_T",
+          "target_metric": "top20_short_position_change",
+          "quality_status": "insufficient_data",
+          "unit": "contracts",
+          "horizon": "20D",
+          "calculation_method": "end_top20_short_position_minus_start",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        }
+      ]
+    },
+    {
+      "path": "/sapi/research/us_treasury/performance?selector=5Y&horizon=20D",
+      "http": 200,
+      "result_type": "market_performance",
+      "items": [
+        {
+          "instrument_id": "UST_5Y",
+          "target_metric": "us_yield_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "end_us_yield_minus_start_us_yield_times_100",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "UST_5Y",
+          "target_metric": "cn_yield_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "same_date_cn_yield_end_minus_start_times_100",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        },
+        {
+          "instrument_id": "UST_5Y",
+          "target_metric": "cn_us_spread_change",
+          "quality_status": "insufficient_data",
+          "unit": "bp",
+          "horizon": "20D",
+          "calculation_method": "same_date_cn_minus_us_spread_end_minus_start",
+          "calculator_version": "p4-market-performance-v1",
+          "start_at": null,
+          "end_at": null
+        }
+      ]
+    },
+    {
+      "path": "/sapi/forecast/capabilities",
+      "http": 200,
+      "all_registered_targets": 240,
+      "direction_targets": 48,
+      "direction_instruments": 16,
+      "direction_horizons": [
+        "1D",
+        "20D",
+        "5D"
+      ],
+      "capability_statuses": {
+        "engineering_only": 96,
+        "blocked": 144
+      }
+    },
+    {
+      "path": "/sapi/forecast/research-history",
+      "http": 200,
+      "schema_available": true,
+      "items": 240,
+      "states": {
+        "target_not_enabled": 144,
+        "insufficient_samples": 96
+      },
+      "available_state_fields": [
+        "data_cutoff_at",
+        "result_state"
+      ]
+    },
+    {
+      "path": "/sapi/research-events/:id and /sapi/research-factors/:id",
+      "http": 200,
+      "asset": "cgb",
+      "event_id": 19,
+      "factor_id": 23,
+      "event_response_keys": [
+        "asset_impacts",
+        "available_at",
+        "canonical_key",
+        "canonical_title",
+        "created_at",
+        "dedup_version",
+        "event_time",
+        "event_time_precision",
+        "event_type",
+        "evidence",
+        "fact_state",
+        "family_id",
+        "id",
+        "parent_event_id",
+        "published_at",
+        "source_timezone",
+        "summary",
+        "updated_at"
+      ],
+      "factor_response_keys": [
+        "aliases",
+        "applications",
+        "category",
+        "created_at",
+        "description",
+        "direct_conflicts",
+        "events",
+        "factor_type",
+        "historical_effectiveness",
+        "id",
+        "lifecycle",
+        "merged_into_factor_id",
+        "namespace",
+        "scope_type",
+        "stable_key",
+        "standard_name",
+        "status",
+        "transmissions",
+        "updated_at",
+        "valid_from",
+        "valid_to",
+        "version"
+      ]
+    },
+    {
+      "path": "/sapi/research-events/:id and /sapi/research-factors/:id",
+      "http": 200,
+      "asset": "credit",
+      "event_id": 22,
+      "factor_id": 26,
+      "event_response_keys": [
+        "asset_impacts",
+        "available_at",
+        "canonical_key",
+        "canonical_title",
+        "created_at",
+        "dedup_version",
+        "event_time",
+        "event_time_precision",
+        "event_type",
+        "evidence",
+        "fact_state",
+        "family_id",
+        "id",
+        "parent_event_id",
+        "published_at",
+        "source_timezone",
+        "summary",
+        "updated_at"
+      ],
+      "factor_response_keys": [
+        "aliases",
+        "applications",
+        "category",
+        "created_at",
+        "description",
+        "direct_conflicts",
+        "events",
+        "factor_type",
+        "historical_effectiveness",
+        "id",
+        "lifecycle",
+        "merged_into_factor_id",
+        "namespace",
+        "scope_type",
+        "stable_key",
+        "standard_name",
+        "status",
+        "transmissions",
+        "updated_at",
+        "valid_from",
+        "valid_to",
+        "version"
+      ]
+    },
+    {
+      "path": "/sapi/research-events/:id and /sapi/research-factors/:id",
+      "http": 200,
+      "asset": "futures",
+      "event_id": 19,
+      "factor_id": 23,
+      "event_response_keys": [
+        "asset_impacts",
+        "available_at",
+        "canonical_key",
+        "canonical_title",
+        "created_at",
+        "dedup_version",
+        "event_time",
+        "event_time_precision",
+        "event_type",
+        "evidence",
+        "fact_state",
+        "family_id",
+        "id",
+        "parent_event_id",
+        "published_at",
+        "source_timezone",
+        "summary",
+        "updated_at"
+      ],
+      "factor_response_keys": [
+        "aliases",
+        "applications",
+        "category",
+        "created_at",
+        "description",
+        "direct_conflicts",
+        "events",
+        "factor_type",
+        "historical_effectiveness",
+        "id",
+        "lifecycle",
+        "merged_into_factor_id",
+        "namespace",
+        "scope_type",
+        "stable_key",
+        "standard_name",
+        "status",
+        "transmissions",
+        "updated_at",
+        "valid_from",
+        "valid_to",
+        "version"
+      ]
+    },
+    {
+      "path": "/sapi/research-events/:id and /sapi/research-factors/:id",
+      "http": 200,
+      "asset": "ust",
+      "event_id": 21,
+      "factor_id": 24,
+      "event_response_keys": [
+        "asset_impacts",
+        "available_at",
+        "canonical_key",
+        "canonical_title",
+        "created_at",
+        "dedup_version",
+        "event_time",
+        "event_time_precision",
+        "event_type",
+        "evidence",
+        "fact_state",
+        "family_id",
+        "id",
+        "parent_event_id",
+        "published_at",
+        "source_timezone",
+        "summary",
+        "updated_at"
+      ],
+      "factor_response_keys": [
+        "aliases",
+        "applications",
+        "category",
+        "created_at",
+        "description",
+        "direct_conflicts",
+        "events",
+        "factor_type",
+        "historical_effectiveness",
+        "id",
+        "lifecycle",
+        "merged_into_factor_id",
+        "namespace",
+        "scope_type",
+        "stable_key",
+        "standard_name",
+        "status",
+        "transmissions",
+        "updated_at",
+        "valid_from",
+        "valid_to",
+        "version"
+      ]
+    },
+    {
+      "path": "/sapi/research/strategies/preflight",
+      "method": "POST",
+      "http": 200,
+      "instrument_code": "FCT_T_MAIN",
+      "response": {
+        "allowed": false,
+        "business_status": "capability_rejected",
+        "execution_class": "formal",
+        "capability": {
+          "instrument_code": "FCT_T_MAIN",
+          "label": "中金所10年期国债期货连续研究序列",
+          "asset_scope": "china_government_bond_futures",
+          "instrument_kind": "continuous_series",
+          "external_instrument_code": null,
+          "alias_of": null,
+          "market": "CFFEX",
+          "currency": "CNY",
+          "state": "basic_validated",
+          "research_enabled": true,
+          "legacy_generation_enabled": true,
+          "formal_backtest_enabled": false,
+          "evidence": [],
+          "limitations": [
+            "存在非零成交历史记录，但缺少逐时点具体合约映射、换月、成本、保证金和逐日结算的完整独立证据"
+          ],
+          "rejection_reasons": [
+            "存在非零成交历史记录，但缺少逐时点具体合约映射、换月、成本、保证金和逐日结算的完整独立证据"
+          ],
+          "capability_version": 1
+        },
+        "reasons": [
+          "存在非零成交历史记录，但缺少逐时点具体合约映射、换月、成本、保证金和逐日结算的完整独立证据"
+        ],
+        "downstream_action": null
+      },
+      "side_effects": "pure capability check; no execution"
+    }
+  ],
+  "p2_current_by_asset": [
+    {
+      "asset_scope": "cgb",
+      "analysis_state": "impact_identified",
+      "n": 3
+    },
+    {
+      "asset_scope": "credit",
+      "analysis_state": "insufficient_evidence",
+      "n": 4
+    },
+    {
+      "asset_scope": "futures",
+      "analysis_state": "insufficient_evidence",
+      "n": 4
+    },
+    {
+      "asset_scope": "ust",
+      "analysis_state": "insufficient_evidence",
+      "n": 20
+    },
+    {
+      "asset_scope": "cgb",
+      "analysis_state": "insufficient_evidence",
+      "n": 3
+    },
+    {
+      "asset_scope": "credit",
+      "analysis_state": "impact_identified",
+      "n": 2
+    },
+    {
+      "asset_scope": "futures",
+      "analysis_state": "impact_identified",
+      "n": 2
+    },
+    {
+      "asset_scope": "ust",
+      "analysis_state": "impact_identified",
+      "n": 3
+    }
+  ],
+  "p3_qualification": [
+    {
+      "asset_scope": "cgb",
+      "research_eligible": 1,
+      "validation_eligible": 0,
+      "forecast_eligible": 0,
+      "strategy_eligible": 0,
+      "n": 1
+    },
+    {
+      "asset_scope": "futures",
+      "research_eligible": 1,
+      "validation_eligible": 0,
+      "forecast_eligible": 0,
+      "strategy_eligible": 0,
+      "n": 1
+    },
+    {
+      "asset_scope": "ust",
+      "research_eligible": 1,
+      "validation_eligible": 0,
+      "forecast_eligible": 0,
+      "strategy_eligible": 0,
+      "n": 5
+    },
+    {
+      "asset_scope": "credit",
+      "research_eligible": 1,
+      "validation_eligible": 0,
+      "forecast_eligible": 0,
+      "strategy_eligible": 0,
+      "n": 1
+    }
+  ],
+  "p4": [
+    {
+      "state": "insufficient_samples",
+      "n": 8
+    }
+  ],
+  "real_llm_requests": 0,
+  "new_llm_cost": "0",
+  "invoice_reconciliation": "historical_not_reconciled",
+  "mock_responses": 0,
+  "production_connections": 0
+}

@@ -1,0 +1,206 @@
+{
+  "task": "T15",
+  "generated_at_utc": "2026-12-18T05:33:01.299276+00:00",
+  "production_writes_executed": 0,
+  "overall_status": "READY_FOR_T16_APPROVAL",
+  "standards_compliance": {
+    "explicit_schema_qualified_sql": true,
+    "standard_deployment_order": "test_db -> saas_prod -> bigfrontend_prod (per docs/服务器环境与数据库操作规范.md)",
+    "ci_dod_checks": {
+      "ruff": "passed",
+      "uv_lock_check": "passed",
+      "pytest_fast_suite": "1371 passed (0 failed)",
+      "diff_coverage_gate": "100.0% (9/9 >= 60%)",
+      "frontend_typecheck": "passed",
+      "frontend_vitest": "79 files / 391 tests passed"
+    },
+    "editorconfig_lf_utf8": true
+  },
+  "static_sql_guard": {
+    "all_passed": true,
+    "files": {
+      "docs/t15_delivery/bigfrontend/01_precheck_readonly.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 10
+      },
+      "docs/t15_delivery/bigfrontend/02_migrate_incremental.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 15
+      },
+      "docs/t15_delivery/bigfrontend/03_rollback.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 5
+      },
+      "docs/t15_delivery/bigfrontend/04_postcheck_readonly.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 7
+      },
+      "docs/t15_delivery/saas/01_precheck_readonly.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 9
+      },
+      "docs/t15_delivery/saas/02_migrate_incremental.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 15
+      },
+      "docs/t15_delivery/saas/03_rollback.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 5
+      },
+      "docs/t15_delivery/saas/04_postcheck_readonly.sql": {
+        "passed": true,
+        "errors": [],
+        "statement_count": 7
+      }
+    },
+    "schema_full_parity": {
+      "llm_usage_log.audit_json_in_schema_full": true,
+      "users.agreement_version_in_schema_full": true,
+      "users.agreement_accepted_at_in_schema_full": true
+    }
+  },
+  "secret_scan": {
+    "passed": true,
+    "scanned_file_count": 13,
+    "findings": []
+  },
+  "environments": {
+    "saas_prod": {
+      "standard_order": 1,
+      "target": "172.18.0.4:24336 / Sentiment_analysis (via SSH 114.67.114.200:2222, app 172.18.0.23, db_user zl_dev)",
+      "audit_mode": "T01_BASELINE_2026-12-14_PLUS_LOCAL_SQL_SYNTAX_DRYRUN",
+      "live_connection_note": "Local workspace has no release/ SSH credentials; must execute docs/t15_delivery/saas/01_precheck_readonly.sql live on bastion immediately before T16.",
+      "t01_mysql_version": "8.0.46",
+      "t01_base_table_count": 94,
+      "t01_total_column_count": 1177,
+      "expected_column_count_after_migration": 1178,
+      "expected_missing_columns": [
+        "llm_usage_log.audit_json"
+      ],
+      "t01_already_present_columns": [
+        "users.agreement_version",
+        "users.agreement_accepted_at"
+      ],
+      "t01_llm_usage_log_rows": 3968,
+      "innodb_trx_privilege_omitted": true,
+      "ddl_algorithm": "ALGORITHM=INSTANT (InnoDB MySQL 8.0.46 nullable column append)",
+      "precheck_sql_syntax_verified_on_mysql8": true,
+      "postcheck_sql_syntax_verified_on_mysql8": true
+    },
+    "bigfrontend_prod": {
+      "standard_order": 2,
+      "target": "10.253.50.134:3306 / Sentiment_analysis (app 10.253.50.112)",
+      "audit_mode": "LIVE_READ_ONLY_SNAPSHOT",
+      "mysql_version": "8.0.13",
+      "server_uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+      "base_table_count": 94,
+      "total_column_count": 1177,
+      "expected_column_count_after_migration": 1178,
+      "missing_columns": [
+        "llm_usage_log.audit_json"
+      ],
+      "already_present_columns": [
+        "users.agreement_version",
+        "users.agreement_accepted_at"
+      ],
+      "exact_row_counts": {
+        "users_exact_rows": 13,
+        "llm_usage_log_exact_rows": 4184
+      },
+      "key_tables_storage": [
+        {
+          "TABLE_NAME": "daily_news_summary_tasks",
+          "ENGINE": "InnoDB",
+          "TABLE_ROWS": 3,
+          "data_kb": 32,
+          "index_kb": 96,
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        },
+        {
+          "TABLE_NAME": "llm_usage_log",
+          "ENGINE": "InnoDB",
+          "TABLE_ROWS": 4217,
+          "data_kb": 432,
+          "index_kb": 768,
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        },
+        {
+          "TABLE_NAME": "task_runs",
+          "ENGINE": "InnoDB",
+          "TABLE_ROWS": 3081,
+          "data_kb": 27152,
+          "index_kb": 128,
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        },
+        {
+          "TABLE_NAME": "users",
+          "ENGINE": "InnoDB",
+          "TABLE_ROWS": 13,
+          "data_kb": 16,
+          "index_kb": 32,
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      ],
+      "active_innodb_trx_count": 1,
+      "task_runs_status_breakdown": [
+        {
+          "status": "completed",
+          "cnt": 2882
+        },
+        {
+          "status": "completed_with_errors",
+          "cnt": 81
+        },
+        {
+          "status": "failed",
+          "cnt": 19
+        },
+        {
+          "status": "running",
+          "cnt": 11
+        },
+        {
+          "status": "succeeded",
+          "cnt": 2
+        }
+      ],
+      "ddl_algorithm": "ALGORITHM=INSTANT (InnoDB MySQL 8.0.13 nullable column append; fallback INPLACE < 0.2s on ~4.2k rows / ~1.2 MB)",
+      "precheck_sql_verified": true,
+      "postcheck_sql_verified_on_migrated_test_db": {
+        "database": "Sentiment_analysis_test",
+        "base_table_count": 94,
+        "total_column_count": 1178,
+        "verified_columns": [
+          "llm_usage_log.audit_json",
+          "users.agreement_version",
+          "users.agreement_accepted_at"
+        ],
+        "llm_usage_log_total": 39,
+        "llm_usage_log_with_audit": 3
+      }
+    }
+  },
+  "t14_blocker_fix_included": {
+    "issue": "daily_news_summary async task failed with 'Query' object has no attribute 'split' and envelope dict return from get_news",
+    "fix_files": [
+      "backend/routers/news.py",
+      "backend/news_summary/service.py",
+      "tests/unit/news_summary/test_service.py",
+      "tests/unit/routers/test_query_news.py"
+    ],
+    "verification": "ruff clean + 1371 backend tests passed + 100.0% diff coverage (9/9) + 391 frontend tests passed"
+  },
+  "raw_readonly_executions": {
+    "bigfrontend_prod_precheck_statements": 10,
+    "bigfrontend_test_postcheck_statements": 7,
+    "saas_precheck_syntax_statements": 9,
+    "saas_postcheck_syntax_statements": 7
+  }
+}

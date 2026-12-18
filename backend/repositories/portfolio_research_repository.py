@@ -16,16 +16,43 @@ from backend.repositories.portfolio_repository import (
 )
 
 POSITION_FIELDS = (
-    "asset_scope", "instrument_id", "position_direction", "original_currency",
-    "target_weight", "quantity", "face_value", "market_value", "cost_basis",
-    "contract_count", "notional_exposure", "margin_amount", "data_as_of",
-    "input_source", "input_parameter_json", "data_quality",
+    "asset_scope",
+    "instrument_id",
+    "position_direction",
+    "original_currency",
+    "target_weight",
+    "quantity",
+    "face_value",
+    "market_value",
+    "cost_basis",
+    "contract_count",
+    "notional_exposure",
+    "margin_amount",
+    "data_as_of",
+    "input_source",
+    "input_parameter_json",
+    "data_quality",
 )
 
 
 class PortfolioResearchRepository(BaseRepository):
     @staticmethod
-    def _lock_parent(cursor: Any, username: str, portfolio_id: str, expected_version: int | None = None, *, require_active: bool = False) -> dict[str, Any]:
+    def _require_test_database(cursor: Any) -> None:
+        """Inspect the actual session target, never an environment-variable claim."""
+        cursor.execute("SELECT DATABASE() AS database_name")
+        target = cursor.fetchone()
+        if not target or not str(target["database_name"]).endswith("_test"):
+            raise PortfolioValidationError("test fixtures may only be saved to an _test database")
+
+    @staticmethod
+    def _lock_parent(
+        cursor: Any,
+        username: str,
+        portfolio_id: str,
+        expected_version: int | None = None,
+        *,
+        require_active: bool = False,
+    ) -> dict[str, Any]:
         cursor.execute(
             "SELECT * FROM research_portfolios WHERE id = %s AND owner_username = %s FOR UPDATE",
             (portfolio_id, username),
@@ -41,7 +68,9 @@ class PortfolioResearchRepository(BaseRepository):
 
     @staticmethod
     def _profile(cursor: Any, portfolio_id: str) -> dict[str, Any]:
-        cursor.execute("SELECT * FROM research_portfolio_profiles WHERE portfolio_id = %s", (portfolio_id,))
+        cursor.execute(
+            "SELECT * FROM research_portfolio_profiles WHERE portfolio_id = %s", (portfolio_id,)
+        )
         return cursor.fetchone() or {
             "portfolio_id": portfolio_id,
             "portfolio_mode": "target_allocation",
@@ -93,19 +122,20 @@ class PortfolioResearchRepository(BaseRepository):
         serialized_positions = []
         for row in positions:
             serialized = serialize_row(row) or {}
-            serialized["input_parameter_json"] = (
-                serialized.get("input_parameter_json") or {}
-            )
+            serialized["input_parameter_json"] = serialized.get("input_parameter_json") or {}
             serialized_positions.append(serialized)
         if not serialized_positions and profile["portfolio_mode"] == "target_allocation":
             serialized_positions = self._legacy_positions(cursor, parent["id"])
         return {
             "portfolio": {
-                "id": parent["id"], "mode": profile["portfolio_mode"],
-                "name": parent["name"], "base_currency": profile["base_currency"],
+                "id": parent["id"],
+                "mode": profile["portfolio_mode"],
+                "name": parent["name"],
+                "base_currency": profile["base_currency"],
                 "hypothetical_capital": profile.get("hypothetical_capital"),
                 "as_of": self._as_of(parent).isoformat(),
-                "input_source": profile["input_source"], "version": int(parent["version"]),
+                "input_source": profile["input_source"],
+                "version": int(parent["version"]),
             },
             "positions": serialized_positions,
         }
@@ -113,7 +143,13 @@ class PortfolioResearchRepository(BaseRepository):
     def get_contract(self, username: str, portfolio_id: str) -> dict[str, Any]:
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                parent = self._lock_parent(cursor, username, portfolio_id)
+                cursor.execute(
+                    "SELECT * FROM research_portfolios WHERE id=%s AND owner_username=%s",
+                    (portfolio_id, username),
+                )
+                parent = cursor.fetchone()
+                if not parent:
+                    raise PortfolioNotFoundError("研究组合不存在或当前用户无权访问")
                 return self._contract(cursor, parent)
 
     def _snapshot(self, cursor: Any, parent: dict[str, Any]) -> None:
@@ -121,7 +157,11 @@ class PortfolioResearchRepository(BaseRepository):
         cursor.execute(
             """INSERT IGNORE INTO research_portfolio_versions
                  (portfolio_id, portfolio_version, snapshot_json) VALUES (%s, %s, %s)""",
-            (parent["id"], int(parent["version"]), json.dumps(snapshot, ensure_ascii=False, default=json_default)),
+            (
+                parent["id"],
+                int(parent["version"]),
+                json.dumps(snapshot, ensure_ascii=False, default=json_default),
+            ),
         )
 
     @staticmethod
@@ -134,10 +174,14 @@ class PortfolioResearchRepository(BaseRepository):
         if affected != 1:
             raise PortfolioVersionConflictError("组合版本已变化，请刷新后重试")
 
-    def save_profile(self, username: str, portfolio_id: str, *, expected_version: int, profile: dict[str, Any]) -> dict[str, Any]:
+    def save_profile(
+        self, username: str, portfolio_id: str, *, expected_version: int, profile: dict[str, Any]
+    ) -> dict[str, Any]:
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                parent = self._lock_parent(cursor, username, portfolio_id, expected_version, require_active=True)
+                parent = self._lock_parent(
+                    cursor, username, portfolio_id, expected_version, require_active=True
+                )
                 self._snapshot(cursor, parent)
                 cursor.execute(
                     """INSERT INTO research_portfolio_profiles
@@ -146,18 +190,30 @@ class PortfolioResearchRepository(BaseRepository):
                        ON DUPLICATE KEY UPDATE portfolio_mode=VALUES(portfolio_mode),
                          base_currency=VALUES(base_currency), hypothetical_capital=VALUES(hypothetical_capital),
                          input_source=VALUES(input_source)""",
-                    (portfolio_id, profile["mode"], profile["base_currency"], profile.get("hypothetical_capital"), profile["input_source"]),
+                    (
+                        portfolio_id,
+                        profile["mode"],
+                        profile["base_currency"],
+                        profile.get("hypothetical_capital"),
+                        profile["input_source"],
+                    ),
                 )
                 self._validate(cursor, parent)
                 self._bump(cursor, parent)
             conn.commit()
         return self.get_contract(username, portfolio_id)
 
-    def add_position(self, username: str, portfolio_id: str, *, expected_version: int, position: dict[str, Any]) -> dict[str, Any]:
+    def add_position(
+        self, username: str, portfolio_id: str, *, expected_version: int, position: dict[str, Any]
+    ) -> dict[str, Any]:
         position_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                parent = self._lock_parent(cursor, username, portfolio_id, expected_version, require_active=True)
+                if (position.get("input_parameter_json") or {}).get("usage") == "test_fixture":
+                    self._require_test_database(cursor)
+                parent = self._lock_parent(
+                    cursor, username, portfolio_id, expected_version, require_active=True
+                )
                 self._snapshot(cursor, parent)
                 values = [
                     json.dumps(position.get(field), ensure_ascii=False, default=json_default)
@@ -167,8 +223,8 @@ class PortfolioResearchRepository(BaseRepository):
                 ]
                 cursor.execute(
                     f"""INSERT INTO research_positions
-                         (id, portfolio_id, {', '.join(POSITION_FIELDS)})
-                       VALUES (%s, %s, {', '.join(['%s'] * len(POSITION_FIELDS))})""",
+                         (id, portfolio_id, {", ".join(POSITION_FIELDS)})
+                       VALUES (%s, %s, {", ".join(["%s"] * len(POSITION_FIELDS))})""",
                     (position_id, portfolio_id, *values),
                 )
                 self._validate(cursor, parent)
@@ -176,13 +232,43 @@ class PortfolioResearchRepository(BaseRepository):
             conn.commit()
         return self.get_contract(username, portfolio_id)
 
-    def update_position(self, username: str, portfolio_id: str, position_id: str, *, expected_version: int, changes: dict[str, Any]) -> dict[str, Any]:
+    def update_position(
+        self,
+        username: str,
+        portfolio_id: str,
+        position_id: str,
+        *,
+        expected_version: int,
+        changes: dict[str, Any],
+    ) -> dict[str, Any]:
         updates = {key: value for key, value in changes.items() if key in POSITION_FIELDS}
         if not updates:
             raise PortfolioValidationError("至少提供一个待修改字段")
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                parent = self._lock_parent(cursor, username, portfolio_id, expected_version, require_active=True)
+                if (changes.get("input_parameter_json") or {}).get("usage") == "test_fixture":
+                    self._require_test_database(cursor)
+                parent = self._lock_parent(
+                    cursor, username, portfolio_id, expected_version, require_active=True
+                )
+                if "input_parameter_json" in updates:
+                    cursor.execute(
+                        "SELECT input_parameter_json FROM research_positions WHERE id=%s AND portfolio_id=%s",
+                        (position_id, portfolio_id),
+                    )
+                    existing = cursor.fetchone()
+                    metadata = (existing or {}).get("input_parameter_json") or {}
+                    if isinstance(metadata, str):
+                        metadata = json.loads(metadata)
+                    replacement = updates["input_parameter_json"] or {}
+                    if (
+                        metadata.get("usage") == "test_fixture"
+                        and replacement.get("usage") != "test_fixture"
+                    ):
+                        raise PortfolioValidationError("test fixture labels cannot be removed")
+                    updates["input_parameter_json"] = json.dumps(
+                        replacement, ensure_ascii=False, default=json_default
+                    )
                 self._snapshot(cursor, parent)
                 assignments = ", ".join(f"{field} = %s" for field in updates)
                 affected = cursor.execute(
@@ -196,12 +282,19 @@ class PortfolioResearchRepository(BaseRepository):
             conn.commit()
         return self.get_contract(username, portfolio_id)
 
-    def delete_position(self, username: str, portfolio_id: str, position_id: str, *, expected_version: int) -> dict[str, Any]:
+    def delete_position(
+        self, username: str, portfolio_id: str, position_id: str, *, expected_version: int
+    ) -> dict[str, Any]:
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                parent = self._lock_parent(cursor, username, portfolio_id, expected_version, require_active=True)
+                parent = self._lock_parent(
+                    cursor, username, portfolio_id, expected_version, require_active=True
+                )
                 self._snapshot(cursor, parent)
-                affected = cursor.execute("DELETE FROM research_positions WHERE id=%s AND portfolio_id=%s", (position_id, portfolio_id))
+                affected = cursor.execute(
+                    "DELETE FROM research_positions WHERE id=%s AND portfolio_id=%s",
+                    (position_id, portfolio_id),
+                )
                 if affected != 1:
                     raise PortfolioNotFoundError("P6 持仓不存在")
                 self._bump(cursor, parent)
@@ -227,17 +320,38 @@ class PortfolioResearchRepository(BaseRepository):
                 rows = [serialize_row(row) or {} for row in cursor.fetchall()]
         return {"current": current, "history": rows}
 
-    def save_risk_run(self, username: str, portfolio_id: str, response: Any, parameter_snapshot_id: str) -> str:
+    def save_risk_run(
+        self, username: str, portfolio_id: str, response: Any, parameter_snapshot_id: str
+    ) -> str:
         current = self.get_contract(username, portfolio_id)
         if int(current["portfolio"]["version"]) != response.portfolio_version:
             raise PortfolioVersionConflictError("组合版本已变化，请刷新后重新计算")
         run_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
+                if (
+                    response.test_only
+                    or any(item.test_only for item in response.results)
+                    or any(
+                        (p.get("input_parameter_json") or {}).get("usage") == "test_fixture"
+                        for p in current.get("positions", [])
+                    )
+                ):
+                    self._require_test_database(cursor)
+                # Serialize with position changes and other calculations before checking idempotency.
+                self._lock_parent(cursor, username, portfolio_id, response.portfolio_version)
+                if response.parameter_digest:
+                    parameter_snapshot_id = "sha256:" + response.parameter_digest
                 cursor.execute(
                     """SELECT id FROM research_risk_runs WHERE portfolio_id=%s AND portfolio_version=%s
                        AND valuation_as_of=%s AND parameter_snapshot_id=%s AND calculation_version=%s""",
-                    (portfolio_id, response.portfolio_version, response.valuation_as_of, parameter_snapshot_id, response.calculation_version),
+                    (
+                        portfolio_id,
+                        response.portfolio_version,
+                        response.valuation_as_of,
+                        parameter_snapshot_id,
+                        response.calculation_version,
+                    ),
                 )
                 old = cursor.fetchone()
                 if old:
@@ -246,13 +360,23 @@ class PortfolioResearchRepository(BaseRepository):
                     status = "not_applicable"
                 elif all(x.result_state == "normal" for x in response.results):
                     status = "normal"
+                elif all(x.result_state == "degraded" for x in response.results):
+                    status = "degraded"
                 elif any(x.value is not None for x in response.results):
                     status = "partial"
                 else:
-                    status = "not_calculable"
+                    status = "missing_data"
                 cursor.execute(
                     "INSERT INTO research_risk_runs (id,portfolio_id,portfolio_version,valuation_as_of,parameter_snapshot_id,calculation_version,status) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                    (run_id, portfolio_id, response.portfolio_version, response.valuation_as_of, parameter_snapshot_id, response.calculation_version, status),
+                    (
+                        run_id,
+                        portfolio_id,
+                        response.portfolio_version,
+                        response.valuation_as_of,
+                        parameter_snapshot_id,
+                        response.calculation_version,
+                        status,
+                    ),
                 )
                 for item in [*response.results, *response.summaries]:
                     coverage = item.coverage
@@ -260,7 +384,32 @@ class PortfolioResearchRepository(BaseRepository):
                         """INSERT INTO research_risk_results
                            (run_id,position_id,asset_scope,instrument_id,risk_type,risk_factor,risk_direction,value,unit,original_currency,market,data_as_of,parameter_source,parameter_version,calculation_method,result_state,data_quality,coverage_numerator,coverage_denominator,coverage_basis,covered_instrument_count,missing_reason,assumptions_json,limitations_json)
                            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (run_id,item.position_id,item.asset_scope,item.instrument_id,item.risk_type,item.risk_factor,item.risk_direction,item.value,item.unit,item.original_currency,item.market,item.data_as_of,item.parameter_source,item.parameter_version,item.calculation_method,item.result_state,item.data_quality,coverage.numerator if coverage else None,coverage.denominator if coverage else None,coverage.basis if coverage else None,coverage.covered_instrument_count if coverage else 0,item.missing_reason,json.dumps(item.assumptions,ensure_ascii=False),json.dumps(item.limitations,ensure_ascii=False)),
+                        (
+                            run_id,
+                            item.position_id,
+                            item.asset_scope,
+                            item.instrument_id,
+                            item.risk_type,
+                            item.risk_factor,
+                            item.risk_direction,
+                            item.value,
+                            item.unit,
+                            item.original_currency,
+                            item.market,
+                            item.data_as_of,
+                            item.parameter_source,
+                            item.parameter_version,
+                            item.calculation_method,
+                            item.result_state,
+                            item.data_quality,
+                            coverage.numerator if coverage else None,
+                            coverage.denominator if coverage else None,
+                            coverage.basis if coverage else None,
+                            coverage.covered_instrument_count if coverage else 0,
+                            item.missing_reason,
+                            json.dumps(item.assumptions, ensure_ascii=False),
+                            json.dumps(item.limitations, ensure_ascii=False),
+                        ),
                     )
             conn.commit()
         return run_id
@@ -323,11 +472,14 @@ class PortfolioResearchRepository(BaseRepository):
                     missing_reason=row.get("missing_reason"),
                     assumptions=assumptions,
                     limitations=limitations,
+                    test_only="test_fixture_only" in limitations,
                 )
             )
         return serialize_row(run) or {}, results
 
-    def save_scenario_run(self, username: str, portfolio_id: str, scenario: Any, response: Any, snapshot_id: str) -> str:
+    def save_scenario_run(
+        self, username: str, portfolio_id: str, scenario: Any, response: Any, snapshot_id: str
+    ) -> str:
         current = self.get_contract(username, portfolio_id)
         if int(current["portfolio"]["version"]) != response.portfolio_version:
             raise PortfolioVersionConflictError("组合版本已变化，请刷新后重新计算")
@@ -341,22 +493,55 @@ class PortfolioResearchRepository(BaseRepository):
                     """INSERT IGNORE INTO research_scenario_definitions
                        (id,owner_username,scenario_type,name,version,shock_set_json,parameter_source,validation_state,effective_from)
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (scenario.id,username,scenario.scenario_type,scenario.name,scenario.version,json.dumps([x.model_dump(mode="json") for x in scenario.shocks],ensure_ascii=False),scenario.parameter_source,scenario.validation_state,scenario.effective_from),
+                    (
+                        scenario.id,
+                        username,
+                        scenario.scenario_type,
+                        scenario.name,
+                        scenario.version,
+                        json.dumps(
+                            [x.model_dump(mode="json") for x in scenario.shocks], ensure_ascii=False
+                        ),
+                        scenario.parameter_source,
+                        scenario.validation_state,
+                        scenario.effective_from,
+                    ),
                 )
-                cursor.execute("SELECT owner_username FROM research_scenario_definitions WHERE id=%s AND version=%s", (scenario.id, scenario.version))
+                cursor.execute(
+                    "SELECT owner_username FROM research_scenario_definitions WHERE id=%s AND version=%s",
+                    (scenario.id, scenario.version),
+                )
                 owner = cursor.fetchone()
                 if not owner or owner["owner_username"] != username:
                     raise PortfolioNotFoundError("情景不存在或当前用户无权访问")
                 cursor.execute(
                     """SELECT id FROM research_scenario_runs WHERE portfolio_id=%s AND portfolio_version=%s AND valuation_as_of=%s AND scenario_definition_id=%s AND scenario_version=%s AND risk_parameter_snapshot_id=%s AND calculation_version=%s""",
-                    (portfolio_id,response.portfolio_version,response.valuation_as_of,scenario.id,scenario.version,snapshot_id,response.calculation_version),
+                    (
+                        portfolio_id,
+                        response.portfolio_version,
+                        response.valuation_as_of,
+                        scenario.id,
+                        scenario.version,
+                        snapshot_id,
+                        response.calculation_version,
+                    ),
                 )
                 old = cursor.fetchone()
                 if old:
                     return str(old["id"])
                 cursor.execute(
                     "INSERT INTO research_scenario_runs (id,portfolio_id,portfolio_version,valuation_as_of,scenario_definition_id,scenario_version,risk_parameter_snapshot_id,calculation_version,status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (run_id,portfolio_id,response.portfolio_version,response.valuation_as_of,scenario.id,scenario.version,snapshot_id,response.calculation_version,response.status),
+                    (
+                        run_id,
+                        portfolio_id,
+                        response.portfolio_version,
+                        response.valuation_as_of,
+                        scenario.id,
+                        scenario.version,
+                        snapshot_id,
+                        response.calculation_version,
+                        response.status,
+                    ),
                 )
                 for item in response.results:
                     coverage = item.coverage
@@ -364,7 +549,23 @@ class PortfolioResearchRepository(BaseRepository):
                         """INSERT INTO research_scenario_results
                            (run_id,position_id,asset_scope,risk_factor,shock_value,shock_unit,calculation_method,estimated_pnl,currency,result_state,coverage_numerator,coverage_denominator,coverage_basis,limitations_json,missing_reason)
                            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (run_id,item.position_id,item.asset_scope,item.risk_factor,item.shock_value,item.shock_unit,item.calculation_method,item.estimated_pnl,item.currency,item.result_state,coverage.numerator if coverage else None,coverage.denominator if coverage else None,coverage.basis if coverage else None,json.dumps(item.limitations,ensure_ascii=False),item.missing_reason),
+                        (
+                            run_id,
+                            item.position_id,
+                            item.asset_scope,
+                            item.risk_factor,
+                            item.shock_value,
+                            item.shock_unit,
+                            item.calculation_method,
+                            item.estimated_pnl,
+                            item.currency,
+                            item.result_state,
+                            coverage.numerator if coverage else None,
+                            coverage.denominator if coverage else None,
+                            coverage.basis if coverage else None,
+                            json.dumps(item.limitations, ensure_ascii=False),
+                            item.missing_reason,
+                        ),
                     )
             conn.commit()
         return run_id
@@ -373,8 +574,14 @@ class PortfolioResearchRepository(BaseRepository):
         self.get_contract(username, portfolio_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute("SELECT * FROM research_risk_runs WHERE portfolio_id=%s ORDER BY created_at DESC", (portfolio_id,))
+                cursor.execute(
+                    "SELECT * FROM research_risk_runs WHERE portfolio_id=%s ORDER BY created_at DESC",
+                    (portfolio_id,),
+                )
                 risks = [serialize_row(row) or {} for row in cursor.fetchall()]
-                cursor.execute("SELECT * FROM research_scenario_runs WHERE portfolio_id=%s ORDER BY created_at DESC", (portfolio_id,))
+                cursor.execute(
+                    "SELECT * FROM research_scenario_runs WHERE portfolio_id=%s ORDER BY created_at DESC",
+                    (portfolio_id,),
+                )
                 scenarios = [serialize_row(row) or {} for row in cursor.fetchall()]
         return {"risk_runs": risks, "scenario_runs": scenarios}

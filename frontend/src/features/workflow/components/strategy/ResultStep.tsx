@@ -4,6 +4,7 @@ import { StrategySummary } from '@/features/workflow/components/StrategySummary'
 import { ValidationSummary } from '@/features/workflow/components/ValidationSummary'
 import type { StrategyWizardApi } from './useStrategyWizard'
 import { Fold } from './Fold'
+import { StrategyStagesPanel } from './StrategyStagesPanel'
 import {
   type BacktestMetric,
   type MetricGroups,
@@ -25,7 +26,7 @@ const CORE_HERO_KEYS = [
 function heroOneLiner(wizard: StrategyWizardApi): string {
   const { resultValidation, selectedVersion } = wizard
   if (resultValidation) {
-    if (resultValidation.verdict === 'passed') return '已通过我方验收门（有成交），以下为回测表现概览。'
+    if (resultValidation.verdict === 'passed') return '旧实验链路报告有成交；尚不能证明 P7 沙箱与正式回测通过。'
     if (resultValidation.verdict === 'no_trade') return '旧实验链路验收未通过：回测 0 成交；P7 正式结果会按零成交原因独立评价。'
     if (resultValidation.verdict === 'backtest_failed') return '验收未通过：平台回测执行失败。'
     return '验收未通过：回测过程异常，详见验收明细。'
@@ -107,7 +108,7 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
     ? '待回测'
     : resultValidation
       ? resultValidation.verdict === 'passed'
-        ? '验收通过'
+        ? '旧实验链路有成交'
         : resultValidation.verdict === 'no_trade'
           ? '无成交（旧链路不合格）'
           : resultValidation.verdict === 'backtest_failed'
@@ -186,6 +187,12 @@ export function ResultStep({ wizard }: { wizard: StrategyWizardApi }) {
           <span className={`sw-badge sw-badge--${verdictTone}`}>{verdictText}</span>
         </div>
       </header>
+
+      <StrategyStagesPanel usage="research" stages={{
+        generation: selectedVersion?.code?.trim() ? 'succeeded' : 'not_started',
+        code_review: 'not_started', sandbox: 'blocked',
+        experimental_backtest: 'blocked', formal_backtest: 'blocked',
+      }} />
 
       {selectedCapability && !selectedCapability.formal_backtest_enabled && (
         <div className="sw-capability-card is-limited" role="note">

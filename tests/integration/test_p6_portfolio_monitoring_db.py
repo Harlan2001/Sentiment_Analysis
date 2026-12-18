@@ -108,7 +108,9 @@ def test_p6_portfolio_version_risk_and_scenario_roundtrip(mysql_conn, clean_tabl
         "alice", "p6-db", risk_run_id
     )
     assert run["portfolio_version"] == 3
-    assert persisted_results[0].value == Decimal("-490.0000000000")
+    # MV and duration alone no longer qualify as real, complete risk parameters.
+    assert persisted_results[0].value is None
+    assert persisted_results[0].result_state == "missing_data"
 
     scenario = ScenarioDefinition(
         scenario_type=ScenarioType.USER_DEFINED,

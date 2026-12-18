@@ -5,6 +5,7 @@ import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 import './market-alpha.css'
 import { MarketDataConnectionPanel } from './MarketDataConnectionPanel'
+import { MarketCommentaryPanel } from './MarketCommentaryPanel'
 
 export type MarketDataAsset = 'cgb' | 'credit' | 'futures' | 'ust'
 
@@ -490,6 +491,7 @@ export function MarketDataOverview({
           各卡片独立显示实际数据日期
         </div>
       </header>
+      <MarketCommentaryPanel />
       <MarketDataConnectionPanel />
       <OverviewAnomalyStrip onOpen={onOpen} onOpenQuickSwitcher={onOpenQuickSwitcher} />
       <div className="market-data-overview-grid">

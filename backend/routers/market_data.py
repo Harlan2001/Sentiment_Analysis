@@ -48,6 +48,18 @@ def data_status():
                "snapshot_key": os.getenv("MARKET_VALIDATION_SNAPSHOT_KEY", "t05-four-assets-20261215")})
 
 
+@router.get("/commentary")
+def market_commentary():
+    """Read a previously generated, source-bound interpretation; never call an LLM on GET."""
+    from backend.market_data.commentary import MarketCommentaryRepository, present
+
+    snapshot = MarketSnapshotRepository().get(
+        os.getenv("MARKET_VALIDATION_SNAPSHOT_KEY", "t05-four-assets-20261215")
+    )
+    result = MarketCommentaryRepository().get(snapshot) if snapshot else None
+    return ok({"state": "available" if result else "not_generated", "commentary": present(result) if result else None})
+
+
 @router.get("/observations", response_model=dict[str, DataReply])
 def data_observations(mode: Literal["customer", "snapshot"] = "customer",
                       asset_scope: str | None = None, limit: int = Query(64, ge=1, le=200)):

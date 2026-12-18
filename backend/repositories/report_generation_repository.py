@@ -299,7 +299,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
                 where_sql = "id = %s AND status = 'running' AND deleted_at IS NULL"
                 params: list[Any] = [model_name, result_markdown, task_id]
                 if lease_token:
-                    where_sql += " AND lease_token = %s"
+                    where_sql += " AND lease_token = %s AND lease_expires_at > NOW(6)"
                     params.append(lease_token)
                 affected = cursor.execute(
                     f"""UPDATE report_generation_tasks

@@ -146,6 +146,38 @@ afterEach(() => {
 })
 
 describe('ReturnsPage — URL 与月历', () => {
+  it('uses Registry futures variety IDs and keeps a changed variety in URL context', async () => {
+    const requested: string[] = []
+    server.use(
+      http.get(`${API_PREFIX}/futures/overview`, () => HttpResponse.json({ data: {
+        varieties: ['TS', 'TF', 'T', 'TL'].map(variety => ({ variety })),
+      } })),
+      http.get(`${API_PREFIX}/futures/trend`, ({ request }) => {
+        requested.push(new URL(request.url).searchParams.get('variety') ?? '')
+        return HttpResponse.json({ data: { series: [] } })
+      }),
+    )
+    renderReturns('/returns?asset=futures&instrument=FUT_TF')
+    await waitFor(() => expect(requested).toContain('TF'))
+    await userEvent.click(screen.getByRole('button', { name: /^30年期国债期货$/ }))
+    await waitFor(() => expect(requested).toContain('TL'))
+    expect(screen.getByLabelText('研究上下文')).toHaveTextContent('FUT_TL')
+    expect(requested).not.toContain('T')
+  })
+  it('keeps a requested UST 5Y selectable even when the provider lacks that tenor', async () => {
+    const terms: string[] = []
+    server.use(http.get(`${API_PREFIX}/treasury/overview`, ({ request }) => {
+      terms.push(new URL(request.url).searchParams.get('term') ?? '')
+      return HttpResponse.json({ data: { available_terms: ['2Y', '10Y', '30Y'], series: [] } })
+    }))
+    renderReturns('/returns?asset=ust&instrument=UST_5Y&horizon=5D')
+    await waitFor(() => expect(terms).toContain('5Y'))
+    expect(screen.getByRole('button', { name: /^5Y$/ })).toHaveClass('active')
+    expect(screen.getByLabelText('研究上下文')).toHaveTextContent('UST_5Y')
+    await userEvent.click(screen.getByRole('button', { name: /^2Y$/ }))
+    await waitFor(() => expect(terms).toContain('2Y'))
+    expect(screen.getByLabelText('研究上下文')).toHaveTextContent('UST_2Y')
+  })
   it('以有效 date 初始化月份和选中日，请求自然月且不发送 selected，提供完整 aria 状态', async () => {
     mockCalendar()
     renderReturns()

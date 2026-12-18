@@ -114,13 +114,14 @@ def test_only_one_worker_can_claim_and_execution_log_is_linked():
     assert any("INSERT INTO task_events" in sql for sql, _ in cursor.calls)
 
 
-def test_recovery_only_selects_running_with_missing_or_expired_lease():
+def test_recovery_only_selects_running_with_proven_expired_lease():
     cursor = FakeCursor()
     queue = FakeQueue(FakeConnection(cursor))
     assert queue.recover_interrupted() == 0
     selects = [sql for sql, _ in cursor.calls if sql.startswith("SELECT id, active_run_id")]
     assert len(selects) == 5
-    assert all("lease_token IS NULL OR lease_expires_at <= NOW(6)" in sql for sql in selects)
+    assert all("lease_token IS NOT NULL AND lease_expires_at <= NOW(6)" in sql for sql in selects)
+    assert all("LIMIT %s FOR UPDATE" in sql for sql in selects)
     assert not any("SET status = 'queued'" in sql for sql, _ in cursor.calls)
 
 
@@ -138,6 +139,21 @@ def test_stale_research_lease_rolls_back_instead_of_overwriting_result():
         )
     assert connection.rollbacks == 1
     assert connection.commits == 0
+
+
+def test_recovery_scope_and_limit_are_bound_parameters():
+    cursor = FakeCursor()
+    queue = FakeQueue(FakeConnection(cursor))
+    queue.recover_interrupted(only={'daily_news': [123]}, limit_per_type=3)
+    selects = [(sql, params) for sql, params in cursor.calls if sql.startswith('SELECT')]
+    assert len(selects) == 1
+    assert 'id IN (%s)' in selects[0][0]
+    assert selects[0][1][-2:] == (123, 3)
+    cursor.calls.clear()
+    assert queue.recover_interrupted(only={}) == 0
+    assert not cursor.calls
+    with pytest.raises(ValueError):
+        queue.recover_interrupted(limit_per_type=0)
 
 
 class BoundedQueue:

@@ -137,7 +137,7 @@ async def _run_structured_stage(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 total_tokens=call_total,
-                request_id=run_id,
+                response=response,
                 success=True,
                 latency_ms=elapsed_ms,
             )

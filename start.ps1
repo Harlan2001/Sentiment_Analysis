@@ -40,7 +40,7 @@ if (Test-LocalPortInUse $backendPort) {
 Write-Host "正在启动后端 (FastAPI)..." -ForegroundColor Green
 $backendCmd = "`$Host.UI.RawUI.WindowTitle = 'Sentiment 后端 (FastAPI)'; " +
               "Set-Location '$projectRoot'; " +
-              "& '$pythonExe' -m uvicorn main:app --host 0.0.0.0 --port $backendPort --reload"
+              "& '$pythonExe' -m uvicorn main:app --host 0.0.0.0 --port $backendPort --reload --timeout-keep-alive 10"
 Start-Process powershell -ArgumentList @('-NoExit', '-Command', $backendCmd)
 
 # ---------- 启动前端（独立窗口，标题区分） ----------

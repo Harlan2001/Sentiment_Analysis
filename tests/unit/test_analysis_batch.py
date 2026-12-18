@@ -282,6 +282,8 @@ async def test_network_retries_each_reserve_budget_and_disable_sdk_retries(monke
     from backend.common.llm_call import llm_completion_with_retry
 
     monkeypatch.setattr(llm_completion_with_retry.retry, "wait", wait_none())
+    attempts = []
+    monkeypatch.setattr('backend.common.llm_call.log_llm_usage', lambda **item: attempts.append(item))
     calls = []
     def reserve(cost):
         if len(calls) >= 2:
@@ -294,6 +296,7 @@ async def test_network_retries_each_reserve_budget_and_disable_sdk_retries(monke
     with request_budget(guard), pytest.raises(BatchStopped):
         await llm_completion_with_retry(client, model="test-provider", messages=[], max_tokens=2000)
     assert client.chat.completions.create.await_count == 2
+    assert len(attempts) == 2 and all(not item['success'] for item in attempts)
     assert client.with_options.call_args_list[0].kwargs == {"max_retries": 0}
 
 

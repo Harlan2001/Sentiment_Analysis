@@ -69,6 +69,9 @@ from backend.routers.workbench_sidebar import router as workbench_sidebar_router
 from backend.routers.workbench_users import router as workbench_users_router
 
 app = FastAPI(title="Bond Yield Backend")
+from backend.common.request_trace import RequestTraceMiddleware
+
+app.add_middleware(RequestTraceMiddleware)
 
 logger = logging.getLogger(__name__)
 

@@ -20,6 +20,7 @@ import {
 } from '@/config/routes'
 import { HomeChatDock } from '@/features/market/components/HomeChatDock'
 import { WorkspaceFocusContext } from './WorkspaceFocusContext'
+import { buildResearchUrl, contextFromParams } from '@/features/market/utils/researchContext'
 
 // 懒加载监控看板：其依赖的 ECharts 体积较大，仅在打开时加载
 const MonitorDashboardPanel = lazy(() => import('@/features/monitor/MonitorDashboardPanel'))
@@ -67,6 +68,8 @@ const HOME_CHAT_PLACEHOLDERS: Record<string, string> = {
 }
 export function WorkbenchShell() {
   const location = useLocation()
+  const researchContext = contextFromParams(new URLSearchParams(location.search))
+  const sectionUrl = (path: string) => buildResearchUrl(path, researchContext)
   const navigate = useNavigate()
   const [projects, setProjects] = useState<SidebarProject[]>([])
   const [recent, setRecent] = useState<Conversation[]>([])
@@ -525,7 +528,7 @@ export function WorkbenchShell() {
               {SECTION_GROUPS.map((group) => (
                 <NavLink
                   key={group.id}
-                  to={group.routes[0]}
+                  to={sectionUrl(group.routes[0])}
                   className={`workspace-group-tab${!isResearchHome && group.id === activeSectionGroup.id ? ' active' : ''}`}
                 >
                   {group.label}
@@ -536,7 +539,7 @@ export function WorkbenchShell() {
               {activeSectionTabs.map((tab) => (
                 <NavLink
                   key={tab.to}
-                  to={tab.to}
+                  to={sectionUrl(tab.to)}
                   className={({ isActive }) => `workspace-tab${isActive ? ' active' : ''}`}
                 >
                   {tab.name}

@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import threading
 
 import numpy as np
 
@@ -15,13 +16,16 @@ logger = logging.getLogger(__name__)
 
 # 全局单例实例
 _faiss_store_instance = None
+_faiss_store_lock = threading.Lock()
 
 
 def get_faiss_store() -> "FaissStore":
     """获取 FaissStore 单例实例（避免重复加载模型）"""
     global _faiss_store_instance
     if _faiss_store_instance is None:
-        _faiss_store_instance = FaissStore()
+        with _faiss_store_lock:
+            if _faiss_store_instance is None:
+                _faiss_store_instance = FaissStore()
     return _faiss_store_instance
 
 
@@ -53,14 +57,15 @@ class FaissStore:
         if self.loaded:
             return
 
-        self.loaded = True  # 只设一次
-
         if os.path.exists(INDEX_PATH) and os.path.exists(ID_MAP_PATH):
             logger.info("Loading FAISS index from disk...")
-            self.index = self._faiss.read_index(str(INDEX_PATH))
+            # Python opens Unicode Windows paths; FAISS's native fopen may not.
+            with open(INDEX_PATH, "rb") as stream:
+                self.index = self._faiss.read_index(self._faiss.PyCallbackIOReader(stream.read))
             with open(ID_MAP_PATH, "r", encoding="utf-8") as f:
                 self.id_map = json.load(f)
             self.id_set = set(self.id_map)
+        self.loaded = True
 
     def add(self, news_id: int, text: str) -> bool:
         self.load()
@@ -146,7 +151,8 @@ class FaissStore:
         # 保存前确保目录存在
         os.makedirs(os.path.dirname(INDEX_PATH), exist_ok=True)
 
-        self._faiss.write_index(self.index, str(INDEX_PATH))
+        with open(INDEX_PATH, "wb") as stream:
+            self._faiss.write_index(self.index, self._faiss.PyCallbackIOWriter(stream.write))
 
         with open(ID_MAP_PATH, "w", encoding="utf-8") as f:
             json.dump(self.id_map, f, ensure_ascii=False)

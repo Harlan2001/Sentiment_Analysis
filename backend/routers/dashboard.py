@@ -576,13 +576,9 @@ def trigger_all_profiles_compute(_a=Depends(admin_check)):
 @router.get("/token/overview")
 def token_overview(_a=Depends(admin_check)):
     """Token 消耗全局汇总（今日/本月/总计 + 按来源分组，仅管理员）"""
-    cache_key = "token__"
-    cached = read_cache(cache_key)
-    if cached:
-        return cached
     data = get_token_overview(manager_department="", manager_company="")
     data["_ts"] = datetime.now().isoformat()
-    write_cache(data, cache_key)
+    data['token_scope'] = 'all_recorded_attempts_not_invoice'
     return data
 
 
@@ -663,19 +659,19 @@ def my_usage_overview(request: Request, _a=Depends(admin_check)):
         }
 
     today = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND DATE(created_at)=CURDATE() AND success=1",
+        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND DATE(created_at)=CURDATE()",
         username,
     )
     month = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND YEAR(created_at)=YEAR(CURDATE()) AND MONTH(created_at)=MONTH(CURDATE()) AND success=1",
+        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND YEAR(created_at)=YEAR(CURDATE()) AND MONTH(created_at)=MONTH(CURDATE())",
         username,
     )
     total = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND success=1",
+        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s",
         username,
     )
     calls = safe_one(
-        "SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND success=1",
+        "SELECT COUNT(*) FROM llm_usage_log WHERE username=%s",
         username,
     )
     today_calls = safe_one(
@@ -688,7 +684,41 @@ def my_usage_overview(request: Request, _a=Depends(admin_check)):
         "total_tokens": total,
         "total_calls": calls,
         "today_calls": today_calls,
+        "successful_calls": safe_one('SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND success=1', username),
+        "failed_calls": safe_one('SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND success=0', username),
+        "token_scope": "all_recorded_attempts_not_invoice",
     }
+
+
+@router.get('/usage/audit')
+def usage_audit(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), _a=Depends(admin_check)):
+    """Admin-only numeric usage/provenance. No prompts, response text or fabricated invoices."""
+    from backend.common.usage_audit import audit_column_available
+
+    present = audit_column_available()
+    column = 'audit_json' if present else 'NULL'
+    rows = execute_query(
+        f'SELECT id,call_source,model_name,provider_model,prompt_tokens,completion_tokens,total_tokens,'
+        f'request_id,success,latency_ms,created_at,{column} FROM llm_usage_log ORDER BY id DESC LIMIT %s OFFSET %s',
+        (limit, offset),
+    )
+    items = []
+    keys = ('version', 'local_call_id', 'operation_id', 'recorded_at_utc', 'provider_http_status', 'provider_request_id', 'provider_response_id',
+            'endpoint_fingerprint', 'usage_status', 'estimate_status', 'price_snapshot',
+            'estimated_amount', 'billed_amount', 'reconciliation_status')
+    for row in rows:
+        metadata = json.loads(row[11]) if isinstance(row[11], str) else row[11]
+        audit = {k: metadata.get(k) for k in keys} if isinstance(metadata, dict) else {
+            'version': 'legacy_untracked', 'usage_status': 'legacy_unverified',
+            'estimated_amount': None, 'billed_amount': None,
+            'reconciliation_status': 'legacy_unverified',
+        }
+        items.append(dict(zip(('id','call_source','model_name','provider_model','prompt_tokens',
+                             'completion_tokens','total_tokens','recorded_request_id','success',
+                             'latency_ms','created_at'), row[:11], strict=True)) | {'audit': audit})
+    return {'data': {'items': items, 'schema_status': 'ready' if present else 'migration_required',
+            'amount_scope': 'estimates_are_not_provider_invoices',
+            'legacy_rows_are_not_backfilled': True}}
 
 
 @router.get("/my-usage/trend")
@@ -704,7 +734,7 @@ def my_usage_trend(
 
     rows = execute_query(
         """SELECT DATE(created_at)d, model_name, COALESCE(SUM(total_tokens),0)t
-        FROM llm_usage_log WHERE username=%s AND success=1
+        FROM llm_usage_log WHERE username=%s
         AND created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY)
         GROUP BY d, model_name ORDER BY d""",
         (username, days),
@@ -749,7 +779,7 @@ def my_usage_behavior(request: Request, _a=Depends(admin_check)):
     # 模型使用偏好（近30天，仅 chat 来源）
     model_rows = execute_query(
         """SELECT model_name, COALESCE(SUM(total_tokens),0)t FROM llm_usage_log
-        WHERE username=%s AND success=1 AND call_source='chat'
+        WHERE username=%s AND call_source='chat'
         AND created_at>=DATE_SUB(NOW(),INTERVAL 30 DAY)
         GROUP BY model_name ORDER BY t DESC""",
         (username,),

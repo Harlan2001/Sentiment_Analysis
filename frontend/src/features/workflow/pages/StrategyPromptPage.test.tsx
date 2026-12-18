@@ -305,7 +305,7 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('验收通过')).toBeTruthy()
+    expect(await screen.findByText('旧实验链路有成交')).toBeTruthy()
     expect(screen.getByText('总订单数')).toBeTruthy()
     expect(screen.getByText('实验执行结果')).toBeInTheDocument()
     expect(screen.getByText('非正式回测')).toBeInTheDocument()
@@ -360,7 +360,7 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     expect(await screen.findByText('新版概要：趋势跟随')).toBeTruthy()
     const selector = screen.getByRole('combobox', { name: '选择结果版本' })
     expect((selector as HTMLSelectElement).value).toBe('22')
-    expect(screen.getByText('验收通过')).toBeTruthy()
+    expect(screen.getByText('旧实验链路有成交')).toBeTruthy()
     expect(screen.getByText('NEW_CODE_V2')).toBeTruthy()
     expect(screen.getByRole('heading', { name: '回测代码 · 版本 2 · Python' })).toBeTruthy()
     expect(document.querySelector('.sw-hero-metrics')?.textContent).toContain('31')
@@ -371,7 +371,7 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
 
     expect(await screen.findByText('旧版概要：均值回归')).toBeTruthy()
     expect(screen.getByText('回测失败')).toBeTruthy()
-    expect(screen.queryByText('验收通过')).toBeNull()
+    expect(screen.queryByText('旧实验链路有成交')).toBeNull()
     expect(screen.getByText('OLD_CODE_V1')).toBeTruthy()
     expect(screen.queryByText('NEW_CODE_V2')).toBeNull()
     expect(screen.getByRole('heading', { name: '回测代码 · 版本 1 · Python' })).toBeTruthy()
@@ -409,12 +409,12 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('验收通过')).toBeTruthy()
+    expect(await screen.findByText('旧实验链路有成交')).toBeTruthy()
     fireEvent.change(screen.getByRole('combobox', { name: '选择结果版本' }), { target: { value: '11' } })
 
     expect(await screen.findByText('回测通过（未验收）')).toBeTruthy()
     expect(screen.getByText('平台回测通过，但尚未经过我方验收门复核。')).toBeTruthy()
-    expect(screen.queryByText('验收通过')).toBeNull()
+    expect(screen.queryByText('旧实验链路有成交')).toBeNull()
   })
 
   it('版本选择在同版本刷新时保留，出现新版本时回到最新', async () => {

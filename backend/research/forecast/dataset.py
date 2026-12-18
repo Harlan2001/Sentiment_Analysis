@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Iterable
 
 from backend.research.forecast.contracts import (
@@ -21,7 +21,9 @@ BUILDER_VERSION = "p5-direction-dataset-v1"
 
 
 def _digest(prefix: str, payload: object) -> str:
-    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
+    raw = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":")
+    )
     return f"{prefix}:{hashlib.sha256(raw.encode()).hexdigest()[:24]}"
 
 
@@ -106,7 +108,10 @@ def build_direction_dataset(
                 )
         snapshot_payload = [feature.model_dump(mode="json") for feature in features]
         snapshot = FeatureSnapshot(
-            snapshot_id=_digest("feature", {"target": target.target_key, "cutoff": cutoff, "features": snapshot_payload}),
+            snapshot_id=_digest(
+                "feature",
+                {"target": target.target_key, "cutoff": cutoff, "features": snapshot_payload},
+            ),
             target_key=target.target_key,
             as_of=current.observed_at,
             data_cutoff_at=cutoff,
@@ -183,6 +188,7 @@ def purged_time_split(
     *,
     train_ratio: float = 0.6,
     validation_ratio: float = 0.2,
+    embargo: timedelta = timedelta(0),
 ) -> TimeSplit:
     """按时间顺序切分，并清除标签窗口跨越下一分组起点的样本。"""
 
@@ -190,7 +196,30 @@ def purged_time_split(
         raise ValueError("切分比例必须位于0和1之间")
     if train_ratio + validation_ratio >= 1:
         raise ValueError("训练与验证比例之和必须小于1")
-    eligible = sorted((sample for sample in samples if sample.eligible), key=lambda item: item.as_of)
+    if embargo < timedelta(0):
+        raise ValueError("embargo 不得为负")
+    eligible = sorted(
+        (sample for sample in samples if sample.eligible), key=lambda item: item.data_cutoff_at
+    )
+    if len({s.target_key for s in eligible}) > 1:
+        raise ValueError("不得混合目标进行时间切分")
+    if len({s.data_cutoff_at for s in eligible}) != len(eligible):
+        raise ValueError("同一预测时点须先去重")
+    for sample in eligible:
+        snapshot = sample.feature_snapshot
+        if (
+            sample.label_realized_at is None
+            or sample.label_realized_at <= sample.data_cutoff_at
+            or snapshot is None
+            or snapshot.data_cutoff_at > sample.data_cutoff_at
+            or any(
+                f.available_at is None
+                or f.available_at > sample.data_cutoff_at
+                or f.observed_at > sample.data_cutoff_at
+                for f in snapshot.features
+            )
+        ):
+            raise ValueError("时间切分拒绝未来特征、未知可用时间或已知标签")
     if len(eligible) < 3:
         raise ValueError("至少需要3个合格样本进行时间切分")
     train_end = max(1, int(len(eligible) * train_ratio))
@@ -211,9 +240,21 @@ def purged_time_split(
         return kept
 
     if validation:
-        train = purge_before(train, validation[0].as_of)
+        train = purge_before(train, validation[0].data_cutoff_at)
     if test:
-        validation = purge_before(validation, test[0].as_of)
+        validation = purge_before(validation, test[0].data_cutoff_at)
+    embargoed = []
+    for group in (validation, test):
+        boundary = group[0].data_cutoff_at
+        removed = [s for s in group if s.data_cutoff_at < boundary + embargo]
+        embargoed.extend(s.sample_id for s in removed)
+        group[:] = [s for s in group if s not in removed]
     if not train or not validation or not test:
         raise ValueError("清除重叠标签窗口后训练/验证/测试集必须均非空")
-    return TimeSplit(train=train, validation=validation, test=test, purged_sample_ids=purged)
+    return TimeSplit(
+        train=train,
+        validation=validation,
+        test=test,
+        purged_sample_ids=purged,
+        embargoed_sample_ids=embargoed,
+    )

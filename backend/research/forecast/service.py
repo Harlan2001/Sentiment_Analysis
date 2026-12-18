@@ -12,7 +12,7 @@ from backend.research.forecast.baseline import (
 )
 from backend.research.forecast.contracts import ForecastObservation
 from backend.research.forecast.dataset import build_direction_dataset, purged_time_split
-from backend.research.forecast.registry import ForecastCapabilityRegistry
+from backend.research.forecast.registry import REGISTRY_VERSION, ForecastCapabilityRegistry
 from backend.research.market_service import MarketDataService
 from backend.research.profiles import get_asset_profile
 
@@ -34,7 +34,7 @@ class ForecastEngineeringService:
     ) -> dict[str, object]:
         targets = self.registry.list(asset_scope=asset_scope, instrument_id=instrument_id)
         return {
-            "registry_version": "p5-capability-v1",
+            "registry_version": REGISTRY_VERSION,
             "stage_status": "conditional_admission_engineering",
             "targets": [target.model_dump(mode="json") for target in targets],
             "limitations": [
@@ -85,6 +85,12 @@ class ForecastEngineeringService:
         )
         if instrument is None:
             raise ValueError("目标标的没有可用市场序列")
+        if instrument.metric != target.target_metric:
+            return {
+                **self.capability_view(target_key),
+                "dataset": None,
+                "reason": "行情指标不符：会员持仓结构不能替代价格，信用收益率不能替代利差",
+            }
         observations: list[ForecastObservation] = []
         timezone = ZoneInfo(profile.timezone)
         for item in instrument.series:
@@ -133,6 +139,8 @@ class ForecastEngineeringService:
         """供测试环境调用的完整基准流水线；不调用LLM、不自动持久化。"""
 
         target = self.registry.resolve(target_key)
+        if target.target_metric != "yield":
+            raise ValueError("旧开发入口没有合约价格/利差标签；会员持仓结构不能替代价格")
         if target.capability_status == "blocked":
             raise ValueError(target.capability_reason)
         if target.forecast_type != "direction":

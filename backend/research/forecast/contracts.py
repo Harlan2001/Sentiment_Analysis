@@ -7,17 +7,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-AssetScope = Literal[
-    "cn_gov_bond", "credit_bond", "cn_treasury_futures", "us_treasury"
-]
+AssetScope = Literal["cn_gov_bond", "credit_bond", "cn_treasury_futures", "us_treasury"]
 ForecastHorizon = Literal["1D", "5D", "20D"]
 ForecastType = Literal["qualitative", "direction", "probability", "magnitude", "interval"]
-CapabilityStatus = Literal[
-    "legacy_compatible", "engineering_only", "blocked", "formal"
-]
-DataQualification = Literal[
-    "formal", "exploratory", "development_test", "ineligible"
-]
+CapabilityStatus = Literal["legacy_compatible", "engineering_only", "blocked", "formal"]
+DataQualification = Literal["formal", "exploratory", "development_test", "ineligible"]
 ResultState = Literal[
     "normal",
     "degraded",
@@ -26,6 +20,7 @@ ResultState = Literal[
     "target_not_enabled",
     "system_failed",
     "expired",
+    "insufficient_samples",
 ]
 Direction = Literal["up", "down", "flat"]
 
@@ -122,6 +117,7 @@ class TimeSplit(BaseModel):
     validation: list[ForecastSample]
     test: list[ForecastSample]
     purged_sample_ids: list[str] = Field(default_factory=list)
+    embargoed_sample_ids: list[str] = Field(default_factory=list)
     split_version: str = "p5-purged-time-split-v1"
 
 
@@ -205,6 +201,7 @@ class ForecastResult(BaseModel):
             "signal_conflict",
             "target_not_enabled",
             "system_failed",
+            "insufficient_samples",
         }
         if refused and any(
             value is not None
