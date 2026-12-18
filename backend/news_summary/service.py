@@ -12,7 +12,7 @@ from backend.common.llm_call import llm_chat_async
 from backend.common.llm_logger import log_llm_usage
 from backend.config.config import get_analysis_model_info, get_default_analysis_model_name
 from backend.repositories.news_summary_repository import DailyNewsSummaryRepository
-from backend.routers.news import get_news
+from backend.routers.news import query_news
 
 logger = logging.getLogger(__name__)
 
@@ -104,13 +104,17 @@ async def generate_daily_news_summary(
         source_keys = task.get("sources_json") or []
         await stage("loading", "正在读取日期范围内的真实新闻")
         items = await asyncio.to_thread(
-            get_news,
+            query_news,
             date=None,
             start_date=task["start_date"],
             end_date=task["end_date"],
             source=",".join(source_keys) if source_keys else None,
+            keyword=None,
             model=None,
             view="best",
+            include_content=False,
+            limit=None,
+            offset=0,
         )
         source_stats = dict(
             Counter(str(item.get("source") or "数据源") for item in items)
