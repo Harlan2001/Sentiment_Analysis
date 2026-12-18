@@ -284,6 +284,7 @@ def call_llm(prompt: str) -> str:
                 call_source="analysis",
                 model_name=MODEL_NAME,
                 provider_model=MODEL_PROVIDER_MODEL,
+                response=response,
                 prompt_tokens=response.usage.prompt_tokens,
                 completion_tokens=response.usage.completion_tokens,
                 total_tokens=response.usage.total_tokens,
@@ -302,6 +303,7 @@ def call_llm(prompt: str) -> str:
             provider_model=MODEL_PROVIDER_MODEL,
             success=False,
             error_message=str(e),
+            error=e,
             latency_ms=latency_ms,
         )
         return ""
@@ -593,6 +595,7 @@ def main() -> None:
                 task_run_id,
                 status="failed",
                 error_message=str(e),
+            error=e,
             )
             task_conn.commit()
 

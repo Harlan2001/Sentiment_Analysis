@@ -41,7 +41,7 @@ export function MarketDataConnectionPanel() {
     <aside className="market-data-connection" aria-label="客户数据接口与固定验收快照">
       <div className="market-data-connection-head">
         <div>
-          <strong>客户数据接口</strong>
+          <strong>客户 HTTP 数据接口（可选）</strong>
           <p>
             {status.isPending
               ? '正在检查接口配置…'
@@ -49,7 +49,7 @@ export function MarketDataConnectionPanel() {
                 ? '接口配置状态暂不可读取，请联系管理员核对配置'
                 : status.data?.message}
           </p>
-          <small>交付平台、接口和配置；固定快照用于一次性功能验收，无需每日更新。</small>
+          <small>市场卡片读取数据库中的既有行情；此处为可选 HTTP 来源配置。固定快照用于一次性功能验收，无需每日更新。</small>
         </div>
         <div>
           <button
@@ -84,7 +84,7 @@ export function MarketDataConnectionPanel() {
               {!!snapshot.data?.coverage.length && (
                 <div className="market-data-connection-table">
                   <table>
-                    <caption>首批 16 个标的；单日样本不代表历史研究或交易资格</caption>
+                    <caption>首批 16 个标的；固定快照不代表完整历史研究或交易资格</caption>
                     <thead>
                       <tr>
                         <th>资产 / 标的</th>

@@ -1,0 +1,184 @@
+{
+  "identity": {
+    "db": "Sentiment_analysis_test",
+    "ro": 1
+  },
+  "tables": 94,
+  "rows": 1181,
+  "table_deltas": {
+    "credit_curve": 96,
+    "llm_usage_log": 3,
+    "task_runs": 3,
+    "treasury_yield": 72,
+    "yield_data": 96
+  },
+  "active_tasks": 0,
+  "source_flags_unchanged": true,
+  "production_writes": 0,
+  "llm_requests": 3,
+  "prompt_tokens": 14113,
+  "completion_tokens": 2668,
+  "estimated_cost_cny": "0.049570",
+  "billed_amount": null,
+  "attempt_states": [
+    "failed",
+    "completed",
+    "completed"
+  ],
+  "replay_requests": 0,
+  "production_read_only_audit": {
+    "coverage": {
+      "yield_data": [
+        {
+          "selector": "2Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "5Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "10Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "30Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        }
+      ],
+      "credit_curve": [
+        {
+          "selector": "1Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "3Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "5Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        },
+        {
+          "selector": "10Y",
+          "n": 65,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-17"
+        }
+      ],
+      "treasury_yield": [
+        {
+          "selector": "2Y",
+          "n": 56,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-03"
+        },
+        {
+          "selector": "5Y",
+          "n": 0,
+          "first_at": null,
+          "last_at": null
+        },
+        {
+          "selector": "10Y",
+          "n": 56,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-03"
+        },
+        {
+          "selector": "30Y",
+          "n": 56,
+          "first_at": "2026-09-14",
+          "last_at": "2026-12-03"
+        }
+      ],
+      "futures_position": [
+        {
+          "variety": "T",
+          "n": 2371,
+          "last_at": "2026-12-02"
+        },
+        {
+          "variety": "TF",
+          "n": 1896,
+          "last_at": "2026-12-02"
+        },
+        {
+          "variety": "TL",
+          "n": 2387,
+          "last_at": "2026-12-02"
+        },
+        {
+          "variety": "TS",
+          "n": 1434,
+          "last_at": "2026-12-02"
+        }
+      ]
+    },
+    "transaction_mode": "START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY; SELECT/SHOW-only cursor",
+    "production_writes": 0
+  },
+  "test_market_import": {
+    "target": "Sentiment_analysis_test",
+    "production_writes": 0,
+    "source_export_sha256": "69dca15dc60f04f81f1588d12addebe41d6d40cbce7857a5686117c33f07b269",
+    "inserted": {
+      "yield_data": 96,
+      "credit_curve": 96,
+      "treasury_yield": 72
+    },
+    "existing_unchanged": {
+      "yield_data": 24,
+      "credit_curve": 24,
+      "treasury_yield": 18
+    },
+    "snapshot_key": "management-four-assets-20261218",
+    "snapshot_task_id": 372,
+    "snapshot_records": 62,
+    "cutoff": "2026-12-18T02:40:35.905994+00:00",
+    "source_read_at": "2026-12-18T10:40:23+08:00",
+    "real_llm_calls": 0
+  },
+  "browser_passed": true,
+  "images_sha256": {
+    "market-commentary.png": "2710cd4ad03c5bb77dd6e0a65a2cc66cad3c63c9cf6a42f86525c2f4d49cd88a",
+    "four-asset-commentary.png": "439b75912294d6efffa5da8485cc7040750a7c0022767c62965323efb70175a9",
+    "news-four-assets.png": "911c7541f6b67c45e62e27e54b013770cd8d707cc202bae76f706a81ed1350df",
+    "market-source.png": "8fd83935c36fe995aaf787b2017926cecb5f895660872b3fcced1e36f06ca608"
+  },
+  "screenshots_are_original": true,
+  "business_pages": [
+    "/info",
+    "/market",
+    "/news/:id"
+  ],
+  "new_snapshot_key": "management-four-assets-20261218",
+  "global_dispatcher_started": false,
+  "production_deployment_executed": false,
+  "verification": {
+    "backend_fast_tests": 1360,
+    "frontend_tests": 391,
+    "frontend_files": 79,
+    "database_concurrency_test_passed": true,
+    "typecheck_build_passed": true,
+    "read_only_live_browser_passed": true,
+    "public_files_scanned": 9,
+    "log_files_scanned": 39,
+    "credential_leaks": 0,
+    "news_frozen_components_unchanged": true
+  }
+}

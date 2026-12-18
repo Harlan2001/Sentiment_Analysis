@@ -44,6 +44,7 @@ ASSET_FLAGS = {
 }
 
 ROUTE_FEATURE_PREFIXES = (
+    ("/sapi/research/market-data", "market_data"),
     ("/sapi/research-events", "event_research"),
     ("/sapi/research-factors", "factor_research"),
     ("/sapi/forecast", "forecast_research"),
@@ -73,6 +74,8 @@ def feature_decision(feature: str, asset_scope: str | None = None) -> FeatureDec
     env_name, default = FEATURE_FLAGS[feature]
     if not _env_enabled(env_name, default):
         reasons.append(f"运行时旁路已关闭 {feature}")
+    if feature == "dream_strategy_execution" and not os.getenv("P7_PAID_EXECUTION_APPROVAL_REFERENCE", "").strip():
+        reasons.append("付费策略服务缺少独立批准记录")
     canonical: str | None = None
     if asset_scope:
         try:

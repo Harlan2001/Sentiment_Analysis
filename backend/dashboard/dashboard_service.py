@@ -688,15 +688,15 @@ def get_token_overview(
     dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
 
     today_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.success=1 {dept_cond}",
+        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() {dept_cond}",
         *cond_params,
     )
     month_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE YEAR(l.created_at)=YEAR(CURDATE()) AND MONTH(l.created_at)=MONTH(CURDATE()) AND l.success=1 {dept_cond}",
+        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE YEAR(l.created_at)=YEAR(CURDATE()) AND MONTH(l.created_at)=MONTH(CURDATE()) {dept_cond}",
         *cond_params,
     )
     all_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE l.success=1 {dept_cond}",
+        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE 1=1 {dept_cond}",
         *cond_params,
     )
     today_calls = safe_one(
@@ -704,7 +704,7 @@ def get_token_overview(
         *cond_params,
     )
     today_users = safe_one(
-        f"SELECT COUNT(DISTINCT l.user_id) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.user_id>0 AND l.success=1 {dept_cond}",
+        f"SELECT COUNT(DISTINCT l.user_id) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.user_id>0 {dept_cond}",
         *cond_params,
     )
     today_failed = safe_one(
@@ -714,7 +714,7 @@ def get_token_overview(
 
     by_source_rows = execute_query(
         f"""SELECT l.call_source, COALESCE(SUM(l.total_tokens),0) AS t, COUNT(*) AS c
-        FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.success=1 {dept_cond}
+        FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() {dept_cond}
         GROUP BY l.call_source ORDER BY t DESC""",
         *cond_params,
     )
@@ -745,7 +745,7 @@ def get_token_trend(
 
     rows = execute_query(
         f"""SELECT DATE(l.created_at)d, l.model_name, COALESCE(SUM(l.total_tokens),0)t
-        FROM llm_usage_log l {dept_join} WHERE l.success=1 AND l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
+        FROM llm_usage_log l {dept_join} WHERE l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
         GROUP BY d, l.model_name ORDER BY d""",
         tuple(cond_params),
     )
@@ -765,7 +765,7 @@ def get_token_by_model(
 
     rows = execute_query(
         f"""SELECT l.model_name, COALESCE(SUM(l.total_tokens),0)t, COUNT(*)c
-        FROM llm_usage_log l {dept_join} WHERE l.success=1 AND l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
+        FROM llm_usage_log l {dept_join} WHERE l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
         GROUP BY l.model_name ORDER BY t DESC""",
         tuple(cond_params),
     )
@@ -836,7 +836,7 @@ def get_user_token_list(
             COUNT(*) AS total_calls,
             COUNT(DISTINCT CASE WHEN created_at>=DATE_SUB(CURDATE(),INTERVAL 30 DAY) THEN DATE(created_at) END) AS active_days,
             MAX(created_at) AS last_active
-        FROM llm_usage_log WHERE success=1 AND user_id>0
+        FROM llm_usage_log WHERE user_id>0
         GROUP BY user_id
     ) t ON t.user_id=u.id
     WHERE u.is_active=1 {search_cond}
@@ -898,14 +898,14 @@ def get_leader_overview(
     today_tokens = safe_one(
         f"""SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l
         JOIN users u ON u.id=l.user_id
-        WHERE DATE(l.created_at)=CURDATE() AND l.success=1 AND l.user_id>0 {dept_cond}""",
+        WHERE DATE(l.created_at)=CURDATE() AND l.user_id>0 {dept_cond}""",
         *cond_params,
     )
     month_tokens = safe_one(
         f"""SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l
         JOIN users u ON u.id=l.user_id
         WHERE YEAR(l.created_at)=YEAR(CURDATE()) AND MONTH(l.created_at)=MONTH(CURDATE())
-        AND l.success=1 AND l.user_id>0 {dept_cond}""",
+        AND l.user_id>0 {dept_cond}""",
         *cond_params,
     )
 

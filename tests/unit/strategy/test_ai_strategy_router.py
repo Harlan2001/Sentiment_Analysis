@@ -25,6 +25,8 @@ from backend.routers.ai_strategy_generation import router
 
 @pytest.fixture
 def client(monkeypatch):
+    # Every remote generation is mocked in this module; approval itself is tested separately.
+    monkeypatch.setattr(router_module, "require_paid_execution_approval", lambda: None)
     # 本地与 CI 默认无鉴权；显式固定，避免环境差异把 owner 解析打成 401。
     monkeypatch.setattr(router_module, "AUTH_ENABLED", False)
     app = FastAPI()

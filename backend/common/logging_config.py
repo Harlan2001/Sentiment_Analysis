@@ -24,6 +24,8 @@ import os
 from pathlib import Path
 from typing import Optional
 
+from backend.common.redaction import RedactingFormatter
+
 _initialized = False
 
 STANDARD_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -72,6 +74,7 @@ def _build_log_config(log_dir: str, log_level: str, log_max_days: int) -> dict:
         "disable_existing_loggers": False,
         "formatters": {
             "standard": {
+                "()": "backend.common.redaction.RedactingFormatter",
                 "format": STANDARD_FORMAT,
                 "datefmt": STANDARD_DATE_FORMAT,
             },
@@ -210,7 +213,7 @@ def add_logger_daily_file(
     )
     handler.setLevel(level)
     handler.setFormatter(
-        logging.Formatter(STANDARD_FORMAT, datefmt=STANDARD_DATE_FORMAT)
+        RedactingFormatter(STANDARD_FORMAT, datefmt=STANDARD_DATE_FORMAT)
     )
 
     logger = logging.getLogger(logger_name)

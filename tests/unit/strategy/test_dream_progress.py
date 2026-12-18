@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from backend.integrations.dream import service as svc
 from backend.integrations.dream.client import (
     EI_ADD_SESSION,
@@ -20,6 +22,11 @@ from backend.integrations.dream.client import (
     EI_SEND_PROMPT,
     EI_SUBSCRIBE,
 )
+
+
+@pytest.fixture(autouse=True)
+def mock_paid_approval(monkeypatch):
+    monkeypatch.setattr(svc, "require_paid_execution_approval", lambda: None)
 
 
 class TestBacktestLogTail:

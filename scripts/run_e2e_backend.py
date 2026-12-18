@@ -48,4 +48,8 @@ if __name__ == "__main__":
     sys.path.insert(0, str(BASE_DIR))
     import uvicorn
 
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
+    from backend.common.http_runtime import server_keepalive_seconds
+    from backend.common.request_trace import DiagnosticH11Protocol
+
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False,
+                timeout_keep_alive=server_keepalive_seconds(), http=DiagnosticH11Protocol)

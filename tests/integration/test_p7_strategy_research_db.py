@@ -1,118 +1,243 @@
-"""P7 strategy version and execution-attempt persistence against the test database."""
+"""Scoped development_test P7 execution and evidence integration tests."""
 
-from __future__ import annotations
+import json
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
+from backend.repositories import strategy_execution_repository as executor_module
+from backend.repositories.strategy_execution_repository import StrategyExecutionRepository
 from backend.repositories.strategy_research_repository import StrategyResearchRepository
-from backend.strategy.p7_contracts import BacktestEvidence, ExecutionClass, StrategyRequirement
-from backend.strategy.p7_service import assess_backtest, get_capability
+from backend.strategy.p7_contracts import BacktestEvidence, StrategyRequirement
+from backend.strategy.p7_service import assess_backtest, content_hash, get_capability
+from tests.strategy_fixtures import development_strategy_case
 
 pytestmark = pytest.mark.integration
 
-TABLES = (
-    "research_formal_backtest_results",
-    "research_strategy_execution_attempts",
-    "research_strategy_versions",
-    "research_strategy_intelligence_packages",
-    "research_strategy_requirements",
-)
 
-
-@pytest.fixture(autouse=True)
-def _clean(mysql_conn, clean_tables):
+@pytest.fixture
+def p7_case(mysql_conn, test_db_name, request):
     with mysql_conn.cursor() as cursor:
-        for table in TABLES:
-            cursor.execute("SHOW TABLES LIKE %s", (table,))
-            if not cursor.fetchone():
-                pytest.skip(f"测试库尚未包含 {table}，请先由主流程执行 P7 DDL")
-    clean_tables(*TABLES)
+        cursor.execute("SELECT DATABASE()")
+        assert cursor.fetchone()[0] == test_db_name and test_db_name.endswith("_test")
+    owner = "development_test-t12-" + uuid4().hex
 
+    def cleanup():
+        with mysql_conn.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM research_strategy_requirements WHERE owner_username=%s", (owner,)
+            )
+        mysql_conn.commit()
 
-def requirement() -> StrategyRequirement:
-    return StrategyRequirement(
-        name="P7 integration fixture",
-        research_objective="验证版本与执行尝试隔离",
-        instrument_code="FCT_T_MAIN",
-        asset_scope="china_government_bond_futures",
-        direction="long_short",
-        capital_amount=1_000_000,
-        capital_currency="CNY",
-        start_date="2025-01-01",
-        end_date="2025-06-30",
-        signal_rules=["fixture signal"],
-        position_rules=["one contract"],
-        exit_rules=["fixture exit"],
-    )
-
-
-def test_business_version_attempt_retry_result_and_owner_isolation():
-    repository = StrategyResearchRepository()
-    created = repository.create_requirement("alice", requirement())
-    requirement_id = created["id"]
-    package = repository.save_intelligence_package(
-        "alice",
-        requirement_id,
+    request.addfinalizer(cleanup)
+    repo, executor = StrategyResearchRepository(), StrategyExecutionRepository()
+    requirement, code, execution = development_strategy_case()
+    saved = repo.create_requirement(owner, requirement)
+    package = repo.save_intelligence_package(
+        owner,
+        saved["id"],
         {
-            "package_version": "p7-intel-fixture-v1",
-            "data_cutoff": "2025-01-01T00:00:00+00:00",
-            "instrument_code": "FCT_T_MAIN",
+            "usage": "development_test",
+            "package_version": "development_test-intel-v1",
+            "data_cutoff": execution.snapshot.validation_cutoff_at.isoformat(),
+            "instrument_code": requirement.instrument_code,
             "facts": [],
         },
     )
-    assert package["package_version"] == "p7-intel-fixture-v1"
 
-    version = repository.create_version(
-        "alice",
-        requirement_id,
-        package_version="p7-intel-fixture-v1",
-        content_hash="a" * 64,
-        code="self.Buy('FCT_T_MAIN', 1)",
-        code_review_state="passed",
-        code_review_details=[],
-        confirmed=True,
+    def version_for(code=code):
+        return repo.create_version(
+            owner,
+            saved["id"],
+            package_version=package["package_version"],
+            content_hash=content_hash(requirement, package["package_version"], code),
+            code=code,
+            code_review_state="passed",
+            code_review_details=["development_test"],
+            confirmed=True,
+        )
+
+    return SimpleNamespace(
+        owner=owner,
+        repo=repo,
+        executor=executor,
+        request=execution,
+        version_for=version_for,
+        conn=mysql_conn,
+        requirement=saved,
     )
-    assert version["business_version"] == 1
-    assert version["lifecycle_state"] == "confirmed"
 
-    attempt_payload = {
-        "execution_class": "experimental",
-        "idempotency_key": "p7-fixture-attempt-1",
-        "sandbox_profile": "p7-untrusted-python-v1",
-        "network_policy": "dream_only",
-        "timeout_seconds": 900,
-        "memory_limit_mb": 1024,
-        "status": "queued",
-        "failure_reason": None,
+
+def test_generation_version_execution_ledger_and_owner_scoping(p7_case):
+    f = p7_case
+    version = f.version_for()
+    assert f.version_for()["id"] == version["id"]
+    assert len(f.repo.list_versions(f.owner, f.requirement["id"])) == 1
+    result = f.executor.run_development(f.owner, version["id"], f.request)
+    assessment = result["result"]["assessment_json"]
+    assert assessment["stages"] == {
+        "generation": "succeeded",
+        "code_review": "passed",
+        "sandbox": "succeeded",
+        "experimental_backtest": "passed",
+        "formal_backtest": "blocked",
     }
-    first_attempt = repository.create_attempt("alice", version["id"], attempt_payload)
-    duplicate = repository.create_attempt("alice", version["id"], attempt_payload)
-    assert duplicate["id"] == first_attempt["id"]
-    assert repository.list_attempts("alice", version["id"])[0]["attempt_no"] == 1
-    assert repository.list_versions("alice", requirement_id)[0]["business_version"] == 1
+    evidence = result["result"]["evidence_json"]
+    assert evidence["usage"] == "development_test" and evidence["trade_count"] == 2
+    assert evidence["execution_input"]["snapshot"]["usage"] == "development_test"
+    stored = f.repo.get_result(f.owner, result["attempt"]["id"])
+    assert stored["formal_result"] == 0
+    assert stored["assessment_json"] == assessment
+    assert stored["evidence_json"] == evidence
+    assert f.repo.get_result("other-user", result["attempt"]["id"]) is None
+    assert f.repo.get_version("other-user", version["id"]) is None
+    with pytest.raises(LookupError):
+        f.executor.run_development("other-user", version["id"], f.request)
 
-    evidence = BacktestEvidence(
-        instrument_code="FCT_T_MAIN",
-        data_snapshot_version="fixture-prices-v1",
-        trade_count=0,
-        order_count=0,
-        zero_trade_reason="no_signal",
-        raw_log_reference="fixture://log/1",
-    )
-    assessment = assess_backtest(
-        get_capability("FCT_T_MAIN"), ExecutionClass.EXPERIMENTAL, evidence
-    )
-    result = repository.complete_attempt(
-        "alice", first_attempt["id"], evidence, assessment
-    )
-    repeated = repository.complete_attempt(
-        "alice", first_attempt["id"], evidence, assessment
-    )
-    assert repeated["id"] == result["id"]
-    assert result["assessment"]["formal_result"] is False
-    assert repository.get_result("alice", first_attempt["id"])["formal_result"] == 0
 
-    assert repository.get_requirement("bob", requirement_id) is None
-    assert repository.get_version("bob", version["id"]) is None
-    assert repository.get_attempt("bob", first_attempt["id"]) is None
-    assert repository.get_result("bob", first_attempt["id"]) is None
+def test_concurrent_idempotency_and_frozen_input_conflict(p7_case):
+    f = p7_case
+    version = f.version_for()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(
+                lambda _: f.executor.run_development(f.owner, version["id"], f.request), range(2)
+            )
+        )
+    assert results[0]["attempt"]["id"] == results[1]["attempt"]["id"]
+    assert sum(not r["replayed"] for r in results) == 1
+    assert len(f.repo.list_attempts(f.owner, version["id"])) == 1
+    changed = f.request.model_copy(update={"max_steps": 1})
+    with pytest.raises(ValueError, match="idempotency_key_conflict"):
+        f.executor.run_development(f.owner, version["id"], changed)
+
+
+@pytest.mark.parametrize(
+    "code,steps,status",
+    [
+        ("def strategy(bar): buy(1 / 0)", 20000, "failed"),
+        (None, 1, "timed_out"),
+        ("import os\ndef strategy(bar): buy(1)", 20000, "rejected"),
+    ],
+)
+def test_terminal_failure_timeout_and_rejection_are_persisted_and_replayable(
+    p7_case, code, steps, status
+):
+    f = p7_case
+    version = f.version_for(code) if code else f.version_for()
+    request = f.request.model_copy(update={"max_steps": steps})
+    first = f.executor.run_development(f.owner, version["id"], request)
+    assert first["attempt"]["status"] == status
+    assert first["result"]["assessment_json"]["formal_status"] == "blocked"
+    assert first["result"]["assessment_json"]["experimental_status"] != "passed"
+    second = f.executor.run_development(f.owner, version["id"], request)
+    assert second["replayed"] and second["attempt"]["id"] == first["attempt"]["id"]
+
+
+def test_unexpected_executor_error_rolls_back_and_retry_recovers(p7_case, monkeypatch):
+    f = p7_case
+    version = f.version_for()
+    original = executor_module.run_signal_experiment
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("development_test injected executor crash")
+
+    monkeypatch.setattr(executor_module, "run_signal_experiment", crash)
+    with pytest.raises(RuntimeError, match="injected"):
+        f.executor.run_development(f.owner, version["id"], f.request)
+    assert f.repo.list_attempts(f.owner, version["id"]) == []
+    monkeypatch.setattr(executor_module, "run_signal_experiment", original)
+    assert (
+        f.executor.run_development(f.owner, version["id"], f.request)["attempt"]["status"]
+        == "succeeded"
+    )
+
+
+def test_direct_completion_cannot_promote_client_evidence_or_overwrite_result(p7_case):
+    f = p7_case
+    version = f.version_for()
+    executed = f.executor.run_development(f.owner, version["id"], f.request)
+    evidence = BacktestEvidence.model_validate(executed["result"]["evidence_json"])
+    attempt = f.repo.create_attempt(
+        f.owner,
+        version["id"],
+        {
+            "execution_class": "experimental",
+            "idempotency_key": "development_test-untrusted",
+            "sandbox_profile": "p7-untrusted-python-v1",
+            "network_policy": "deny_all",
+            "timeout_seconds": 1,
+            "memory_limit_mb": 64,
+            "status": "queued",
+        },
+    )
+    forged = assess_backtest(get_capability(evidence.instrument_code), "formal", evidence)
+    forged.formal_result = True
+    saved = f.repo.complete_attempt(f.owner, attempt["id"], evidence, forged)
+    assert not saved["assessment"]["formal_result"]
+    assert saved["assessment"]["experimental_status"] == "blocked"
+    assert f.repo.complete_attempt(f.owner, attempt["id"], evidence, forged)["id"] == saved["id"]
+    changed = evidence.model_copy(update={"ending_equity": 1})
+    with pytest.raises(ValueError, match="completion_evidence_conflict"):
+        f.repo.complete_attempt(f.owner, attempt["id"], changed, forged)
+
+
+def test_package_and_draft_confirmation_replay_preserve_frozen_versions(p7_case):
+    f = p7_case
+    package = f.repo.get_intelligence_package(
+        f.owner, f.requirement["id"], "development_test-intel-v1"
+    )
+    replay = f.repo.save_intelligence_package(f.owner, f.requirement["id"], package["package_json"])
+    assert replay["id"] == package["id"]
+    with pytest.raises(ValueError, match="package_version_conflict"):
+        f.repo.save_intelligence_package(
+            f.owner,
+            f.requirement["id"],
+            package["package_json"] | {"facts": ["development_test changed"]},
+        )
+    requirement = StrategyRequirement.model_validate(f.requirement["requirement_json"])
+    code = "def strategy(bar): buy(1)"
+    payload = dict(
+        package_version=package["package_version"],
+        code=code,
+        content_hash=content_hash(requirement, package["package_version"], code),
+        code_review_state="passed",
+        code_review_details=["development_test"],
+    )
+    draft = f.repo.create_version(f.owner, f.requirement["id"], **payload, confirmed=False)
+    confirmed = f.repo.create_version(f.owner, f.requirement["id"], **payload, confirmed=True)
+    assert draft["id"] == confirmed["id"] and confirmed["business_version"] == 1
+    assert confirmed["confirmed_at"] and confirmed["lifecycle_state"] == "confirmed"
+    assert (
+        f.repo.create_version(f.owner, f.requirement["id"], **payload, confirmed=False)[
+            "lifecycle_state"
+        ]
+        == "confirmed"
+    )
+
+
+def test_legacy_read_does_not_upgrade_or_rewrite_historical_evidence(p7_case):
+    f = p7_case
+    result = f.executor.run_development(f.owner, f.version_for()["id"], f.request)
+    legacy = {
+        "formal_result": False,
+        "usage": "development_test",
+        "research_quality": "experimental",
+    }
+    with f.conn.cursor() as cursor:
+        cursor.execute(
+            "UPDATE research_formal_backtest_results SET assessment_json=%s WHERE id=%s AND owner_username=%s",
+            (json.dumps(legacy), result["result"]["id"], f.owner),
+        )
+    loaded = f.repo.get_result(f.owner, result["attempt"]["id"])
+    assert not loaded["formal_result"]
+    assert loaded["assessment_json"]["formal_status"] == "blocked"
+    assert loaded["assessment_json"]["experimental_status"] == "blocked"
+    with f.conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT assessment_json FROM research_formal_backtest_results WHERE id=%s",
+            (result["result"]["id"],),
+        )
+        assert json.loads(cursor.fetchone()[0]) == legacy

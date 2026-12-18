@@ -31,9 +31,7 @@ def observations(count: int = 48, *, with_available_at: bool = True):
     return [
         ForecastObservation(
             observed_at=start + timedelta(days=index),
-            available_at=(
-                start + timedelta(days=index, hours=2) if with_available_at else None
-            ),
+            available_at=(start + timedelta(days=index, hours=2) if with_available_at else None),
             value=2.0 + ((index % 7) - 3) * 0.01 + index * 0.001,
             source="test-source",
             source_version=f"v{index}",
@@ -49,17 +47,13 @@ def target(key: str = "cn_gov_bond:CN_GB_10Y:yield:5D:direction"):
 def test_registry_keeps_assets_targets_horizons_and_types_independent():
     registry = ForecastCapabilityRegistry()
 
-    assert len(registry.list()) == 90
-    assert len(registry.list(asset_scope="us_treasury")) == 45
-    assert target().capability_status == "legacy_compatible"
-    futures = registry.resolve(
-        "cn_treasury_futures:FUT_T:futures_price:1D:direction"
-    )
-    assert futures.capability_status == "blocked"
-    assert "OHLC" in "".join(futures.blockers)
-    probability = registry.resolve(
-        "us_treasury:UST_10Y:yield:5D:probability"
-    )
+    assert len(registry.list()) == 240
+    assert len(registry.list(asset_scope="us_treasury")) == 60
+    assert target().capability_status == "engineering_only"
+    futures = registry.resolve("cn_treasury_futures:FUT_T:futures_price:1D:direction")
+    assert futures.capability_status == "engineering_only"
+    assert "P4" in "".join(futures.blockers)
+    probability = registry.resolve("us_treasury:UST_10Y:yield:5D:probability")
     assert probability.capability_status == "blocked"
     assert probability.evaluation_methods == ["brier_score", "calibration", "coverage_rate"]
 
@@ -86,8 +80,7 @@ def test_feature_snapshots_use_only_information_available_by_cutoff_and_are_repr
     for sample in first.eligible_samples:
         assert sample.feature_snapshot is not None
         assert all(
-            feature.available_at is not None
-            and feature.available_at <= sample.data_cutoff_at
+            feature.available_at is not None and feature.available_at <= sample.data_cutoff_at
             for feature in sample.feature_snapshot.features
         )
         assert sample.label_realized_at is not None

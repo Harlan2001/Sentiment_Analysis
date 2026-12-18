@@ -139,6 +139,7 @@ function LocationProbe() {
 }
 
 function mockCapabilities() {
+  server.use(http.get(`${API_PREFIX}/forecast/research-history`, () => HttpResponse.json({ data: { items: [], schema_available: true } })))
   server.use(http.get(`${API_PREFIX}/forecast/capabilities`, () => HttpResponse.json({
     data: {
       registry_version: 'p5-capability-v1',
@@ -149,8 +150,11 @@ function mockCapabilities() {
   })))
 }
 
-function renderForecast(route = '/forecast') {
+function renderForecast(route = '/forecast', archive = true) {
   mockCapabilities()
+  if (archive && !route.includes('asset=')) {
+    route += `${route.includes('?') ? '&' : '?'}asset=cgb&instrument=CN_GB_10Y&legacy=1`
+  }
   return renderWithProviders(
     <Routes>
       <Route path="/forecast" element={<><ForecastPage /><LocationProbe /></>} />
@@ -282,6 +286,7 @@ describe('ForecastPage', () => {
 
     await screen.findByText('资金面边际转松，T+5收益率下行为主。')
     await userEvent.selectOptions(screen.getByLabelText('预测资产'), 'us_treasury')
+    await userEvent.selectOptions(screen.getByLabelText('预测标的'), 'UST_10Y')
     await waitFor(() => expect(screen.getByTestId('route')).toHaveTextContent('asset=us_treasury'))
     expect(await screen.findByRole('heading', { name: '当前证据不足，尚不能生成正式预测' })).toBeInTheDocument()
     expect(screen.getByText('真实日频收益率可用于测试链路')).toBeInTheDocument()

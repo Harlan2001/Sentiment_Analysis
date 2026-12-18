@@ -54,7 +54,8 @@ class RequestBudget:
         self.record({"prompt_tokens": prompt, "completion_tokens": completion,
                      "cost_estimate_cny": str(cost), "bound_exceeded": exceeded,
                      "usage_available": known if self.strict_usage else usage is not None,
-                     "request_id": str(getattr(response, "_request_id", "") or getattr(response, "id", ""))[:128]})
+                     "request_id": str(getattr(response, "_request_id", "") or "")[:128],
+                     "provider_response_id": str(getattr(response, "id", "") or "")[:128]})
         if self.strict_usage and not known:
             raise BatchStopped("供应商用量未知，保留预留费用并停止；禁止自动重发")
         if exceeded:

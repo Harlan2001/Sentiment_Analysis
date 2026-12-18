@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.common.api_response import ok
 from backend.config.config import API_PREFIX, AUTH_ENABLED
+from backend.repositories.strategy_execution_repository import StrategyExecutionRepository
 from backend.repositories.strategy_research_repository import StrategyResearchRepository
 from backend.strategy.p7_contracts import (
     BacktestEvidence,
@@ -17,6 +19,7 @@ from backend.strategy.p7_contracts import (
     StrategyInstrumentCapability,
     StrategyRequirement,
 )
+from backend.strategy.p7_sandbox import DevelopmentRunRequest, generate_threshold_strategy
 from backend.strategy.p7_service import (
     assess_backtest,
     build_intelligence_package,
@@ -52,6 +55,13 @@ class BacktestAssessmentRequest(BaseModel):
 class StrategyVersionRequest(BaseModel):
     intelligence_package_version: str
     code: str = ""
+    confirmed: bool = False
+
+
+class LocalGenerationRequest(BaseModel):
+    intelligence_package_version: str
+    upper_threshold: Decimal = Field(gt=0, le=1000000)
+    lower_threshold: Decimal = Field(gt=0, le=1000000)
     confirmed: bool = False
 
 
@@ -116,7 +126,10 @@ def create_requirement(request: Request, body: StrategyRequirement):
     capability = get_capability(body.instrument_code)
     if capability.asset_scope != body.asset_scope:
         raise HTTPException(status_code=422, detail="策略需求的资产类型与标的能力登记不一致")
-    return ok(_repository().create_requirement(_owner(request), body))
+    try:
+        return ok(_repository().create_requirement(_owner(request), body))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/requirements/{requirement_id}")
@@ -152,16 +165,18 @@ def save_intelligence_package(
         data_cutoff=body.data_cutoff,
         token_budget=body.token_budget,
     )
-    return ok(
-        _repository().save_intelligence_package(
-            owner, requirement_id, package.model_dump(mode="json")
+    try:
+        return ok(
+            _repository().save_intelligence_package(
+                owner, requirement_id, package.model_dump(mode="json")
+            )
         )
-    )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
 
 @router.post("/requirements/{requirement_id}/versions")
-def create_strategy_version(
-    request: Request, requirement_id: int, body: StrategyVersionRequest
-):
+def create_strategy_version(request: Request, requirement_id: int, body: StrategyVersionRequest):
     owner = _owner(request)
     repository = _repository()
     record = repository.get_requirement(owner, requirement_id)
@@ -197,6 +212,8 @@ def create_strategy_version(
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return ok(result)
 
 
@@ -210,7 +227,12 @@ def create_execution_attempt(request: Request, version_id: str, body: AttemptReq
     if version["lifecycle_state"] != "confirmed":
         raise HTTPException(status_code=409, detail="策略业务版本尚未确认，不能执行")
     decision = preflight(version["instrument_code"], body.execution_class)
-    allowed = bool(decision["allowed"])
+    # Declared sandbox policies are not execution receipts. This legacy entry does
+    # not have an arbitrary-Python or external executor attached.
+    allowed = False
+    decision["allowed"] = False
+    decision["business_status"] = "blocked"
+    decision["reasons"] = [*decision["reasons"], "registered_executor_required"]
     attempt = repository.create_attempt(
         owner,
         version_id,
@@ -220,10 +242,15 @@ def create_execution_attempt(request: Request, version_id: str, body: AttemptReq
             "failure_reason": None if allowed else "；".join(decision["reasons"]),
         },
     )
-    return ok({"attempt": attempt, "preflight": {
-        **decision,
-        "capability": decision["capability"].model_dump(mode="json"),
-    }})
+    return ok(
+        {
+            "attempt": attempt,
+            "preflight": {
+                **decision,
+                "capability": decision["capability"].model_dump(mode="json"),
+            },
+        }
+    )
 
 
 @router.get("/versions/{version_id}/attempts")
@@ -242,14 +269,9 @@ def complete_execution_attempt(request: Request, attempt_id: str, evidence: Back
     attempt = repository.get_attempt(owner, attempt_id)
     if not attempt:
         raise HTTPException(status_code=404, detail="Execution attempt not found")
-    if attempt["status"] == "rejected":
-        raise HTTPException(status_code=409, detail="能力预检已拒绝该执行尝试")
-    assessment = assess_backtest(
-        get_capability(attempt["instrument_code"]),
-        ExecutionClass(attempt["execution_class"]),
-        evidence,
+    raise HTTPException(
+        status_code=409, detail="execution_evidence_must_be_recorded_by_registered_executor"
     )
-    return ok(repository.complete_attempt(owner, attempt_id, evidence, assessment))
 
 
 @router.get("/attempts/{attempt_id}/result")
@@ -276,7 +298,11 @@ def backtest_result_assessment(body: BacktestAssessmentRequest):
 def sandbox_policy():
     return ok(
         {
-            "policy_version": "p7-sandbox-v1",
+            "policy_version": "p7-sandbox-v2",
+            "available_executor": "p7-signal-dsl-v1",
+            "arbitrary_python_execution": "blocked",
+            "execution_scope": "development_test_on_test_database_only",
+            "resource_enforcement": "bounded_AST_quotes_orders_steps_and_deadline; not_OS_process_isolation",
             "generated_code_untrusted": True,
             "filesystem": "deny",
             "environment_variables": "deny",
@@ -289,3 +315,44 @@ def sandbox_policy():
             "idempotency_guarantee": "at_least_once_with_deduplication; external exactly-once is not promised",
         }
     )
+
+
+@router.post("/requirements/{requirement_id}/generate-local")
+def generate_local_strategy(request: Request, requirement_id: int, body: LocalGenerationRequest):
+    try:
+        code = generate_threshold_strategy(body.upper_threshold, body.lower_threshold)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return create_strategy_version(
+        request,
+        requirement_id,
+        StrategyVersionRequest(
+            intelligence_package_version=body.intelligence_package_version,
+            code=code,
+            confirmed=body.confirmed,
+        ),
+    )
+
+
+@router.get("/versions/{version_id}")
+def get_strategy_version(request: Request, version_id: str):
+    version = _repository().get_version(_owner(request), version_id)
+    if not version:
+        raise HTTPException(status_code=404, detail="strategy version not found")
+    return ok(version)
+
+
+@router.post("/versions/{version_id}/development-runs")
+def execute_development_strategy(request: Request, version_id: str, body: DevelopmentRunRequest):
+    try:
+        return ok(
+            StrategyExecutionRepository.from_environment().run_development(
+                _owner(request),
+                version_id,
+                body,
+            )
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

@@ -14,6 +14,11 @@ from backend.integrations.dream import service as svc
 from backend.integrations.dream.client import EI_BACKTEST
 
 
+@pytest.fixture(autouse=True)
+def mock_paid_approval(monkeypatch):
+    monkeypatch.setattr(svc, "require_paid_execution_approval", lambda: None)
+
+
 class _FakeParameter:
     def __init__(self, name="", value="", type=0):
         self.name = name

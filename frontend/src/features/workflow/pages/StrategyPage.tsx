@@ -49,7 +49,7 @@ function turnBadge(summary: StrategyConversationSummary): Badge {
     case 'succeeded':
       switch (summary.verdict) {
         case 'passed':
-          return { text: '验收通过', tone: 'success' }
+          return { text: '旧实验链路有成交', tone: 'success' }
         case 'no_trade':
           return { text: '无成交 · 不合格', tone: 'warning' }
         case 'backtest_failed':
@@ -74,7 +74,7 @@ const STATUS_OPTIONS = [
 
 const VERDICT_OPTIONS = [
   { value: '全部', match: () => true },
-  { value: '验收通过', match: (s: StrategyConversationSummary) => s.verdict === 'passed' },
+  { value: '旧实验链路有成交', match: (s: StrategyConversationSummary) => s.verdict === 'passed' },
   { value: '无成交', match: (s: StrategyConversationSummary) => s.verdict === 'no_trade' },
   { value: '回测失败', match: (s: StrategyConversationSummary) => s.verdict === 'backtest_failed' },
   { value: '回测异常', match: (s: StrategyConversationSummary) => s.verdict === 'backtest_error' },

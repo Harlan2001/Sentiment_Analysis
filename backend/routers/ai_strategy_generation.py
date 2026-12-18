@@ -30,6 +30,10 @@ from backend.strategy.dream_strategy_prompt import (
     resolve_instrument,
 )
 from backend.strategy.p7_service import get_capability
+from backend.strategy.paid_execution import (
+    PaidExecutionNotAuthorized,
+    require_paid_execution_approval,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -371,6 +375,10 @@ async def confirm_prompt_draft(
             status_code=409,
             detail="This prompt draft has already been confirmed or replaced",
         )
+    try:
+        require_paid_execution_approval()
+    except PaidExecutionNotAuthorized as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         user_edited_prompt = apply_user_edited_requirement(
             str(draft.get("system_draft_prompt") or ""), body.edited_prompt

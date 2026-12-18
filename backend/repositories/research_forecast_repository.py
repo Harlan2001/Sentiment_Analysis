@@ -19,11 +19,7 @@ def _json(value: Any) -> str:
 
 
 def _missing_table(exc: Exception) -> bool:
-    return (
-        isinstance(exc, pymysql.err.ProgrammingError)
-        and bool(exc.args)
-        and exc.args[0] == 1146
-    )
+    return isinstance(exc, pymysql.err.ProgrammingError) and bool(exc.args) and exc.args[0] == 1146
 
 
 class ResearchForecastRepository(BaseRepository):
@@ -116,11 +112,17 @@ class ResearchForecastRepository(BaseRepository):
         return model_id
 
     def save_run(self, payload: dict[str, Any]) -> int:
+        if any(
+            payload.get(k) is not None
+            for k in ("probability", "expected_move", "prediction_interval")
+        ):
+            raise ForecastPersistenceError("数值预测尚无独立校准凭证，禁止保存")
         refused = str(payload["result_state"]) in {
             "insufficient_evidence",
             "signal_conflict",
             "target_not_enabled",
             "system_failed",
+            "insufficient_samples",
         }
         if refused and any(
             payload.get(key) is not None
@@ -140,16 +142,33 @@ class ResearchForecastRepository(BaseRepository):
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,
                                %s,%s,%s,%s,%s,%s)""",
                     (
-                        payload["forecast_version"], payload["target_key"], payload["asset_scope"],
-                        payload["instrument_id"], payload["target_metric"], payload["forecast_horizon"],
-                        payload["forecast_type"], payload["result_state"], payload.get("target_direction"),
-                        _json(payload["probability"]) if payload.get("probability") is not None else None,
+                        payload["forecast_version"],
+                        payload["target_key"],
+                        payload["asset_scope"],
+                        payload["instrument_id"],
+                        payload["target_metric"],
+                        payload["forecast_horizon"],
+                        payload["forecast_type"],
+                        payload["result_state"],
+                        payload.get("target_direction"),
+                        _json(payload["probability"])
+                        if payload.get("probability") is not None
+                        else None,
                         payload.get("expected_move"),
-                        _json(payload["prediction_interval"]) if payload.get("prediction_interval") is not None else None,
-                        payload["generated_at"], payload["data_cutoff_at"], payload.get("forecast_start_at"),
-                        payload.get("forecast_end_at"), payload.get("feature_snapshot_id"),
-                        payload.get("dataset_version"), payload.get("model_version"), payload.get("prompt_version"),
-                        payload["environment"], payload["provenance"], _json(payload.get("evidence", [])),
+                        _json(payload["prediction_interval"])
+                        if payload.get("prediction_interval") is not None
+                        else None,
+                        payload["generated_at"],
+                        payload["data_cutoff_at"],
+                        payload.get("forecast_start_at"),
+                        payload.get("forecast_end_at"),
+                        payload.get("feature_snapshot_id"),
+                        payload.get("dataset_version"),
+                        payload.get("model_version"),
+                        payload.get("prompt_version"),
+                        payload["environment"],
+                        payload["provenance"],
+                        _json(payload.get("evidence", [])),
                         _json(payload.get("limitations", [])),
                     ),
                 )
@@ -170,11 +189,19 @@ class ResearchForecastRepository(BaseRepository):
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                        ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)""",
                     (
-                        payload["evaluation_version"], payload["target_key"], payload["model_version"],
-                        payload["dataset_version"], payload["environment"], payload["provenance"],
-                        payload["total_target_count"], payload["evaluated_count"], payload["refusal_count"],
-                        _json(payload.get("metrics", {})), _json(payload.get("denominators", {})),
-                        _json(payload.get("limitations", [])), payload["evaluated_at"],
+                        payload["evaluation_version"],
+                        payload["target_key"],
+                        payload["model_version"],
+                        payload["dataset_version"],
+                        payload["environment"],
+                        payload["provenance"],
+                        payload["total_target_count"],
+                        payload["evaluated_count"],
+                        payload["refusal_count"],
+                        _json(payload.get("metrics", {})),
+                        _json(payload.get("denominators", {})),
+                        _json(payload.get("limitations", [])),
+                        payload["evaluated_at"],
                     ),
                 )
                 evaluation_id = int(cursor.lastrowid)

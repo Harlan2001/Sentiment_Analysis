@@ -97,7 +97,7 @@ afterEach(() => {
 describe('StrategyPage 列表页（S2-1）', () => {
   it('渲染验收徽章、标的模式与成交/年化指标', async () => {
     renderPage()
-    expect(await screen.findByText('验收通过')).toBeTruthy()
+    expect(await screen.findByText('旧实验链路有成交')).toBeTruthy()
     expect(screen.getByText('无成交 · 不合格')).toBeTruthy()
     expect(screen.getByText('待确认')).toBeTruthy()
     expect(screen.getByText(/中金所10年期国债期货 · K线 \/ 1d/)).toBeTruthy()
@@ -111,7 +111,7 @@ describe('StrategyPage 列表页（S2-1）', () => {
 
   it('关键词搜索只保留标题命中的卡片', async () => {
     renderPage()
-    await screen.findByText('验收通过')
+    await screen.findByText('旧实验链路有成交')
     fireEvent.change(screen.getByLabelText('搜索策略'), { target: { value: 'ATR' } })
     expect(screen.queryByText('10Y国债双均线 + 因子门控')).toBeNull()
     expect(screen.getByText('30Y国债ATR通道')).toBeTruthy()
@@ -119,7 +119,7 @@ describe('StrategyPage 列表页（S2-1）', () => {
 
   it('状态筛选“待确认”只留待确认草稿', async () => {
     renderPage()
-    await screen.findByText('验收通过')
+    await screen.findByText('旧实验链路有成交')
     fireEvent.click(screen.getByRole('button', { name: /状态：全部/ }))
     fireEvent.click(screen.getByRole('button', { name: '待确认' }))
     expect(screen.getByText('信用债利差策略草稿')).toBeTruthy()
@@ -128,9 +128,9 @@ describe('StrategyPage 列表页（S2-1）', () => {
 
   it('结论筛选“验收通过”只留通过项', async () => {
     renderPage()
-    await screen.findByText('验收通过')
+    await screen.findByText('旧实验链路有成交')
     fireEvent.click(screen.getByRole('button', { name: /结论：全部/ }))
-    fireEvent.click(screen.getByRole('button', { name: '验收通过' }))
+    fireEvent.click(screen.getByRole('button', { name: '旧实验链路有成交' }))
     expect(screen.getByText('10Y国债双均线 + 因子门控')).toBeTruthy()
     expect(screen.queryByText('30Y国债ATR通道')).toBeNull()
   })
@@ -145,7 +145,7 @@ describe('StrategyPage 列表页（S2-1）', () => {
 
   it('输入想法提交后调用创建接口', async () => {
     renderPage()
-    await screen.findByText('验收通过')
+    await screen.findByText('旧实验链路有成交')
     const textarea = screen.getByPlaceholderText(/输入一句话策略想法/)
     fireEvent.change(textarea, { target: { value: '做一个5/20金叉策略' } })
     fireEvent.submit(document.querySelector('.sw-composer') as HTMLFormElement)
@@ -156,7 +156,7 @@ describe('StrategyPage 列表页（S2-1）', () => {
 
   it('从研究链路进入时预填标的、指标和周期但不自动提交', async () => {
     renderPage('/strategy?asset=ust&instrument=UST_10Y&target_metric=yield&horizon=5D')
-    await screen.findByText('验收通过')
+    await screen.findByText('旧实验链路有成交')
     const textarea = screen.getByPlaceholderText(/输入一句话策略想法/) as HTMLTextAreaElement
     expect(textarea.value).toContain('UST_10Y')
     expect(textarea.value).toContain('yield')

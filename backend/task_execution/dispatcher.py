@@ -117,6 +117,15 @@ class AITaskDispatcher:
                 return
 
     def _execute_sync(self, handle: TaskHandle) -> None:
+        from backend.common.request_trace import request_context
+
+        token = request_context.set(f'task:{handle.task_type}:{handle.domain_id}:run:{handle.run_id}')
+        try:
+            self._execute_sync_work(handle)
+        finally:
+            request_context.reset(token)
+
+    def _execute_sync_work(self, handle: TaskHandle) -> None:
         callback = partial(self.queue.update_stage, handle)
         if handle.task_type == "event_analysis":
             from backend.event_analysis.service import run_event_analysis

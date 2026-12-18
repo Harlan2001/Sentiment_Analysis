@@ -1,0 +1,517 @@
+{
+  "stage": "T14",
+  "recorded_at": "2026-12-18T02:29:26.515127+00:00",
+  "acceptance": "awaiting_user",
+  "recommendation": "fix_real_async_failure_before_production",
+  "target": {
+    "host": "10.253.50.134",
+    "port": 3306,
+    "db": "Sentiment_analysis_test",
+    "server_uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+    "ro": 1
+  },
+  "service_profile": {
+    "localhost_only": true,
+    "mysql_transaction_read_only": true,
+    "lifespan": "off",
+    "global_dispatcher_started": false,
+    "mock_api_responses": 0,
+    "http_business_writes": 0
+  },
+  "ui_checks_passed": 18,
+  "business_execution": {
+    "domain_id": 40,
+    "run_id": 371,
+    "scope_date": "2026-12-12",
+    "actual_news_count": 0,
+    "actual_domain_transitions": [
+      "pending",
+      "running",
+      "failed"
+    ],
+    "run": {
+      "status": "failed",
+      "total_count": 0,
+      "processed_count": 0
+    },
+    "real_service": "AITaskDispatcher._execute -> generate_daily_news_summary",
+    "scoped_executor": true,
+    "business_execution_passed": false,
+    "error": "'Query' object has no attribute 'split'",
+    "llm_log_delta": 0,
+    "llm_calls": 0,
+    "usage": "development_test",
+    "mock_responses": 0,
+    "production_connections": 0
+  },
+  "unexpected_page_errors": 0,
+  "observed_http_errors": [
+    {
+      "page": "真实 404 与参数错误状态",
+      "path": "/sapi/news/999999999",
+      "status": 404
+    },
+    {
+      "page": "真实 404 与参数错误状态",
+      "path": "/sapi/news/999999999/yield",
+      "status": 404
+    },
+    {
+      "page": "真实 404 与参数错误状态",
+      "path": "/sapi/news/999999999",
+      "status": 404
+    },
+    {
+      "page": "真实 404 与参数错误状态",
+      "path": "/sapi/news/999999999/yield",
+      "status": 404
+    },
+    {
+      "page": "历史费用未知/未核账状态，零新增模型调用",
+      "path": "/sapi/dashboard/core",
+      "status": 500
+    },
+    {
+      "page": "历史费用未知/未核账状态，零新增模型调用",
+      "path": "/sapi/dashboard/core",
+      "status": 500
+    },
+    {
+      "page": "历史费用未知/未核账状态，零新增模型调用",
+      "path": "/sapi/dashboard/core",
+      "status": 500
+    }
+  ],
+  "row_counts": {
+    "before": 911,
+    "after_setup": 919,
+    "after_demo": 924,
+    "final": 911,
+    "inserted_by_table": {
+      "daily_news_summary_tasks": 1,
+      "research_portfolio_profiles": 2,
+      "research_portfolios": 2,
+      "task_events": 3,
+      "task_runs": 2,
+      "users": 3
+    },
+    "updated_preexisting_rows": 0,
+    "updated_new_record_objects": 5,
+    "update_scope": "two new login accounts, one domain task, two run records; repeated updates not SQL cumulative affected-row count",
+    "final_per_table_matches": true
+  },
+  "tables": 94,
+  "source_flags_unchanged": true,
+  "active_tasks_final": 0,
+  "snapshot": {
+    "snapshot_key": "t05-four-assets-20261215",
+    "validation_cutoff_at": "2026-12-15 01:53:38.751249+00:00",
+    "observation_anchor_date": "2026-12-11",
+    "records": 40,
+    "coverage": [
+      {
+        "asset_scope": "cn_gov_bond",
+        "instrument_id": "CN_GB_2Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_gov_bond",
+        "instrument_id": "CN_GB_5Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_gov_bond",
+        "instrument_id": "CN_GB_10Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_gov_bond",
+        "instrument_id": "CN_GB_30Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "credit_bond",
+        "instrument_id": "AAA_MTN_1Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "credit_bond",
+        "instrument_id": "AAA_MTN_3Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "credit_bond",
+        "instrument_id": "AAA_MTN_5Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "credit_bond",
+        "instrument_id": "AAA_MTN_10Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_treasury_futures",
+        "instrument_id": "FUT_TS",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_treasury_futures",
+        "instrument_id": "FUT_TF",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_treasury_futures",
+        "instrument_id": "FUT_T",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "cn_treasury_futures",
+        "instrument_id": "FUT_TL",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00+08:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "us_treasury",
+        "instrument_id": "UST_2Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00-05:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "us_treasury",
+        "instrument_id": "UST_5Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00-05:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "us_treasury",
+        "instrument_id": "UST_10Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00-05:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      },
+      {
+        "asset_scope": "us_treasury",
+        "instrument_id": "UST_30Y",
+        "state": "available",
+        "sample_count": 1,
+        "latest_observed_at": "2026-12-11 00:00:00-05:00",
+        "historical_point_in_time_verified": false,
+        "formal_training_qualified": false
+      }
+    ],
+    "quality": {
+      "validation_only": 40
+    },
+    "observed_min": "2026-12-11 00:00:00+08:00",
+    "observed_max": "2026-12-11 00:00:00-05:00",
+    "available_max": "2026-12-15 01:49:03.717144+00:00",
+    "retrieved_max": "2026-12-15 01:49:03.717144+00:00",
+    "sources": [
+      "cffex_daily_statistics",
+      "chinabond_aaa_medium_term_note",
+      "company_big.yield_data",
+      "us_treasury_official"
+    ],
+    "source_versions": [
+      "sha256:13c5bd82fd567362f769c2d3e1fc803e8c0e1a5b5bf1ce2b851743cf1d20f2f6",
+      "sha256:4a7a0c1705e4827d0e01e59392652608364d44d90f854937a700b247ca878413",
+      "sha256:5a96aab4d8a3ae411adbeeb1f9c21bf8ba5f4ea888524623719d6b46467d79ae",
+      "sha256:c5f07297e5b5bbeb588af8ad2ab3e8f9bb11f0405e69f26b166f6506d510b040",
+      "sha256:cf4b2c20213daf59cec9d634e89714f0c40787c9979b110561f3e791ede162a4",
+      "sha256:e10a2976cc80beaaa8c117a55983b341eedfdd837478b1da5331fa999f670689",
+      "sha256:ed9e57291074bee0fad0591e43160dd704ee35a8af23fe9ce5b39178088b177a"
+    ],
+    "limitations": [
+      "固定近期快照仅用于一次性平台/接口功能验收，不是实时行情，不要求每日更新。",
+      "available_at 采用实际首次获取时间，历史可获得时间未核定；禁止据此升级为正式历史回测或训练样本。",
+      "AAA 中短票基准曲线不代表全部信用债，不提供单券或全评级结论。",
+      "期货为明确合约的日行情，会员排名另属持仓数据；未提供连续合约、换月规则和交易成本证据。",
+      "单日样本不足以计算 T+1/T+5/T+20 或准确率；缺少后续窗口应返回 insufficient_data。"
+    ]
+  },
+  "recent_test_news": {
+    "n": 9,
+    "first_at": "2026-11-25 21:32:00",
+    "last_at": "2026-12-14 12:53:00"
+  },
+  "historical_usage": {
+    "n": 36,
+    "prompt_tokens": "89033",
+    "completion_tokens": "12973",
+    "missing_request_id": "31"
+  },
+  "new_deepseek_requests": 0,
+  "new_input_tokens": 0,
+  "new_output_tokens": 0,
+  "new_paid_amount_cny": "0",
+  "historical_bills_reconciled": false,
+  "production_connections": 0,
+  "t15_executed": false,
+  "business_source_changed": false,
+  "database_schema_changed": false,
+  "source_fingerprints": {
+    "backend/agent/agent_loop.py": "3211ffedee42ba0b4d415e5e3ee721bc3147edd7343abf74ba4c4330cdcea8bb",
+    "backend/common/llm_budget.py": "7ac185a1c9c97d7ffeccec527283d6f2b149bb6f03dfc28768235519edde2910",
+    "backend/task_execution/dispatcher.py": "296a65e2e13204157cb8dcfbd205e426bcb3f805099754d1a5097089d48f63be",
+    "backend/common/http_runtime.py": "f675cf2cd6a1574a066d26039d12781d44a25f269d7f80d7aefb44a03e8fcc13",
+    "backend/common/request_trace.py": "c62c9f90237e2a9502312bfe868a1e9ea77cd7cb90b59e9f1ccddc1821267a6f",
+    "backend/common/usage_audit.py": "3f8c2cbd2262f2478318ab10c45ae045a857535c90b6e65b6f93121ad99b1577",
+    "backend/common/llm_logger.py": "fbff5427c484268f3c98a30fa7583ef8d317709884902cf446cd44ab0f9f74b8",
+    "backend/common/llm_call.py": "3b8c9cf4a424fd0b65ec37d67d45a5e87d1dec1fbbc42e3cd338bb36e159df69",
+    "backend/routers/dashboard.py": "153576d6a1f26b7d6d36927626da0192466907a501207b7c74aaaa03e02bd494",
+    "backend/dashboard/dashboard_service.py": "23eda8cab0e06eeda4efb7778007515b020d16bfa00e27cfc77b33a4d7920f23",
+    "backend/common/redaction.py": "c6bbbdcda93d394a98b855adc1ff778ecf6190f3bd74a4288d75e3cf536e0ca1",
+    "backend/common/vector_store.py": "717a1449bf1aeceab8d5c58c1881cfb80be3d0b5c8dd87bc2b1dbe80d17fba34",
+    "backend/task_execution/queue.py": "6975183731cbda659e6d75c8894514d7a87bffa1573dd0a78d448d15895b44ed",
+    "backend/repositories/portfolio_research_repository.py": "b58e7e757d4a546bb3205c813df22f2fc36092748fbf56607848dd1d85074dc8",
+    "backend/research/platform_readiness.py": "56ab75203b1b13728a39f83a9cdeb6404753e9a0d22bd76916b7fccc2d45c586"
+  },
+  "images": [
+    {
+      "file": "screenshots/01-market-snapshot.png",
+      "title": "市场、客户接口与固定快照",
+      "caption": "客户数据接口真实为 not_configured；16 标的、40 条固定观测，截止 2026-12-15，观测锚点 2026-12-11。单日快照不代表训练或交易资格。",
+      "group": "市场与资讯",
+      "sha256": "646dd45d40eefe51258d1eeed119c4c35e5e0c6ed0e2ba521c2db5c1fb3732d3"
+    },
+    {
+      "file": "screenshots/02-news-list.png",
+      "title": "真实新闻列表",
+      "caption": "复用测试库既有新闻；不补造新闻、分析或日期。",
+      "group": "市场与资讯",
+      "sha256": "6a7c34b1d8a853d32e444b6c0d40318c0003ce8a607e6bfe79366f62028bac85"
+    },
+    {
+      "file": "screenshots/03-impact-cgb.png",
+      "title": "中国国债影响",
+      "caption": "实际 P2 current 影响、原始标的范围和证据；不自动升级预测资格。",
+      "group": "证据与预测",
+      "sha256": "8265fb05e1cd61f60f492e0d72bc577761090a0c5496c2f5f510ebaff693d232"
+    },
+    {
+      "file": "screenshots/03-impact-credit.png",
+      "title": "信用资产影响",
+      "caption": "信用曲线仅为 AAA 中短票范围，不等于全部信用债。",
+      "group": "证据与预测",
+      "sha256": "d2ad261fb2178a09ebd3e4f543e711161a971a0c991ea84cc8c24324ca6235d9"
+    },
+    {
+      "file": "screenshots/03-impact-futures.png",
+      "title": "国债期货影响",
+      "caption": "期货价格与会员持仓是不同数据口径，不互相代替。",
+      "group": "证据与预测",
+      "sha256": "8b5a0bfc152db18df651b0240cebf4466ae2b4fa48e4edc53e9cc1c9600f9854"
+    },
+    {
+      "file": "screenshots/03-impact-ust.png",
+      "title": "美债影响",
+      "caption": "保留实际影响分析、标的和证据，不默认回退 CGB 10Y。",
+      "group": "证据与预测",
+      "sha256": "f9242df5ee3f54414e277ab5d3edeea55fd8e2d2214cb72da5afcb79d5a29177"
+    },
+    {
+      "file": "screenshots/04-news-evidence.png",
+      "title": "新闻证据与可获得时间",
+      "caption": "实际点击证据引用，查看可获得时间；未改造冻结区域。",
+      "group": "证据与预测",
+      "sha256": "20073e5106ba018f59410be4ebacfd9f844e8342aa4a3ccf29765c7147e6d054"
+    },
+    {
+      "file": "screenshots/05-factor-applications.png",
+      "title": "正式因子与研究应用",
+      "caption": "应用仅 research_eligible；P4 insufficient_samples，forecast/strategy 资格保持关闭。",
+      "group": "证据与预测",
+      "sha256": "81759d99efc215d2619334e8a9564fae55ab85a0657e9414ffc2ef7b623a4e35"
+    },
+    {
+      "file": "screenshots/06-market-performance.png",
+      "title": "真实市场表现与研究上下文",
+      "caption": "标的、期限、单位与页面上下文保留；缺少窗口不填零。",
+      "group": "证据与预测",
+      "sha256": "43f1f26798c0d1c077a0d143684b7b7012880ada373cf016970c780a013f8746"
+    },
+    {
+      "file": "screenshots/07-forecast-cgb.png",
+      "title": "中国国债预测拒绝版本",
+      "caption": "近期合格样本不足，不强行训练或输出准确率。",
+      "group": "证据与预测",
+      "sha256": "b2fe73dc66cf6fbc99573d115941d4c27f98ce0780a3fc98d7e8f2b0b98e1df3"
+    },
+    {
+      "file": "screenshots/07-forecast-credit.png",
+      "title": "信用资产预测拒绝版本",
+      "caption": "明确 AAA_MTN_3Y / 5D，保留证据不足状态。",
+      "group": "证据与预测",
+      "sha256": "6d3605e8a18f06137f4d94312d05cecc760d0d4caccdf1e8f18c45ec308f4539"
+    },
+    {
+      "file": "screenshots/07-forecast-futures.png",
+      "title": "国债期货预测拒绝版本",
+      "caption": "明确 FUT_T / 5D，不将持仓数据当作价格标签。",
+      "group": "证据与预测",
+      "sha256": "067b9047ddf8410b260d9b8293a730bdf6acfeb5f35b8002f9d08cf0e98b73bc"
+    },
+    {
+      "file": "screenshots/07-forecast-ust.png",
+      "title": "美债 5Y 预测拒绝版本",
+      "caption": "明确 UST_5Y / 5D；方向目标、数据截止、资格版本与不足原因可见。",
+      "group": "证据与预测",
+      "sha256": "65cc5e383550648782043463fc7be7332ae5a5bce0e376e06536193253ef0e24"
+    },
+    {
+      "file": "screenshots/08-event-research.png",
+      "title": "P4 事件研究不足状态",
+      "caption": "结果类型是事件研究，不是策略回测；不以模拟模型补齐历史样本。",
+      "group": "证据与预测",
+      "sha256": "15b962d0d78c998baad6cd53a545a82e0c58e1a8a11439b43c6c96637b026732"
+    },
+    {
+      "file": "screenshots/09-empty-research-portfolio.png",
+      "title": "无持仓的空白研究组合",
+      "caption": "仅目标配置研究空间；0 条持仓。现金 100% 是未分配权重规则，不是客户真实现金余额。",
+      "group": "组合与策略",
+      "sha256": "ed5fa0a48c8b6c56bc0aff1285ca00e66667d1897d9c09e3326b05e67c19c97e"
+    },
+    {
+      "file": "screenshots/10-strategy-gate.png",
+      "title": "策略入口与关闭状态",
+      "caption": "展示真实入口；本轮不调用 DeepSeek、Dream 或其他付费生成服务。",
+      "group": "组合与策略",
+      "sha256": "c2ffd36d617bfdd3f57b9702a2b6735a9003c9007bb5f058d3d6f43460fe78ba"
+    },
+    {
+      "file": "screenshots/11-strategy-empty-evidence.png",
+      "title": "策略研究无运行证据",
+      "caption": "没有实际运行结果，故不伪造五阶段通过；正式回测仍受门控。",
+      "group": "组合与策略",
+      "sha256": "3ec8b517d4e51eb6fd23804d22a9b6e1388986c072322c1af239366c568a870b"
+    },
+    {
+      "file": "screenshots/12-task-queued.png",
+      "title": "真实异步任务排队",
+      "caption": "仅此验收账号拥有的任务；范围 2026-12-12，当天真实新闻数为 0。",
+      "group": "权限、任务与费用",
+      "sha256": "5d9b053b6ad1a92a0b2f275d008ea0533d7b3a91e95b414f2bbd70b6f6f94ee4"
+    },
+    {
+      "file": "screenshots/13-permission-anonymous.png",
+      "title": "匿名权限",
+      "caption": "匿名访问组合页出现登录要求；管理员接口拒绝访问。",
+      "group": "权限、任务与费用",
+      "sha256": "dbad210713df02aa3c5b0ff0815882437763fd804c7811aa1418b2fbff096297"
+    },
+    {
+      "file": "screenshots/13-permission-user.png",
+      "title": "普通用户与属主隔离",
+      "caption": "普通用户只能看到自己创建的空白研究组合，不能读取管理员组合。",
+      "group": "权限、任务与费用",
+      "sha256": "931343e514e1df8231f5d3a990c781df56c5d8be53acbbb83792afda01912058"
+    },
+    {
+      "file": "screenshots/14-error-not-found.png",
+      "title": "真实不存在新闻错误",
+      "caption": "实际请求不存在 ID，服务器返回 404；未伪造接口或注入成功响应。",
+      "group": "权限、任务与费用",
+      "sha256": "538056a38bd47485273043f9dd95ee2e6bdfeefe56ac152af5d0a2b782c0d041"
+    },
+    {
+      "file": "screenshots/15-task-failed.png",
+      "title": "真实异步执行失败：发布阻断",
+      "caption": "真实 dispatcher 执行后 failed；错误为 Query 默认参数对象没有 split。错误传递可见，不代表业务执行成功。",
+      "group": "权限、任务与费用",
+      "sha256": "e8158561b7701f81b4cd496fa74ebf430d917f136373a3432ed07d6efd79e034"
+    },
+    {
+      "file": "screenshots/16-token-audit.png",
+      "title": "历史用量与未核账状态",
+      "caption": "历史 36 条记录、102,006 Token；缺价格或供应商凭证时保持未知/未核账。本轮新调用 0、费用 0。",
+      "group": "权限、任务与费用",
+      "sha256": "4a53b92e48d0323270b2ad06359c216b6e8a18d7fd5fc836c9dc377863b072ec"
+    },
+    {
+      "file": "screenshots/16a-monitor-readonly-error.png",
+      "title": "只读展示服务的缓存写入限制",
+      "caption": "旧 /dashboard/core GET 尝试写缓存，真实收到 500；未屏蔽为成功。费用只读接口另行成功。",
+      "group": "权限、任务与费用",
+      "sha256": "3db25981a68b3d8c7d52817826da2d822b32e4463f8bd8b0338eee582dec61d7"
+    }
+  ],
+  "public_artifact_scan": {
+    "files_scanned": 28,
+    "credential_leaking_files": [],
+    "screenshots_sha256_match": true,
+    "source_fingerprints_match": true,
+    "frozen_news_components_unchanged": true,
+    "report_links_valid": true
+  },
+  "services_stopped": {
+    "t15_executed": false,
+    "production_connections": 0,
+    "esbuild_children": 1,
+    "services_stopped": true,
+    "backend_processes": 2,
+    "vite_processes": 1,
+    "listeners_remaining": 0
+  },
+  "log_scan": {
+    "scope": "T14 log/text/test-report artifacts only; credential source files excluded",
+    "files_scanned": 14,
+    "credential_leaking_files": [],
+    "values_printed": false
+  }
+}

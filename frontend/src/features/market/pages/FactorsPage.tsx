@@ -86,7 +86,7 @@ function FactorSignals() {
   useEffect(() => setPage(1), [asset, category, direction, query, scope])
   useEffect(() => {
     const next = new URLSearchParams(searchParams)
-    if (asset === 'cgb') next.delete('asset'); else next.set('asset', asset)
+    next.set('asset', asset)
     if (scope === 'ALL') next.delete('scope'); else next.set('scope', scope)
     setSearchParams(next, { replace: true })
     // This effect owns the two explicit research-context keys.
