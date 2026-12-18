@@ -206,6 +206,9 @@ class TestAnalyzeBondYield:
 
         assert len(calls) == 3
         assert all(call["model"] for call in calls)
+        assert all(call["max_tokens"] == 2000 for call in calls)
+        assert all(call["response_format"] == {"type": "json_object"} for call in calls)
+        assert all(call["extra_body"] == {"enable_thinking": False} for call in calls)
         assert "央行宣布降息" in calls[0]["messages"][0]["content"]
         assert "RATE(利率)" in calls[1]["messages"][0]["content"]
         assert "流动性宽松预期升温" in calls[1]["messages"][0]["content"]

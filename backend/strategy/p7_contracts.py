@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class CapabilityState(StrEnum):
@@ -52,11 +52,16 @@ FORMAL_EVIDENCE_KEYS = frozenset(
         "accounting_model",
         "external_service_run",
         "reproducible_result",
+        "roll_schedule",
+        "slippage_model",
+        "margin_model",
+        "transaction_ledger",
     }
 )
 
 
 class CapabilityEvidence(BaseModel):
+    usage: Literal["research", "development_test"] = "research"
     key: str
     passed: bool
     source: str
@@ -103,11 +108,16 @@ class StrategyInstrumentCapability(BaseModel):
             if missing:
                 raise ValueError(f"formal capability is missing evidence: {', '.join(missing)}")
             if self.instrument_kind in {"research_indicator", "continuous_series"}:
-                raise ValueError("research indicators and continuous series cannot be formal execution instruments")
+                raise ValueError(
+                    "research indicators and continuous series cannot be formal execution instruments"
+                )
         return self
 
 
 class StrategyRequirement(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    usage: Literal["research", "development_test"] = "research"
+    max_abs_contracts: int | None = Field(default=None, ge=1, le=10)
     name: str = Field(min_length=1, max_length=255)
     research_objective: str = Field(min_length=1, max_length=4000)
     instrument_code: str
@@ -134,9 +144,15 @@ class StrategyRequirement(BaseModel):
 
 
 class IntelligenceReference(BaseModel):
+    usage: Literal["research", "development_test"] = "research"
     reference_type: Literal[
-        "market_data", "event_evidence", "factor_application", "historical_research",
-        "qualified_forecast", "portfolio_risk", "user_assumption"
+        "market_data",
+        "event_evidence",
+        "factor_application",
+        "historical_research",
+        "qualified_forecast",
+        "portfolio_risk",
+        "user_assumption",
     ]
     reference_id: str
     version: str
@@ -148,6 +164,7 @@ class IntelligenceReference(BaseModel):
 
 
 class StrategyIntelligencePackage(BaseModel):
+    usage: Literal["research", "development_test"] = "research"
     instrument_code: str
     asset_scope: str
     research_objective: str
@@ -193,6 +210,7 @@ class ExecutionAttempt(BaseModel):
 
 
 class TransactionRecord(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     order_id: str
     instrument_code: str
     signal_at: datetime
@@ -215,6 +233,7 @@ class TransactionRecord(BaseModel):
 
 
 class SettlementRecord(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     settled_at: datetime
     currency: str = Field(min_length=3, max_length=3)
     cash_before: float
@@ -227,6 +246,7 @@ class SettlementRecord(BaseModel):
 
 
 class EquityPoint(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     observed_at: datetime
     currency: str = Field(min_length=3, max_length=3)
     equity: float
@@ -236,6 +256,12 @@ class EquityPoint(BaseModel):
 
 
 class BacktestEvidence(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    usage: Literal["research", "development_test"] = "research"
+    strategy_content_hash: str | None = None
+    execution_fingerprint: str | None = None
+    execution_input: dict[str, Any] = Field(default_factory=dict)
+    proofs: list[TradingEvidenceProof] = Field(default_factory=list)
     instrument_code: str
     backtest_started_at: datetime | None = None
     backtest_ended_at: datetime | None = None
@@ -280,6 +306,11 @@ class BacktestEvidence(BaseModel):
 
 
 class BacktestAssessment(BaseModel):
+    gate_version: Literal["p7-evidence-v2"] = "p7-evidence-v2"
+    usage: Literal["research", "development_test"] = "research"
+    stages: StrategyStages = Field(default_factory=lambda: StrategyStages())
+    experimental_status: Literal["passed", "blocked", "failed"] = "blocked"
+    formal_status: Literal["passed", "blocked"] = "blocked"
     technical_status: Literal["succeeded", "failed", "rejected"]
     research_quality: Literal["formal", "experimental", "insufficient_evidence"]
     performance_state: Literal["profitable", "loss_making", "flat", "not_assessable"]
@@ -287,3 +318,25 @@ class BacktestAssessment(BaseModel):
     formal_result: bool
     reasons: list[str]
     limitations: list[str]
+
+
+class StrategyStages(BaseModel):
+    generation: Literal["succeeded", "failed", "not_started"] = "not_started"
+    code_review: Literal["passed", "rejected", "not_started"] = "not_started"
+    sandbox: Literal["succeeded", "failed", "timed_out", "blocked", "not_started"] = "not_started"
+    experimental_backtest: Literal["passed", "blocked", "failed"] = "blocked"
+    formal_backtest: Literal["passed", "blocked"] = "blocked"
+
+
+class TradingEvidenceProof(BaseModel):
+    kind: Literal["prices", "rolls", "fills", "costs", "slippage", "margin", "settlement"]
+    source: str = Field(min_length=1, max_length=256)
+    source_version: str = Field(min_length=1, max_length=128)
+    content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    available_at: AwareDatetime
+    retrieved_at: AwareDatetime
+    records: int = Field(ge=0)
+
+
+BacktestEvidence.model_rebuild()
+BacktestAssessment.model_rebuild()

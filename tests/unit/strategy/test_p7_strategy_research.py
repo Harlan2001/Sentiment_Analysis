@@ -26,6 +26,7 @@ from backend.strategy.p7_service import (
 
 def requirement() -> StrategyRequirement:
     return StrategyRequirement(
+        usage="development_test",
         name="T主力研究策略",
         research_objective="研究利率趋势信号",
         instrument_code="FCT_T_MAIN",
@@ -126,6 +127,7 @@ def test_strategy_content_hash_is_deterministic_and_changes_with_code():
 def test_zero_trade_requires_explicit_reason_and_ledger_count_is_consistent():
     with pytest.raises(ValidationError, match="explicit reason"):
         BacktestEvidence(
+            usage="development_test",
             instrument_code="FCT_T_MAIN",
             data_snapshot_version="prices-v1",
             trade_count=0,
@@ -133,6 +135,7 @@ def test_zero_trade_requires_explicit_reason_and_ledger_count_is_consistent():
         )
     with pytest.raises(ValidationError, match="transaction ledger"):
         BacktestEvidence(
+            usage="development_test",
             instrument_code="FCT_T_MAIN",
             data_snapshot_version="prices-v1",
             trade_count=1,
@@ -142,6 +145,7 @@ def test_zero_trade_requires_explicit_reason_and_ledger_count_is_consistent():
 
 def test_loss_is_not_technical_failure_and_formal_quality_remains_blocked():
     evidence = BacktestEvidence(
+        usage="development_test",
         instrument_code="FCT_T_MAIN",
         data_snapshot_version="prices-v1",
         trade_count=0,
@@ -152,13 +156,13 @@ def test_loss_is_not_technical_failure_and_formal_quality_remains_blocked():
     assessment = assess_backtest(
         get_capability("FCT_T_MAIN"), ExecutionClass.EXPERIMENTAL, evidence
     )
-    assert assessment.technical_status == "succeeded"
-    assert assessment.performance_state == "loss_making"
-    assert assessment.research_quality == "experimental"
+    assert assessment.technical_status == "rejected"
+    assert assessment.performance_state == "not_assessable"
+    assert assessment.research_quality == "insufficient_evidence"
     assert assessment.formal_result is False
 
 
-def test_no_signal_can_be_a_formal_research_result_when_all_evidence_exists():
+def test_fixture_and_client_evidence_cannot_grant_a_formal_result():
     observed_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
     capability = StrategyInstrumentCapability(
         instrument_code="BOND-REAL-1",
@@ -171,6 +175,7 @@ def test_no_signal_can_be_a_formal_research_result_when_all_evidence_exists():
         formal_backtest_enabled=True,
         evidence=[
             CapabilityEvidence(
+                usage="development_test",
                 key=key,
                 passed=True,
                 source=f"fixture://{key}",
@@ -181,6 +186,7 @@ def test_no_signal_can_be_a_formal_research_result_when_all_evidence_exists():
         ],
     )
     evidence = BacktestEvidence(
+        usage="development_test",
         instrument_code="BOND-REAL-1",
         initial_capital=1_000_000,
         capital_currency="CNY",
@@ -208,7 +214,8 @@ def test_no_signal_can_be_a_formal_research_result_when_all_evidence_exists():
 
     assessment = assess_backtest(capability, ExecutionClass.FORMAL, evidence)
 
-    assert assessment.technical_status == "succeeded"
-    assert assessment.research_quality == "formal"
+    assert assessment.technical_status == "rejected"
+    assert assessment.research_quality == "insufficient_evidence"
     assert assessment.performance_state == "not_assessable"
-    assert assessment.formal_result is True
+    assert assessment.formal_result is False
+    assert assessment.formal_status == "blocked"

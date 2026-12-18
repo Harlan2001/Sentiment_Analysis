@@ -14,7 +14,17 @@ from typing import Any, Iterable, Mapping
 
 ASSET_SCOPES = frozenset({"cgb", "credit", "futures", "ust"})
 FACTOR_STATUSES = frozenset(
-    {"candidate", "reviewing", "active", "dormant", "watch", "paused", "merged", "rejected", "retired"}
+    {
+        "candidate",
+        "reviewing",
+        "active",
+        "dormant",
+        "watch",
+        "paused",
+        "merged",
+        "rejected",
+        "retired",
+    }
 )
 APPLICATION_STATUSES = frozenset({"eligible", "restricted", "insufficient_evidence", "paused"})
 TRANSMISSION_RELATION_TYPES = frozenset({"direct", "indirect", "common_driver"})
@@ -22,7 +32,13 @@ TRANSMISSION_INFERENCE_TYPES = frozenset(
     {"mechanism", "ai_inference", "case_association", "statistical_association"}
 )
 TRANSMISSION_VALIDATION_STATUSES = frozenset(
-    {"hypothesis", "case_supported", "statistically_supported", "insufficient_evidence", "not_supported"}
+    {
+        "hypothesis",
+        "case_supported",
+        "statistically_supported",
+        "insufficient_evidence",
+        "not_supported",
+    }
 )
 
 ASSET_NAMESPACES: dict[str, frozenset[str]] = {
@@ -100,7 +116,9 @@ def validate_namespace(namespace: str, asset_scope: str | None = None) -> None:
         raise FactorRuleError(f"{namespace} 只能用于 {expected_asset}，不能用于 {asset_scope}")
 
 
-def validate_transition(current: str, target: str, *, merged_into_factor_id: int | None = None) -> None:
+def validate_transition(
+    current: str, target: str, *, merged_into_factor_id: int | None = None
+) -> None:
     if current not in FACTOR_STATUSES or target not in FACTOR_STATUSES:
         raise FactorRuleError("未知因子生命周期状态")
     if target not in _TRANSITIONS[current]:
@@ -118,7 +136,10 @@ def validate_transmission(payload: Mapping[str, Any]) -> None:
         raise FactorRuleError("跨资产验证状态无效")
     if not str(payload.get("mechanism") or "").strip():
         raise FactorRuleError("跨资产传导机制不能为空")
-    if payload.get("inference_type") == "statistical_association" and payload.get("validation_status") == "case_supported":
+    if (
+        payload.get("inference_type") == "statistical_association"
+        and payload.get("validation_status") == "case_supported"
+    ):
         raise FactorRuleError("统计关联不能标记为单案例因果支持")
 
 
@@ -142,8 +163,11 @@ def match_standard_factor(
     normalized = normalize_label(raw_label)
     if not normalized:
         raise FactorRuleError("原始因子标签不能为空")
+    matches = {}
     for definition in definitions:
         if definition.get("status") != "active":
+            continue
+        if definition.get("valid_to"):
             continue
         namespace = str(definition.get("namespace") or "")
         validate_namespace(namespace)
@@ -154,13 +178,20 @@ def match_standard_factor(
             normalize_label(str(definition.get("standard_name") or "")): "standard_name",
         }
         if normalized in keys:
-            return MappingResult("matched", int(definition["id"]), keys[normalized], normalized)
+            matches[int(definition["id"])] = keys[normalized]
         for alias in definition.get("aliases") or []:
+            if alias.get("valid_to") or alias.get("alias_type", "approved") != "approved":
+                continue
             alias_state = str(alias.get("fact_state_scope") or "any")
             if alias_state not in {"any", fact_state}:
                 continue
             if normalize_label(str(alias.get("alias_text") or "")) == normalized:
-                return MappingResult("matched", int(definition["id"]), "approved_alias", normalized)
+                matches.setdefault(int(definition["id"]), "approved_alias")
+    if len(matches) > 1:
+        return MappingResult("ambiguous", None, "multiple_exact_matches_require_review", normalized)
+    if matches:
+        factor_id, basis = next(iter(matches.items()))
+        return MappingResult("matched", factor_id, basis, normalized)
     return MappingResult("candidate", None, "no_reliable_exact_match", normalized)
 
 
@@ -188,13 +219,15 @@ def build_review_input(extraction: Mapping[str, Any]) -> dict[str, Any]:
 def validate_review_decision(decision: Mapping[str, Any]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     outcome = str(decision.get("outcome") or "")
-    if outcome not in {"approved", "conflict", "insufficient_evidence", "rejected"}:
+    if outcome not in {"approved", "needs_evidence", "rejected"}:
         errors.append("审核结论无效")
     if not str(decision.get("reason") or "").strip():
         errors.append("审核依据不能为空")
     if outcome == "approved":
         try:
-            validate_namespace(str(decision.get("namespace") or ""), str(decision.get("asset_scope") or ""))
+            validate_namespace(
+                str(decision.get("namespace") or ""), str(decision.get("asset_scope") or "")
+            )
         except FactorRuleError as exc:
             errors.append(str(exc))
         if not str(decision.get("standard_name") or "").strip():
@@ -250,4 +283,3 @@ def independent_evaluation(
         "activity": dict(activity or {}),
         "historical_effectiveness": effectiveness,
     }
-

@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
+from backend.common.redaction import redact_for_log, redact_text
+
 
 def start_task_run(
     conn: Any,
@@ -15,7 +17,7 @@ def start_task_run(
 ) -> int:
     """Insert a new running task record and return its id."""
     payload_json = (
-        json.dumps(payload, ensure_ascii=False) if payload is not None else None
+        json.dumps(redact_for_log(payload), ensure_ascii=False) if payload is not None else None
     )
 
     with conn.cursor() as cur:
@@ -40,7 +42,7 @@ def finish_task_run(
     error_message: Optional[str] = None,
 ) -> None:
     """Update a task run with completion status and summary."""
-    result_json = json.dumps(result, ensure_ascii=False) if result is not None else None
+    result_json = json.dumps(redact_for_log(result), ensure_ascii=False) if result is not None else None
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -59,7 +61,7 @@ def finish_task_run(
                 total_count,
                 processed_count,
                 result_json,
-                error_message,
+                redact_text(error_message) if error_message else error_message,
                 task_run_id,
             ),
         )
@@ -76,7 +78,7 @@ def add_task_event(
 ) -> None:
     """Insert a structured event record for a task run."""
     payload_json = (
-        json.dumps(payload, ensure_ascii=False) if payload is not None else None
+        json.dumps(redact_for_log(payload), ensure_ascii=False) if payload is not None else None
     )
     with conn.cursor() as cur:
         cur.execute(
@@ -85,5 +87,5 @@ def add_task_event(
             (task_run_id, event_type, news_id, status, message, payload_json, created_at)
             VALUES (%s, %s, %s, %s, %s, %s, NOW())
             """,
-            (task_run_id, event_type, news_id, status, message, payload_json),
+            (task_run_id, event_type, news_id, status, redact_text(message), payload_json),
         )

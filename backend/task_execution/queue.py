@@ -10,6 +10,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from backend.common.redaction import redact_text
 from backend.common.task_logging import add_task_event, finish_task_run, start_task_run
 from backend.repositories.base import BaseRepository, RepositoryError, serialize_row
 
@@ -213,7 +214,8 @@ class AITaskQueue(BaseRepository):
                 affected = cursor.execute(
                     f"""UPDATE {spec.table}
                            SET lease_expires_at = DATE_ADD(NOW(6), INTERVAL %s SECOND)
-                         WHERE id = %s AND lease_token = %s AND status = %s""",
+                         WHERE id = %s AND lease_token = %s AND status = %s
+                           AND lease_expires_at > NOW(6)""",
                     (lease_seconds, handle.domain_id, handle.lease_token, spec.running),
                 )
             conn.commit()
@@ -225,7 +227,8 @@ class AITaskQueue(BaseRepository):
             with conn.cursor() as cursor:
                 affected = cursor.execute(
                     f"""UPDATE {spec.table} SET stage = %s
-                         WHERE id = %s AND lease_token = %s AND status = %s""",
+                         WHERE id = %s AND lease_token = %s AND status = %s
+                           AND lease_expires_at > NOW(6)""",
                     (stage, handle.domain_id, handle.lease_token, spec.running),
                 )
                 if affected != 1:
@@ -238,7 +241,7 @@ class AITaskQueue(BaseRepository):
         """只有当前租约能把任务标为失败，执行日志在同一事务内结束。"""
         spec = _spec(handle.task_type)
         error_limit = 500 if handle.task_type in {"research_report", "policy_document"} else 1000
-        message = message[:error_limit]
+        message = redact_text(message)[:error_limit]
         failure_sql = f", {spec.failure_extra}" if spec.failure_extra else ""
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -247,7 +250,8 @@ class AITaskQueue(BaseRepository):
                            SET status = 'failed', {spec.error_column} = %s,
                                stage = 'failed', lease_token = NULL,
                                lease_expires_at = NULL, active_run_id = NULL{failure_sql}
-                         WHERE id = %s AND lease_token = %s AND status = %s""",
+                         WHERE id = %s AND lease_token = %s AND status = %s
+                           AND lease_expires_at > NOW(6)""",
                     (message, handle.domain_id, handle.lease_token, spec.running),
                 )
                 if affected == 1:
@@ -260,17 +264,35 @@ class AITaskQueue(BaseRepository):
             conn.commit()
         return affected == 1
 
-    def recover_interrupted(self) -> int:
-        """回收无租约遗留任务和已过期任务；queued/pending 一律保留。"""
+    def recover_interrupted(
+        self, *, only: dict[str, list[int | str]] | None = None, limit_per_type: int = 100,
+    ) -> int:
+        """Recover proven expired leases only. Unknown legacy executors need review.
+
+        Optional exact IDs bound diagnostics to owned fixtures; empty scope changes nothing.
+        """
+        if not 1 <= limit_per_type <= 1000:
+            raise ValueError("recovery limit must be between 1 and 1000")
+        if only is not None:
+            for task_type, ids in only.items():
+                _spec(task_type)
+                if len(ids) > 1000:
+                    raise ValueError("recovery scope is too large")
         recovered = 0
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 for task_type, spec in SPECS.items():
+                    if only is not None and not only.get(task_type):
+                        continue
+                    ids = only[task_type] if only is not None else []
+                    scope = " AND id IN (" + ",".join(["%s"] * len(ids)) + ")" if ids else ""
                     cursor.execute(
                         f"""SELECT id, active_run_id FROM {spec.table}
                              WHERE status IN (%s, %s)
-                               AND (lease_token IS NULL OR lease_expires_at <= NOW(6))""",
-                        (spec.running, "analyzing" if task_type == "research_report" else spec.running),
+                               AND lease_token IS NOT NULL AND lease_expires_at <= NOW(6)
+                               {scope} LIMIT %s FOR UPDATE""",
+                        (spec.running, "analyzing" if task_type == "research_report" else spec.running,
+                         *ids, limit_per_type),
                     )
                     rows = list(cursor.fetchall())
                     failure_sql = f", {spec.failure_extra}" if spec.failure_extra else ""
@@ -281,7 +303,7 @@ class AITaskQueue(BaseRepository):
                                        stage = 'failed', lease_token = NULL,
                                        lease_expires_at = NULL, active_run_id = NULL{failure_sql}
                                  WHERE id = %s AND status IN (%s, %s)
-                                   AND (lease_token IS NULL OR lease_expires_at <= NOW(6))""",
+                                   AND lease_token IS NOT NULL AND lease_expires_at <= NOW(6)""",
                             (row["id"], spec.running, "analyzing" if task_type == "research_report" else spec.running),
                         )
                         if affected == 1:

@@ -109,6 +109,19 @@ def load_coverage_xml(path: Path) -> dict[str, dict[int, bool]]:
         root = ET.parse(path).getroot()
     except ET.ParseError:
         return {}
+    # --cov=backend reports filenames relative to its <source>, not always the repo.
+    # Resolve only sources within this checkout; never turn foreign/parent paths into matches.
+    source_roots = []
+    for source in root.findall("./sources/source"):
+        if not source.text:
+            continue
+        candidate = Path(source.text.replace("\\", "/"))
+        if not candidate.is_absolute():
+            candidate = ROOT / candidate
+        try:
+            source_roots.append(candidate.resolve().relative_to(ROOT.resolve()))
+        except ValueError:
+            continue
     result: dict[str, dict[int, bool]] = {}
     for cls in root.findall(".//class"):
         filename = cls.get("filename")
@@ -119,7 +132,16 @@ def load_coverage_xml(path: Path) -> dict[str, dict[int, bool]]:
             number = int(line.get("number", "0"))
             hits = int(line.get("hits", "0"))
             lines[number] = hits > 0
-        result[filename.replace("\\", "/")] = lines
+        normalized = filename.replace("\\", "/")
+        if not (ROOT / normalized).is_file():
+            matches = [
+                prefix / normalized
+                for prefix in source_roots
+                if (ROOT / prefix / normalized).is_file()
+            ]
+            if len(set(matches)) == 1:
+                normalized = matches[0].as_posix()
+        result[normalized] = lines
     return result
 
 
@@ -129,9 +151,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description="计算 PR 增量覆盖率")
     parser.add_argument("--base", help="diff 基准提交(默认 origin/main)")
-    parser.add_argument(
-        "--xml", default=str(ROOT / "coverage.xml"), help="coverage.xml 路径"
-    )
+    parser.add_argument("--xml", default=str(ROOT / "coverage.xml"), help="coverage.xml 路径")
     args = parser.parse_args()
 
     enforce_min = os.getenv("DIFF_COVERAGE_MIN")

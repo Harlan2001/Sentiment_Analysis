@@ -159,7 +159,7 @@ class DailyNewsSummaryRepository(BaseRepository, RecycleBinMixin):
                     params.append("empty" if status == "empty" else "succeeded")
                 params.extend([task_id, owner_username])
                 if lease_token:
-                    where_sql += " AND lease_token = %s"
+                    where_sql += " AND lease_token = %s AND lease_expires_at > NOW(6)"
                     params.append(lease_token)
                 affected = cursor.execute(
                     f"""UPDATE daily_news_summary_tasks

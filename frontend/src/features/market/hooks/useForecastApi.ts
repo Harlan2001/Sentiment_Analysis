@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis, fetchForecastCapabilities } from '@/api/market'
+import { fetchForecastReport, fetchForecastHistory, fetchForecastDiagnosis, fetchForecastCapabilities, fetchForecastQualification } from '@/api/market'
 import type { ForecastResponse } from '@/types'
 
 // 导出API函数供外部使用
@@ -57,6 +57,13 @@ export const useForecastCapabilities = () => {
     staleTime: 30 * 60 * 1000,
   })
 }
+
+export const useForecastQualification = (targetKey: string) => useQuery({
+  queryKey: ['forecast', 'qualification', targetKey],
+  queryFn: () => fetchForecastQualification(targetKey),
+  enabled: Boolean(targetKey),
+  staleTime: 60_000,
+})
 
 // 获取预测诊断（准确度诊断）：历史预测与事后实际收益率对账
 export const useForecastDiagnosis = () => {

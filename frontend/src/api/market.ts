@@ -21,6 +21,27 @@ import type {
 } from '@/types'
 import { API_PREFIX as BASE, request } from './client'
 
+export interface ForecastQualificationVersion {
+  forecast_version: string
+  target_key: string
+  result_state: string
+  data_cutoff_at: string
+  environment: string
+  provenance: string
+  evidence_json: Array<{
+    registry_version: string
+    reason: string
+    qualification: { candidate_count: number; eligible_count: number; reasons: string[] }
+    recovery_conditions: string[]
+  }>
+}
+
+export function fetchForecastQualification(targetKey: string) {
+  return request<{ items: ForecastQualificationVersion[]; schema_available: boolean }>(
+    `${BASE}/forecast/research-history?target_key=${encodeURIComponent(targetKey)}&limit=1`,
+  )
+}
+
 export async function fetchNewsById(id: number, model?: string, includeAllModels: boolean = false): Promise<NewsItem> {
   let url = `${BASE}/news/${id}`
   const params = new URLSearchParams()

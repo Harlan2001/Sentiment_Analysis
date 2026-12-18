@@ -252,7 +252,7 @@ def call_llm(prompt: str) -> str:
     """
     t0 = time.time()
     try:
-        response = llm_client.chat.completions.create(
+        call_params = dict(
             model=MODEL_PROVIDER_MODEL,
             messages=[
                 {
@@ -262,8 +262,12 @@ def call_llm(prompt: str) -> str:
                 {"role": "user", "content": prompt},
             ],
             temperature=1.0,
-            max_tokens=8000,
+            max_tokens=4000,
         )
+        if MODEL_PROVIDER_MODEL.lower().startswith("deepseek"):
+            call_params["response_format"] = {"type": "json_object"}
+            call_params["extra_body"] = {"enable_thinking": False}
+        response = llm_client.chat.completions.create(**call_params)
 
         latency_ms = int((time.time() - t0) * 1000)
         choice = response.choices[0]
@@ -280,6 +284,7 @@ def call_llm(prompt: str) -> str:
                 call_source="analysis",
                 model_name=MODEL_NAME,
                 provider_model=MODEL_PROVIDER_MODEL,
+                response=response,
                 prompt_tokens=response.usage.prompt_tokens,
                 completion_tokens=response.usage.completion_tokens,
                 total_tokens=response.usage.total_tokens,
@@ -298,6 +303,7 @@ def call_llm(prompt: str) -> str:
             provider_model=MODEL_PROVIDER_MODEL,
             success=False,
             error_message=str(e),
+            error=e,
             latency_ms=latency_ms,
         )
         return ""
@@ -308,6 +314,8 @@ def save_enhanced_forecast(
     model_name: str,
     prompt_version: str,
     forecast_data: Dict,
+    *,
+    test_only: bool = False,
 ) -> bool:
     """
     将增强预测结果保存到数据库。
@@ -325,13 +333,14 @@ def save_enhanced_forecast(
         try:
             cur = conn.cursor()
 
-            # 检查是否已存在该日期的完整报告
+            forecast_type = "full_report_test" if test_only else "full_report"
+            # 测试报告使用独立类型，禁止覆盖正式 full_report。
             cur.execute(
                 """
                 SELECT id FROM forecast_report
-                WHERE trade_date = %s AND forecast_type = 'full_report'
+                WHERE trade_date = %s AND forecast_type = %s
             """,
-                (report_date,),
+                (report_date, forecast_type),
             )
 
             if cur.fetchone():
@@ -341,13 +350,14 @@ def save_enhanced_forecast(
                     """
                     UPDATE forecast_report
                     SET prediction = %s, model_name = %s, prompt_version = %s, updated_at = NOW()
-                    WHERE trade_date = %s AND forecast_type = 'full_report'
+                    WHERE trade_date = %s AND forecast_type = %s
                 """,
                     (
                         json.dumps(forecast_data, ensure_ascii=False),
                         model_name,
                         prompt_version,
                         report_date,
+                        forecast_type,
                     ),
                 )
             else:
@@ -362,7 +372,7 @@ def save_enhanced_forecast(
                         report_date,
                         model_name,
                         prompt_version,
-                        "full_report",
+                        forecast_type,
                         json.dumps(forecast_data, ensure_ascii=False),
                     ),
                 )
@@ -376,7 +386,7 @@ def save_enhanced_forecast(
             return False
 
 
-def generate_for_news_date(report_date: str) -> bool:
+def generate_for_news_date(report_date: str, *, test_only: bool = False) -> bool:
     """按新闻发布日期生成并保存单日预测报告。
 
     新闻范围向前回溯 NEWS_LOOKBACK_DAYS 天，避免单天新闻量过少或质量过低。
@@ -450,6 +460,8 @@ def generate_for_news_date(report_date: str) -> bool:
 
     attach_forecast_context(forecast_data, news_data, yield_data)
     forecast_data.setdefault("生成时间", datetime.now().strftime("%Y-%m-%d"))
+    if test_only:
+        forecast_data["test_only"] = True
 
     # 保存报告
     success = save_enhanced_forecast(
@@ -457,6 +469,7 @@ def generate_for_news_date(report_date: str) -> bool:
         MODEL_NAME,
         PROMPT_VERSION,
         forecast_data,
+        test_only=test_only,
     )
 
     if success:
@@ -477,6 +490,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--end-date",
         help="结束日期，格式 YYYY-MM-DD（闭区间）",
+    )
+    parser.add_argument(
+        "--test-only",
+        action="store_true",
+        help="将结果隔离保存为 full_report_test，不覆盖正式 full_report",
     )
     return parser.parse_args()
 
@@ -538,7 +556,7 @@ def main() -> None:
 
             success_count = 0
             for report_date in news_dates:
-                ok = generate_for_news_date(report_date)
+                ok = generate_for_news_date(report_date, test_only=args.test_only)
                 add_task_event(
                     task_conn,
                     task_run_id=task_run_id,
@@ -577,6 +595,7 @@ def main() -> None:
                 task_run_id,
                 status="failed",
                 error_message=str(e),
+            error=e,
             )
             task_conn.commit()
 

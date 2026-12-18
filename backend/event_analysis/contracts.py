@@ -58,6 +58,29 @@ def _string_list(payload: dict[str, Any], key: str, *, max_items: int = 12) -> l
     return [str(item).strip() for item in value[:max_items] if str(item).strip()]
 
 
+def _instrument_id(asset_scope: str, payload: dict[str, Any]) -> str:
+    raw = str(payload.get("instrument_id") or "ALL").strip().upper().replace("-", "_")
+    allowed = {
+        "cgb": {"2Y", "5Y", "10Y", "30Y", "ALL"},
+        "credit": {"ALL"},
+        "futures": {"TS", "TF", "T", "TL", "ALL"},
+        "ust": {"2Y", "5Y", "10Y", "30Y", "ALL"},
+    }
+    prefixes = {
+        "cgb": ("CGB_", "CGB"),
+        "futures": ("CFFEX_",),
+        "ust": ("UST_", "US_", "UST", "US"),
+    }
+    if asset_scope not in allowed:
+        return raw[:64]
+    candidates = [raw]
+    candidates.extend(raw.removeprefix(prefix) for prefix in prefixes.get(asset_scope, ()))
+    instrument_id = next((item for item in candidates if item in allowed[asset_scope]), None)
+    if instrument_id is None:
+        raise ContractError(f"{asset_scope} 不支持的 instrument_id: {raw}")
+    return instrument_id
+
+
 @dataclass(frozen=True)
 class NormalizedEvent:
     canonical_title: str
@@ -131,11 +154,13 @@ class AssetImpact:
             direction or effect
         ):
             raise ContractError(f"{state} 不得伪装成有方向结论")
-        if state == "no_significant_impact" and (direction not in {None, "flat"} or effect not in {None, "neutral"}):
-            raise ContractError("无显著影响只能使用 flat/neutral")
+        if state == "no_significant_impact" and (
+            direction != "flat" or effect != "neutral"
+        ):
+            raise ContractError("无显著影响必须使用 flat/neutral")
         impact = cls(
             asset_scope=asset_scope,
-            instrument_id=str(payload.get("instrument_id") or "ALL")[:64],
+            instrument_id=_instrument_id(asset_scope, payload),
             target_metric=_required_text(payload, "target_metric", max_length=64),
             target_direction=direction,
             market_effect=effect,

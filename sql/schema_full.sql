@@ -375,6 +375,7 @@ CREATE TABLE `llm_usage_log` (
   `error_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '失败原因',
   `latency_ms` int(10) unsigned DEFAULT NULL COMMENT '请求耗时(ms)',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `audit_json` json DEFAULT NULL COMMENT '本地调用、供应商标识及版本化用量估算；非账单',
   PRIMARY KEY (`id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_username` (`username`),

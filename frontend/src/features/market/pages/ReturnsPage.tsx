@@ -331,6 +331,10 @@ export default function ReturnsPage() {
 
   function updateAsset(value: AssetScope) {
     const next = new URLSearchParams(searchParams)
+    if (value !== asset) {
+      next.delete('instrument')
+      next.delete('target_metric')
+    }
     if (value === 'all') {
       next.delete('asset')
       next.delete('date')

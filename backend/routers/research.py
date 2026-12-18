@@ -382,7 +382,7 @@ def trigger_analysis(
     request: Request,
     report_id: int,
     model: str = Query(
-        "glm", description="模型短名: glm / deepseek / qwen / kimi"
+        "glm", description="模型短名: glm / deepseek / kimi"
     ),
     force: bool = Query(False, description="对已分析研报强制重新分析"),
 ):

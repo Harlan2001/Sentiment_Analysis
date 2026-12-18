@@ -96,7 +96,7 @@ export default function TreasurySpreadPage() {
           {notice && <p className="diag-caption">{notice}</p>}
 
           <div className="factor-view-tabs">
-            {(data?.available_terms ?? ['2Y', '10Y', '30Y']).map((item) => (
+            {(data?.available_terms ?? ['2Y', '5Y', '10Y', '30Y']).map((item) => (
               <button
                 key={item}
                 onClick={() => setTerm(item)}

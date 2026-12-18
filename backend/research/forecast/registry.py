@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from backend.market_data.contracts import MATRIX
 from backend.research.forecast.contracts import ForecastTarget
+
+REGISTRY_VERSION = "p5-matrix-v2"
 
 HORIZONS = {"1D": 1, "5D": 5, "20D": 20}
 FORECAST_TYPES = ("direction", "qualitative", "probability", "magnitude", "interval")
@@ -49,7 +52,11 @@ def _target(
         calendar_id=calendar,
         label_definition=label_definitions[forecast_type],
         evaluation_methods=EVALUATION_METHODS[forecast_type],
-        required_data=["target_market_series", "historical_available_at", "versioned_feature_snapshot"],
+        required_data=[
+            "target_market_series",
+            "historical_available_at",
+            "versioned_feature_snapshot",
+        ],
         capability_status=status,
         capability_reason=reason,
         blockers=blockers,
@@ -58,87 +65,47 @@ def _target(
 
 
 def _build_targets() -> tuple[ForecastTarget, ...]:
-    targets: list[ForecastTarget] = []
-    for horizon in HORIZONS:
-        for forecast_type in FORECAST_TYPES:
-            legacy_type = forecast_type in {"direction", "qualitative", "probability", "magnitude"}
-            targets.append(
-                _target(
-                    "cn_gov_bond",
-                    "CN_GB_10Y",
-                    "yield",
-                    "percent",
-                    horizon,
-                    calendar="CN_BOND",
-                    status="legacy_compatible" if legacy_type else "blocked",
-                    reason=(
-                        "保留现有中国10Y国债报告；旧概率、幅度与置信度尚未按P5标准校准"
-                        if legacy_type
-                        else "现有中国国债报告没有经过验证的正式预测区间"
-                    ),
-                    blockers=["旧报告不是P5正式训练模型", "历史available_at覆盖不足"],
-                    legacy=legacy_type,
-                    forecast_type=forecast_type,
-                )
-            )
-            credit_open = forecast_type in {"direction", "qualitative"}
-            targets.append(
-                _target(
-                    "credit_bond",
-                    "CREDIT_CURVE_ALL_10Y",
-                    "credit_yield",
-                    "percent",
-                    horizon,
-                    calendar="CN_BOND",
-                    status="engineering_only" if credit_open else "blocked",
-                    reason=(
-                        "可验证整体信用曲线的数据与测试流水线，但尚不具备正式训练资格"
-                        if credit_open
-                        else "概率、幅度或区间尚无独立校准和评价证据"
-                    ),
-                    blockers=["历史available_at缺失", "正式样本门槛未确认", "信用分层数据不足"],
-                    forecast_type=forecast_type,
-                )
-            )
-            futures_open = forecast_type == "qualitative"
-            targets.append(
-                _target(
-                    "cn_treasury_futures",
-                    "FUT_T",
-                    "futures_price",
-                    "price_point",
-                    horizon,
-                    calendar="CFFEX",
-                    status="engineering_only" if futures_open else "blocked",
-                    reason=(
-                        "现有会员持仓可支持带限制的定性研究，但不能生成价格方向或数值预测"
-                        if futures_open
-                        else "当前只有会员持仓结构，不能替代具体合约价格预测标签"
-                    ),
-                    blockers=["缺少合格OHLC/结算价历史", "缺少合约映射与换月版本"],
-                    forecast_type=forecast_type,
-                )
-            )
-            for tenor in ("2Y", "10Y", "30Y"):
-                ust_open = forecast_type in {"direction", "qualitative"}
-                targets.append(
-                    _target(
-                        "us_treasury",
-                        f"UST_{tenor}",
-                        "yield",
-                        "percent",
+    targets = []
+    for asset, instruments in MATRIX.items():
+        metric = (
+            "credit_spread"
+            if asset == "credit_bond"
+            else "futures_price"
+            if asset == "cn_treasury_futures"
+            else "yield"
+        )
+        for instrument in instruments:
+            for horizon in HORIZONS:
+                for kind in FORECAST_TYPES:
+                    numeric = kind in {"probability", "magnitude", "interval"}
+                    target = _target(
+                        asset,
+                        instrument,
+                        metric,
+                        "percent" if metric == "futures_price" else "bp",
                         horizon,
-                        calendar="US_BOND",
-                        status="engineering_only" if ust_open else "blocked",
-                        reason=(
-                            f"{tenor}真实日频收益率可用于测试链路，正式训练仍受时间资格限制"
-                            if ust_open
-                            else f"{tenor}概率、幅度或区间尚无独立校准和评价证据"
-                        ),
-                        blockers=["历史available_at缺失", "美国交易日历最终规则待确认", "正式样本门槛未确认"],
-                        forecast_type=forecast_type,
+                        calendar="US_BOND"
+                        if asset == "us_treasury"
+                        else "CFFEX"
+                        if asset == "cn_treasury_futures"
+                        else "CN_BOND",
+                        status="blocked" if numeric else "engineering_only",
+                        reason="独立校准未通过，数值输出关闭"
+                        if numeric
+                        else "须核验P4、时点数据和purge/embargo后的独立事件样本",
+                        blockers=["独立校准与留出评价凭证"]
+                        if numeric
+                        else [
+                            "P4资格",
+                            "历史可用时间及行情质量",
+                            "足够独立事件样本",
+                            "purge/embargo时间切分",
+                        ],
+                        forecast_type=kind,
                     )
-                )
+                    target.registry_version = REGISTRY_VERSION
+                    target.label_definition = f"从预测时已可获得基线至当地独立日历第 {HORIZONS[horizon]} 个后续交易日的{metric}变化；缺报价不顺延"
+                    targets.append(target)
     return tuple(targets)
 
 

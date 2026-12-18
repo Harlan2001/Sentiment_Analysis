@@ -33,7 +33,7 @@ from backend.repositories.portfolio_analysis_repository import (
 logger = logging.getLogger(__name__)
 
 # 输出契约数据版本：改动 prompt 或输出结构时递增，使旧的缓存键自然失效
-DATA_VERSION = "v2"
+DATA_VERSION = "v3"
 # 送入 LLM 的目标日新闻上限
 MAX_NEWS_IN_PROMPT = 50
 
@@ -224,6 +224,8 @@ def build_prompt(
 5. min_rating 只能是以下枚举之一：{' / '.join(MIN_RATING_CHOICES)}
 6. distribution_by_category 必须包含且只包含以下 9 个键名：
 {category_enum}
+7. 本功能只生成新闻驱动的配置约束，不得声称已经计算 DV01、CS01、久期风险敞口、
+   期货保证金、确定性情景损益或任何精确 PnL；不得在 JSON 中添加这些未经计算的字段。
 
 【输出结构】
 {{
@@ -343,6 +345,9 @@ async def analyze_portfolio_strategy(
             temperature=0.7,
             timeout=600,
             retry=True,
+            max_tokens=2000,
+            response_format={"type": "json_object"},
+            extra_body={"enable_thinking": False},
         )
     except Exception as exc:
         raise PortfolioAnalysisError(f"LLM 调用失败: {exc}") from exc

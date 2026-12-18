@@ -76,3 +76,10 @@ def test_only_p8_research_route_families_are_mapped_to_kill_switches():
     assert route_feature("/sapi/research/platform/readiness") is None
     assert route_feature("/sapi/news/1") is None
     assert route_feature("/sapi/forecasting") is None
+    assert route_feature("/sapi/research/market-data/snapshot") == "market_data"
+
+
+def test_legacy_dream_flag_does_not_replace_separate_paid_approval(monkeypatch):
+    monkeypatch.setenv('P8_DREAM_STRATEGY_APPROVED', 'true')
+    monkeypatch.setenv('P7_PAID_EXECUTION_APPROVAL_REFERENCE', '')
+    assert not feature_decision('dream_strategy_execution').allowed

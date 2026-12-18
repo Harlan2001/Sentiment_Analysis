@@ -19,7 +19,12 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / ".env", override=True)
+
+EXPECTED_SHORT_MODEL = "deepseek"
+EXPECTED_PROVIDER_MODEL = "deepseek-v4.1-flash-1017"
+MAX_REAL_CALLS = 5
+MAX_ESTIMATED_COST_CNY = 0.50
 
 
 def _arguments() -> argparse.Namespace:
@@ -66,13 +71,26 @@ def _preflight(database: str, *, require_real_model: bool) -> bool:
         config = _config(database)
         config.update({"connect_timeout": 3, "read_timeout": 3, "write_timeout": 3})
         with pymysql.connect(**config) as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT COUNT(*) AS count FROM information_schema.tables WHERE table_schema=%s AND table_name IN ('news','research_events','research_event_analysis_tasks')", (database,))
+            cursor.execute(
+                """SELECT COUNT(*) AS count
+                     FROM information_schema.tables
+                    WHERE table_schema=%s
+                      AND table_name IN (
+                          'news',
+                          'research_public_event',
+                          'research_event_analysis_task'
+                      )""",
+                (database,),
+            )
             database_ready = int(cursor.fetchone()["count"]) == 3
         print(f"[preflight] test_database={'ready' if database_ready else 'schema_incomplete'}")
     except pymysql.MySQLError as exc:
         print(f"[preflight] test_database=unavailable error={type(exc).__name__}")
     real_ready = key_ready and url_ready
     if require_real_model:
+        if model_name != EXPECTED_SHORT_MODEL:
+            print(f"[preflight] model_policy=blocked expected={EXPECTED_SHORT_MODEL}")
+            real_ready = False
         print(f"[preflight] real_model_configuration={'ready_unverified' if real_ready else 'blocked'}")
     return database_ready and (real_ready if require_real_model else True)
 
@@ -158,6 +176,8 @@ def main() -> None:
     uid = hashlib.md5(source_news_id.encode("utf-8")).hexdigest()
     with pymysql.connect(**_config(test_database)) as test_conn:
         with test_conn.cursor() as cursor:
+            cursor.execute("SELECT COALESCE(MAX(id),0) AS id FROM llm_usage_log")
+            before_usage_id = int(cursor.fetchone()["id"])
             cursor.execute(
                 """INSERT INTO news
                        (source,source_news_id,title,author,pub_time,url,global_uid,content)
@@ -238,6 +258,33 @@ def main() -> None:
         f"[versions] ust-2Y={len(ust_versions)} "
         f"current={sum(1 for item in ust_versions if item.get('is_current'))}"
     )
+    if args.real_model:
+        with pymysql.connect(**_config(test_database)) as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT provider_model,prompt_tokens,completion_tokens,total_tokens,
+                          success,latency_ms
+                     FROM llm_usage_log WHERE id>%s ORDER BY id""",
+                (before_usage_id,),
+            )
+            usage = cursor.fetchall()
+        if len(usage) != MAX_REAL_CALLS:
+            raise SystemExit(f"[阻断] 预期 {MAX_REAL_CALLS} 次调用，实际 {len(usage)} 次")
+        if any(not row["success"] for row in usage):
+            raise SystemExit("[阻断] P2 五调用中存在失败")
+        if any(str(row["provider_model"]) != EXPECTED_PROVIDER_MODEL for row in usage):
+            raise SystemExit("[阻断] P2 实际模型不是公司 deepseek-v4.1-flash-1017")
+        prompt_tokens = sum(int(row["prompt_tokens"] or 0) for row in usage)
+        completion_tokens = sum(int(row["completion_tokens"] or 0) for row in usage)
+        estimated_cost = prompt_tokens * 12 / 1_000_000 + completion_tokens * 24 / 1_000_000
+        if estimated_cost > MAX_ESTIMATED_COST_CNY:
+            raise SystemExit(f"[阻断] P2 冒烟费用超过上限: {estimated_cost:.6f}元")
+        print(
+            "[usage] "
+            f"calls={len(usage)} prompt_tokens={prompt_tokens} "
+            f"completion_tokens={completion_tokens} "
+            f"avg_latency_ms={round(sum(int(row['latency_ms'] or 0) for row in usage) / len(usage))} "
+            f"estimated_cost_cny={estimated_cost:.6f} max_cost_cny={MAX_ESTIMATED_COST_CNY:.2f}"
+        )
 
 
 if __name__ == "__main__":

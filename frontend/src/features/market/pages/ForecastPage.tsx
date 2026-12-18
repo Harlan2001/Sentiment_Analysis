@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useForecastCapabilities, useForecastHistory, useForecastReport } from '@/features/market/hooks/useForecastApi'
+import { useForecastCapabilities, useForecastHistory, useForecastReport, useForecastQualification } from '@/features/market/hooks/useForecastApi'
 import { Skeleton } from '@/components/ui'
 import type {
   ForecastDriver,
@@ -36,7 +36,7 @@ const ASSET_ALIASES: Record<string, ForecastCapabilityTarget['asset_scope']> = {
 }
 
 const HORIZON_LABELS: Record<string, string> = { '1D': '日度 · 1个有效观察日', '5D': '周度 · 5个有效观察日', '20D': '月度 · 20个有效观察日' }
-const METRIC_LABELS: Record<string, string> = { yield: '收益率方向', credit_yield: '整体信用收益率方向', futures_price: '具体合约价格方向' }
+const METRIC_LABELS: Record<string, string> = { yield: '收益率方向', credit_spread: '指定AAA中短票曲线利差方向', credit_yield: '整体信用收益率方向', futures_price: '具体合约价格方向' }
 
 function asReport(value: unknown): FullForecastReport | null {
   try {
@@ -97,7 +97,7 @@ export default function ForecastPage() {
   const normalizedAsset = assetParam ? ASSET_ALIASES[assetParam] || assetParam : null
   const selectedAsset = ASSET_OPTIONS.some((item) => item.value === normalizedAsset)
     ? normalizedAsset as ForecastCapabilityTarget['asset_scope']
-    : 'cn_gov_bond'
+    : undefined
   const dateParam = searchParams.get('date')
   const selectedDate = validDateParam(dateParam) ? dateParam : null
   const capabilitiesQuery = useForecastCapabilities()
@@ -105,7 +105,7 @@ export default function ForecastPage() {
   const requestedInstrument = searchParams.get('instrument')
   const selectedInstrument = assetTargets.some((item) => item.instrument_id === requestedInstrument)
     ? requestedInstrument!
-    : assetTargets[0]?.instrument_id
+    : undefined
   const requestedMetric = searchParams.get('target_metric') || searchParams.get('metric')
   const selectedMetric = assetTargets.some((item) => item.instrument_id === selectedInstrument && item.target_metric === requestedMetric)
     ? requestedMetric!
@@ -125,7 +125,8 @@ export default function ForecastPage() {
     && item.horizon === selectedHorizon
     && item.forecast_type === selectedType,
   )
-  const legacyView = selectedAsset === 'cn_gov_bond' && (selectedTarget?.legacy_compatible ?? true)
+  const legacyView = searchParams.get('legacy') === '1' && selectedAsset === 'cn_gov_bond'
+    && selectedInstrument === 'CN_GB_10Y' && selectedTarget?.legacy_compatible === true
   const { data, isLoading, isError, refetch } = useForecastReport(selectedDate ?? undefined, legacyView)
   const { data: historyData, isError: isHistoryError } = useForecastHistory(30, legacyView)
   const [activeHorizon, setActiveHorizon] = useState<HorizonKey>('周')
@@ -213,8 +214,8 @@ export default function ForecastPage() {
           selectedMetric={selectedMetric}
           selectedHorizon={selectedHorizon}
           selectedType={selectedType}
-          onAsset={(asset) => updateContext({ asset, instrument: null, metric: null, horizon: null, type: null, date: null })}
-          onInstrument={(instrument) => updateContext({ instrument, metric: null, horizon: null, type: null, date: null })}
+          onAsset={(asset) => updateContext({ asset, instrument: null, target_metric: null, metric: null, horizon: null, type: null, date: null, legacy: null })}
+          onInstrument={(instrument) => updateContext({ instrument, target_metric: null, metric: null, horizon: null, type: null, date: null })}
           onMetric={(metric) => updateContext({ target_metric: metric, metric: null, horizon: null, type: null, date: null })}
           onHorizon={(horizon) => updateContext({ horizon, type: null, date: null })}
           onType={(type) => updateContext({ type, date: null })}
@@ -222,8 +223,8 @@ export default function ForecastPage() {
 
         {capabilitiesQuery.isLoading ? <PageLoading />
           : capabilitiesQuery.isError ? <Empty text="预测能力登记加载失败，请稍后重试" onRetry={() => void capabilitiesQuery.refetch()} />
-            : !selectedTarget ? <Empty text="当前选择没有已登记的预测目标" />
-              : !legacyView ? <CapabilityStatePanel target={selectedTarget} />
+            : !selectedTarget ? <Empty text="请选择已登记的资产与标的；缺失或无效目标不会回退中国10Y国债" />
+              : !legacyView ? <><CapabilityStatePanel target={selectedTarget} /><ForecastQualificationPanel target={selectedTarget} /></>
         : isLoading ? <PageLoading />
           : isError ? <Empty text="预测报告加载失败，请稍后重试" onRetry={() => void refetch()} />
             : noReport ? <Empty text="该日期暂无预测报告" />
@@ -311,7 +312,7 @@ function ForecastWorkbenchControls({
   onType,
 }: {
   targets: ForecastCapabilityTarget[]
-  selectedAsset: ForecastCapabilityTarget['asset_scope']
+  selectedAsset: ForecastCapabilityTarget['asset_scope'] | undefined
   selectedInstrument?: string
   selectedMetric?: string
   selectedHorizon?: string
@@ -329,13 +330,37 @@ function ForecastWorkbenchControls({
   const types = unique(targets.filter((item) => item.instrument_id === selectedInstrument && item.target_metric === selectedMetric && item.horizon === selectedHorizon).map((item) => item.forecast_type))
   return (
     <section className="forecast-target-controls" aria-label="预测目标选择">
-      <label>资产<select aria-label="预测资产" value={selectedAsset} onChange={(event) => onAsset(event.target.value)}>{ASSET_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-      <label>标的<select aria-label="预测标的" value={selectedInstrument ?? ''} onChange={(event) => onInstrument(event.target.value)}>{instruments.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label>资产<select aria-label="预测资产" value={selectedAsset ?? ''} onChange={(event) => onAsset(event.target.value)}><option value="">请选择资产</option>{ASSET_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+      <label>标的<select aria-label="预测标的" value={selectedInstrument ?? ''} onChange={(event) => onInstrument(event.target.value)}><option value="">请选择标的</option>{instruments.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
       <label>目标<select aria-label="预测目标" value={selectedMetric ?? ''} onChange={(event) => onMetric(event.target.value)}>{metrics.map((value) => <option key={value} value={value}>{METRIC_LABELS[value] ?? value}</option>)}</select></label>
       <label>周期<select aria-label="预测周期选择" value={selectedHorizon ?? ''} onChange={(event) => onHorizon(event.target.value)}>{horizons.map((value) => <option key={value} value={value}>{HORIZON_LABELS[value] ?? value}</option>)}</select></label>
       <label>类型<select aria-label="预测类型" value={selectedType ?? ''} onChange={(event) => onType(event.target.value)}>{types.map((value) => <option key={value} value={value}>{value === 'direction' ? '方向预测' : value}</option>)}</select></label>
     </section>
   )
+}
+
+function ForecastQualificationPanel({ target }: { target: ForecastCapabilityTarget }) {
+  const query = useForecastQualification(target.target_key)
+  if (query.isLoading) return <p role="status">正在读取目标资格版本…</p>
+  if (query.isError) return <Empty text="目标资格版本加载失败" onRetry={() => void query.refetch()} />
+  const version = query.data?.items[0]
+  if (!version) return <section className="forecast-capability-state"><h2>尚无该目标的资格版本</h2><p>客户数据接口暂未配置或尚未完成资格核验，请在市场数据接口中检查配置。</p><Link to={`/market?asset=${target.asset_scope}`}>检查客户数据接口</Link></section>
+  if (version.target_key !== target.target_key) return <Empty text="资格版本与所选目标不一致，已拒绝展示" />
+  const evidence = version.evidence_json[0]
+  if (!version.forecast_version.startsWith('p5-result:') || !evidence?.qualification || evidence.registry_version !== target.registry_version) return <Empty text="资格版本未通过当前登记核验，未显示旧结果" />
+  const refusalLabels: Record<string, string> = {
+    insufficient_samples: '最近三个月合格独立事件样本不足',
+    no_exact_approved_application: '该具体标的尚无审核通过的应用',
+    independent_calibration_missing: '尚无独立校准凭证',
+    insufficient_samples_after_purge_embargo: '清除跨期标签并隔离时间窗口后样本不足',
+  }
+  return <section className="forecast-capability-state" aria-label="预测资格版本">
+    <h2>{version.result_state === 'insufficient_samples' ? '近期样本不足，已生成拒绝版本' : version.result_state === 'target_not_enabled' ? '尚未独立校准，数值预测未开放' : '目标研究结果'}</h2>
+    <p>{evidence.qualification.reasons.length ? evidence.qualification.reasons.map((r) => refusalLabels[r] ?? r).join('；') : evidence.reason}</p>
+    <dl><div><dt>版本</dt><dd className="break-all">{version.forecast_version}</dd></div><div><dt>数据截止（UTC）</dt><dd>{version.data_cutoff_at}</dd></div><div><dt>合格/候选样本</dt><dd>{evidence?.qualification.eligible_count ?? 0}/{evidence?.qualification.candidate_count ?? 0}</dd></div></dl>
+    <p>测试研究 · {version.environment} · {version.provenance}；未宣称正式准确率。</p>
+    <ul>{evidence?.recovery_conditions.map((r) => <li key={r}>{r}</li>)}</ul>
+  </section>
 }
 
 function CapabilityStatePanel({ target }: { target: ForecastCapabilityTarget }) {

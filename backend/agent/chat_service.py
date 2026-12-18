@@ -41,7 +41,7 @@ class AgentGenerationError(RuntimeError):
 
 
 # ── 聊天默认模型 ──
-# CHAT_MODEL_NAME 填注册表短名（如 glm），与分析模型命名统一；
+# CHAT_MODEL_NAME 填注册表短名（公司环境使用 deepseek），与分析模型命名统一；
 # 这里解析成 provider model 供 OpenAI 客户端使用。缺省跟随默认分析模型。
 CHAT_MODEL = get_analysis_model_info(get_chat_model_name())["provider_model"]
 

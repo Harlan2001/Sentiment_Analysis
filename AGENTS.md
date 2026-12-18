@@ -56,3 +56,5 @@ On Windows, `.\start.ps1` launches both stacks.
 ## Configuration & Security
 
 Copy `.env.example` to `.env` locally; never commit `.env` or real database/LLM secrets.
+Explicit process environment variables take precedence over repository `.env` values. Integration
+tests must explicitly verify their target, and `MYSQL_TEST_DATABASE` must end with `_test`.

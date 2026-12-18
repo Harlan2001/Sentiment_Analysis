@@ -36,7 +36,7 @@ def _percentile(values: list[float], current: float) -> float | None:
 
 
 @router.get("/overview")
-def get_overview(term: str = Query(DEFAULT_TERM, description="期限码：2Y/10Y/30Y")):
+def get_overview(term: str = Query(DEFAULT_TERM, description="期限码：2Y/5Y/10Y/30Y")):
     """中美利差概览：当前值、历史分位、区间、序列。"""
     repository = _repository()
     series = repository.get_spread_series(term, limit=250)

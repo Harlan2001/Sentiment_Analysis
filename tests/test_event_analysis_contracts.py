@@ -8,11 +8,13 @@ from backend.event_analysis.contracts import AssetImpact, ContractError, Normali
 from backend.event_analysis.service import _event_keys
 
 
-def _impact(asset: str, metric: str, direction: str, effect: str) -> AssetImpact:
+def _impact(
+    asset: str, metric: str, direction: str, effect: str, instrument: str = "ALL"
+) -> AssetImpact:
     return AssetImpact.from_payload(
         asset,
         {
-            "instrument_id": "ALL",
+            "instrument_id": instrument,
             "target_metric": metric,
             "target_direction": direction,
             "market_effect": effect,
@@ -52,6 +54,31 @@ def test_missing_impact_is_not_neutral():
                 "analysis_state": "insufficient_evidence",
             },
         )
+
+    with pytest.raises(ContractError, match="必须使用 flat/neutral"):
+        AssetImpact.from_payload(
+            "cgb",
+            {
+                "instrument_id": "10Y",
+                "target_metric": "yield",
+                "target_direction": None,
+                "market_effect": None,
+                "analysis_state": "no_significant_impact",
+            },
+        )
+
+
+def test_instrument_ids_are_normalized_and_restricted():
+    impact = _impact("ust", "yield", "down", "bullish", "US_2Y")
+    assert impact.instrument_id == "2Y"
+
+    assert _impact("ust", "yield", "down", "bullish", "US_5Y").instrument_id == "5Y"
+
+    with pytest.raises(ContractError, match="instrument_id"):
+        _impact("ust", "yield", "down", "bullish", "US_4Y")
+
+    with pytest.raises(ContractError, match="instrument_id"):
+        _impact("credit", "credit_spread", "down", "bullish", "US_IG_CREDIT")
 
 
 def test_event_key_deduplicates_formatting_but_keeps_material_dates_separate():

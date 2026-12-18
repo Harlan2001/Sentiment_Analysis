@@ -19,7 +19,10 @@ from backend.factor.research_factor import (
     validate_transmission,
 )
 from backend.repositories.base import RepositoryError
-from backend.repositories.research_factor_repository import ResearchFactorRepository
+from backend.repositories.research_factor_repository import (
+    ResearchFactorConflict,
+    ResearchFactorRepository,
+)
 
 router = APIRouter(prefix=f"{API_PREFIX}/research-factors", tags=["research-factors"])
 
@@ -166,6 +169,8 @@ def save_extraction(request: Request, payload: ExtractionPayload = Body(...)):
             definitions=repository.load_matchable_definitions(),
         )
         data = payload.model_dump()
+        if mapping.state == "ambiguous":
+            raise ResearchFactorConflict("正式定义或别名存在歧义，需补充证据，不创建新候选")
         data.update(
             factor_id=mapping.factor_id,
             mapping_state=mapping.state,
@@ -180,8 +185,11 @@ def save_extraction(request: Request, payload: ExtractionPayload = Body(...)):
 def review_factor(request: Request, factor_id: str, payload: ReviewPayload):
     _require_admin(request)
     valid, errors = validate_review_decision(payload.decision)
+    if not valid:
+        raise HTTPException(status_code=422, detail=errors)
     checks = dict(payload.program_checks)
-    checks["passed"] = bool(checks.get("passed")) and valid
+    checks["passed"] = False
+    checks["errors"] = ["提交的审核仅作记录，需服务端独立流水线重新校验"]
     if errors:
         checks["errors"] = [*list(checks.get("errors") or []), *errors]
     isolated = build_review_input(payload.extraction)
@@ -220,6 +228,8 @@ def change_lifecycle(request: Request, factor_id: str, payload: LifecyclePayload
 @router.put("/{factor_id}/applications")
 def upsert_application(request: Request, factor_id: str, payload: ApplicationPayload):
     _require_admin(request)
+    if payload.validation_eligible or payload.forecast_eligible or payload.strategy_eligible:
+        raise HTTPException(status_code=422, detail="P3 初始仅允许研究资格，后续资格须通过正式评估")
     if payload.application_status not in APPLICATION_STATUSES:
         raise HTTPException(status_code=422, detail="应用状态无效")
     data = payload.model_dump()
@@ -242,4 +252,3 @@ def add_transmission(request: Request, factor_id: str, payload: TransmissionPayl
     except (RepositoryError, FactorRuleError) as exc:
         _raise_domain(exc)
     return ok(result)
-

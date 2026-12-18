@@ -347,7 +347,7 @@ class ResearchReportRepository(BaseRepository):
                     report_id,
                 ]
                 if lease_token:
-                    where_sql += " AND status='processing' AND lease_token=%s"
+                    where_sql += " AND status='processing' AND lease_token=%s AND lease_expires_at>NOW(6)"
                     params.append(lease_token)
                 affected = cursor.execute(
                     f"""UPDATE research_report SET

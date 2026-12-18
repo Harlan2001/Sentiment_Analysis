@@ -16,6 +16,8 @@ describe('researchContext', () => {
     expect(safeReturnTo('https://evil.example/steal')).toBe('/factors')
     expect(safeReturnTo('//evil.example/steal')).toBe('/factors')
     expect(safeReturnTo('/admin')).toBe('/factors')
+    expect(safeReturnTo('/strategy/research?attempt=3')).toBe('/strategy/research?attempt=3')
+    expect(safeReturnTo('/portfolio/research-id')).toBe('/portfolio/research-id')
   })
 
   it('parses only supported context keys and asset values', () => {

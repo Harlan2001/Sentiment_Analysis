@@ -34,6 +34,7 @@ from backend.strategy.backtest_validation import (
     build_retry_feedback,
     validate_strategy_result,
 )
+from backend.strategy.paid_execution import require_paid_execution_approval
 
 logger = logging.getLogger(__name__)
 
@@ -409,6 +410,7 @@ def generate_strategy(
 
     if not prompt.strip():
         raise ValueError("策略提示词不能为空")
+    require_paid_execution_approval()
     settings = settings or DreamStrategySettings.from_environment()
     emitter = _ProgressEmitter(on_progress)
     common_pb2, extension_pb2 = prepare_protobuf_modules()
@@ -827,6 +829,7 @@ def run_template_backtest(
 
     if not str(code or "").strip() and not str(version_id or "").strip():
         raise ValueError("独立回测必须提供 code 或 version_id")
+    require_paid_execution_approval()
     settings = settings or DreamStrategySettings.from_environment()
     selected_template_id = (template_id or settings.template_id).strip()
     if not selected_template_id:

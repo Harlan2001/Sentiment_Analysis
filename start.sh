@@ -102,7 +102,7 @@ if command -v tmux >/dev/null 2>&1; then
     # 命令退出后窗口保留，方便查看崩溃日志
     tmux set-option -t "$TMUX_SESSION" remain-on-exit on >/dev/null
     tmux send-keys -t "${TMUX_SESSION}:backend" \
-        "$VENV_PY -m uvicorn main:app --host 0.0.0.0 --port $BACKEND_PORT --reload" C-m
+        "$VENV_PY -m uvicorn main:app --host 0.0.0.0 --port $BACKEND_PORT --reload --timeout-keep-alive 10" C-m
 
     tmux new-window -t "$TMUX_SESSION" -n frontend -c "$PROJECT_ROOT/frontend"
     tmux send-keys -t "${TMUX_SESSION}:frontend" "npm run dev" C-m
@@ -112,7 +112,7 @@ else
     mkdir -p "$LOG_DIR"
 
     info "正在启动后端 (FastAPI)..."
-    nohup "$VENV_PY" -m uvicorn main:app --host 0.0.0.0 --port "$BACKEND_PORT" --reload \
+    nohup "$VENV_PY" -m uvicorn main:app --host 0.0.0.0 --port "$BACKEND_PORT" --reload --timeout-keep-alive 10 \
         > "$LOG_DIR/backend.dev.log" 2>&1 &
     BACKEND_PID=$!
 
