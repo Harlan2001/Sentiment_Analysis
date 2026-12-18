@@ -10,7 +10,7 @@
 .\start-demo.ps1
 ```
 
-程序会自动打开浏览器，终端保持运行；结束时按 **Ctrl+C**，会关闭本次启动的前后端进程。启动器会在 PATH、NVM 配置及常见安装目录中查找 Node；不需要手工设置系统 PATH。
+程序会自动打开浏览器，终端保持运行；结束时直接关闭本演示所属的 **PowerShell 窗口**，前后端进程会一起退出，无需按 Ctrl+C。Windows 启动器监测所属 PowerShell 并用进程组清理隐藏子进程，避免遗留端口占用。启动器会在 PATH、NVM 配置及常见安装目录中查找 Node；不需要手工设置系统 PATH。
 
 需要完整路径方式时，也可执行 ` .\.venv\Scripts\python.exe .\scripts\run_test_demo.py `。
 
