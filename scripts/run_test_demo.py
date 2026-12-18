@@ -1,7 +1,8 @@
-"""Foreground local presentation. Ctrl+C closes both owned child processes."""
+"""Read-only local demo; closing its PowerShell also closes both services."""
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 import shutil
@@ -68,8 +69,21 @@ def configure():
 
 
 def require_free(port):
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", port))
+    try:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", port))
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE and getattr(exc, "winerror", None) != 10048:
+            raise
+        raise RuntimeError(
+            f"演示端口 {port} 已被占用，本次未启动任何服务。\n"
+            "如果已有本项目的演示正在运行，可打开 http://127.0.0.1:5180/info。\n"
+            "如需重启，请先关闭原演示 PowerShell 窗口，再运行 ./start-demo.ps1。\n"
+            "若找不到原终端，可用 PowerShell 查看占用者：\n"
+            f"Get-NetTCPConnection -State Listen -LocalPort {port} | "
+            "Select-Object LocalPort,OwningProcess\n"
+            "确认进程身份后再处理；不要直接结束未知进程。"
+        ) from None
 
 
 def _windows_environment(name):
@@ -117,9 +131,16 @@ def main():
     parser.add_argument("--backend-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--owner-pid", type=int, default=os.getppid(), help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if not args.check and not args.backend_only:
+        for port in (8013, 5180):
+            require_free(port)
+        from scripts.demo_process_lifetime import bind_to_parent_terminal
+
+        bind_to_parent_terminal(args.owner_pid)
     out = ROOT / ".codex_tmp/live_demo"
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     identity = configure()
     print(json.dumps({"test_demo": True, "identity": identity, "production_writes": 0,
                       "paid_calls_on_start": 0, "lifespan": "off"}), flush=True)
@@ -144,8 +165,6 @@ def main():
         uvicorn.run(read_only, host="127.0.0.1", port=8013, lifespan="off", access_log=False,
                     timeout_keep_alive=server_keepalive_seconds(), http=DiagnosticH11Protocol)
         return
-    for port in (8013, 5180):
-        require_free(port)
     node = find_node()
     if not (ROOT / "frontend/node_modules/vite/bin/vite.js").is_file():
         raise RuntimeError("缺少frontend依赖，请在frontend目录执行npm install")
@@ -178,7 +197,7 @@ def main():
                     time.sleep(0.5)
             else:
                 raise RuntimeError("展示服务未就绪")
-            print("展示地址 http://127.0.0.1:5180/info\n新闻入口 http://127.0.0.1:5180/market\n只读测试库，同一套业务页面；按Ctrl+C停止。", flush=True)
+            print("展示地址 http://127.0.0.1:5180/info\n新闻入口 http://127.0.0.1:5180/market\n只读测试库；关闭本演示 PowerShell 窗口即可停止前后端。", flush=True)
             if not args.no_browser:
                 webbrowser.open("http://127.0.0.1:5180/info")
             while all(child.poll() is None for child in children):
@@ -197,4 +216,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
