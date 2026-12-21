@@ -38,7 +38,7 @@
   background: #191919;
   color: #c5c5c5;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -54,7 +54,7 @@
 
 .workflow-task-pagination span {
   color: #818181;
-  font-size: 9px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -104,7 +104,7 @@
 
 .workflow-task-detail-head small {
   color: #7f7f7f;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .workflow-task-detail-head h2 {
@@ -177,7 +177,7 @@
   border-radius: 5px;
   background: #292929;
   color: #aaa;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .workflow-task-detail-grid {
@@ -194,14 +194,14 @@
 .workflow-task-detail-grid dt {
   margin-bottom: 4px;
   color: #747474;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .workflow-task-detail-grid dd {
   margin: 0;
   overflow-wrap: anywhere;
   color: #c9c9c9;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -210,7 +210,7 @@
   padding-top: 11px;
   border-top: 1px solid #2d2d2d;
   color: #969696;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
   white-space: pre-wrap;
 }
@@ -238,7 +238,7 @@
 .workflow-task-detail-muted {
   margin: 0;
   color: #777;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -278,26 +278,26 @@
   justify-content: space-between;
   gap: 8px;
   color: #cfcfcf;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-task-timeline strong small {
   color: #777;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 400;
 }
 
 .workflow-task-timeline p {
   margin: 5px 0;
   color: #a3a3a3;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
 }
 
 .workflow-task-timeline time {
   color: #6f6f6f;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .workflow-task-detail-actions {
@@ -313,7 +313,7 @@
   border-radius: 7px;
   background: #251919;
   color: #dfa0a0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-task-detail-actions > div {
@@ -335,7 +335,7 @@
   background: #202020;
   color: #d2d2d2;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: none;
   cursor: pointer;
 }
@@ -358,7 +358,7 @@
 
 .workflow-task-detail-actions small {
   color: #777;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 @media (max-width: 620px) {

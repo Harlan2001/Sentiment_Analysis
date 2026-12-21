@@ -22,7 +22,7 @@ export default function NewsDetailPage() {
     closeLabel = '返回策略生成'
     newsSearch = `?strategyId=${strategyId}`
   } else if (fromReturns) {
-    closePath = `/returns?date=${sourceDate}`
+    closePath = `/info?asset=cgb&lowerTab=calendar&date=${sourceDate}`
     closeLabel = '返回收益日历'
     newsSearch = `?from=returns&date=${sourceDate}`
   } else if (fromForecast) {

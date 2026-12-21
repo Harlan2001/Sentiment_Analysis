@@ -60,6 +60,9 @@ describe('FactorsPage — 因子信号视图', () => {
 
     await userEvent.type(screen.getByPlaceholderText('搜索因子名称或代码'), '完全不存在')
     await waitFor(() => expect(screen.getByText('0 个因子')).toBeInTheDocument())
+    expect(screen.getByText('当前筛选条件下暂无因子')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '查看全部资产' }))
+    await waitFor(() => expect(screen.getByText('2 个因子')).toBeInTheDocument())
   })
 
   it('加载失败展示错误文案', async () => {

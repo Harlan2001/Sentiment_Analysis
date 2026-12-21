@@ -53,14 +53,37 @@ describe('RecommendRankingPanel', () => {
     expect(onNewsClick).toHaveBeenCalledWith(101)
 
     // 副标题展示窗口天数，分值四舍五入为整数
-    expect(screen.getByText(/近 7 天/)).toBeInTheDocument()
+    expect(screen.getByText(/近 7 天 ·/)).toBeInTheDocument()
     expect(screen.getByText('80')).toBeInTheDocument()
   })
 
-  it('空榜展示占位文案', async () => {
-    mockRankings(emptyRankings())
+  it('空榜展示占位文案并支持切换近 30 天加载榜单', async () => {
+    server.use(
+      http.get(`${API_PREFIX}/discover/recommend-rankings`, ({ request }) => {
+        const daysParam = new URL(request.url).searchParams.get('days')
+        if (daysParam === '30') {
+          return HttpResponse.json({
+            data: {
+              ...emptyRankings(),
+              days: 30,
+              top_news: [
+                {
+                  id: 301, title: '近30天上榜新闻', pub_time: '2026-12-02 19:36', source_name: '数据源1',
+                  direction: 'positive', importance_score: 76, final_score: 18, top_category: 'POLICY',
+                },
+              ],
+            },
+          })
+        }
+        return HttpResponse.json({ data: emptyRankings() })
+      }),
+    )
     renderWithProviders(<RecommendRankingPanel days={7} onNewsClick={noop} onFactorClick={noop} />)
     expect(await screen.findByText('暂无榜单数据')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '切换近 30 天' }))
+    expect(await screen.findByRole('button', { name: /近30天上榜新闻/ })).toBeInTheDocument()
+    expect(screen.getByText(/近 30 天 ·/)).toBeInTheDocument()
   })
 
   it('因子榜切换后渲染因子条目、类别分布并透传 onFactorClick', async () => {

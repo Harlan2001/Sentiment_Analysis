@@ -96,11 +96,11 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
   return (
     <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] overflow-hidden">
       <div className="px-3 py-2 border-b border-[#1f1f1f] flex items-center justify-between">
-        <span className="text-[11px] font-medium text-[#6b7280] uppercase tracking-wide">
+        <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
           国债收益率
         </span>
         {spread_10y2y && (
-          <span className="text-[10px] text-[#6b7280]">
+          <span className="text-xs text-[#6b7280]">
             10Y-2Y{' '}
             <span
               className={
@@ -140,8 +140,8 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
                 <span className="text-[12px] font-medium text-[#e0e0e0] truncate">
                   {item.label}
                 </span>
-                <span className={`flex items-center gap-0.5 text-[11px] font-medium ${chgColor}`}>
-                  <span className="text-[10px]">
+                <span className={`flex items-center gap-0.5 text-xs font-medium ${chgColor}`}>
+                  <span className="text-xs">
                     {isUp ? '↑' : isDown ? '↓' : '→'}
                   </span>
                   <span className="tabular-nums">

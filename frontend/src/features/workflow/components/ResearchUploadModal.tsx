@@ -301,7 +301,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                 >
                   继续添加文件
                 </button>
-                <p className="text-[11px] text-gray-600 text-center">
+                <p className="text-xs text-gray-600 text-center">
                   AI 分析在后台执行，每份约 30-120 秒，可在研报库中查看进度；重复文件不会重复分析。
                 </p>
               </div>
@@ -319,8 +319,8 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                 </svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-gray-200 truncate">{row.title || row.file.name}</p>
-                  <p className="text-[11px] text-gray-500">{formatSize(Math.round(row.file.size / 1024))}</p>
-                  {row.error && <p className="text-[11px] text-red-400/80 truncate">{row.error}</p>}
+                  <p className="text-xs text-gray-500">{formatSize(Math.round(row.file.size / 1024))}</p>
+                  {row.error && <p className="text-xs text-red-400/80 truncate">{row.error}</p>}
                 </div>
                 <span className={`text-xs flex-shrink-0 ${statusTone(row.status)}`}>
                   {(row.status === 'parsing' || row.status === 'analyzing') && (
@@ -379,7 +379,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <p className="text-[11px] text-gray-500 mt-1">分析在后台继续执行，完成后结果会出现在研报库中。</p>
+                <p className="text-xs text-gray-500 mt-1">分析在后台继续执行，完成后结果会出现在研报库中。</p>
               </div>
             </div>
             <button

@@ -75,7 +75,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
   if (!prefs) return null
 
   const tagClass = (active: boolean) =>
-    `text-[11px] px-2 py-0.5 rounded-full ${active ? 'bg-blue-900/50 text-blue-300 border border-blue-700/30' : 'bg-gray-700/50 text-gray-500 border border-gray-600/30'}`
+    `text-xs px-2 py-0.5 rounded-full ${active ? 'bg-blue-900/50 text-blue-300 border border-blue-700/30' : 'bg-gray-700/50 text-gray-500 border border-gray-600/30'}`
 
   return (
     <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
@@ -83,7 +83,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
       <div className="grid grid-cols-2 gap-4">
         {/* 偏好时段 */}
         <div>
-          <div className="text-[11px] text-gray-500 mb-1">偏好时段</div>
+          <div className="text-xs text-gray-500 mb-1">偏好时段</div>
           <div className="text-sm text-white">
             {prefs.peak_slot || '未知'}
             {prefs.peak_hour !== null && (
@@ -94,7 +94,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
 
         {/* 用户标签 */}
         <div>
-          <div className="text-[11px] text-gray-500 mb-1">用户标签</div>
+          <div className="text-xs text-gray-500 mb-1">用户标签</div>
           <div className="flex flex-wrap gap-1.5">
             <span className={tagClass(!!prefs.power_user)}>💪 重度用户</span>
             <span className={tagClass(!!prefs.report_focused)}>📊 报告导向</span>
@@ -104,7 +104,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
 
         {/* 最常访问页面 */}
         <div className="col-span-2">
-          <div className="text-[11px] text-gray-500 mb-1">最常访问页面 TOP5</div>
+          <div className="text-xs text-gray-500 mb-1">最常访问页面 TOP5</div>
           <div className="space-y-1">
             {(prefs.top_pages || []).slice(0, 5).map((p, i) => (
               <div key={p.route} className="flex items-center text-xs">
@@ -124,7 +124,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
 
         {/* 流失风险 */}
         <div className="col-span-2">
-          <div className="text-[11px] text-gray-500 mb-1">流失风险</div>
+          <div className="text-xs text-gray-500 mb-1">流失风险</div>
           <div className="flex items-center gap-3">
             <div className="flex-1 h-2 rounded-full bg-gray-700 overflow-hidden">
               <div
@@ -202,7 +202,7 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
       </div>
       <div className="flex gap-2 mb-3">
         {data.profiles.map((p) => (
-          <span key={p.user_id} className="text-[11px] px-2 py-0.5 rounded bg-gray-700/50 text-gray-300">
+          <span key={p.user_id} className="text-xs px-2 py-0.5 rounded bg-gray-700/50 text-gray-300">
             {p.username}
           </span>
         ))}
@@ -325,7 +325,7 @@ function UserSearchSelect({
                   }`}
                 >
                   <span>{u.display_name}</span>
-                  <span className="text-[11px] text-gray-500">{u.department || u.role}</span>
+                  <span className="text-xs text-gray-500">{u.department || u.role}</span>
                 </button>
               ))
             )}
@@ -384,7 +384,7 @@ function MultiUserSelect({
             {selectedUsers.map((u) => (
               <span
                 key={u.id}
-                className="text-[11px] px-1.5 py-0.5 rounded bg-green-900/30 text-green-300 border border-green-700/30"
+                className="text-xs px-1.5 py-0.5 rounded bg-green-900/30 text-green-300 border border-green-700/30"
               >
                 {u.display_name}
               </span>
@@ -455,14 +455,14 @@ function MultiUserSelect({
                     } ${isSelected ? 'bg-green-600/20 text-green-300' : 'text-gray-300'}`}
                   >
                     <span
-                      className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 text-[10px] ${
+                      className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 text-xs ${
                         isSelected ? 'bg-green-600/40 border-green-500/50 text-green-300' : 'border-gray-500/50'
                       }`}
                     >
                       {isSelected ? '✓' : ''}
                     </span>
                     <span>{u.display_name}</span>
-                    <span className="text-[11px] text-gray-500 ml-auto">{u.department || u.role}</span>
+                    <span className="text-xs text-gray-500 ml-auto">{u.department || u.role}</span>
                   </button>
                 )
               })
@@ -470,12 +470,12 @@ function MultiUserSelect({
           </div>
           {selectedIds.length > 0 && (
             <div className="border-t border-gray-700 px-2 py-1.5 flex justify-between items-center">
-              <span className="text-[11px] text-gray-500">
+              <span className="text-xs text-gray-500">
                 已选 {selectedIds.length}/{max}
               </span>
               <button
                 onClick={() => selectedIds.forEach((id) => onToggle(id))}
-                className="text-[11px] text-gray-400 hover:text-gray-200"
+                className="text-xs text-gray-400 hover:text-gray-200"
               >
                 清除
               </button>
@@ -560,7 +560,7 @@ export const UserProfilePanel: React.FC = () => {
       {/* 用户选择区 — 搜索下拉 + 对比操作 */}
       <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-3">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-[11px] text-gray-500 flex-shrink-0">用户</span>
+          <span className="text-xs text-gray-500 flex-shrink-0">用户</span>
           {usersLoading ? (
             <span className="text-gray-600 text-xs">加载中...</span>
           ) : (
@@ -569,7 +569,7 @@ export const UserProfilePanel: React.FC = () => {
 
           {/* 分隔 + 对比操作 */}
           <span className="text-gray-700 mx-1">|</span>
-          <span className="text-[11px] text-gray-500 flex-shrink-0">对比</span>
+          <span className="text-xs text-gray-500 flex-shrink-0">对比</span>
           <MultiUserSelect users={activeUsers} selectedIds={compareUserIds} onToggle={handleToggleCompare} max={3} />
           {compareUserIds.length >= 2 && (
             <>
@@ -625,7 +625,7 @@ export const UserProfilePanel: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-gray-500">
+                <div className="flex items-center gap-3 text-xs text-gray-500">
                   <span>首次: {profile.first_visit || '—'}</span>
                   <span>
                     最近: {profile.last_visit ? new Date(profile.last_visit).toLocaleDateString('zh-CN') : '—'}

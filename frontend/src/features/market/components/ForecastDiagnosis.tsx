@@ -384,7 +384,7 @@ function ConfidenceTable({ horizons }: { horizons: ForecastHorizonDiagnosis[] })
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[460px] text-left text-xs">
-        <thead className="text-[11px] text-gray-500">
+        <thead className="text-xs text-gray-500">
           <tr className="border-b border-[#2a2a2e]">
             {['置信度区间', '样本', '命中率', '多数类基准', '平均误差'].map((label) => (
               <th key={label} className="px-3 py-2.5 font-medium">

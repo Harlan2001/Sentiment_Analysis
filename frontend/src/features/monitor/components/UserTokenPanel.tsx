@@ -93,7 +93,7 @@ const UserTokenPanel: React.FC = () => {
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">今日Token</div>
           <div className="text-xl font-bold text-blue-400">{formatTokens(overview?.today_tokens ?? 0)}</div>
-          <div className="text-[10px] text-gray-500 mt-0.5">调用 {overview?.today_calls ?? 0} 次</div>
+          <div className="text-xs text-gray-500 mt-0.5">调用 {overview?.today_calls ?? 0} 次</div>
         </div>
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">本月Token</div>
@@ -106,7 +106,7 @@ const UserTokenPanel: React.FC = () => {
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">活跃用户(今日)</div>
           <div className="text-xl font-bold text-white">{overview?.today_users ?? '-'}</div>
-          <div className="text-[10px] text-gray-500 mt-0.5">失败 {overview?.today_failed ?? 0} 次</div>
+          <div className="text-xs text-gray-500 mt-0.5">失败 {overview?.today_failed ?? 0} 次</div>
         </div>
       </div>
 
@@ -119,7 +119,7 @@ const UserTokenPanel: React.FC = () => {
               <div key={s.source} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-700/50">
                 <span className="text-xs text-gray-300">{CALL_SOURCE_MAP[s.source] || s.source}</span>
                 <span className="text-sm font-bold text-blue-400">{formatTokens(s.tokens)}</span>
-                <span className="text-[10px] text-gray-500">({s.calls}次)</span>
+                <span className="text-xs text-gray-500">({s.calls}次)</span>
               </div>
             ))}
           </div>
@@ -153,12 +153,12 @@ const UserTokenPanel: React.FC = () => {
                     className="flex-1 flex flex-col items-center justify-end h-full"
                     title={`${item.date}: ${formatTokens(item.total as number)}`}
                   >
-                    <span className="text-[10px] text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
+                    <span className="text-xs text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
                     <div
                       className="w-full bg-yellow-500/60 hover:bg-yellow-400 rounded-t"
                       style={{ height: `${h}%`, minHeight: '2px' }}
                     />
-                    <span className="text-[10px] text-gray-500 mt-1">{item.date.slice(5)}</span>
+                    <span className="text-xs text-gray-500 mt-1">{item.date.slice(5)}</span>
                   </div>
                 )
               })}
@@ -260,7 +260,7 @@ const UserTokenPanel: React.FC = () => {
                   <td className="py-2 px-2 text-gray-300">{item.active_days_30d}天</td>
                   <td className="py-2 px-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] ${
+                      className={`px-1.5 py-0.5 rounded text-xs ${
                         item.role === 'admin'
                           ? 'bg-red-900/40 text-red-300'
                           : item.role === 'manager'

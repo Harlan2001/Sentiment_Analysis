@@ -149,8 +149,8 @@ function factorDirection(value?: string): { label: string; className: string } |
 function DetailSection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <h4 className="mb-1 text-[10px] font-medium tracking-wide text-[#6b7280]">{label}</h4>
-      <div className="text-[11px] leading-relaxed text-[#9a9a9a]">{children}</div>
+      <h4 className="mb-1 text-xs font-medium tracking-wide text-[#6b7280]">{label}</h4>
+      <div className="text-xs leading-relaxed text-[#9a9a9a]">{children}</div>
     </div>
   )
 }
@@ -177,7 +177,7 @@ function StageMetrics({ stage }: { stage: UnknownRecord }) {
   if (latency !== undefined && latency > 0) metrics.push(`耗时 ${Math.round(latency)} ms`)
   if (tokens !== undefined && tokens > 0) metrics.push(`tokens ${Math.round(tokens)}`)
   if (metrics.length === 0) return null
-  return <span className="ml-auto text-[9px] font-normal text-[#555]">{metrics.join(' · ')}</span>
+  return <span className="ml-auto text-xs font-normal text-[#555]">{metrics.join(' · ')}</span>
 }
 
 function EventStage({ output }: { output: UnknownRecord }) {
@@ -206,7 +206,7 @@ function EventStage({ output }: { output: UnknownRecord }) {
         <DetailSection label="经济变量">
           <div className="flex flex-wrap gap-1">
             {variables.map((variable, index) => (
-              <span key={`${variable}-${index}`} className="rounded border border-[#2c2c2c] bg-[#1c1c1c] px-1.5 py-0.5 text-[10px] text-[#999]">
+              <span key={`${variable}-${index}`} className="rounded border border-[#2c2c2c] bg-[#1c1c1c] px-1.5 py-0.5 text-xs text-[#999]">
                 {variable}
               </span>
             ))}
@@ -217,11 +217,11 @@ function EventStage({ output }: { output: UnknownRecord }) {
         <DetailSection label="不确定性"><StringItems items={uncertainties} /></DetailSection>
       )}
       {output.insufficient_information === true && (
-        <p className="rounded border border-[#3a3322] bg-[#211d14] px-2 py-1.5 text-[10px] text-[#c2a86a]">
+        <p className="rounded border border-[#3a3322] bg-[#211d14] px-2 py-1.5 text-xs text-[#c2a86a]">
           信息不足：现有证据不足以形成明确判断
         </p>
       )}
-      {!hasContent && <p className="text-[10px] text-[#666]">暂无事件识别输出</p>}
+      {!hasContent && <p className="text-xs text-[#666]">暂无事件识别输出</p>}
     </div>
   )
 }
@@ -242,14 +242,14 @@ function FactorStage({ output }: { output: UnknownRecord }) {
             return (
               <li key={`${factor.code || factor.name || 'factor'}-${index}`} className="rounded-md border border-[#262626] bg-[#141414] px-2.5 py-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-[11px] font-medium text-[#c8c8c8]">{factor.name || factor.code || '未命名因子'}</span>
-                  {factor.name && factor.code && <code className="text-[9px] text-[#666]">{factor.code}</code>}
-                  {factor.category && <span className="text-[9px] text-[#666]">{factor.category}</span>}
-                  {factor.type && <span className="text-[9px] text-[#666]">{factor.type}</span>}
-                  {factor.isNewDiscovery && <span className="rounded border border-[#30402c] px-1 py-px text-[9px] text-[#8fba82]">新发现</span>}
-                  {direction && <span className={`ml-auto text-[10px] ${direction.className}`}>{direction.label}</span>}
+                  <span className="text-xs font-medium text-[#c8c8c8]">{factor.name || factor.code || '未命名因子'}</span>
+                  {factor.name && factor.code && <code className="text-xs text-[#666]">{factor.code}</code>}
+                  {factor.category && <span className="text-xs text-[#666]">{factor.category}</span>}
+                  {factor.type && <span className="text-xs text-[#666]">{factor.type}</span>}
+                  {factor.isNewDiscovery && <span className="rounded border border-[#30402c] px-1 py-px text-xs text-[#8fba82]">新发现</span>}
+                  {direction && <span className={`ml-auto text-xs ${direction.className}`}>{direction.label}</span>}
                 </div>
-                {factor.logicImpact && <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-relaxed text-[#858585]">{factor.logicImpact}</p>}
+                {factor.logicImpact && <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#858585]">{factor.logicImpact}</p>}
               </li>
             )
           })}
@@ -271,7 +271,7 @@ function DecisionStage({ output, finalReason }: { output: UnknownRecord; finalRe
       {dominantLogic && <DetailSection label="主导逻辑"><p className="whitespace-pre-wrap break-words">{dominantLogic}</p></DetailSection>}
       {conflicts.length > 0 && <DetailSection label="冲突与反证"><StringItems items={conflicts} /></DetailSection>}
       {showOutputReason && <DetailSection label="阶段结论"><p className="whitespace-pre-wrap break-words">{outputReason}</p></DetailSection>}
-      {!hasContent && <p className="text-[10px] text-[#666]">暂无方向与冲突汇总</p>}
+      {!hasContent && <p className="text-xs text-[#666]">暂无方向与冲突汇总</p>}
     </div>
   )
 }
@@ -296,9 +296,9 @@ export default function NewsAnalysisProcessPanel({
       {finalReason && (
         <section className="rounded-xl border border-[#2a2a2a] bg-[#111111] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[11px] font-medium tracking-wide text-[#8b949e]">分析结论</h2>
+            <h2 className="text-xs font-medium tracking-wide text-[#8b949e]">分析结论</h2>
             {horizonText && (
-              <span className="rounded border border-[#303030] bg-[#1a1a1a] px-1.5 py-0.5 text-[9px] text-[#8b8b8b]">
+              <span className="rounded border border-[#303030] bg-[#1a1a1a] px-1.5 py-0.5 text-xs text-[#8b8b8b]">
                 {horizonText}
               </span>
             )}
@@ -310,17 +310,17 @@ export default function NewsAnalysisProcessPanel({
       {stages.length > 0 && (
         <section className="rounded-xl border border-[#2a2a2a] bg-[#111111] p-4" aria-label="AI 推导过程">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#6b7280]">AI 推导过程</h2>
-            <span className="text-[9px] text-[#555]">点击展开各阶段</span>
+            <h2 className="text-xs font-medium uppercase tracking-wide text-[#6b7280]">AI 推导过程</h2>
+            <span className="text-xs text-[#555]">点击展开各阶段</span>
           </div>
           <div className="space-y-1.5">
             {stages.map((stage, index) => {
               const key = stage.key
               return (
                 <details key={`${key || stage.title || 'stage'}-${stage.index}`} className="group rounded-lg border border-[#252525] bg-[#161616]">
-                  <summary className="cursor-pointer rounded-lg px-3 py-2.5 text-[11px] text-[#a0a0a0] marker:text-[#555] hover:bg-[#1a1a1a]">
+                  <summary className="cursor-pointer rounded-lg px-3 py-2.5 text-xs text-[#a0a0a0] marker:text-[#555] hover:bg-[#1a1a1a]">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] text-[#555]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="text-xs text-[#555]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="font-medium text-[#c8c8c8]">{stageLabel(stage)}</span>
                       <StageMetrics stage={stage.record} />
                     </span>
@@ -331,8 +331,8 @@ export default function NewsAnalysisProcessPanel({
                     {key === 'decision' && <DecisionStage output={stage.output} finalReason={finalReason} />}
                     {!STAGE_LABELS[key || ''] && (
                       text(stage.output.summary)
-                        ? <p className="whitespace-pre-wrap break-words text-[11px] leading-relaxed text-[#9a9a9a]">{text(stage.output.summary)}</p>
-                        : <p className="text-[10px] text-[#666]">暂无阶段明细</p>
+                        ? <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-[#9a9a9a]">{text(stage.output.summary)}</p>
+                        : <p className="text-xs text-[#666]">暂无阶段明细</p>
                     )}
                   </div>
                 </details>

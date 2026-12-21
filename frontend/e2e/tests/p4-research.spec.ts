@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('切换信用债区间表现，并保持事件研究与策略PnL边界', async ({ page }) => {
+test('切换信用债区间表现，并保持事件研究边界', async ({ page }) => {
   await page.route('**/sapi/credit-spread/overview?**', route => route.fulfill({ json: { data: {
     term: '10Y', available_terms: ['5Y', '10Y'], term_structure: [],
     latest: { date: '2026-12-01', credit: 2.5, gov: 1.9, spread_bp: 60 },
@@ -21,13 +21,13 @@ test('切换信用债区间表现，并保持事件研究与策略PnL边界', as
   await page.route('**/sapi/factors/backtest-overview?**', route => route.fulfill({ json: { data: { items: [], min_samples: 20, summary: { factors: 0, total_samples: 0, avg_hit_rate: 0, avg_base: 0, sufficient: 0, above_base: 0 } } } }))
 
   await page.goto('/returns?asset=credit')
-  await expect(page.getByRole('heading', { name: '区间市场表现' })).toBeVisible()
+  await expect(page).toHaveURL(/\/info\?.*asset=credit.*lowerTab=performance/)
+  await expect(page.getByText('区间多指标变动拆解')).toBeVisible()
   await page.getByRole('button', { name: '20D', exact: true }).click()
   await expect(page.getByText('信用利差变化').locator('..').getByText('+5.0bp')).toBeVisible()
-  await expect(page.getByText(/结果不是策略PnL/)).toBeVisible()
 
   await page.goto('/backtest')
   await page.getByRole('button', { name: '国债期货', exact: true }).click()
   await expect(page.getByText('国债期货 · 样本资格不足')).toBeVisible()
-  await expect(page.getByText(/不能生成价格反应、收益或策略PnL事件研究/)).toBeVisible()
+  await expect(page.getByText(/暂缺期货连续价格序列，无法计算事件后价格反应/)).toBeVisible()
 })

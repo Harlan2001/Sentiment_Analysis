@@ -33,9 +33,9 @@
   gap: 7px;
   margin-bottom: 4px;
   color: var(--sw-color-text-tertiary);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.1em;
 }
 
 .news-feed-kicker > span {
@@ -57,7 +57,7 @@
 .news-feed-header p {
   margin: 3px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -71,7 +71,7 @@
   border-radius: var(--sw-radius-md);
   background: var(--sw-color-surface);
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .news-feed-count strong {
@@ -114,7 +114,7 @@
 
 .news-list-heading > span {
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ── 响应式卡片网格 ──────────────────────────────────────────────── */
@@ -187,7 +187,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--sw-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -223,7 +223,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--sw-color-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
   -webkit-box-orient: vertical;
@@ -240,7 +240,7 @@
   margin: 0;
   overflow: hidden;
   color: #8c8c8c;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -269,13 +269,13 @@
 }
 
 .news-card .news-factor-chip {
-  max-width: 8em;
-  padding: 2px 7px;
+  max-width: 9em;
+  padding: 3px 8px;
   border: 1px solid #2b2b2b;
   border-radius: var(--sw-radius-sm);
   background: rgba(255, 255, 255, 0.025);
   color: var(--sw-color-text-tertiary);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .news-card-aside {
@@ -291,7 +291,7 @@
   align-items: baseline;
   gap: 4px;
   color: var(--sw-color-text-tertiary);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .news-card .news-row-score {
@@ -310,15 +310,15 @@
 .news-card-time {
   flex-shrink: 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .news-card-open {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--sw-color-surface-2);

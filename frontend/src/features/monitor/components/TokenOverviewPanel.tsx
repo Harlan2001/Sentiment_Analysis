@@ -177,12 +177,12 @@ const TokenOverviewPanel: React.FC = () => {
                   className="flex-1 flex flex-col items-center justify-end h-full"
                   title={`${item.date}: ${formatTokens(item.total as number)}`}
                 >
-                  <span className="text-[10px] text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
+                  <span className="text-xs text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
                   <div
                     className="w-full bg-blue-500/70 hover:bg-blue-400 rounded-t"
                     style={{ height: `${heightPct}%`, minHeight: '2px' }}
                   />
-                  <span className="text-[10px] text-gray-500 mt-1">{item.date.slice(5)}</span>
+                  <span className="text-xs text-gray-500 mt-1">{item.date.slice(5)}</span>
                 </div>
               )
             })}

@@ -56,12 +56,14 @@ import {
 } from './ChartRangeAskBar'
 import { MarketSymbolDetailsCard, TvRailIcon, type RailTabKey } from './MarketSymbolDetailsCard'
 import { YieldCurveComparisonPanel } from './YieldCurveComparisonPanel'
-import type { AssetScope } from './AssetScopeStrip'
+import type { ResearchHorizon } from '@/api/researchMarket'
 import type { CalendarNewsItem } from '@/types'
 
+export type AssetScope = 'all' | 'cgb' | 'credit' | 'futures' | 'ust'
 export type SingleAssetScope = Exclude<AssetScope, 'all'>
 export type SideResearchTab = RailTabKey
 export type TimeRangeKey = '15d' | '30d' | '90d' | 'all'
+export type LowerDockTab = 'table' | 'detail' | 'curves' | 'backtest' | 'screener' | 'macro' | 'calendar' | 'performance'
 
 const CHART_OPTS = { renderer: 'canvas' as const }
 const CHART_FULL_STYLE = { height: '100%', width: '100%' }
@@ -141,31 +143,27 @@ const FUTURES_VARIETIES = [
 
 const BOARD_META: Record<
   SingleAssetScope,
-  { boardName: string; assetLabel: string; subtitle: string; infoUrl: string }
+  { boardName: string; assetLabel: string; subtitle: string }
 > = {
   cgb: {
     boardName: '利率看板',
     assetLabel: '中国国债',
     subtitle: '中债国债到期收益率曲线与因子信号',
-    infoUrl: '/info?asset=cgb&view=classic',
   },
   credit: {
     boardName: '信用看板',
     assetLabel: '信用债',
-    subtitle: '整体信用利差与同期限国债对照（不区分评级/主体）',
-    infoUrl: '/info?asset=credit&view=classic',
+    subtitle: '整体信用利差与同期限国债对照',
   },
   futures: {
     boardName: '国债期货看板',
     assetLabel: '国债期货',
-    subtitle: '中金所前20会员持仓多空比（非价格K线）',
-    infoUrl: '/info?asset=futures&view=classic',
+    subtitle: '中金所前20会员持仓多空比',
   },
   ust: {
     boardName: '中美利差看板',
     assetLabel: '美债',
     subtitle: '美国财政部收益率曲线与双边共同交易日中美利差',
-    infoUrl: '/info?asset=ust&view=classic',
   },
 }
 
@@ -191,6 +189,11 @@ interface MarketAssetResearchViewProps {
   contract?: string
   range: TimeRangeKey
   sideTab: SideResearchTab
+  initialLowerTab?: LowerDockTab
+  calendarDate?: string
+  horizon?: ResearchHorizon
+  onChangeHorizon?: (next: ResearchHorizon) => void
+  onChangeCalendarDate?: (date: string) => void
   onBackToOverview?: () => void
   onChangeAsset?: (next: SingleAssetScope) => void
   onChangeTenor: (next: string) => void
@@ -205,6 +208,12 @@ interface MarketAssetResearchViewProps {
   onOpenYield: (period: string) => void
 }
 
+function isLowerTabCompatible(asset: SingleAssetScope, tab: LowerDockTab): boolean {
+  if (asset === 'cgb' && tab === 'detail') return false
+  if (asset !== 'cgb' && (tab === 'curves' || tab === 'backtest' || tab === 'calendar')) return false
+  return true
+}
+
 export function MarketAssetResearchView({
   asset,
   tenor,
@@ -212,6 +221,11 @@ export function MarketAssetResearchView({
   contract = '',
   range,
   sideTab,
+  initialLowerTab,
+  calendarDate,
+  horizon,
+  onChangeHorizon,
+  onChangeCalendarDate,
   onBackToOverview,
   onChangeAsset,
   onChangeTenor,
@@ -223,15 +237,16 @@ export function MarketAssetResearchView({
   onOpenNews,
   onOpenFactor,
   onOpenResearchFactor,
+  onOpenYield,
 }: MarketAssetResearchViewProps) {
   const queryClient = useQueryClient()
   const [rangeStart, setRangeStart] = useState('')
   const [rangeEnd, setRangeEnd] = useState('')
   const [rangeAnchorX, setRangeAnchorX] = useState<number | null>(null)
   const [brushMode, setBrushMode] = useState(false)
-  const [lowerTab, setLowerTab] = useState<
-    'table' | 'detail' | 'curves' | 'backtest' | 'screener' | 'macro' | 'calendar' | 'performance'
-  >('table')
+  const [lowerTab, setLowerTab] = useState<LowerDockTab>(() =>
+    initialLowerTab && isLowerTabCompatible(asset, initialLowerTab) ? initialLowerTab : 'table'
+  )
   const [cgbSignalFactorMode, setCgbSignalFactorMode] = useState<'today' | 'ranking'>('today')
   const [signalSubTab, setSignalSubTab] = useState<'signals' | 'review'>('signals')
   const [portfolioSubTab, setPortfolioSubTab] = useState<'portfolio' | 'watchlist' | 'analytics'>('portfolio')
@@ -246,7 +261,7 @@ export function MarketAssetResearchView({
   const [backtestHolding, setBacktestHolding] = useState<1 | 5 | 20>(5)
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false)
   const [inspectorWidth, setInspectorWidth] = useState(348)
-  const [lowerCollapsed, setLowerCollapsed] = useState(true)
+  const [lowerCollapsed, setLowerCollapsed] = useState(() => !initialLowerTab)
   const [lowerHeight, setLowerHeight] = useState(300)
   const [docDrawer, setDocDrawer] = useState<TerminalDrawerTarget>(null)
   const [pendingAiPrompt, setPendingAiPrompt] = useState<{ id: number; text: string } | null>(null)
@@ -292,14 +307,15 @@ export function MarketAssetResearchView({
     setOpenMenu(null)
     setHoveredEvent(null)
     setSignalSubTab('signals')
-    setLowerTab((prev) => {
-      if (asset === 'cgb' && prev === 'detail') return 'table'
-      if (asset !== 'cgb' && (prev === 'curves' || prev === 'backtest' || prev === 'calendar')) {
-        return 'table'
-      }
-      return prev
-    })
+    setLowerTab((prev) => (isLowerTabCompatible(asset, prev) ? prev : 'table'))
   }, [asset])
+
+  // 外部深链指定底部面板（如 /returns 重定向至收益日历或近期表现）时自动展开对应标签
+  useEffect(() => {
+    if (!initialLowerTab || !isLowerTabCompatible(asset, initialLowerTab)) return
+    setLowerTab(initialLowerTab)
+    setLowerCollapsed(false)
+  }, [asset, initialLowerTab])
 
   // 组件卸载时清理悬停与缩放防抖定时器
   useEffect(() => {
@@ -490,7 +506,7 @@ export function MarketAssetResearchView({
           ? `净持仓 ${curRow.long_total - curRow.short_total >= 0 ? '+' : ''}${(curRow.long_total - curRow.short_total).toLocaleString()}`
           : '—',
         changeSign: curRow && curRow.long_total - curRow.short_total > 0 ? 'up' : 'down',
-        source: '中金所前20会员持仓（非价格走势）',
+        source: '中金所前20会员持仓',
         asOf: futuresOverviewQuery.data?.trade_date || fullDates[fullDates.length - 1] || '—',
         dates: fullDates,
         values: fullValues,
@@ -766,9 +782,9 @@ export function MarketAssetResearchView({
           position: 'end',
           backgroundColor: '#2a2b32',
           color: '#f0f0f2',
-          padding: [2, 5],
-          borderRadius: 3,
-          fontSize: 10,
+          padding: [3, 6],
+          borderRadius: 4,
+          fontSize: 12,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: () => fmtPrimary(lastVal),
         },
@@ -781,8 +797,8 @@ export function MarketAssetResearchView({
         label: {
           show: true,
           position: 'insideStartTop',
-          color: '#7c7e88',
-          fontSize: 9,
+          color: '#888a96',
+          fontSize: 12,
           formatter: '多空均衡 1.0',
         },
       })
@@ -802,7 +818,7 @@ export function MarketAssetResearchView({
               show: true,
               position: 'insideStartTop',
               color: col,
-              fontSize: 9,
+              fontSize: 12,
               formatter: `${lbl} ${fmtPrimary(val)}`,
             },
           })
@@ -877,8 +893,8 @@ export function MarketAssetResearchView({
         max: yDomainMax,
         splitNumber: 5,
         axisLabel: {
-          color: '#7c7e88',
-          fontSize: 10,
+          color: '#8a8c98',
+          fontSize: 12,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: (v: number) =>
             primaryChart.unit === '%'
@@ -900,7 +916,7 @@ export function MarketAssetResearchView({
         splitNumber: 5,
         axisLabel: {
           color: secondaryAxisItem.color,
-          fontSize: 10,
+          fontSize: 12,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: (v: number) =>
             secondaryAxisItem.unit === '%' ? `${v.toFixed(2)}%` : `${v}${secondaryAxisItem.unit}`,
@@ -991,9 +1007,9 @@ export function MarketAssetResearchView({
         animationDuration: 0,
         animationDurationUpdate: 0,
         symbol: 'diamond',
-        symbolSize: 16,
+        symbolSize: 18,
         itemStyle: { color: '#2b2418', borderColor: '#e7b66f', borderWidth: 1.4 },
-        label: { show: true, formatter: 'F', color: '#e7b66f', fontSize: 9, fontWeight: 700 },
+        label: { show: true, formatter: 'F', color: '#e7b66f', fontSize: 11, fontWeight: 700 },
         emphasis: { scale: 1.2 },
         encode: { x: 0, y: 1, tooltip: [2] },
         tooltip: {
@@ -1045,7 +1061,7 @@ export function MarketAssetResearchView({
             lineStyle: { color: '#9ea3b2', width: 1 },
             areaStyle: { color: 'rgba(180, 184, 196, 0.14)' },
           },
-          textStyle: { color: '#70737e', fontSize: 9 },
+          textStyle: { color: '#7e818e', fontSize: 11 },
           brushSelect: false,
         },
         {
@@ -1068,21 +1084,21 @@ export function MarketAssetResearchView({
         extraCssText: 'z-index: 15 !important;',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         axisPointer: {
           type: 'cross',
           lineStyle: { color: '#454650', type: 'dashed' },
           crossStyle: { color: '#454650' },
         },
       },
-      grid: { left: secondaryAxisItem ? 54 : 16, right: 78, top: 40, bottom: 42 },
+      grid: { left: secondaryAxisItem ? 62 : 18, right: 86, top: 44, bottom: 46 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: primaryChart.dates,
         axisLabel: {
-          color: '#6e707a',
-          fontSize: 10,
+          color: '#828592',
+          fontSize: 12,
           hideOverlap: true,
           fontFamily: 'ui-monospace, Consolas, monospace',
         },
@@ -1534,7 +1550,7 @@ export function MarketAssetResearchView({
                   onClick={() => {
                     if (asset === 'futures') {
                       onChangeVariety(code)
-                      setSelectedContract('')
+                      if (!onChangeContract) setLocalContract('')
                     } else onChangeTenor(code)
                     setRangeStart('')
                     setRangeEnd('')
@@ -1714,9 +1730,6 @@ export function MarketAssetResearchView({
               {syncDataMutation.isPending ? '同步中…' : '↻ 同步'}
             </button>
           )}
-          <Link to={meta.infoUrl} className="tv-tool-btn">
-            完整数据 ↗
-          </Link>
         </div>
       </header>
 
@@ -2098,7 +2111,12 @@ export function MarketAssetResearchView({
                 )}
 
                 {asset === 'cgb' && lowerTab === 'calendar' && (
-                  <ReturnsCalendarPane onOpenNews={onOpenNews} onOpenFactor={onOpenFactor} />
+                  <ReturnsCalendarPane
+                    initialDate={calendarDate}
+                    onDateChange={onChangeCalendarDate}
+                    onOpenNews={onOpenNews}
+                    onOpenFactor={onOpenFactor}
+                  />
                 )}
 
                 {lowerTab === 'performance' && primaryChart && (
@@ -2119,6 +2137,8 @@ export function MarketAssetResearchView({
                     changeUnit={primaryChart.unit === '%' ? 'bp' : primaryChart.unit}
                     scale={primaryChart.unit === '%' ? 100 : 1}
                     digits={primaryChart.unit === 'bp' ? 1 : 3}
+                    horizon={horizon}
+                    onChangeHorizon={onChangeHorizon}
                   />
                 )}
 
@@ -2143,6 +2163,7 @@ export function MarketAssetResearchView({
                           <th>收益率 (%)</th>
                           <th>变动 (bp)</th>
                           <th>交易日</th>
+                          <th>历史详情</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2165,6 +2186,18 @@ export function MarketAssetResearchView({
                               {row.diff_bp.toFixed(1)}bp
                             </td>
                             <td>{row.latest_trade_date}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="tv-table-action-btn"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onOpenYield(row.period)
+                                }}
+                              >
+                                详情 ↗
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -2191,7 +2224,11 @@ export function MarketAssetResearchView({
                         <tbody>
                           {CREDIT_TERMS.map((term) => {
                             const isCurrent = term === activeTenor
+                            const termRow = (creditQuery.data?.term_structure ?? []).find((item) => item.term === term)
                             const latest = isCurrent ? creditQuery.data?.latest : null
+                            const spread = termRow?.spread_bp ?? latest?.spread_bp ?? null
+                            const creditVal = termRow?.credit ?? latest?.credit ?? null
+                            const govVal = termRow?.gov ?? latest?.gov ?? null
                             return (
                               <tr
                                 key={term}
@@ -2207,11 +2244,11 @@ export function MarketAssetResearchView({
                                 </td>
                                 <td>{isCurrent ? '当前主图' : '点击切换'}</td>
                                 <td>
-                                  {latest
-                                    ? `${latest.spread_bp.toFixed(1)}bp (${latest.credit.toFixed(2)}% / ${latest.gov.toFixed(2)}%)`
+                                  {spread !== null && creditVal !== null && govVal !== null
+                                    ? `${spread.toFixed(1)}bp (${creditVal.toFixed(2)}% / ${govVal.toFixed(2)}%)`
                                     : '—'}
                                 </td>
-                                <td>{latest?.date ?? '整体口径'}</td>
+                                <td>{creditQuery.data?.latest?.date ?? '整体口径'}</td>
                               </tr>
                             )
                           })}
@@ -2225,6 +2262,10 @@ export function MarketAssetResearchView({
                     overview={futuresOverviewQuery.data}
                     variety={activeVariety}
                     selectedContract={selectedContract}
+                    onSelectContract={(next) => {
+                      setSelectedContract(next)
+                      resetRange()
+                    }}
                   />
                 )}
                 {asset === 'futures' &&
@@ -2294,6 +2335,7 @@ export function MarketAssetResearchView({
                           {UST_TERMS.map((term) => {
                             const isCurrent = term === activeTenor
                             const latest = isCurrent ? ustQuery.data?.latest : null
+                            const curvePoint = (ustQuery.data?.curve ?? []).find((item) => item.term === term)
                             return (
                               <tr
                                 key={term}
@@ -2311,9 +2353,11 @@ export function MarketAssetResearchView({
                                 <td>
                                   {latest
                                     ? `${latest.us.toFixed(3)}% / ${latest.cn.toFixed(3)}% / ${latest.spread_bp.toFixed(0)}bp`
-                                    : '—'}
+                                    : curvePoint
+                                      ? `美债 ${curvePoint.value.toFixed(3)}%`
+                                      : '—'}
                                 </td>
-                                <td>{latest?.date ?? '双边共同交易日'}</td>
+                                <td>{ustQuery.data?.latest?.date ?? '双边共同交易日'}</td>
                               </tr>
                             )
                           })}
@@ -2632,9 +2676,6 @@ export function MarketAssetResearchView({
                             <span>数据日期</span>
                             <strong>{creditQuery.data?.latest?.date ?? '—'}</strong>
                           </div>
-                          <p className="tv-method-copy">
-                            仅展示整体信用曲线相对同期限国债利差；暂无评级、行业或主体细分数据，不虚构细分排名。
-                          </p>
                           <AssetForecastCapabilityCard asset="credit" selector={activeTenor} />
                           <FactorActivityRankingCard
                             asset="credit"
@@ -2674,9 +2715,6 @@ export function MarketAssetResearchView({
                                 <span>持仓日期</span>
                                 <strong>{futuresOverviewQuery.data?.trade_date ?? '—'}</strong>
                               </div>
-                              <p className="tv-method-copy">
-                                当前基于中金所前20会员持仓跟踪机构情绪；缺少连续合约 OHLC 与换月口径前不绘制价格 K 线。
-                              </p>
                               <AssetForecastCapabilityCard asset="futures" selector={activeVariety} />
                               <FactorActivityRankingCard
                                 asset="futures"
@@ -2710,7 +2748,6 @@ export function MarketAssetResearchView({
                             <span>数据日期</span>
                             <strong>{ustQuery.data?.latest?.date ?? '—'}</strong>
                           </div>
-                          <p className="tv-method-copy">中美利差严格按双边共同有效交易日对齐，不按自然日硬拼。</p>
                           <AssetForecastCapabilityCard asset="ust" selector={activeTenor} />
                           <FactorActivityRankingCard
                             asset="ust"

@@ -131,7 +131,7 @@ export function PortfolioList() {
           />
           显示已归档
         </label>
-        {data && <span className="text-[11px] text-gray-600">共 {data.total} 个组合</span>}
+        {data && <span className="text-xs text-gray-600">共 {data.total} 个组合</span>}
       </div>
 
       {notice && <InlineAlert tone="success">{notice}</InlineAlert>}
@@ -166,15 +166,15 @@ export function PortfolioList() {
                     <StatusBadge status={portfolio.status} />
                     <PortfolioModeBadge mode={portfolio.portfolio_mode} />
                   </div>
-                  <p className="mt-1 text-[11px] text-gray-500">指标日期 {portfolio.as_of_date} · 版本 {portfolio.version}</p>
+                  <p className="mt-1 text-xs text-gray-500">指标日期 {portfolio.as_of_date} · 版本 {portfolio.version}</p>
                 </div>
                 <span className="shrink-0 font-mono text-sm text-gray-200">{formatAmount(portfolio.size_amount)}</span>
               </div>
               {portfolio.description && <p className="mt-3 line-clamp-2 text-xs leading-5 text-gray-500">{portfolio.description}</p>}
               <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                <div><dt className="text-[10px] text-gray-600">持仓数</dt><dd className="mt-1 font-mono text-gray-300">{portfolio.holdings_count}</dd></div>
-                <div><dt className="text-[10px] text-gray-600">已投资</dt><dd className="mt-1 font-mono text-[#9eb5ff]">{formatPercent(portfolio.invested_weight)}</dd></div>
-                <div><dt className="text-[10px] text-gray-600">现金</dt><dd className="mt-1 font-mono text-gray-300">{formatPercent(portfolio.cash_weight)}</dd></div>
+                <div><dt className="text-xs text-gray-600">持仓数</dt><dd className="mt-1 font-mono text-gray-300">{portfolio.holdings_count}</dd></div>
+                <div><dt className="text-xs text-gray-600">已投资</dt><dd className="mt-1 font-mono text-[#9eb5ff]">{formatPercent(portfolio.invested_weight)}</dd></div>
+                <div><dt className="text-xs text-gray-600">现金</dt><dd className="mt-1 font-mono text-gray-300">{formatPercent(portfolio.cash_weight)}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#252529] pt-3">
                 <button type="button" className="rounded px-2.5 py-1.5 text-xs text-gray-400 hover:bg-[#202024] hover:text-white" onClick={() => openCopy(portfolio)}>复制</button>
@@ -226,7 +226,7 @@ export function PortfolioList() {
     <>
       <section className={`${panelClass} p-4`}>
         <h2 className="text-sm font-medium text-gray-200">组合口径</h2>
-        <ul className="mt-3 space-y-3 text-[11px] leading-5 text-gray-500">
+        <ul className="mt-3 space-y-3 text-xs leading-5 text-gray-500">
           <li>配置金额以人民币元保存，页面按万元录入，仅用于研究规模估算。</li>
           <li>持仓权重基于配置金额；未投资部分自动计为现金。</li>
           <li>久期和收益率按有数据持仓加权，并同时展示覆盖率。</li>

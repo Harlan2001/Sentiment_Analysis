@@ -91,12 +91,12 @@ export default function BacktestPage() {
 
   if (asset !== 'cgb') {
     const boundary = asset === 'futures'
-      ? '当前只有会员持仓结构日频数据，没有期货价格序列；不能生成价格反应、收益或策略PnL事件研究。'
-      : '当前尚无通过时间对齐、证据验证和样本资格审核的历史样本；不会用模拟模型或不完整行情补齐统计。'
+      ? '当前仅接入会员持仓结构日频数据，暂缺期货连续价格序列，无法计算事件后价格反应。'
+      : '当前该资产暂无满足时间对齐与样本量要求的历史事件研究样本。'
     return <div className="home-section-page"><div className="home-section-grid"><main className="home-section-main space-y-4">
-      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header><ResearchContextBar />
+      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
       <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
-      <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/returns?asset=${asset}`)}>查看真实市场表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
+      <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/info?asset=${asset}&lowerTab=performance`)}>查看多资产近期表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
     </main></div></div>
   }
 
@@ -130,7 +130,7 @@ export default function BacktestPage() {
       <div className="home-section-page">
         <div className="home-section-grid">
           <main className="home-section-main space-y-4">
-            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header><ResearchContextBar />
+            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
             <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
             <Empty text="暂无回测结果，请先在服务端执行 scripts/run_factor_backtest.py" />
           </main>
@@ -147,7 +147,7 @@ export default function BacktestPage() {
             <div>
               <h1 className="text-lg font-bold text-white">因子事件研究</h1>
               <p className="mt-1 text-xs text-gray-500">
-                结果类型：事件研究 · 按交易日对齐 · 严格防未来函数
+                按交易日对齐 · 信号日 t 仅使用当日及此前信息
               </p>
             </div>
             <div className="factor-view-tabs">
@@ -275,7 +275,7 @@ export default function BacktestPage() {
             </ChartCard>
 
             <p className="diag-footnote">
-              事件研究法：信号日 t 只用 t 及之前数据，市场反应从 t+1 起算；结果不代表可交易收益或盈利概率
+              信号日 t 仅用 t 及之前数据，市场反应从 t+1 起算。
             </p>
           </div>
         </aside>

@@ -1,8 +1,9 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { ROUTES, STRATEGY_GENERATION_ENABLED } from '@/config/routes'
 import { WorkbenchShell } from '@/shell/WorkbenchShell'
 import { LoginRequiredPage } from '@/features/auth/LoginRequiredPage'
+import { isValidDateKey } from '@/features/market/utils/returnsCalendar'
 
 /** Route-level code splitting keeps the shell immediate without bundling every feature. */
 const HomePage = lazy(() => import('@/features/home/HomePage').then((module) => ({ default: module.HomePage })))
@@ -26,18 +27,67 @@ const ProjectManagementPage = lazy(() => import('@/features/project/ProjectManag
 const ProjectCreatePage = lazy(() => import('@/features/project/ProjectCreatePage').then((module) => ({ default: module.ProjectCreatePage })))
 const MarketPage = lazy(() => import('@/features/market/pages/MarketPage'))
 const FactorsPage = lazy(() => import('@/features/market/pages/FactorsPage'))
-const ReturnsPage = lazy(() => import('@/features/market/pages/ReturnsPage'))
 const ForecastPage = lazy(() => import('@/features/market/pages/ForecastPage'))
 const WatchlistPage = lazy(() => import('@/features/market/pages/WatchlistPage'))
 const PortfolioPage = lazy(() => import('@/features/market/pages/PortfolioPage'))
-const FuturesPage = lazy(() => import('@/features/market/pages/FuturesPage'))
-const CreditSpreadPage = lazy(() => import('@/features/market/pages/CreditSpreadPage'))
-const TreasurySpreadPage = lazy(() => import('@/features/market/pages/TreasurySpreadPage'))
 const InfoPage = lazy(() => import('@/features/market/pages/InfoPage'))
 const BacktestPage = lazy(() => import('@/features/market/pages/BacktestPage'))
 const NewsDetailPage = lazy(() => import('@/features/market/pages/NewsDetailPage'))
 const YieldDetailPage = lazy(() => import('@/features/market/pages/YieldDetailPage'))
 const FactorDetailPage = lazy(() => import('@/features/market/pages/FactorDetailPage'))
+
+/** 旧 /returns（市场表现）统一重定向至多资产看板对应面板并保留日期/品种/周期上下文。 */
+function LegacyReturnsRedirect() {
+  const [searchParams] = useSearchParams()
+  const rawAsset = searchParams.get('asset')
+  const rawDate = searchParams.get('date')
+  const hasDate = isValidDateKey(rawDate)
+  const asset =
+    rawAsset === 'cgb' || rawAsset === 'credit' || rawAsset === 'futures' || rawAsset === 'ust'
+      ? rawAsset
+      : hasDate
+        ? 'cgb'
+        : null
+
+  const next = new URLSearchParams()
+  if (asset) {
+    next.set('asset', asset)
+    next.set('lowerTab', asset === 'cgb' ? 'calendar' : 'performance')
+  }
+  if (hasDate && rawDate) next.set('date', rawDate)
+
+  const instrument = searchParams.get('instrument')
+  if (instrument) {
+    next.set('instrument', instrument)
+    if (asset === 'futures') {
+      const m = /^(?:FUT_)?(TS|TF|TL|T)(?:_|\d|$)/.exec(instrument)
+      if (m) next.set('variety', m[1])
+    } else if (asset) {
+      const m = instrument.match(/(3M|6M|1Y|2Y|3Y|5Y|7Y|10Y|30Y)$/)
+      if (m) next.set('tenor', m[1])
+    }
+  }
+  for (const key of ['horizon', 'target_metric', 'return_to', 'as_of', 'version', 'snapshot']) {
+    const val = searchParams.get(key)
+    if (val) next.set(key, val)
+  }
+  const query = next.toString()
+  return <Navigate to={query ? `/info?${query}` : '/info'} replace />
+}
+
+/** 旧单资产经典路由（/futures、/credit-spread、/treasury-spread）统一重定向至多资产看板。 */
+function LegacyAssetRedirect({ asset }: { asset: 'credit' | 'futures' | 'ust' }) {
+  const [searchParams] = useSearchParams()
+  const next = new URLSearchParams(searchParams)
+  next.delete('view')
+  next.set('asset', asset)
+  const term = next.get('term')
+  if (term && asset !== 'futures' && !next.get('tenor')) {
+    next.set('tenor', term)
+    next.delete('term')
+  }
+  return <Navigate to={`/info?${next.toString()}`} replace />
+}
 
 /**
  * 路由 → 元素映射。
@@ -53,14 +103,14 @@ const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/info': <InfoPage />,
   '/backtest': <BacktestPage />,
   '/factors': <FactorsPage />,
-  '/returns': <ReturnsPage />,
+  '/returns': <LegacyReturnsRedirect />,
   '/forecast': <ForecastPage />,
   '/watchlist': <WatchlistPage />,
   '/portfolio': <PortfolioPage />,
   '/portfolio/:portfolioId': <PortfolioPage />,
-  '/futures': <FuturesPage />,
-  '/credit-spread': <CreditSpreadPage />,
-  '/treasury-spread': <TreasurySpreadPage />,
+  '/futures': <LegacyAssetRedirect asset="futures" />,
+  '/credit-spread': <LegacyAssetRedirect asset="credit" />,
+  '/treasury-spread': <LegacyAssetRedirect asset="ust" />,
   '/workflow': <WorkflowHomePage />,
   '/home': <HomePage />,
   '/chat': <ChatPage />,

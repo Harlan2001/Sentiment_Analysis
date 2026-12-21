@@ -479,8 +479,7 @@ export function TerminalBacktestPane({
       )}
 
       <p className="tv-review-footnote">
-        事件研究法：按交易日对齐，信号日 t 只用 t 及之前数据、市场反应从 t+1 起算（严防未来函数）；基准为多数类基准，非
-        50%，不代表实盘收益。
+        按交易日对齐，信号日 t 仅使用 t 及之前数据、市场反应从 t+1 起算；对照基准为多数类基准。
       </p>
     </div>
   )

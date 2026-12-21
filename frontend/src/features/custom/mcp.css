@@ -17,12 +17,13 @@
 .mcp-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mcp-card-top > button {
   position: static !important;
-  padding: 4px 9px !important;
+  min-height: 30px;
+  padding: 5px 12px !important;
   border: 1px solid #484848 !important;
   border-radius: 7px !important;
   background: #222 !important;
   color: #c8c8c8 !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
   cursor: pointer;
 }
 .mcp-card-top > button.primary { border-color: #747474 !important; background: #303030 !important; color: #f1f1f1 !important; }
@@ -41,11 +42,11 @@
   padding-top: 8px;
   border-top: 1px solid #2f2f2f;
   color: #aaa;
-  font-size: 10px;
+  font-size: 12px;
 }
 .mcp-connection-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mcp-connection-row > small { color: #777; font-size: 9px; }
-.mcp-connection-row > button { padding: 0; border: 0; background: none; color: #b98b8b; font-size: 10px; cursor: pointer; }
+.mcp-connection-row > small { color: #777; font-size: 12px; }
+.mcp-connection-row > button { padding: 4px 6px; border: 0; background: none; color: #b98b8b; font-size: 12px; cursor: pointer; }
 
 .mcp-auth-modal { border: 1px solid #414141 !important; background: #141414 !important; box-shadow: 0 24px 80px rgb(0 0 0 / 55%) !important; }
 .mcp-auth-modal > div:first-child { padding: 17px 20px !important; border-color: #313131 !important; background: #161616 !important; }
@@ -54,21 +55,21 @@
 .mcp-auth-brand > b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #303030; color: #f0f0f0; font-size: 15px; }
 .mcp-auth-brand > span { display: grid; gap: 3px; }
 .mcp-auth-brand strong { color: #eee; font-size: 13px; }
-.mcp-auth-brand small { color: #818181; font-size: 10px; }
-.mcp-auth-form > p { margin-bottom: 13px; font-size: 11px; line-height: 1.55; }
+.mcp-auth-brand small { color: #818181; font-size: 12px; }
+.mcp-auth-form > p { margin-bottom: 13px; font-size: 12px; line-height: 1.55; }
 .mcp-auth-form > label, .mcp-auth-form fieldset { margin-bottom: 12px; }
 .mcp-auth-form select { height: 36px; background: #1c1c1c; }
 .mcp-auth-form legend { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.mcp-auth-form legend small { color: #747474; font-size: 10px; }
+.mcp-auth-form legend small { color: #747474; font-size: 12px; }
 .mcp-auth-form { text-align: left; }
 .mcp-scope { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 7px; background: #191919; text-align: left; }
 .mcp-scope:has(input:checked) { border-color: #595959; background: #222; }
 .mcp-scope input { width: 14px; height: 14px; margin: 0; justify-self: center; }
 .mcp-scope span { display: grid; min-width: 0; gap: 2px; text-align: left; }
-.mcp-scope strong { font-size: 11px; }
-.mcp-scope small { font-size: 10px; }
+.mcp-scope strong { font-size: 12px; }
+.mcp-scope small { font-size: 12px; }
 .mcp-auth-capabilities { padding: 9px 10px; background: #191919; }
-.mcp-auth-capabilities p { font-size: 11px; }
+.mcp-auth-capabilities p { font-size: 12px; }
 .mcp-auth-actions { margin-top: 15px; padding-top: 13px; border-top: 1px solid #2e2e2e; }
 .mcp-auth-actions button { height: 33px; border-radius: 7px; }
 

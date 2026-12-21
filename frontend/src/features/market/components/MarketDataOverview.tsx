@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { fetchResearchMarket } from '@/api/researchMarket'
@@ -27,20 +27,20 @@ const COLORS: Record<MarketDataAsset, string> = {
 function lineOption(dates: string[], values: Array<number | null>, color: string, unit: string) {
   return {
     animationDuration: 350,
-    grid: { left: 42, right: 14, top: 18, bottom: 26 },
+    grid: { left: 48, right: 14, top: 16, bottom: 26 },
     tooltip: {
       trigger: 'axis',
       confine: true,
       backgroundColor: 'rgba(24,24,28,.96)',
       borderColor: '#45454c',
-      textStyle: { color: '#eee', fontSize: 11 },
+      textStyle: { color: '#eee', fontSize: 12 },
       valueFormatter: (value: number) => `${value.toFixed(unit === 'bp' ? 1 : 3)}${unit}`,
     },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: dates,
-      axisLabel: { color: '#666', fontSize: 9, hideOverlap: true },
+      axisLabel: { color: '#7a7a84', fontSize: 12, hideOverlap: true },
       axisTick: { show: false },
       axisLine: { lineStyle: { color: '#303038' } },
     },
@@ -48,7 +48,7 @@ function lineOption(dates: string[], values: Array<number | null>, color: string
       type: 'value',
       scale: true,
       splitNumber: 3,
-      axisLabel: { color: '#666', fontSize: 9 },
+      axisLabel: { color: '#7a7a84', fontSize: 12 },
       axisTick: { show: false },
       axisLine: { show: false },
       splitLine: { lineStyle: { color: '#25252b', type: 'dashed' } },
@@ -163,9 +163,9 @@ function OverviewCard({
       </div>
 
       {loading ? (
-        <Skeleton height="210px" variant="rectangular" />
+        <Skeleton height="190px" variant="rectangular" />
       ) : error ? (
-        <div className="market-data-card-state">数据加载失败，进入详情后可重试</div>
+        <div className="market-data-card-state">数据加载失败，进入看板后可重试</div>
       ) : values.length < 2 ? (
         <div className="market-data-card-state">当前选择项的历史样本不足</div>
       ) : (
@@ -181,14 +181,33 @@ function OverviewCard({
             opts={{ renderer: 'svg' }}
             notMerge
             option={lineOption(dates, values, COLORS[asset], chartUnit)}
-            style={{ height: 178, width: '100%' }}
+            style={{ height: 158, width: '100%' }}
           />
         </>
       )}
 
       <footer className="market-data-card-foot">
-        <span title={warning}>{date ? `数据截至 ${date}` : '暂无有效数据日期'} · {source} · <b className={`is-${quality}`}>{quality === 'fresh' ? '正常' : quality === 'stale' ? '数据过期' : quality === 'partial' ? '部分覆盖' : quality === 'missing' ? '数据缺失' : '读取失败'}</b></span>
-        <span>查看详情</span>
+        <span title={warning}>
+          {date ? `数据截至 ${date}` : '暂无有效数据日期'} · {source} ·{' '}
+          <b className={`is-${quality}`}>
+            {quality === 'fresh'
+              ? '正常'
+              : quality === 'stale'
+                ? '数据过期'
+                : quality === 'partial'
+                  ? '部分覆盖'
+                  : quality === 'missing'
+                    ? '数据缺失'
+                    : '读取失败'}
+          </b>
+        </span>
+        <button
+          type="button"
+          className="market-data-card-cta"
+          onClick={(event) => selectorClick(event, onOpen)}
+        >
+          进入投研看板 →
+        </button>
       </footer>
     </article>
   )
@@ -343,141 +362,23 @@ function UstCard({ onOpen }: { onOpen: (term: string) => void }) {
   )
 }
 
-function OverviewAnomalyStrip({
-  onOpen,
-  onOpenQuickSwitcher,
-}: {
-  onOpen: Props['onOpen']
-  onOpenQuickSwitcher?: () => void
-}) {
-  const cgb = useQuery({
-    queryKey: ['market-data', 'cn_gov_bond', '10Y'],
-    queryFn: () => fetchResearchMarket('cn_gov_bond', '10Y'),
-    staleTime: 5 * 60 * 1000,
-  })
-  const credit = useQuery({
-    queryKey: ['market-data', 'credit-overview', '10Y'],
-    queryFn: () => fetchResearchMarket('credit_bond', '10Y'),
-    staleTime: 5 * 60 * 1000,
-  })
-  const futures = useQuery({
-    queryKey: ['market-data', 'futures-overview', 'T'],
-    queryFn: () => fetchResearchMarket('cn_treasury_futures', 'T'),
-    staleTime: 5 * 60 * 1000,
-  })
-  const ust = useQuery({
-    queryKey: ['market-data', 'ust-overview', '10Y'],
-    queryFn: () => fetchResearchMarket('us_treasury', '10Y'),
-    staleTime: 5 * 60 * 1000,
-  })
-
-  const anomalies = useMemo(() => {
-    const items: Array<{
-      id: string
-      label: string
-      change: number
-      formatted: string
-      sortWeight: number
-      onClick: () => void
-    }> = []
-
-    const cgbItem = cgb.data?.instruments.find((row) => row.selector === '10Y')
-    if (cgbItem?.change_value !== null && cgbItem?.change_value !== undefined) {
-      items.push({
-        id: 'cgb-10y',
-        label: '10Y国债',
-        change: cgbItem.change_value,
-        formatted: formatDelta(cgbItem.change_value, 'bp'),
-        sortWeight: Math.abs(cgbItem.change_value),
-        onClick: () => onOpen('cgb', { term: '10Y' }),
-      })
-    }
-
-    const creditItem = credit.data?.instruments.find((row) => row.selector === '10Y')
-    if (creditItem?.change_value !== null && creditItem?.change_value !== undefined) {
-      items.push({
-        id: 'credit-10y',
-        label: '10Y信用利差',
-        change: creditItem.change_value,
-        formatted: formatDelta(creditItem.change_value, 'bp'),
-        sortWeight: Math.abs(creditItem.change_value),
-        onClick: () => onOpen('credit', { term: '10Y' }),
-      })
-    }
-
-    const ustItem = ust.data?.instruments.find((row) => row.selector === '10Y')
-    if (ustItem?.change_value !== null && ustItem?.change_value !== undefined) {
-      items.push({
-        id: 'ust-10y',
-        label: '10Y美债',
-        change: ustItem.change_value,
-        formatted: formatDelta(ustItem.change_value, 'bp'),
-        sortWeight: Math.abs(ustItem.change_value),
-        onClick: () => onOpen('ust', { term: '10Y' }),
-      })
-    }
-
-    const futItem = futures.data?.instruments.find((row) => row.selector === 'T')
-    if (futItem?.change_value !== null && futItem?.change_value !== undefined) {
-      items.push({
-        id: 'futures-t',
-        label: 'T会员多空比',
-        change: futItem.change_value,
-        formatted: formatDelta(futItem.change_value, ''),
-        sortWeight: Math.abs(futItem.change_value) * 10,
-        onClick: () => onOpen('futures', { variety: 'T' }),
-      })
-    }
-
-    return items.sort((a, b) => b.sortWeight - a.sortWeight)
-  }, [cgb.data, credit.data, futures.data, ust.data, onOpen])
-
-  if (anomalies.length === 0 && !onOpenQuickSwitcher) return null
-
-  return (
-    <div className="info-anomaly-strip" aria-label="最新重点异动与快捷切换">
-      <div className="info-anomaly-items">
-        <span className="info-anomaly-label">最新变动排行</span>
-        {anomalies.length > 0 ? (
-          anomalies.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="info-anomaly-chip"
-              onClick={item.onClick}
-            >
-              <span>{item.label}</span>
-              <em className={item.change > 0 ? 'is-up' : item.change < 0 ? 'is-down' : ''}>
-                {item.formatted}
-              </em>
-            </button>
-          ))
-        ) : (
-          <span className="text-xs text-[#7c879c]">正在汇总四资产最新变动…</span>
-        )}
-      </div>
-      {onOpenQuickSwitcher && (
-        <button
-          type="button"
-          className="quick-switcher-trigger"
-          onClick={onOpenQuickSwitcher}
-          aria-label="打开快捷品种切换器"
-        >
-          <span>⌕ 快速切换品种</span>
-          <kbd>Ctrl+K</kbd>
-        </button>
-      )}
-    </div>
-  )
-}
-
 export function MarketDataOverview({
   onOpen,
-  onOpenQuickSwitcher,
   kicker = 'MARKET DATA',
   title = '四资产市场数据',
-  description = '选择期限或品种查看真实历史序列；点击图表进入完整资产详情。',
+  description = '选择期限或品种查看真实历史序列；点击卡片进入多资产投研看板。',
 }: Props) {
+  const [connectionOpen, setConnectionOpen] = useState(false)
+
+  useEffect(() => {
+    if (!connectionOpen) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setConnectionOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [connectionOpen])
+
   return (
     <section className="market-data-overview">
       <header className="market-data-overview-head">
@@ -486,20 +387,63 @@ export function MarketDataOverview({
           <h1>{title}</h1>
           <span>{description}</span>
         </div>
-        <div className="market-data-overview-status">
-          <i />
-          各卡片独立显示实际数据日期
+        <div className="market-data-overview-actions">
+          <button
+            type="button"
+            className={`market-data-conn-trigger${connectionOpen ? ' is-open' : ''}`}
+            aria-expanded={connectionOpen}
+            aria-controls="market-data-connection-drawer"
+            onClick={() => setConnectionOpen((open) => !open)}
+          >
+            数据状态与接入 {connectionOpen ? '▴' : '▾'}
+          </button>
         </div>
       </header>
-      <MarketCommentaryPanel />
-      <MarketDataConnectionPanel />
-      <OverviewAnomalyStrip onOpen={onOpen} onOpenQuickSwitcher={onOpenQuickSwitcher} />
+
       <div className="market-data-overview-grid">
         <ChinaGovernmentCard onOpen={(term) => onOpen('cgb', { term })} />
         <CreditCard onOpen={(term) => onOpen('credit', { term })} />
         <FuturesCard onOpen={(variety, contract) => onOpen('futures', { variety, contract })} />
         <UstCard onOpen={(term) => onOpen('ust', { term })} />
       </div>
+
+      <div className="market-data-commentary-wrap">
+        <MarketCommentaryPanel collapsible />
+      </div>
+
+      {connectionOpen && (
+        <div
+          className="market-data-conn-backdrop"
+          onClick={() => setConnectionOpen(false)}
+        >
+          <div
+            id="market-data-connection-drawer"
+            className="market-data-conn-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="数据状态与接入"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="market-data-conn-drawer-head">
+              <div>
+                <strong>数据状态与接入</strong>
+                <span>客户 HTTP 数据接口配置、连接测试与一次性固定验收快照</span>
+              </div>
+              <button
+                type="button"
+                className="market-data-conn-drawer-close"
+                aria-label="关闭数据状态与接入抽屉"
+                onClick={() => setConnectionOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+            <div className="market-data-conn-drawer-body">
+              <MarketDataConnectionPanel />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

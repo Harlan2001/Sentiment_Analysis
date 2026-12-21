@@ -130,7 +130,7 @@ export default function PolicyDocumentDetailPage() {
                   <h2 className="text-sm font-medium text-gray-400">对债市影响</h2>
                   {directionMeta && <span className={directionMeta.className}>{directionMeta.label}</span>}
                   {!analysis.evidence?.length && direction === 'neutral' && (
-                    <span className="text-[11px] text-gray-600">
+                    <span className="text-xs text-gray-600">
                       （未找到充分依据，按中性处理）
                     </span>
                   )}
@@ -143,7 +143,7 @@ export default function PolicyDocumentDetailPage() {
                     {analysis.domains.map((domain) => (
                       <span
                         key={domain}
-                        className="rounded border border-[#343434] px-2 py-0.5 text-[11px] text-gray-400"
+                        className="rounded border border-[#343434] px-2 py-0.5 text-xs text-gray-400"
                       >
                         {domain}
                       </span>

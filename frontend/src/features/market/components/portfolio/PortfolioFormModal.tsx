@@ -130,7 +130,7 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
             />
           </label>
         </div>
-        <p className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-[11px] leading-5 text-gray-500">
+        <p className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-xs leading-5 text-gray-500">
           {portfolioMode === 'target_allocation' ? '目标配置表达研究权重，不代表已持有资产，也不会据此生成绝对风险金额。' : '模拟持仓必须逐笔记录具体标的、方向、币种及适用的数量、面值或合约手数，不代表真实账户。'}
         </p>
         {error && <p role="alert" className="text-xs leading-5 text-red-300">{error}</p>}

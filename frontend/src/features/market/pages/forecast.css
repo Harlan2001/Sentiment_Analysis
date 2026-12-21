@@ -60,7 +60,7 @@
   border: 1px solid var(--sw-color-border-strong);
   border-radius: 5px;
   color: var(--sw-color-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -79,13 +79,13 @@
 
 .forecast-header-actions button,
 .forecast-empty button {
-  min-height: 32px;
-  padding: 5px 11px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--sw-color-border-strong);
   border-radius: var(--sw-radius-sm);
   background: var(--sw-color-surface);
   color: var(--sw-color-text-secondary);
-  font-size: var(--sw-font-xs);
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -110,14 +110,15 @@
   display: grid;
   gap: 6px;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-target-controls select {
   width: 100%;
-  min-height: 34px;
-  padding: 5px 26px 5px 9px;
+  min-height: 36px;
+  padding: 6px 26px 6px 10px;
   border: 1px solid var(--sw-color-border-strong);
+  font-size: 13px;
   border-radius: var(--sw-radius-sm);
   background: var(--sw-color-surface-2);
   color: var(--sw-color-text);
@@ -159,7 +160,7 @@
 
 .forecast-capability-state dt {
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-capability-state dd {
@@ -190,7 +191,7 @@
   border-top: 1px solid var(--sw-color-border);
   border-bottom: 1px solid var(--sw-color-border);
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-report-meta b {
@@ -218,7 +219,7 @@
 
 .forecast-eyebrow {
   color: var(--sw-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-hero h2 {
@@ -248,7 +249,7 @@
 .forecast-hero-change > span,
 .forecast-hero-change small {
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-hero-change strong {
@@ -314,7 +315,7 @@
 .forecast-horizon-head > span,
 .forecast-horizon-foot {
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-direction {
@@ -352,7 +353,7 @@
   justify-content: flex-start;
   gap: 22px;
   color: var(--sw-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-probabilities > span {
@@ -394,7 +395,7 @@
   margin-top: auto;
   padding-top: 4px;
   color: var(--sw-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-primary-bp b {
@@ -444,7 +445,7 @@
 .forecast-panel-heading p {
   margin: 5px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -470,7 +471,7 @@
   border-radius: 4px;
   background: var(--sw-color-neutral-bg);
   color: var(--sw-color-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .forecast-driver-direction.up {
@@ -486,7 +487,7 @@
 .forecast-driver-topline small {
   margin-left: auto;
   color: var(--sw-color-text-tertiary);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .forecast-driver-row > p,
@@ -503,7 +504,7 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   margin-top: 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-evidence-links a {
@@ -525,7 +526,7 @@
   display: inline-block;
   margin-bottom: 3px;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-active-reason {
@@ -537,7 +538,7 @@
 
 .forecast-active-reason > strong {
   color: var(--sw-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -567,7 +568,7 @@
 .forecast-condition-list > p {
   margin: 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -648,13 +649,13 @@
 .forecast-scenario-row dt {
   margin-bottom: 4px;
   color: var(--sw-color-text-tertiary);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .forecast-scenario-row dd {
   margin: 0;
   color: #b2b2b8;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -709,7 +710,7 @@
 
 .forecast-footnote {
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -768,7 +769,7 @@
 .forecast-history-dialog > header p {
   margin: 5px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forecast-history-dialog > header button {

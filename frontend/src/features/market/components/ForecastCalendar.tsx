@@ -54,7 +54,7 @@ export default function ForecastCalendar({
     <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] px-4 pb-4 pt-2">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold text-white">预测日历</h2>
-        <span className="text-[11px] text-gray-500">点击日期查看当日预测报告</span>
+        <span className="text-xs text-gray-500">点击日期查看当日预测报告</span>
       </div>
       <div className="returns-calendar-month-controls flex items-center justify-between">
         <button onClick={() => changeMonth(-1)} className="w-7 h-7 rounded border border-[#2a2a2e] text-gray-400 hover:bg-[#181818]" aria-label="上个月">‹</button>

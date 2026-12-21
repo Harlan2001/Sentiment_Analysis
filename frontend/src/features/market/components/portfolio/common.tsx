@@ -53,7 +53,7 @@ export function todayInputValue(): string {
 export function StatusBadge({ status }: { status: 'active' | 'archived' }) {
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 text-[10px] ${
+      className={`rounded border px-1.5 py-0.5 text-xs ${
         status === 'archived'
           ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
           : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-200'
@@ -66,7 +66,7 @@ export function StatusBadge({ status }: { status: 'active' | 'archived' }) {
 
 export function PortfolioModeBadge({ mode = 'target_allocation' }: { mode?: PortfolioMode }) {
   const simulated = mode === 'simulated_position'
-  return <span className={`rounded border px-1.5 py-0.5 text-[10px] ${simulated ? 'border-sky-500/25 bg-sky-500/10 text-sky-200' : 'border-violet-500/25 bg-violet-500/10 text-violet-200'}`}>{simulated ? '模拟持仓' : '目标配置'}</span>
+  return <span className={`rounded border px-1.5 py-0.5 text-xs ${simulated ? 'border-sky-500/25 bg-sky-500/10 text-sky-200' : 'border-violet-500/25 bg-violet-500/10 text-violet-200'}`}>{simulated ? '模拟持仓' : '目标配置'}</span>
 }
 
 export function InlineAlert({
