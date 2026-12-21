@@ -6,8 +6,6 @@
 #
 # 用法：
 #   ./scripts/deploy_frontend.sh bigfrontend   # 部署到大前台
-#   ./scripts/deploy_frontend.sh saas          # 部署到 Saas（京东云，需跳板机）
-#   ./scripts/deploy_frontend.sh both          # 同时部署两个服务器
 # =============================================================================
 set -Eeuo pipefail
 

@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchCreditSpreadOverview } from '@/api/creditSpread'
 import { fetchFuturesOverview, fetchFuturesTrend } from '@/api/futures'
 import {
@@ -16,6 +15,18 @@ import type { AssetScope } from './AssetScopeStrip'
 import './market-performance.css'
 
 type PerformanceAsset = Exclude<AssetScope, 'all'>
+
+function usePerformanceSelector(prefix: string, allowed: string[], fallback: string) {
+  const [params, setParams] = useSearchParams()
+  const requested = (params.get('instrument') ?? '').replace(prefix, '')
+  const selected = allowed.includes(requested) ? requested : fallback
+  const select = (value: string) => setParams(current => {
+    const next = new URLSearchParams(current)
+    next.set('instrument', prefix + value)
+    return next
+  })
+  return [selected, select] as const
+}
 
 interface Props {
   asset: AssetScope
@@ -56,7 +67,14 @@ const METRIC_LABELS: Record<string, string> = {
 }
 
 export function PerformanceWindowSummary({ assetScope, selector }: { assetScope: ResearchAssetScope; selector: string }) {
-  const [horizon, setHorizon] = useState<ResearchHorizon>('1D')
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('horizon')
+  const horizon: ResearchHorizon = requested === '5D' || requested === '20D' ? requested : '1D'
+  const setHorizon = (value: ResearchHorizon) => setParams(current => {
+    const next = new URLSearchParams(current)
+    next.set('horizon', value)
+    return next
+  })
   const query = useQuery({
     queryKey: ['market-performance-window', assetScope, selector, horizon],
     queryFn: () => fetchResearchMarketPerformance(assetScope, selector, horizon),
@@ -268,7 +286,7 @@ function PerformanceDetailShell({ asset, title, subtitle, terms, term, onTerm, t
 }
 
 function CreditPerformance() {
-  const [term, setTerm] = useState('10Y')
+  const [term, setTerm] = usePerformanceSelector('AAA_MTN_', ['1Y', '3Y', '5Y', '10Y'], '10Y')
   const query = useQuery({ queryKey: ['market-performance', 'credit', term], queryFn: () => fetchCreditSpreadOverview(term), staleTime: 5 * 60 * 1000 })
   const points = buildChanges(query.data?.series ?? [], (item) => item.date, (item) => item.spread_bp)
   const latest = points.at(-1)
@@ -289,7 +307,13 @@ function CreditPerformance() {
 }
 
 function FuturesPerformance() {
-  const [variety, setVariety] = useState('T')
+  const [params, setParams] = useSearchParams()
+  const variety = /^(?:FUT_)?(TS|TF|TL|T)(?:\d|$)/.exec(params.get('instrument') ?? '')?.[1] ?? 'T'
+  const setVariety = (value: string) => setParams(current => {
+    const next = new URLSearchParams(current)
+    next.set('instrument', `FUT_${value}`)
+    return next
+  })
   const overview = useQuery({ queryKey: ['market-performance', 'futures-overview'], queryFn: fetchFuturesOverview, staleTime: 5 * 60 * 1000 })
   const query = useQuery({ queryKey: ['market-performance', 'futures', variety], queryFn: () => fetchFuturesTrend(variety, 60), staleTime: 5 * 60 * 1000 })
   const series = (query.data?.series ?? []).filter((item) => item.ratio !== null)
@@ -310,7 +334,7 @@ function FuturesPerformance() {
 }
 
 function UstPerformance() {
-  const [term, setTerm] = useState('10Y')
+  const [term, setTerm] = usePerformanceSelector('UST_', ['2Y', '5Y', '10Y', '30Y'], '10Y')
   const query = useQuery({ queryKey: ['market-performance', 'ust', term], queryFn: () => fetchTreasurySpread(term), staleTime: 5 * 60 * 1000 })
   const series = query.data?.series ?? []
   const points = buildChanges(series, (item) => item.date, (item) => item.us, 100)
@@ -320,7 +344,7 @@ function UstPerformance() {
   const cnChange = latest && previous ? (latest.cn - previous.cn) * 100 : null
   const spreadChange = latest && previous ? latest.spread_bp - previous.spread_bp : null
   return (
-    <PerformanceDetailShell asset="ust" title="美债表现" subtitle="观察美债收益率日变动及其与中国国债、中美利差的同步变化。" terms={query.data?.available_terms ?? ['2Y', '10Y', '30Y']} term={term} onTerm={setTerm}>
+    <PerformanceDetailShell asset="ust" title="美债表现" subtitle="观察美债收益率日变动及其与中国国债、中美利差的同步变化。" terms={['2Y', '5Y', '10Y', '30Y']} term={term} onTerm={setTerm}>
       {query.isLoading ? <Skeleton height="420px" variant="rectangular" /> : query.isError || !latest ? <div className="performance-detail-state">美债表现数据暂不可用</div> : <>
         <div className="performance-kpis"><div><span>当前美债收益率</span><strong>{latest.us.toFixed(3)}%</strong></div><div><span>美债收益率日变动</span><strong className={tone(latestPoint?.change ?? null)}>{signed(latestPoint?.change ?? null, 'bp')}</strong></div><div><span>同期限中债日变动</span><strong className={tone(cnChange)}>{signed(cnChange, 'bp')}</strong></div><div><span>中美利差日变动</span><strong className={tone(spreadChange)}>{signed(spreadChange, 'bp')}</strong></div></div>
         <PerformanceWindowSummary assetScope="us_treasury" selector={term} />

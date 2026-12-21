@@ -276,36 +276,29 @@ def get_yields(start: str, end: str, type: str = Query("10年")):
         ) from exc
 
 
-@router.get("/news")
-def get_news(
-    date: Optional[str] = Query(None, description="单个日期查询，格式 YYYY-MM-DD"),
-    start_date: Optional[str] = Query(
-        None, description="时间段开始日期，格式 YYYY-MM-DD"
-    ),
-    end_date: Optional[str] = Query(
-        None, description="时间段结束日期，格式 YYYY-MM-DD"
-    ),
-    source: Optional[str] = Query(
-        None, description="新闻源过滤，多个用逗号分隔，如 wallstreetcn,yicai"
-    ),
-    keyword: Optional[str] = Query(
-        None, description="关键词检索，多个用逗号分隔，命中标题或正文任意一个即可"
-    ),
-    model: Optional[str] = Query(
-        None, description="模型短名，用于 single/all 视图过滤"
-    ),
-    view: str = Query("best", description="best | single | all"),
-    include_content: bool = Query(
-        False, description="是否在列表返回新闻正文（content），供外部批量消费"
-    ),
-    limit: Optional[int] = Query(
-        None,
-        ge=1,
-        le=5000,
-        description="可选：返回条数上限，缺省返回全部匹配项；配合 offset 分页",
-    ),
-    offset: int = Query(0, ge=0, description="可选：配合 limit 使用的跳过条数"),
-):
+def query_news(
+    *,
+    date: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    source: Optional[str] = None,
+    keyword: Optional[str] = None,
+    model: Optional[str] = None,
+    view: str = "best",
+    include_content: bool = False,
+    limit: Optional[int] = None,
+    offset: int = 0,
+) -> List[Dict[str, Any]]:
+    """
+    Spec: 纯 Python 新闻列表查询（供 HTTP 路由与后台服务层共用）
+    1. 接口: query_news(...) -> List[Dict[str, Any]]，返回原始列表（不含 ok() 外壳）。
+    2. 参数与返回值: 所有参数均为原生 Python 类型，禁止出现 FastAPI Query/Depends 默认对象；
+       返回每条新闻序列化字典并附加资产影响（_attach_asset_impacts）。
+    3. 核心行为: 按 date > (start_date, end_date) > 最近 7 天筛选日期，支持 source/keyword 逗号分隔过滤
+       及 best / single / all 三种视图，按 pub_time DESC 排序。
+    4. 边界条件: 非法 view 回退为 "best"；single 视图未传 model 时回退默认分析模型；无匹配返回 []。
+    5. 不变量: 只读查询，不修改任何数据库状态；同一查询口径与 /sapi/news 路由保持一致。
+    """
     params: List[Any] = []
     date_filter = ""
 
@@ -368,9 +361,9 @@ def get_news(
                 [model, model] + params,
             )
             rows = cur.fetchall()
-            return ok(_attach_asset_impacts(
+            return _attach_asset_impacts(
                 [_serialize_news_item(r, include_content=include_content) for r in rows]
-            ))
+            )
 
         if effective_view == "best":
             cur.execute(
@@ -390,9 +383,9 @@ def get_news(
                 params,
             )
             rows = cur.fetchall()
-            return ok(_attach_asset_impacts(
+            return _attach_asset_impacts(
                 [_serialize_news_item(r, include_content=include_content) for r in rows]
-            ))
+            )
 
         cur.execute(
             f"""
@@ -407,7 +400,7 @@ def get_news(
         )
         news_rows = cur.fetchall()
         if not news_rows:
-            return ok([])
+            return []
 
         news_ids = [r["id"] for r in news_rows]
         placeholders = build_in_placeholders(news_ids)
@@ -461,7 +454,53 @@ def get_news(
             )
         )
 
-    return ok(_attach_asset_impacts(result))
+    return _attach_asset_impacts(result)
+
+
+@router.get("/news")
+def get_news(
+    date: Optional[str] = Query(None, description="单个日期查询，格式 YYYY-MM-DD"),
+    start_date: Optional[str] = Query(
+        None, description="时间段开始日期，格式 YYYY-MM-DD"
+    ),
+    end_date: Optional[str] = Query(
+        None, description="时间段结束日期，格式 YYYY-MM-DD"
+    ),
+    source: Optional[str] = Query(
+        None, description="新闻源过滤，多个用逗号分隔，如 wallstreetcn,yicai"
+    ),
+    keyword: Optional[str] = Query(
+        None, description="关键词检索，多个用逗号分隔，命中标题或正文任意一个即可"
+    ),
+    model: Optional[str] = Query(
+        None, description="模型短名，用于 single/all 视图过滤"
+    ),
+    view: str = Query("best", description="best | single | all"),
+    include_content: bool = Query(
+        False, description="是否在列表返回新闻正文（content），供外部批量消费"
+    ),
+    limit: Optional[int] = Query(
+        None,
+        ge=1,
+        le=5000,
+        description="可选：返回条数上限，缺省返回全部匹配项；配合 offset 分页",
+    ),
+    offset: int = Query(0, ge=0, description="可选：配合 limit 使用的跳过条数"),
+):
+    return ok(
+        query_news(
+            date=date,
+            start_date=start_date,
+            end_date=end_date,
+            source=source,
+            keyword=keyword,
+            model=model,
+            view=view,
+            include_content=include_content,
+            limit=limit,
+            offset=offset,
+        )
+    )
 
 
 @router.get("/news/sources")

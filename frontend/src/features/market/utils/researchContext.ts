@@ -13,7 +13,7 @@ export interface ResearchContext {
 
 const ALLOWED_RETURN_ROUTES = [
   '/market', '/info', '/returns', '/factors', '/forecast', '/watchlist',
-  '/portfolio', '/backtest', '/strategy', '/factor/', '/news/',
+  '/portfolio', '/portfolio/', '/backtest', '/strategy', '/strategy/research', '/factor/', '/news/',
 ]
 
 export function safeReturnTo(value: string | null | undefined, fallback = '/factors'): string {

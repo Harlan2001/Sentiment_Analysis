@@ -45,6 +45,7 @@ def get_llm_client() -> Optional[OpenAI]:
             if not (api_key and base_url):
                 return None
             _sync_client = OpenAI(
+                max_retries=0,
                 api_key=api_key,
                 base_url=base_url,
                 http_client=create_openai_http_client(),
@@ -63,6 +64,7 @@ def get_async_llm_client() -> Optional[AsyncOpenAI]:
             if not (api_key and base_url):
                 return None
             _async_client = AsyncOpenAI(
+                max_retries=0,
                 api_key=api_key,
                 base_url=base_url,
                 http_client=create_openai_async_http_client(),
@@ -76,6 +78,8 @@ def _log_failure(
     provider_model: str,
     latency_ms: int,
     error_message: str,
+    error=None,
+    endpoint=None,
 ) -> None:
     log_llm_usage(
         call_source=call_source,
@@ -84,21 +88,25 @@ def _log_failure(
         success=False,
         error_message=error_message,
         latency_ms=latency_ms,
+        error=error,
+        endpoint=endpoint,
     )
 
 
 def _log_success(
-    call_source: str, model: str, provider_model: str, latency_ms: int, response: Any
+    call_source: str,
+    model: str,
+    provider_model: str,
+    latency_ms: int,
+    response: Any,
+    endpoint=None,
 ) -> None:
-    if not response.usage:
-        return
     log_llm_usage(
         call_source=call_source,
         model_name=model,
         provider_model=provider_model,
-        prompt_tokens=response.usage.prompt_tokens,
-        completion_tokens=response.usage.completion_tokens,
-        total_tokens=response.usage.total_tokens,
+        response=response,
+        endpoint=endpoint,
         success=True,
         latency_ms=latency_ms,
     )
@@ -126,6 +134,9 @@ def llm_chat(
     if llm_client is None:
         raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
 
+    if callable(getattr(llm_client, "with_options", None)):
+        llm_client = llm_client.with_options(max_retries=0)
+
     t0 = time.time()
     call_params: Dict[str, Any] = {
         "model": provider_model,
@@ -139,16 +150,36 @@ def llm_chat(
         call_params["response_format"] = response_format
     if extra_body is not None:
         call_params["extra_body"] = extra_body
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None:
+        guard.before_request(call_params)
     try:
         response = llm_client.chat.completions.create(**call_params)
     except Exception as exc:
         _log_failure(
-            call_source, model, provider_model, int((time.time() - t0) * 1000), str(exc)
+            call_source,
+            model,
+            provider_model,
+            int((time.time() - t0) * 1000),
+            str(exc),
+            exc,
+            str(getattr(llm_client, "base_url", "")),
         )
         raise
 
     latency_ms = int((time.time() - t0) * 1000)
-    _log_success(call_source, model, provider_model, latency_ms, response)
+    _log_success(
+        call_source,
+        model,
+        provider_model,
+        latency_ms,
+        response,
+        str(getattr(llm_client, "base_url", "")),
+    )
+    if guard is not None:
+        guard.after_request(response)
     return response.choices[0].message.content or ""
 
 
@@ -183,6 +214,14 @@ async def llm_chat_async(
         call_params["response_format"] = response_format
     if extra_body is not None:
         call_params["extra_body"] = extra_body
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None and not retry:
+        guard.before_request(call_params)
+
+    if callable(getattr(llm_client, "with_options", None)):
+        llm_client = llm_client.with_options(max_retries=0)
 
     t0 = time.time()
     try:
@@ -191,13 +230,31 @@ async def llm_chat_async(
         else:
             response = await llm_client.chat.completions.create(**call_params)
     except Exception as exc:
+        if retry:
+            # Each physical retry attempt already logged its own provider usage/error.
+            raise
         _log_failure(
-            call_source, model, provider_model, int((time.time() - t0) * 1000), str(exc)
+            call_source,
+            model,
+            provider_model,
+            int((time.time() - t0) * 1000),
+            str(exc),
+            exc,
+            str(getattr(llm_client, "base_url", "")),
         )
         raise
 
     latency_ms = int((time.time() - t0) * 1000)
-    _log_success(call_source, model, provider_model, latency_ms, response)
+    _log_success(
+        call_source,
+        model,
+        provider_model,
+        latency_ms,
+        response,
+        str(getattr(llm_client, "base_url", "")),
+    )
+    if guard is not None and not retry:
+        guard.after_request(response)
     return response.choices[0].message.content or ""
 
 
@@ -217,7 +274,43 @@ async def llm_completion_with_retry(client, **kwargs):
     """
     if client is None:
         raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
-    return await client.chat.completions.create(**kwargs)
+    from backend.common.llm_budget import current_budget
+
+    guard = current_budget.get()
+    if guard is not None:
+        guard.before_request(kwargs)
+        # Every retry must pass the guard; do not allow hidden SDK retries.
+    if callable(getattr(client, "with_options", None)):
+        client = client.with_options(max_retries=0)
+    started = time.monotonic()
+    try:
+        response = await client.chat.completions.create(**kwargs)
+    except Exception as exc:
+        _log_failure(
+            "llm_transport_attempt",
+            str(kwargs.get("model", "unknown")),
+            str(kwargs.get("model", "unknown")),
+            int((time.monotonic() - started) * 1000),
+            str(exc),
+            exc,
+            str(getattr(client, "base_url", "")),
+        )
+        raise
+    if guard is not None:
+        try:
+            guard.after_request(response)
+        except Exception:
+            # Provider consumption exists even when the local budget/usage check rejects it.
+            _log_success(
+                "llm_transport_attempt",
+                str(kwargs.get("model", "unknown")),
+                str(kwargs.get("model", "unknown")),
+                int((time.monotonic() - started) * 1000),
+                response,
+                str(getattr(client, "base_url", "")),
+            )
+            raise
+    return response
 
 
 async def async_chat_completion(client: Optional[AsyncOpenAI] = None, **kwargs):

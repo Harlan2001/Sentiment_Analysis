@@ -3,7 +3,7 @@
 **合规性**：美国政府官方公开数据，无授权风险（已通过项目的数据源筛查）。
 
 CSV 格式：Date 列（MM/DD/YYYY）+ 各期限列（"2 Yr"/"10 Yr"/"30 Yr"）。
-本模块只取 2Y/10Y/30Y 三个关键期限，供中美利差使用。
+本模块取 2Y/5Y/10Y/30Y 四个关键期限，供中美利差和验证快照使用。
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ _ENDPOINT = (
 # CSV 列名 → 期限码
 _TERM_COLUMNS: dict[str, str] = {
     "2 Yr": "2Y",
+    "5 Yr": "5Y",
     "10 Yr": "10Y",
     "30 Yr": "30Y",
 }
@@ -51,7 +52,7 @@ def _parse_date(raw: str) -> str | None:
 
 
 def fetch_treasury_yields(year: int | None = None) -> list[dict[str, Any]]:
-    """抓取指定年份的美债收益率（2Y/10Y/30Y）。
+    """抓取指定年份的美债收益率（2Y/5Y/10Y/30Y）。
 
     某期限缺值（如早期年份无 30Y）只跳过该格，不影响其它期限。
     """

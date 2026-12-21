@@ -72,8 +72,10 @@ def test_instrument_ids_are_normalized_and_restricted():
     impact = _impact("ust", "yield", "down", "bullish", "US_2Y")
     assert impact.instrument_id == "2Y"
 
+    assert _impact("ust", "yield", "down", "bullish", "US_5Y").instrument_id == "5Y"
+
     with pytest.raises(ContractError, match="instrument_id"):
-        _impact("ust", "yield", "down", "bullish", "US_5Y")
+        _impact("ust", "yield", "down", "bullish", "US_4Y")
 
     with pytest.raises(ContractError, match="instrument_id"):
         _impact("credit", "credit_spread", "down", "bullish", "US_IG_CREDIT")

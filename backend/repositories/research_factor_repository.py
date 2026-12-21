@@ -11,7 +11,8 @@ import pymysql
 from backend.factor.research_factor import (
     find_direct_conflicts,
     label_hash,
-    normalize_label,
+    match_standard_factor,
+    validate_namespace,
     validate_transition,
 )
 from backend.repositories.base import BaseRepository, RepositoryError, serialize_row
@@ -32,11 +33,7 @@ def _json(value: Any) -> str:
 
 
 def _is_missing_table_error(exc: Exception) -> bool:
-    return (
-        isinstance(exc, pymysql.err.ProgrammingError)
-        and bool(exc.args)
-        and exc.args[0] == 1146
-    )
+    return isinstance(exc, pymysql.err.ProgrammingError) and bool(exc.args) and exc.args[0] == 1146
 
 
 class ResearchFactorRepository(BaseRepository):
@@ -99,12 +96,14 @@ class ResearchFactorRepository(BaseRepository):
                 cursor.execute(
                     f"""SELECT factor_id,alias_text,fact_state_scope
                           FROM research_factor_alias
-                         WHERE factor_id IN ({placeholders}) AND valid_to IS NULL""",
+                         WHERE factor_id IN ({placeholders}) AND valid_to IS NULL AND alias_type='approved'""",
                     tuple(factor_ids),
                 )
                 aliases_by_factor: dict[int, list[dict[str, Any]]] = {}
                 for row in cursor.fetchall():
-                    aliases_by_factor.setdefault(int(row["factor_id"]), []).append(serialize_row(row) or {})
+                    aliases_by_factor.setdefault(int(row["factor_id"]), []).append(
+                        serialize_row(row) or {}
+                    )
         for definition in definitions:
             definition["aliases"] = aliases_by_factor.get(int(definition["id"]), [])
         return definitions
@@ -142,7 +141,10 @@ class ResearchFactorRepository(BaseRepository):
                     "scope_type": "public" if namespace == "public" else "asset_specific",
                     "asset_scopes": assets,
                     "source": "p3",
-                    "historical_effectiveness": {"status": "insufficient_evidence", "sample_count": 0},
+                    "historical_effectiveness": {
+                        "status": "insufficient_evidence",
+                        "sample_count": 0,
+                    },
                 }
             )
         for row in legacy_rows:
@@ -166,7 +168,9 @@ class ResearchFactorRepository(BaseRepository):
                             "status": "available",
                             "sample_count": sample_count,
                             "hit_rate": float(hit_rate) if hit_rate is not None else None,
-                            "majority_base": float(majority_base) if majority_base is not None else None,
+                            "majority_base": float(majority_base)
+                            if majority_base is not None
+                            else None,
                             "asset_scope": "cgb",
                             "target_metric": "yield",
                             "horizon": "5D",
@@ -187,7 +191,8 @@ class ResearchFactorRepository(BaseRepository):
             and (not status or item.get("status") == status)
             and (
                 not needle
-                or needle in f"{item.get('name', '')}{item.get('code', '')}{item.get('namespace', '')}".casefold()
+                or needle
+                in f"{item.get('name', '')}{item.get('code', '')}{item.get('namespace', '')}".casefold()
             )
         ]
 
@@ -346,7 +351,9 @@ class ResearchFactorRepository(BaseRepository):
                     ),
                 )
                 evaluation_id = int(cursor.lastrowid)
-                cursor.execute("SELECT * FROM research_signal_evaluation WHERE id=%s", (evaluation_id,))
+                cursor.execute(
+                    "SELECT * FROM research_signal_evaluation WHERE id=%s", (evaluation_id,)
+                )
                 result = serialize_row(cursor.fetchone()) or {}
             conn.commit()
         return result
@@ -401,7 +408,19 @@ class ResearchFactorRepository(BaseRepository):
                     )
                     if int(cursor.fetchone()["matched"] or 0) != len(set(evidence_ids)):
                         raise ResearchFactorConflict("因子提取引用了未关联到公共事件的证据")
-                factor_id = payload.get("factor_id")
+                from backend.repositories.factor_pipeline_repository import FactorPipelineRepository
+
+                validate_namespace(payload["namespace"], payload["asset_scope"])
+                mapping = match_standard_factor(
+                    raw_label,
+                    fact_state=event["fact_state"],
+                    asset_scope=payload["asset_scope"],
+                    definitions=FactorPipelineRepository.catalog(conn),
+                )
+                if mapping.state == "ambiguous":
+                    raise ResearchFactorConflict("正式定义或别名存在歧义，不能另建候选")
+                payload.update(mapping_state=mapping.state, mapping_basis=mapping.mapping_basis)
+                factor_id = mapping.factor_id
                 if factor_id is None:
                     stable_key = f"candidate.{label_hash(raw_label)[:24]}"
                     cursor.execute(
@@ -429,15 +448,30 @@ class ResearchFactorRepository(BaseRepository):
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                        ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id), mapping_basis=VALUES(mapping_basis)""",
                     (
-                        payload["event_id"], payload.get("impact_assessment_id"), factor_id, raw_label,
-                        label_hash(raw_label), payload["raw_category"], payload["fact_state"],
-                        payload.get("mapping_state", "candidate"), payload["mapping_basis"],
-                        payload.get("mapping_version", "p3-v1"), payload["asset_scope"],
-                        payload.get("instrument_id", "ALL"), payload["target_metric"],
-                        payload.get("target_direction"), payload.get("market_effect"), payload["horizon"],
-                        payload.get("strength"), payload.get("confidence"), payload.get("driver"),
-                        payload["model_name"], payload["prompt_version"], _json(payload.get("evidence_ids", [])),
-                        payload.get("event_time"), payload["available_at"],
+                        payload["event_id"],
+                        payload.get("impact_assessment_id"),
+                        factor_id,
+                        raw_label,
+                        label_hash(raw_label),
+                        payload["raw_category"],
+                        payload["fact_state"],
+                        payload.get("mapping_state", "candidate"),
+                        payload["mapping_basis"],
+                        payload.get("mapping_version", "p3-v1"),
+                        payload["asset_scope"],
+                        payload.get("instrument_id", "ALL"),
+                        payload["target_metric"],
+                        payload.get("target_direction"),
+                        payload.get("market_effect"),
+                        payload["horizon"],
+                        payload.get("strength"),
+                        payload.get("confidence"),
+                        payload.get("driver"),
+                        payload["model_name"],
+                        payload["prompt_version"],
+                        _json(payload.get("evidence_ids", [])),
+                        payload.get("event_time"),
+                        payload["available_at"],
                     ),
                 )
                 extraction_id = int(cursor.lastrowid)
@@ -457,81 +491,45 @@ class ResearchFactorRepository(BaseRepository):
         reviewer_model: str,
         prompt_version: str,
     ) -> dict[str, Any]:
-        checks_passed = bool(program_checks.get("passed"))
-        outcome = str(decision["outcome"])
+        # This endpoint records submitted opinions. Publication is exclusively a
+        # server-run, independent model review + current-P2 validation transaction.
+        from backend.factor.research_factor import validate_review_decision
+
+        valid, errors = validate_review_decision(decision)
+        if not valid:
+            raise ResearchFactorConflict("; ".join(errors))
+        checks = {
+            "passed": False,
+            "errors": ["submitted review is audit-only; server pipeline required"],
+        }
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """SELECT status FROM research_factor_definition WHERE id=%s FOR UPDATE""", (factor_id,)
+                    "SELECT id FROM research_factor_event WHERE id=%s AND factor_id=%s",
+                    (extraction_id, factor_id),
                 )
-                factor = cursor.fetchone()
-                if not factor:
-                    raise ResearchFactorNotFound("因子不存在")
+                if not cursor.fetchone():
+                    raise ResearchFactorConflict("审核与提取/因子不对应")
                 cursor.execute(
                     """INSERT INTO research_factor_review_run
-                           (factor_id,extraction_id,review_status,isolated_input_json,decision_json,
-                            evidence_ids_json,conflict_json,program_checks_json,reviewer_model,prompt_version)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (factor_id,extraction_id,review_status,isolated_input_json,decision_json,
+                     evidence_ids_json,conflict_json,program_checks_json,reviewer_model,prompt_version)
+                    VALUES (%s,%s,%s,%s,%s,%s,'[]',%s,%s,%s)""",
                     (
-                        factor_id, extraction_id, outcome, _json(isolated_input), _json(decision),
-                        _json(decision.get("evidence_ids", [])), _json(decision.get("conflicts", [])),
-                        _json(program_checks), reviewer_model, prompt_version,
+                        factor_id,
+                        extraction_id,
+                        decision["outcome"],
+                        _json(isolated_input),
+                        _json(decision),
+                        _json(decision.get("evidence_ids", [])),
+                        _json(checks),
+                        reviewer_model,
+                        prompt_version,
                     ),
                 )
-                review_id = int(cursor.lastrowid)
-                target = "active" if outcome == "approved" and checks_passed else "candidate"
-                if factor["status"] == "candidate":
-                    cursor.execute("UPDATE research_factor_definition SET status='reviewing' WHERE id=%s", (factor_id,))
-                    cursor.execute(
-                        """INSERT INTO research_factor_lifecycle_event
-                               (factor_id,from_status,to_status,reason,evidence_ids_json,effective_at,version,actor)
-                           VALUES (%s,'candidate','reviewing','进入独立审核',%s,NOW(6),1,'system')""",
-                        (factor_id, _json(decision.get("evidence_ids", []))),
-                    )
-                if target == "active":
-                    cursor.execute(
-                        """UPDATE research_factor_definition
-                              SET namespace=%s,standard_name=%s,category=%s,status='active',version=version+1
-                            WHERE id=%s""",
-                        (decision["namespace"], decision["standard_name"], decision["category"], factor_id),
-                    )
-                    cursor.execute(
-                        """INSERT INTO research_factor_lifecycle_event
-                               (factor_id,from_status,to_status,reason,evidence_ids_json,effective_at,version,actor)
-                           SELECT id,'reviewing','active',%s,%s,NOW(6),version,'review-service'
-                             FROM research_factor_definition WHERE id=%s""",
-                        (decision["reason"], _json(decision.get("evidence_ids", [])), factor_id),
-                    )
-                    raw_label = str(isolated_input.get("raw_factor_label") or "").strip()
-                    if raw_label:
-                        cursor.execute(
-                            """INSERT INTO research_factor_alias
-                                   (factor_id,alias_text,alias_normalized,alias_type,mapping_basis,
-                                    fact_state_scope,version,model_name,prompt_version)
-                               SELECT id,%s,%s,'approved',%s,%s,version,%s,%s
-                                 FROM research_factor_definition WHERE id=%s
-                               ON DUPLICATE KEY UPDATE mapping_basis=VALUES(mapping_basis),
-                                    model_name=VALUES(model_name),prompt_version=VALUES(prompt_version)""",
-                            (
-                                raw_label,
-                                normalize_label(raw_label),
-                                decision["reason"],
-                                isolated_input.get("fact_state") or "any",
-                                reviewer_model,
-                                prompt_version,
-                                factor_id,
-                            ),
-                        )
-                else:
-                    cursor.execute("UPDATE research_factor_definition SET status='candidate' WHERE id=%s", (factor_id,))
-                    cursor.execute(
-                        """INSERT INTO research_factor_lifecycle_event
-                               (factor_id,from_status,to_status,reason,evidence_ids_json,effective_at,version,actor)
-                           SELECT id,'reviewing','candidate',%s,%s,NOW(6),version,'review-service'
-                             FROM research_factor_definition WHERE id=%s""",
-                        (decision["reason"], _json(decision.get("evidence_ids", [])), factor_id),
-                    )
-                cursor.execute("SELECT * FROM research_factor_review_run WHERE id=%s", (review_id,))
+                cursor.execute(
+                    "SELECT * FROM research_factor_review_run WHERE id=%s", (cursor.lastrowid,)
+                )
                 row = cursor.fetchone()
             conn.commit()
         return serialize_row(row) or {}
@@ -549,12 +547,15 @@ class ResearchFactorRepository(BaseRepository):
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT status,version FROM research_factor_definition WHERE id=%s FOR UPDATE", (factor_id,)
+                    "SELECT status,version FROM research_factor_definition WHERE id=%s FOR UPDATE",
+                    (factor_id,),
                 )
                 current = cursor.fetchone()
                 if not current:
                     raise ResearchFactorNotFound("因子不存在")
-                validate_transition(current["status"], target, merged_into_factor_id=merged_into_factor_id)
+                validate_transition(
+                    current["status"], target, merged_into_factor_id=merged_into_factor_id
+                )
                 cursor.execute(
                     """UPDATE research_factor_definition
                           SET status=%s,merged_into_factor_id=%s,version=version+1 WHERE id=%s""",
@@ -565,8 +566,14 @@ class ResearchFactorRepository(BaseRepository):
                            (factor_id,from_status,to_status,reason,evidence_ids_json,effective_at,version,actor,impact_scope_json)
                        VALUES (%s,%s,%s,%s,%s,NOW(6),%s,%s,%s)""",
                     (
-                        factor_id, current["status"], target, reason, _json(evidence_ids),
-                        int(current["version"]) + 1, actor, _json({"merged_into_factor_id": merged_into_factor_id}),
+                        factor_id,
+                        current["status"],
+                        target,
+                        reason,
+                        _json(evidence_ids),
+                        int(current["version"]) + 1,
+                        actor,
+                        _json({"merged_into_factor_id": merged_into_factor_id}),
                     ),
                 )
             conn.commit()
@@ -576,14 +583,56 @@ class ResearchFactorRepository(BaseRepository):
         return result
 
     def upsert_application(self, factor_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        if any(
+            payload.get(key)
+            for key in ["validation_eligible", "forecast_eligible", "strategy_eligible"]
+        ):
+            raise ResearchFactorConflict("P3 不授予验证、预测或策略资格；必须经后续正式门控")
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute("SELECT status FROM research_factor_definition WHERE id=%s", (factor_id,))
+                cursor.execute(
+                    """SELECT id,research_eligible,updated_by FROM research_factor_application
+                    WHERE factor_id=%s AND asset_scope=%s AND instrument_id=%s AND target_metric=%s AND horizon=%s
+                    FOR UPDATE""",
+                    (
+                        factor_id,
+                        payload["asset_scope"],
+                        payload.get("instrument_id", "ALL"),
+                        payload["target_metric"],
+                        payload["horizon"],
+                    ),
+                )
+                existing = cursor.fetchone()
+                if not existing or not str(existing["updated_by"]).startswith("p3-pipeline:"):
+                    raise ResearchFactorConflict(
+                        "应用只能由独立 reviewer 与程序双门通过的流水线生成"
+                    )
+                if payload.get("research_eligible", True) and not existing["research_eligible"]:
+                    raise ResearchFactorConflict("恢复研究资格需要重新运行独立流水线")
+                marker = "p3-event:" + existing["updated_by"][len("p3-pipeline:") :]
+                cursor.execute(
+                    "SELECT result_json FROM task_runs WHERE task_name='factor_event_publication' AND status='completed' AND idempotency_key=%s",
+                    (marker,),
+                )
+                proof = cursor.fetchone()
+                records = json.loads(proof["result_json"]).get("records", []) if proof else []
+                if not any(
+                    r.get("application_id") == existing["id"]
+                    and r.get("outcome") == "approved"
+                    and r.get("checks", {}).get("passed")
+                    for r in records
+                ):
+                    raise ResearchFactorConflict("找不到服务端双门发布证明")
+                cursor.execute(
+                    "SELECT status FROM research_factor_definition WHERE id=%s", (factor_id,)
+                )
                 factor = cursor.fetchone()
                 if not factor:
                     raise ResearchFactorNotFound("因子不存在")
                 if factor["status"] not in {"active", "dormant", "watch", "paused"}:
-                    raise ResearchFactorConflict("候选、拒绝、合并或退休因子不能获得正式资产应用资格")
+                    raise ResearchFactorConflict(
+                        "候选、拒绝、合并或退休因子不能获得正式资产应用资格"
+                    )
                 cursor.execute(
                     """INSERT INTO research_factor_application
                            (factor_id,asset_scope,instrument_id,target_metric,horizon,application_status,
@@ -596,12 +645,19 @@ class ResearchFactorRepository(BaseRepository):
                             limitations_json=VALUES(limitations_json),evidence_ids_json=VALUES(evidence_ids_json),
                             updated_by=VALUES(updated_by)""",
                     (
-                        factor_id, payload["asset_scope"], payload.get("instrument_id", "ALL"),
-                        payload["target_metric"], payload["horizon"], payload["application_status"],
-                        payload.get("research_eligible", True), payload.get("validation_eligible", False),
-                        payload.get("forecast_eligible", False), payload.get("strategy_eligible", False),
-                        _json(payload.get("limitations", [])), _json(payload.get("evidence_ids", [])),
-                        payload["updated_by"],
+                        factor_id,
+                        payload["asset_scope"],
+                        payload.get("instrument_id", "ALL"),
+                        payload["target_metric"],
+                        payload["horizon"],
+                        payload["application_status"],
+                        payload.get("research_eligible", True),
+                        payload.get("validation_eligible", False),
+                        payload.get("forecast_eligible", False),
+                        payload.get("strategy_eligible", False),
+                        _json(payload.get("limitations", [])),
+                        _json(payload.get("evidence_ids", [])),
+                        existing["updated_by"],
                     ),
                 )
                 app_id = int(cursor.lastrowid)
@@ -613,7 +669,9 @@ class ResearchFactorRepository(BaseRepository):
     def add_transmission(self, factor_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute("SELECT id FROM research_factor_definition WHERE id=%s", (factor_id,))
+                cursor.execute(
+                    "SELECT id FROM research_factor_definition WHERE id=%s", (factor_id,)
+                )
                 if not cursor.fetchone():
                     raise ResearchFactorNotFound("因子不存在")
                 cursor.execute(
@@ -623,17 +681,27 @@ class ResearchFactorRepository(BaseRepository):
                             conditions_json,evidence_ids_json,uncertainty,validation_status)
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                     (
-                        payload.get("event_id"), factor_id, payload.get("target_factor_id"),
-                        payload["source_asset_scope"], payload["source_metric"],
-                        payload["target_asset_scope"], payload["target_metric"], payload["relation_type"],
-                        payload["inference_type"], payload["mechanism"], payload["horizon"],
-                        _json(payload.get("conditions", [])), _json(payload.get("evidence_ids", [])),
-                        payload.get("uncertainty"), payload["validation_status"],
+                        payload.get("event_id"),
+                        factor_id,
+                        payload.get("target_factor_id"),
+                        payload["source_asset_scope"],
+                        payload["source_metric"],
+                        payload["target_asset_scope"],
+                        payload["target_metric"],
+                        payload["relation_type"],
+                        payload["inference_type"],
+                        payload["mechanism"],
+                        payload["horizon"],
+                        _json(payload.get("conditions", [])),
+                        _json(payload.get("evidence_ids", [])),
+                        payload.get("uncertainty"),
+                        payload["validation_status"],
                     ),
                 )
                 relation_id = int(cursor.lastrowid)
-                cursor.execute("SELECT * FROM research_transmission_relation WHERE id=%s", (relation_id,))
+                cursor.execute(
+                    "SELECT * FROM research_transmission_relation WHERE id=%s", (relation_id,)
+                )
                 row = cursor.fetchone()
             conn.commit()
         return serialize_row(row) or {}
-

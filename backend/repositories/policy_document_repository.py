@@ -162,7 +162,7 @@ class PolicyDocumentRepository(BaseRepository):
                 where_sql = "id=%s AND owner_username=%s"
                 params: list[Any] = [document_id, owner_username]
                 if lease_token:
-                    where_sql += " AND status='analyzing' AND lease_token=%s"
+                    where_sql += " AND status='analyzing' AND lease_token=%s AND lease_expires_at>NOW(6)"
                     params.append(lease_token)
                 affected = cursor.execute(
                     f"""UPDATE policy_document

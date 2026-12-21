@@ -52,13 +52,13 @@ const STATIC_CATALOG: CompareCatalogItem[] = [
     label: `期货 ${name} 多空比`,
     unit: '',
   })),
-  ...(['2Y', '10Y', '30Y'] as const).map((t) => ({
+  ...(['2Y', '5Y', '10Y', '30Y'] as const).map((t) => ({
     key: `ust:${t}`,
     group: '美债与利差' as const,
     label: `美债 ${t} 收益率`,
     unit: '%',
   })),
-  ...(['2Y', '10Y', '30Y'] as const).map((t) => ({
+  ...(['2Y', '5Y', '10Y', '30Y'] as const).map((t) => ({
     key: `spread:${t}`,
     group: '美债与利差' as const,
     label: `中美利差 ${t}`,

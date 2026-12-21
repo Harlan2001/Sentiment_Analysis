@@ -25,6 +25,7 @@ test('保留中国国债报告，并对美债和期货展示真实能力门槛',
   await page.route('**/sapi/forecast/capabilities', route => route.fulfill({ json: { data: {
     registry_version: 'p5-capability-v1', stage_status: 'conditional_admission_engineering', targets, limitations: [],
   } } }))
+  await page.route('**/sapi/forecast/research-history**', route => route.fulfill({ json: { data: { items: [], schema_available: true } } }))
   await page.route('**/sapi/forecast/history?**', route => route.fulfill({ json: { data: { history: [] } } }))
   await page.route('**/sapi/forecast', route => route.fulfill({ json: { data: { count: 1, reports: [{
     trade_date: '2026-12-01', model_name: 'legacy-model', prompt_version: 'v2.4', forecast_type: 'full_report', created_at: '2026-12-01 18:00:00',
@@ -36,16 +37,21 @@ test('保留中国国债报告，并对美债和期货展示真实能力门槛',
   }] } } }))
 
   await page.goto('/forecast')
+  await expect(page.getByText('请选择已登记的资产与标的；缺失或无效目标不会回退中国10Y国债')).toBeVisible()
+
+  await page.goto('/forecast?asset=cgb&instrument=CN_GB_10Y&legacy=1')
   await expect(page.getByRole('heading', { name: '10Y 国债收益率预测' })).toBeVisible()
   await expect(page.getByText('保留的中国国债预测报告')).toBeVisible()
 
   await page.getByLabel('预测资产').selectOption('us_treasury')
+  await page.getByLabel('预测标的').selectOption('UST_10Y')
   await expect(page).toHaveURL(/asset=us_treasury/)
   await expect(page.getByRole('heading', { name: '当前证据不足，尚不能生成正式预测' })).toBeVisible()
   await expect(page.getByText('历史available_at缺失')).toBeVisible()
   await expect(page.getByText(/不会用测试模型、默认概率或虚构幅度/)).toBeVisible()
 
   await page.getByLabel('预测资产').selectOption('cn_treasury_futures')
+  await page.getByLabel('预测标的').selectOption('FUT_T')
   await expect(page).toHaveURL(/asset=cn_treasury_futures/)
   await expect(page.getByRole('heading', { name: '当前目标不具备预测资格' })).toBeVisible()
   await expect(page.getByText('缺少合格OHLC/结算价历史')).toBeVisible()

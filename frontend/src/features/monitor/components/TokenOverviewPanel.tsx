@@ -5,6 +5,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { fetchTokenOverview, fetchTokenTrend, fetchTokenByModel } from '@/api/monitor'
 import type { TokenOverview, TokenTrendItem, TokenModelDist } from '@/types'
+import { UsageAuditPanel } from './UsageAuditPanel'
 import { CALL_SOURCE_MAP, getModelLabel } from '@/config/labels'
 
 function formatTokens(n: number): string {
@@ -149,6 +150,7 @@ const TokenOverviewPanel: React.FC = () => {
         </div>
       </div>
 
+      <UsageAuditPanel />
       {/* Token 消耗趋势（简易柱状图） */}
       <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">

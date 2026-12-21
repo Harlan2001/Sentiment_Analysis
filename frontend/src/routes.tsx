@@ -12,6 +12,7 @@ const ReportGenerationPage = lazy(() => import('@/features/workflow/pages/Report
 const ReportGenerationDetailPage = lazy(() => import('@/features/workflow/pages/ReportGenerationDetailPage').then((module) => ({ default: module.ReportGenerationDetailPage })))
 const ReportLibraryPage = lazy(() => import('@/features/workflow/pages/ReportLibraryPage').then((module) => ({ default: module.ReportLibraryPage })))
 const StrategyPage = lazy(() => import('@/features/workflow/pages/StrategyPage').then((module) => ({ default: module.StrategyPage })))
+const StrategyResearchPage = lazy(() => import('@/features/workflow/pages/StrategyResearchPage').then((module) => ({ default: module.StrategyResearchPage })))
 const NewsSummaryPage = lazy(() => import('@/features/workflow/pages/NewsSummaryPage').then((module) => ({ default: module.NewsSummaryPage })))
 const NewsSummaryDetailPage = lazy(() => import('@/features/workflow/pages/NewsSummaryDetailPage').then((module) => ({ default: module.NewsSummaryDetailPage })))
 const StrategyPromptPage = lazy(() => import('@/features/workflow/pages/StrategyPromptPage').then((module) => ({ default: module.StrategyPromptPage })))
@@ -69,6 +70,7 @@ const ROUTE_ELEMENTS: Record<string, ReactNode> = {
   '/computer/reports/:taskId': <ReportGenerationDetailPage />,
   '/strategy': STRATEGY_GENERATION_ENABLED ? <StrategyPage /> : strategyDisabledElement,
   '/strategy/prompt': STRATEGY_GENERATION_ENABLED ? <StrategyPromptPage /> : strategyDisabledElement,
+  '/strategy/research': <StrategyResearchPage />,
   '/computer/news': <NewsSummaryPage />,
   '/computer/news/:taskId': <NewsSummaryDetailPage />,
   '/computer/policy': <PolicyDocumentsPage />,
@@ -94,6 +96,7 @@ export const LOGIN_REQUIRED_ROUTES = new Set([
   '/computer/reports/:taskId',
   '/strategy',
   '/strategy/prompt',
+  '/strategy/research',
   '/computer/news',
   '/computer/news/:taskId',
   '/custom/mcp',

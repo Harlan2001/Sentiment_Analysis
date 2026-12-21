@@ -32,36 +32,79 @@ MODEL_REQUEST_TIMEOUT_SECONDS = 45.0
 AGENT_TEMPERATURE = 0.2
 
 
-async def _request_stream(client: AsyncOpenAI, **kwargs) -> AsyncGenerator:
-    """发起流式请求，逐 chunk 产出。
+async def _request_stream(client: AsyncOpenAI, *, _audit_owner=None, **kwargs) -> AsyncGenerator:
+    """Preserve headers and partial usage for each physical streaming attempt."""
+    import inspect
+    from types import SimpleNamespace
 
-    默认携带 ``stream_options={"include_usage": True}`` 统计 token；部分 OpenAI 兼容
-    服务不接受该参数（请求阶段即返回 400），确认后去掉参数降级重试一次。
-    """
-    configured_client = client.with_options(
-        timeout=MODEL_REQUEST_TIMEOUT_SECONDS,
-        max_retries=0,
-    )
+    configured_client = client.with_options(timeout=MODEL_REQUEST_TIMEOUT_SECONDS, max_retries=0)
+    stream, usage, response_id, provider_request_id = None, None, None, None
+    failed = False
+    completed = False
+
+    def record(success, error=None):
+        if _audit_owner is not None:
+            log_llm_usage(
+                **_audit_owner,
+                call_source="chat",
+                provider_model=kwargs["model"],
+                success=success,
+                response={
+                    "_request_id": provider_request_id,
+                    "id": response_id,
+                    "usage": _usage_dict(usage),
+                },
+                error=error,
+                error_message=str(error) if error else None,
+                endpoint=str(getattr(configured_client, "base_url", "")),
+            )
+
     try:
-        stream = await configured_client.chat.completions.create(
-            **kwargs,
-            stream=True,
-            stream_options={"include_usage": True},
+        try:
+            stream = await configured_client.chat.completions.create(
+                **kwargs, stream=True, stream_options={"include_usage": True}
+            )
+        except BadRequestError as exc:
+            if "stream_options" not in str(exc) and "include_usage" not in str(exc):
+                raise
+            record(False, exc)
+            stream = await configured_client.chat.completions.create(**kwargs, stream=True)
+        provider_request_id = getattr(getattr(stream, "response", None), "headers", {}).get(
+            "x-request-id"
         )
-    except BadRequestError as exc:
-        # 仅在确实由 stream_options 触发的 400 时降级，避免掩盖其他参数错误
-        if "stream_options" not in str(exc) and "include_usage" not in str(exc):
-            raise
-        logger.warning(
-            "LLM 服务拒绝 stream_options/include_usage，降级为无 token 统计重试: %.100s",
-            exc,
-        )
-        stream = await configured_client.chat.completions.create(
-            **kwargs,
-            stream=True,
-        )
-    async for chunk in stream:
-        yield chunk
+        async for chunk in stream:
+            response_id = getattr(chunk, "id", None) or response_id
+            if getattr(chunk, "usage", None) is not None:
+                original = chunk.usage
+                usage = SimpleNamespace(
+                    prompt_tokens=original.prompt_tokens,
+                    completion_tokens=original.completion_tokens,
+                    total_tokens=original.total_tokens,
+                    provider_request_id=provider_request_id,
+                    provider_response_id=response_id,
+                    endpoint=str(getattr(configured_client, "base_url", "")),
+                )
+                chunk.usage = usage
+            yield chunk
+    except BaseException as exc:
+        failed = True
+        record(False, exc)
+        raise
+    else:
+        completed = True
+    finally:
+        close = getattr(stream, "close", None)
+        if callable(close):
+            try:
+                closed = close()
+                if inspect.isawaitable(closed):
+                    await closed
+            except BaseException as exc:
+                if not failed:
+                    record(False, exc)
+                    raise
+        if completed and usage is None:
+            record(True)  # successful transport without usage is unknown, not free
 
 
 def _process_chunk(chunk, acc: dict) -> str | None:
@@ -87,9 +130,7 @@ def _process_chunk(chunk, acc: dict) -> str | None:
             acc["content_parts"].append(delta.content)
             sse_events.append(_sse({"type": "content", "content": delta.content}))
         for tc in delta.tool_calls or []:
-            slot = acc["tool_calls"].setdefault(
-                tc.index, {"id": None, "name": "", "arguments": ""}
-            )
+            slot = acc["tool_calls"].setdefault(tc.index, {"id": None, "name": "", "arguments": ""})
             if tc.id:
                 slot["id"] = tc.id
             fn = tc.function
@@ -135,6 +176,13 @@ def _log_token(
             completion_tokens=usage.completion_tokens if usage else 0,
             total_tokens=usage.total_tokens if usage else 0,
             success=success,
+            usage_known=usage is not None,
+            response={
+                "_request_id": getattr(usage, "provider_request_id", None),
+                "id": getattr(usage, "provider_response_id", None),
+                "usage": _usage_dict(usage),
+            },
+            endpoint=getattr(usage, "endpoint", None),
             latency_ms=latency_ms,
         )
     except Exception:
@@ -228,6 +276,7 @@ async def run_agent_loop(
             acc = _empty_acc()
             async for chunk in _request_stream(
                 client,
+                _audit_owner={"user_id": user_id, "username": username, "model_name": model_name},
                 model=model,
                 messages=full_messages,
                 tools=TOOL_DEFINITIONS,
@@ -285,7 +334,9 @@ async def run_agent_loop(
                     t_start = time.monotonic()
                     if tool_name.startswith("feishu_"):
                         try:
-                            result = await asyncio.to_thread(execute_feishu_tool, username, tool_name, arguments)
+                            result = await asyncio.to_thread(
+                                execute_feishu_tool, username, tool_name, arguments
+                            )
                         except Exception as exc:
                             logger.exception("飞书工具 %s 执行异常", tool_name)
                             result = {"error": f"飞书工具执行失败: {str(exc)}"}
@@ -349,6 +400,7 @@ async def run_agent_loop(
         acc = _empty_acc()
         async for chunk in _request_stream(
             client,
+            _audit_owner={"user_id": user_id, "username": username, "model_name": model_name},
             model=model,
             messages=full_messages,
             temperature=AGENT_TEMPERATURE,

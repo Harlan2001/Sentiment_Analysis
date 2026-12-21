@@ -21,6 +21,7 @@ const assetNames: Record<AssetScope, string> = {
   us_treasury: '美债',
 }
 const stateNames: Record<string, string> = {
+  missing_data: '缺少合格数据',
   normal: '已计算', partial: '部分覆盖', degraded: '降级结果', not_calculable: '暂不可计算',
   not_applicable: '不适用', not_enabled: '未开放', failed: '计算失败',
 }
@@ -128,6 +129,7 @@ export function PortfolioResearchAnalysis({ portfolio, contract }: { portfolio: 
   return <section className={`${panelClass} overflow-hidden`}>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2a2a2e] px-4 py-3"><div><h2 className="text-sm font-medium text-gray-200">风险与情景研究</h2><p className="mt-1 text-[11px] text-gray-500">{(portfolio.portfolio_mode ?? 'target_allocation') === 'target_allocation' ? '目标配置组合仅分析配置结构，不生成绝对持仓风险金额。' : '模拟持仓按可验证参数计算；缺失风险不会补零。'}</p></div><nav className="flex rounded-lg border border-[#343438] p-0.5">{tabs.map(item => <button key={item.key} type="button" onClick={() => setTab(item.key)} className={`rounded-md px-3 py-1.5 text-xs ${tab === item.key ? 'bg-white text-black' : 'text-gray-500'}`}>{item.label}</button>)}</nav></div>
     <div className="space-y-4 p-4">
+      <p className="text-xs text-amber-200">仅供研究，不代表真实持仓，未获得正式使用资格。测试参数计算仅用于公式验证。</p>
       {built.missing.length > 0 && <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3"><strong className="text-xs text-amber-200">风险契约不完整</strong><ul className="mt-2 space-y-1 text-[11px] text-gray-400">{built.missing.map(item => <li key={item}>• {item}</li>)}</ul></div>}
       {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">{error}</p>}
       {tab === 'risk' ? <RiskPanel risk={risk} canCalculate={Boolean(built.contract)} loading={loading} onCalculate={() => void calculateRisk()} /> : <ScenarioPanel portfolio={portfolio} risk={risk} result={scenario} loading={loading} onLoading={setLoading} onError={setError} onResult={setScenario} />}
@@ -146,7 +148,7 @@ function RunHistory({ history }: { history: PortfolioRunHistory }) {
 }
 
 function RiskPanel({ risk, canCalculate, loading, onCalculate }: { risk: RiskCalculationResponse | null; canCalculate: boolean; loading: boolean; onCalculate: () => void }) {
-  if (!risk) return <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center"><p className="max-w-lg text-xs leading-5 text-gray-500">计算器不会使用页面中的未分类久期，也不会为缺失参数设置默认值。没有合格风险参数时将返回“暂不可计算”。</p><button type="button" disabled={!canCalculate || loading} onClick={onCalculate} className={primaryButtonClass}>{loading ? '计算中…' : '检查风险覆盖'}</button></div>
+  if (!risk) return <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center"><p className="max-w-lg text-xs leading-5 text-gray-500">需要可追溯现金流、久期、凸性及适用的利差久期、CTD、转换因子、保证金和汇率。没有合格风险参数时将返回“缺少合格数据”（missing_data）。</p><button type="button" disabled={!canCalculate || loading} onClick={onCalculate} className={primaryButtonClass}>{loading ? '计算中…' : '检查风险覆盖'}</button></div>
   const rows = risk.summaries.length ? risk.summaries : risk.results
   return <><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-gray-500">计算版本 {risk.calculation_version} · 估值时点 {formatDateTime(risk.valuation_as_of)}</p><button type="button" disabled={loading} onClick={onCalculate} className={secondaryButtonClass}>重新检查</button></div>{rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[880px] text-left text-xs"><thead className="text-[10px] text-gray-500"><tr><th className="px-3 py-2">资产 / 因子</th><th className="px-3 py-2">指标</th><th className="px-3 py-2">方向口径</th><th className="px-3 py-2">结果</th><th className="px-3 py-2">覆盖</th><th className="px-3 py-2">状态 / 原因</th></tr></thead><tbody className="divide-y divide-[#252529]">{rows.map((item, index) => <RiskRow key={`${item.risk_factor}-${item.risk_direction}-${index}`} item={item} />)}</tbody></table></div> : <div className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-4 text-xs text-gray-400">目标配置组合没有绝对持仓风险金额。可继续查看资产配置与集中度；若要计算 DV01/CS01，请创建包含具体标的、方向、面值或手数及合格参数的模拟持仓组合。</div>}{risk.limitations.length > 0 && <p className="text-[10px] leading-4 text-gray-600">限制：{risk.limitations.join('；')}</p>}</>
 }

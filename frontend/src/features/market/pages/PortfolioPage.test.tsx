@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_PREFIX } from '@/api/client'
+import * as portfolioApi from '@/api/portfolio'
 import type {
   Holding,
   PortfolioDetail,
@@ -293,23 +294,16 @@ describe('PortfolioPage 账号级组合', () => {
   })
 
   it('CSV 导入逐行展示错误并明确整批未写入', async () => {
-    let requestMode = ''
-    let requestVersion = ''
-    server.use(http.post(`${BASE}/:id/holdings/import`, async ({ request }) => {
-      const url = new URL(request.url)
-      requestMode = url.searchParams.get('mode') ?? ''
-      requestVersion = url.searchParams.get('expected_version') ?? ''
-      return HttpResponse.json({
-        data: {
-          imported_count: 0,
-          errors: [
-            { row: 2, field: 'weight_pct', message: '权重不能大于 100' },
-            { row: 4, field: 'bond_code', message: '债券代码不能为空' },
-          ],
-          portfolio: portfolios[0],
-        },
-      })
-    }))
+    // Cover UI state at the API boundary; Node's multipart encoder cannot serialize
+    // jsdom File internals on all runtimes. The API contract has a separate FormData test.
+    const importRequest = vi.spyOn(portfolioApi, 'importPortfolioHoldings').mockResolvedValue({
+      imported_count: 0,
+      errors: [
+        { row: 2, field: 'weight_pct', message: '权重不能大于 100' },
+        { row: 4, field: 'bond_code', message: '债券代码不能为空' },
+      ],
+      portfolio: portfolios[0],
+    })
     const user = userEvent.setup()
     renderPortfolio('/portfolio/p1')
     await user.click(await screen.findByRole('button', { name: '导入 CSV' }))
@@ -325,8 +319,7 @@ describe('PortfolioPage 账号级组合', () => {
     expect(screen.getByText('权重不能大于 100')).toBeInTheDocument()
     expect(screen.getByText('债券代码不能为空')).toBeInTheDocument()
     expect(screen.getByText('24附息国债04')).toBeInTheDocument()
-    expect(requestMode).toBe('replace')
-    expect(requestVersion).toBe('3')
+    expect(importRequest).toHaveBeenCalledExactlyOnceWith('p1', file, 'replace', 3)
   })
 
   it('归档后从默认列表移除，显示归档后可恢复并携带最新版本', async () => {

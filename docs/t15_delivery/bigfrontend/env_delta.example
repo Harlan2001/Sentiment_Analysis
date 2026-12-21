@@ -1,0 +1,42 @@
+# T15 大前台环境配置增量模板（不含任何真实密码、Token 或 API Key）
+# 说明：将下列新增项按需并入大前台线上 .env，既有 MYSQL_* / LLM_* / JWT_* 凭据保持由运维密钥管理注入。
+
+# ── 模型默认配置（公司活动模型为 DeepSeek，个人 Qwen 不用于新增调用）──
+ANALYSIS_MODEL_NAME=deepseek
+CHAT_MODEL_NAME=deepseek
+
+# ── 商业化轻量化合规保护 ──
+AGREEMENT_VERSION=v1.0
+WATERMARK_ENABLED=true
+# false=保留公开只读浏览 + 个人工作台登录墙；true=全站授权访问
+AUTH_REQUIRE_LOGIN_ALL=false
+
+# ── 客户自有市场数据接口（默认留空即 not_configured 提示态，不安装默认每日采集）──
+# 正式接入客户行情时，将 config/customer_market.example.json 复制到服务器忽略路径并填写路径与环境变量名
+CUSTOMER_MARKET_CONFIG_FILE=
+CUSTOMER_MARKET_TOKEN=
+CUSTOMER_MARKET_USERNAME=
+# 可选：若在部署后导入固定近期功能验收快照，保持与快照 key 一致
+MARKET_VALIDATION_SNAPSHOT_KEY=t05-four-assets-20261215
+
+# ── P8 运行与审批门控（外部/付费审批默认关闭，不可替代 P5/P6/P7 业务门禁）──
+P8_FEATURE_MARKET_DATA_ENABLED=true
+P8_FEATURE_EVENT_RESEARCH_ENABLED=true
+P8_FEATURE_FACTOR_RESEARCH_ENABLED=true
+P8_FEATURE_FORECAST_RESEARCH_ENABLED=true
+P8_FEATURE_PORTFOLIO_RESEARCH_ENABLED=true
+P8_FEATURE_STRATEGY_RESEARCH_ENABLED=true
+P8_ASSET_CGB_ENABLED=true
+P8_ASSET_CREDIT_ENABLED=true
+P8_ASSET_FUTURES_ENABLED=true
+P8_ASSET_UST_ENABLED=true
+P8_EXTERNAL_LLM_APPROVED=false
+P8_DREAM_STRATEGY_APPROVED=false
+P7_PAID_EXECUTION_APPROVAL_REFERENCE=
+
+# ── 用量估算价目表快照（留空表示账单金额未知，绝不伪造 0 元）──
+LLM_USAGE_PRICES_JSON=[]
+
+# ── HTTP 连接与诊断 ──
+UVICORN_TIMEOUT_KEEP_ALIVE=10
+HTTP_CONNECTION_DIAGNOSTICS=false

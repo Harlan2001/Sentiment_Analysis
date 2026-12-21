@@ -1,0 +1,64 @@
+.market-data-connection {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid #343944;
+  border-radius: 10px;
+  background: #171b22;
+  color: #d8dee9;
+}
+.market-data-connection-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.market-data-connection p {
+  margin: 8px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.market-data-connection small,
+.market-data-connection caption {
+  color: #a8b4c6;
+}
+.market-data-connection button {
+  margin: 4px;
+  padding: 8px 12px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.market-data-connection button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.market-data-connection-table {
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  margin-top: 12px;
+}
+.market-data-connection thead {
+  position: sticky;
+  top: 0;
+  background: #171b22;
+}
+.market-data-connection table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.market-data-connection th,
+.market-data-connection td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid #343944;
+}
+.market-data-connection caption {
+  text-align: left;
+  padding: 8px 0;
+}
+.market-data-connection summary {
+  cursor: pointer;
+}

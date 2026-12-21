@@ -37,7 +37,7 @@ const FAILED_TURN_STATUSES = new Set(['failed', 'timed_out', 'cancelled'])
  */
 export function useStrategyWizard(conversationId: number, go: (step: StepId) => void) {
   const [detail, setDetail] = useState<StrategyConversationDetail | null>(null)
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null)
+  const [versionSelection, setVersionSelection] = useState<{ scope: string; id: number | null }>({ scope: '', id: null })
   const [draft, setDraft] = useState('')
   const [systemDraft, setSystemDraft] = useState('')
   const [draftData, setDraftData] = useState<StrategyDraft | null>(null)
@@ -252,10 +252,13 @@ export function useStrategyWizard(conversationId: number, go: (step: StepId) => 
   const patchDraft = useCallback((next: string) => setDraft(next), [])
 
   const lastVersion: StrategyVersion | null = detail?.versions?.[0] || null
-  useEffect(() => {
-    // null 表示跟随最新；同一 latest ID 的轮询不会覆盖用户的版本选择。
-    setSelectedVersionId(null)
-  }, [conversationId, lastVersion?.id])
+  // Bind the selection to the conversation/latest version synchronously. A delayed
+  // reset effect could overwrite a user's click and display another version's pass.
+  const versionScope = `${conversationId}:${lastVersion?.id ?? 'none'}`
+  const selectedVersionId = versionSelection.scope === versionScope ? versionSelection.id : null
+  const setSelectedVersionId = useCallback((id: number | null) => {
+    setVersionSelection({ scope: versionScope, id })
+  }, [versionScope])
   const selectedVersion = detail?.versions?.find(
     (version) => version.id === selectedVersionId,
   ) ?? lastVersion

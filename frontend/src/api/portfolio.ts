@@ -189,7 +189,7 @@ export type ResearchRiskResult = {
   parameter_version: string | null
   calculation_method: string
   calculation_version: string
-  result_state: 'normal' | 'partial' | 'degraded' | 'not_calculable' | 'not_applicable' | 'not_enabled' | 'failed'
+  result_state: 'normal' | 'partial' | 'degraded' | 'missing_data' | 'not_calculable' | 'not_applicable' | 'not_enabled' | 'failed'
   data_quality: string
   coverage: RiskCoverage | null
   missing_reason: string | null
@@ -198,6 +198,10 @@ export type ResearchRiskResult = {
 }
 
 export type RiskCalculationResponse = {
+  usage?: 'research_only'
+  formal_eligible?: false
+  test_only?: boolean
+  parameter_digest?: string
   run_id: string
   portfolio_id: string | null
   portfolio_version: number

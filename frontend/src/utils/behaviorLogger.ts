@@ -108,7 +108,9 @@ export function initBehaviorLogger(): void {
     const token = readToken()
     if (token) headers['Authorization'] = `Bearer ${token}`
     try {
-      fetch(BATCH_URL, { method: 'POST', headers, body, keepalive: true })
+      void fetch(BATCH_URL, { method: 'POST', headers, body, keepalive: true }).catch(() => {
+        /* Unload telemetry is best effort; rejected promises must not escape. */
+      })
     } catch {
       /* ignore */
     }

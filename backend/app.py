@@ -36,6 +36,7 @@ from backend.routers.futures import router as futures_router
 from backend.routers.graph_augment import router as graph_augment_router
 from backend.routers.macro import router as macro_router
 from backend.routers.macro_data import router as macro_data_router
+from backend.routers.market_data import router as market_data_router
 from backend.routers.mcp_business import router as mcp_business_router
 from backend.routers.news import router as news_router
 from backend.routers.pipeline import router as pipeline_router
@@ -68,6 +69,9 @@ from backend.routers.workbench_sidebar import router as workbench_sidebar_router
 from backend.routers.workbench_users import router as workbench_users_router
 
 app = FastAPI(title="Bond Yield Backend")
+from backend.common.request_trace import RequestTraceMiddleware
+
+app.add_middleware(RequestTraceMiddleware)
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +119,7 @@ app.include_router(macro_router)
 app.include_router(factors_router)
 app.include_router(news_router)
 app.include_router(pipeline_router)
+app.include_router(market_data_router)
 app.include_router(platform_readiness_router)
 app.include_router(policy_documents_router)
 app.include_router(portfolios_router)

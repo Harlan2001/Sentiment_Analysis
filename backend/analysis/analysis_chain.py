@@ -1,4 +1,4 @@
-"""LangGraph 三阶段新闻分析链。"""
+"""按固定依赖顺序执行的三阶段新闻分析链。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, AsyncIterator, TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from backend.analysis.analysis_prompts import (
@@ -138,7 +137,7 @@ async def _run_structured_stage(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 total_tokens=call_total,
-                request_id=run_id,
+                response=response,
                 success=True,
                 latency_ms=elapsed_ms,
             )
@@ -188,9 +187,7 @@ async def _run_structured_stage(
         )
         if attempt == 0:
             messages.append({"role": "assistant", "content": content or "(空响应)"})
-            messages.append(
-                {"role": "user", "content": build_repair_prompt(stage, violations)}
-            )
+            messages.append({"role": "user", "content": build_repair_prompt(stage, violations)})
             continue
 
         if failure_kind == "json":
@@ -202,7 +199,7 @@ async def _run_structured_stage(
     raise AnalysisError(f"{stage} 结果校验失败")
 
 
-def _build_graph():
+async def _run_stages(initial_state: AnalysisState) -> AnalysisState:
     async def extract_events(state: AnalysisState) -> dict[str, Any]:
         result, meta = await _run_structured_stage(
             stage=EVENT_STAGE,
@@ -292,17 +289,13 @@ def _build_graph():
         }
         return {"final_result": final_result, "analysis_process": analysis_process}
 
-    graph = StateGraph(AnalysisState)
-    graph.add_node(EVENT_STAGE, extract_events)
-    graph.add_node(FACTOR_STAGE, link_factors)
-    graph.add_node(DECISION_STAGE, make_decision)
-    graph.add_node("assemble_result", assemble_result)
-    graph.add_edge(START, EVENT_STAGE)
-    graph.add_edge(EVENT_STAGE, FACTOR_STAGE)
-    graph.add_edge(FACTOR_STAGE, DECISION_STAGE)
-    graph.add_edge(DECISION_STAGE, "assemble_result")
-    graph.add_edge("assemble_result", END)
-    return graph.compile()
+    # This pipeline has no conditional edges, parallel nodes or persistent checkpoint.
+    # Preserve its update/exception semantics without a graph serialization dependency.
+    state = initial_state.copy()
+    for stage in (extract_events, link_factors, make_decision):
+        state.update(await stage(state))
+    state.update(assemble_result(state))
+    return state
 
 
 def _lock_name(news_id: int, model_name: str) -> str:
@@ -350,11 +343,8 @@ async def _execute_chain(
     publish_date = str(news_info.get("publish_date") or "")
     news_id = int(news_info["news_id"])
     content_hash = hashlib.sha256(f"{title}\n{content}".encode("utf-8")).hexdigest()[:16]
-    run_id = (
-        f"bond-news:{news_id}:{model_name}:{CHAIN_PROMPT_VERSION}:{content_hash}"
-    )
+    run_id = f"bond-news:{news_id}:{model_name}:{CHAIN_PROMPT_VERSION}:{content_hash}"
 
-    graph = _build_graph()
     initial_state: AnalysisState = {
         "news_id": news_id,
         "title": title,
@@ -366,9 +356,8 @@ async def _execute_chain(
         "stage_meta": {},
     }
 
-    # 不使用 checkpointer：每次调用都从事件抽取开始，单次执行内的状态由 LangGraph
-    # 在内存中传递。失败重跑会重新调用已完成阶段，但不会访问任何 checkpoint 表。
-    result_state = await graph.ainvoke(initial_state)
+    # 每次调用从事件抽取开始，仅在内存中传递状态；失败立即传播，不执行后续阶段。
+    result_state = await _run_stages(initial_state)
     final_result = result_state.get("final_result")
     analysis_process = result_state.get("analysis_process")
     if not final_result or not analysis_process:

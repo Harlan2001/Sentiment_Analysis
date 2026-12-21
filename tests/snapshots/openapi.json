@@ -1952,6 +1952,7 @@
           "pipeline"
         ],
         "summary": "Trigger Hourly Pipeline",
+        "description": "同一有界执行器；默认只读，不恢复旧任务或启动向量/事件批处理。",
         "operationId": "trigger_hourly_pipeline_sapi_internal_pipeline_trigger_post",
         "requestBody": {
           "content": {
@@ -1978,6 +1979,168 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/contract": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Contract",
+        "operationId": "data_contract_sapi_research_market_data_contract_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/status": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Status",
+        "operationId": "data_status_sapi_research_market_data_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/commentary": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Market Commentary",
+        "description": "Read a previously generated, source-bound interpretation; never call an LLM on GET.",
+        "operationId": "market_commentary_sapi_research_market_data_commentary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/observations": {
+      "get": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Observations",
+        "operationId": "data_observations_sapi_research_market_data_observations_get",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "default": "customer",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 64,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DataReply"
+                  },
+                  "title": "Response Data Observations Sapi Research Market Data Observations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/connection-test": {
+      "post": {
+        "tags": [
+          "customer-market-data"
+        ],
+        "summary": "Data Connection Test",
+        "operationId": "data_connection_test_sapi_research_market_data_connection_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DataReply"
+                  },
+                  "type": "object",
+                  "title": "Response Data Connection Test Sapi Research Market Data Connection Test Post"
                 }
               }
             }
@@ -7031,6 +7194,61 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/dashboard/usage/audit": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Usage Audit",
+        "description": "Admin-only numeric usage/provenance. No prompts, response text or fabricated invoices.",
+        "operationId": "usage_audit_sapi_dashboard_usage_audit_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -12396,6 +12614,146 @@
         }
       }
     },
+    "/sapi/research/strategies/requirements/{requirement_id}/generate-local": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Generate Local Strategy",
+        "operationId": "generate_local_strategy_sapi_research_strategies_requirements__requirement_id__generate_local_post",
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalGenerationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Get Strategy Version",
+        "operationId": "get_strategy_version_sapi_research_strategies_versions__version_id__get",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/strategies/versions/{version_id}/development-runs": {
+      "post": {
+        "tags": [
+          "strategy-research"
+        ],
+        "summary": "Execute Development Strategy",
+        "operationId": "execute_development_strategy_sapi_research_strategies_versions__version_id__development_runs_post",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevelopmentRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/treasury/overview": {
       "get": {
         "tags": [
@@ -12411,11 +12769,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "期限码：2Y/10Y/30Y",
+              "description": "期限码：2Y/5Y/10Y/30Y",
               "default": "10Y",
               "title": "Term"
             },
-            "description": "期限码：2Y/10Y/30Y"
+            "description": "期限码：2Y/5Y/10Y/30Y"
           }
         ],
         "responses": {
@@ -12640,15 +12998,9 @@
             "default": "model_missing"
           },
           "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
+            "type": "integer",
+            "title": "Limit",
+            "default": 100
           },
           "model_name": {
             "anyOf": [
@@ -12700,7 +13052,7 @@
           "run_vector_index": {
             "type": "boolean",
             "title": "Run Vector Index",
-            "default": true
+            "default": false
           },
           "vector_batch_size": {
             "type": "integer",
@@ -12717,6 +13069,58 @@
               }
             ],
             "title": "Vector Limit"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          },
+          "resume": {
+            "type": "boolean",
+            "title": "Resume",
+            "default": false
+          },
+          "batch_size": {
+            "type": "integer",
+            "title": "Batch Size",
+            "default": 20
+          },
+          "max_cost_cny": {
+            "type": "string",
+            "title": "Max Cost Cny",
+            "default": "0"
+          },
+          "input_cny_per_million": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Cny Per Million"
+          },
+          "output_cny_per_million": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Cny Per Million"
+          },
+          "max_failure_rate": {
+            "type": "number",
+            "title": "Max Failure Rate",
+            "default": 0.2
+          },
+          "min_attempts": {
+            "type": "integer",
+            "title": "Min Attempts",
+            "default": 1
           }
         },
         "type": "object",
@@ -12890,6 +13294,49 @@
       },
       "BacktestEvidence": {
         "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "research",
+              "development_test"
+            ],
+            "title": "Usage",
+            "default": "research"
+          },
+          "strategy_content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Content Hash"
+          },
+          "execution_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Fingerprint"
+          },
+          "execution_input": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Execution Input"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/TradingEvidenceProof"
+            },
+            "type": "array",
+            "title": "Proofs"
+          },
           "instrument_code": {
             "type": "string",
             "title": "Instrument Code"
@@ -13349,6 +13796,15 @@
       },
       "CapabilityEvidence": {
         "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "research",
+              "development_test"
+            ],
+            "title": "Usage",
+            "default": "research"
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -13395,6 +13851,40 @@
           "formal_research_backtest"
         ],
         "title": "CapabilityState"
+      },
+      "CashFlow": {
+        "properties": {
+          "payment_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Payment At"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_at",
+          "amount",
+          "currency"
+        ],
+        "title": "CashFlow"
       },
       "CompareRequest": {
         "properties": {
@@ -13627,6 +14117,95 @@
         ],
         "title": "DataQuality"
       },
+      "DataReply": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "partial",
+              "not_configured",
+              "configuration_error",
+              "timeout",
+              "unauthorized",
+              "forbidden",
+              "missing_fields",
+              "invalid_data",
+              "connection_error",
+              "not_found"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version",
+            "default": "customer-market-v1"
+          },
+          "validation_cutoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Cutoff At"
+          },
+          "observation_anchor_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Anchor Date"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "coverage": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Coverage"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "message"
+        ],
+        "title": "DataReply"
+      },
       "DateRangeRequest": {
         "properties": {
           "start_date": {
@@ -13677,6 +14256,232 @@
           "end_date"
         ],
         "title": "DateRangeRequest"
+      },
+      "DevelopmentQuote": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "observed_at",
+          "available_at",
+          "price"
+        ],
+        "title": "DevelopmentQuote"
+      },
+      "DevelopmentRunRequest": {
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/DevelopmentSnapshot"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Timeout Seconds",
+            "default": 2
+          },
+          "max_steps": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 1.0,
+            "title": "Max Steps",
+            "default": 20000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot",
+          "idempotency_key"
+        ],
+        "title": "DevelopmentRunRequest"
+      },
+      "DevelopmentSnapshot": {
+        "properties": {
+          "usage": {
+            "type": "string",
+            "const": "development_test",
+            "title": "Usage"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "instrument_code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Instrument Code"
+          },
+          "execution_instrument": {
+            "type": "string",
+            "pattern": "^(TS|TF|T|TL)\\d{4}$",
+            "title": "Execution Instrument"
+          },
+          "validation_cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Validation Cutoff At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentQuote"
+            },
+            "type": "array",
+            "maxItems": 512,
+            "minItems": 2,
+            "title": "Quotes"
+          },
+          "initial_capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Initial Capital"
+          },
+          "multiplier": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Multiplier"
+          },
+          "fee_per_contract": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Fee Per Contract"
+          },
+          "slippage_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Slippage Price"
+          },
+          "margin_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Margin Rate"
+          },
+          "max_position": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Position",
+            "default": 1
+          },
+          "allowed_direction": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short",
+              "long_short"
+            ],
+            "title": "Allowed Direction",
+            "default": "long_short"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "usage",
+          "source",
+          "source_version",
+          "instrument_code",
+          "execution_instrument",
+          "validation_cutoff_at",
+          "retrieved_at",
+          "quotes",
+          "initial_capital",
+          "multiplier",
+          "fee_per_contract",
+          "slippage_price",
+          "margin_rate"
+        ],
+        "title": "DevelopmentSnapshot"
       },
       "DigestRequest": {
         "properties": {
@@ -14489,6 +15294,15 @@
       },
       "IntelligenceReference": {
         "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "research",
+              "development_test"
+            ],
+            "title": "Usage",
+            "default": "research"
+          },
           "reference_type": {
             "type": "string",
             "enum": [
@@ -14619,6 +15433,54 @@
           "reason"
         ],
         "title": "LifecyclePayload"
+      },
+      "LocalGenerationRequest": {
+        "properties": {
+          "intelligence_package_version": {
+            "type": "string",
+            "title": "Intelligence Package Version"
+          },
+          "upper_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Upper Threshold"
+          },
+          "lower_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Lower Threshold"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "intelligence_package_version",
+          "upper_threshold",
+          "lower_threshold"
+        ],
+        "title": "LocalGenerationRequest"
       },
       "LoginRequest": {
         "properties": {
@@ -15596,6 +16458,204 @@
           "maximum_data_age_seconds"
         ],
         "title": "MonitoringRuleSpec"
+      },
+      "Observation": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "open",
+              "high",
+              "low",
+              "close",
+              "settlement",
+              "volume",
+              "open_interest",
+              "member_long_short_ratio"
+            ],
+            "title": "Metric"
+          },
+          "dataset_kind": {
+            "type": "string",
+            "enum": [
+              "curve_yield",
+              "futures_price",
+              "member_positions"
+            ],
+            "title": "Dataset Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "price_per_100_face",
+              "contracts",
+              "ratio"
+            ],
+            "title": "Unit"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "observed_at_precision": {
+            "type": "string",
+            "enum": [
+              "date",
+              "datetime"
+            ],
+            "title": "Observed At Precision",
+            "default": "datetime"
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "available_at_basis": {
+            "type": "string",
+            "enum": [
+              "source_published_at",
+              "client_recorded_at",
+              "first_seen_at_retrieval"
+            ],
+            "title": "Available At Basis"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "quality_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "validation_only",
+              "partial",
+              "missing",
+              "invalid"
+            ],
+            "title": "Quality Status"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Quality Issues"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "row_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Reference"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "pattern": "^(TS|TF|TL|T)\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "curve_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curve Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "instrument_id",
+          "metric",
+          "dataset_kind",
+          "value",
+          "unit",
+          "observed_at",
+          "available_at",
+          "available_at_basis",
+          "source",
+          "source_version",
+          "retrieved_at",
+          "quality_status"
+        ],
+        "title": "Observation"
       },
       "PageVisitEvent": {
         "properties": {
@@ -16853,6 +17913,18 @@
             ],
             "title": "Position Id"
           },
+          "portfolio_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Version"
+          },
           "valuation_as_of": {
             "type": "string",
             "format": "date-time",
@@ -16901,6 +17973,45 @@
               }
             ],
             "title": "Modified Duration"
+          },
+          "convexity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convexity"
+          },
+          "cashflows": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlow"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Cashflows"
+          },
+          "cashflows_complete": {
+            "type": "boolean",
+            "title": "Cashflows Complete",
+            "default": false
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "spread_duration": {
             "anyOf": [
@@ -16983,6 +18094,81 @@
             ],
             "title": "Per Contract Dv01"
           },
+          "contract_face_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Face Value"
+          },
+          "ctd_instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctd Instrument Id"
+          },
+          "ctd_face_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctd Face Value"
+          },
+          "ctd_market_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctd Market Value"
+          },
+          "conversion_factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Factor"
+          },
           "fx_spot": {
             "anyOf": [
               {
@@ -16999,6 +18185,17 @@
             ],
             "title": "Fx Spot"
           },
+          "fx_pair": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Pair"
+          },
           "metadata": {
             "additionalProperties": true,
             "type": "object",
@@ -17014,6 +18211,76 @@
           "data_quality"
         ],
         "title": "RiskParameterSnapshot"
+      },
+      "RiskProvenance": {
+        "properties": {
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "evidence_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Evidence Id"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          },
+          "is_test_fixture": {
+            "type": "boolean",
+            "title": "Is Test Fixture",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_id",
+          "currency",
+          "source",
+          "source_version",
+          "evidence_id",
+          "observed_at",
+          "available_at",
+          "retrieved_at",
+          "valid_until"
+        ],
+        "title": "RiskProvenance",
+        "description": "Evidence identifiers, never credentials. Verification is server side."
       },
       "ScenarioDefinition": {
         "properties": {
@@ -17491,6 +18758,28 @@
       },
       "StrategyRequirement": {
         "properties": {
+          "usage": {
+            "type": "string",
+            "enum": [
+              "research",
+              "development_test"
+            ],
+            "title": "Usage",
+            "default": "research"
+          },
+          "max_abs_contracts": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Abs Contracts"
+          },
           "name": {
             "type": "string",
             "maxLength": 255,
@@ -17757,6 +19046,66 @@
         },
         "type": "object",
         "title": "ToolRequest"
+      },
+      "TradingEvidenceProof": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "prices",
+              "rolls",
+              "fills",
+              "costs",
+              "slippage",
+              "margin",
+              "settlement"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Content Sha256"
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "source_version",
+          "content_sha256",
+          "available_at",
+          "retrieved_at",
+          "records"
+        ],
+        "title": "TradingEvidenceProof"
       },
       "TransactionRecord": {
         "properties": {

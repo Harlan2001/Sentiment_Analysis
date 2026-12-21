@@ -11,7 +11,7 @@ from typing import Any
 from backend.repositories.base import BaseRepository
 
 # 中债期限码 → 美债期限码（两边命名一致，此处显式声明便于对照）
-_TERM_MAP = {"2Y": "2Y", "10Y": "10Y", "30Y": "30Y"}
+_TERM_MAP = {"2Y": "2Y", "5Y": "5Y", "10Y": "10Y", "30Y": "30Y"}
 DEFAULT_TERM = "10Y"
 
 

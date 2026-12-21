@@ -11,9 +11,9 @@ import re
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 
 class PortfolioMode(StrEnum):
@@ -56,6 +56,7 @@ class DataQuality(StrEnum):
 
 
 class ResultState(StrEnum):
+    MISSING_DATA = "missing_data"
     NORMAL = "normal"
     PARTIAL = "partial"
     DEGRADED = "degraded"
@@ -155,8 +156,7 @@ class ResearchPositionContract(BaseModel):
             if self.target_weight is None:
                 raise ValueError("target allocation positions require target_weight")
             if any(
-                value is not None
-                for value in (self.quantity, self.face_value, self.contract_count)
+                value is not None for value in (self.quantity, self.face_value, self.contract_count)
             ):
                 raise ValueError(
                     "target allocation must not use quantity, face_value, or contract_count"
@@ -177,9 +177,7 @@ class ResearchPositionContract(BaseModel):
                 raise ValueError("futures positions require contract_count")
             if self.target_weight is not None:
                 raise ValueError("futures contract_count must not be treated as target_weight")
-        elif all(
-            value is None for value in (self.quantity, self.face_value, self.market_value)
-        ):
+        elif all(value is None for value in (self.quantity, self.face_value, self.market_value)):
             raise ValueError(
                 "simulated bond positions require quantity, face_value, or market_value"
             )
@@ -203,20 +201,52 @@ class PortfolioPositionsContract(BaseModel):
         return self
 
 
+class CashFlow(BaseModel):
+    payment_at: AwareDatetime
+    amount: Decimal = Field(gt=0)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class RiskProvenance(BaseModel):
+    """Evidence identifiers, never credentials. Verification is server side."""
+
+    instrument_id: str
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    source: str = Field(min_length=1, max_length=256)
+    source_version: str = Field(min_length=1, max_length=128)
+    evidence_id: str = Field(min_length=1, max_length=256)
+    observed_at: AwareDatetime
+    available_at: AwareDatetime
+    retrieved_at: AwareDatetime
+    valid_until: AwareDatetime
+    is_test_fixture: bool = False
+
+
 class RiskParameterSnapshot(BaseModel):
     position_id: str | int
+    portfolio_version: int | None = Field(default=None, ge=1)
     valuation_as_of: datetime
     parameter_source: ParameterSource
     parameter_version: str = Field(min_length=1, max_length=128)
     data_quality: DataQuality
     market_value: Decimal | None = Field(default=None, gt=0)
     modified_duration: Decimal | None = Field(default=None, gt=0)
+    convexity: Decimal | None = Field(default=None, ge=0)
+    cashflows: list[CashFlow] = Field(default_factory=list, max_length=2000)
+    cashflows_complete: bool = False
+    provenance: RiskProvenance | None = None
     spread_duration: Decimal | None = Field(default=None, gt=0)
     contract_price: Decimal | None = Field(default=None, gt=0)
     contract_multiplier: Decimal | None = Field(default=None, gt=0)
     margin_rate: Decimal | None = Field(default=None, ge=0, le=1)
     per_contract_dv01: Decimal | None = Field(default=None, gt=0)
+    contract_face_value: Decimal | None = Field(default=None, gt=0)
+    ctd_instrument_id: str | None = None
+    ctd_face_value: Decimal | None = Field(default=None, gt=0)
+    ctd_market_value: Decimal | None = Field(default=None, gt=0)
+    conversion_factor: Decimal | None = Field(default=None, gt=0)
     fx_spot: Decimal | None = Field(default=None, gt=0)
+    fx_pair: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -230,6 +260,9 @@ class CoverageResult(BaseModel):
 
 
 class ResearchRiskResult(BaseModel):
+    usage: Literal["research_only"] = "research_only"
+    formal_eligible: Literal[False] = False
+    test_only: bool = False
     portfolio_id: str | None
     portfolio_version: int
     position_id: str | int | None
@@ -256,6 +289,10 @@ class ResearchRiskResult(BaseModel):
 
 
 class RiskCalculationResponse(BaseModel):
+    usage: Literal["research_only"] = "research_only"
+    formal_eligible: Literal[False] = False
+    test_only: bool = False
+    parameter_digest: str = ""
     portfolio_id: str | None
     portfolio_version: int
     valuation_as_of: datetime

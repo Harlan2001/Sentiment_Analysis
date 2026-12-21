@@ -51,7 +51,14 @@ const INSTRUMENTS = {
       legacy_generation_enabled: true,
       limitations: ['缺少具体合约映射、换月、成本、保证金和逐日结算证据'],
     },
-    { code: 'FCT_TL_MAIN', label: '中金所30年期国债期货' },
+    {
+      code: 'FCT_TL_MAIN',
+      label: '中金所30年期国债期货',
+      capability_state: 'configured' as const,
+      formal_backtest_enabled: false,
+      legacy_generation_enabled: true,
+      limitations: ['连续序列不能直接成交，缺少具体合约与换月证据'],
+    },
   ],
   excluded: [],
 }
@@ -161,6 +168,12 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     expect(screen.getByText('基础验证')).toBeTruthy()
     expect(screen.getByText(/可继续使用原 DreamStrategy 实验链路/)).toBeTruthy()
     expect(screen.getByText(/缺少具体合约映射/)).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('交易标的'), { target: { value: 'FCT_TL_MAIN' } })
+    expect(await screen.findByText('已配置')).toBeInTheDocument()
+    expect(screen.getByText(/连续序列不能直接成交/)).toBeInTheDocument()
+    expect(api.createStrategyDraft).not.toHaveBeenCalled()
+    expect(api.confirmStrategyDraft).not.toHaveBeenCalled()
   })
 
   it('②情报步骤展示 token 用量条与因子面板占位，受保护段只读折叠', async () => {
@@ -292,8 +305,11 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('验收通过')).toBeTruthy()
+    expect(await screen.findByText('旧实验链路有成交')).toBeTruthy()
     expect(screen.getByText('总订单数')).toBeTruthy()
+    expect(screen.getByText('实验执行结果')).toBeInTheDocument()
+    expect(screen.getByText('非正式回测')).toBeInTheDocument()
+    expect(screen.getByText(/不代表该标的已通过 P7 正式研究回测能力验收/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: '选择结果版本' })).toBeNull()
   })
 
@@ -344,7 +360,7 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     expect(await screen.findByText('新版概要：趋势跟随')).toBeTruthy()
     const selector = screen.getByRole('combobox', { name: '选择结果版本' })
     expect((selector as HTMLSelectElement).value).toBe('22')
-    expect(screen.getByText('验收通过')).toBeTruthy()
+    expect(screen.getByText('旧实验链路有成交')).toBeTruthy()
     expect(screen.getByText('NEW_CODE_V2')).toBeTruthy()
     expect(screen.getByRole('heading', { name: '回测代码 · 版本 2 · Python' })).toBeTruthy()
     expect(document.querySelector('.sw-hero-metrics')?.textContent).toContain('31')
@@ -355,7 +371,7 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
 
     expect(await screen.findByText('旧版概要：均值回归')).toBeTruthy()
     expect(screen.getByText('回测失败')).toBeTruthy()
-    expect(screen.queryByText('验收通过')).toBeNull()
+    expect(screen.queryByText('旧实验链路有成交')).toBeNull()
     expect(screen.getByText('OLD_CODE_V1')).toBeTruthy()
     expect(screen.queryByText('NEW_CODE_V2')).toBeNull()
     expect(screen.getByRole('heading', { name: '回测代码 · 版本 1 · Python' })).toBeTruthy()
@@ -393,12 +409,12 @@ describe('StrategyPromptPage 五步向导（S2-2）', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('验收通过')).toBeTruthy()
+    expect(await screen.findByText('旧实验链路有成交')).toBeTruthy()
     fireEvent.change(screen.getByRole('combobox', { name: '选择结果版本' }), { target: { value: '11' } })
 
     expect(await screen.findByText('回测通过（未验收）')).toBeTruthy()
     expect(screen.getByText('平台回测通过，但尚未经过我方验收门复核。')).toBeTruthy()
-    expect(screen.queryByText('验收通过')).toBeNull()
+    expect(screen.queryByText('旧实验链路有成交')).toBeNull()
   })
 
   it('版本选择在同版本刷新时保留，出现新版本时回到最新', async () => {
