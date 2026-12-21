@@ -74,5 +74,5 @@ test('关注中心分离监测规则与研究提醒', async ({ page }) => {
   await page.getByRole('button', { name: '研究提醒' }).click()
   await expect(page.getByText('收益率达到监测阈值')).toBeVisible()
   await expect(page.getByText('规则 v2')).toBeVisible()
-  await expect(page.getByText('提醒只用于提示进一步研究，不触发预测、策略、回测或交易')).toBeVisible()
+  await expect(page.getByText('管理关注对象的异动监测规则与研究提醒')).toBeVisible()
 })
