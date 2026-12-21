@@ -82,7 +82,7 @@ export function MarketSnapshotWidget() {
     <div className="home-market-widget">
       <div className="home-snapshot-grid">
         <SnapshotTile
-          label="中国 10Y 国债" coverage="收益率 · 中国国债口径"
+          label="中国 10Y 国债" coverage="中债到期收益率"
           value={cgb10y ? `${cgb10y.value.toFixed(3)}%` : '—'}
           delta={signed(cgb10y?.diff_bp ?? null, 'bp')}
           date={cgb10y?.latest_trade_date ?? null}
@@ -90,14 +90,14 @@ export function MarketSnapshotWidget() {
           onOpen={() => navigate('/info?asset=cgb')} onRetry={() => cgb.refetch()}
         />
         <SnapshotTile
-          label="10Y 整体信用利差" coverage="整体曲线 · 非单券/评级"
+          label="10Y 整体信用利差" coverage="中债整体信用曲线"
           value={credit.data?.latest ? `${credit.data.latest.spread_bp.toFixed(1)}bp` : '—'}
           delta={signed(creditDelta, 'bp')} date={credit.data?.latest?.date ?? null}
           loading={credit.isLoading} error={credit.isError}
           onOpen={() => navigate('/info?asset=credit')} onRetry={() => credit.refetch()}
         />
         <SnapshotTile
-          label="T 会员多空比" coverage="会员持仓结构 · 非期货价格"
+          label="T 会员多空比" coverage="中金所前 20 会员持仓"
           value={futureValue != null ? futureValue.toFixed(3) : '—'}
           delta={signed(futureDelta, '', 3)}
           date={futures.data?.trade_date ?? futureLatest?.date ?? null}
@@ -105,14 +105,13 @@ export function MarketSnapshotWidget() {
           onOpen={() => navigate('/info?asset=futures')} onRetry={() => { void futures.refetch(); void futuresTrend.refetch() }}
         />
         <SnapshotTile
-          label="美国 10Y 国债" coverage="美债收益率 · 非持有回报"
+          label="美国 10Y 国债" coverage="美国财政部收益率"
           value={ust.data?.latest ? `${ust.data.latest.us.toFixed(3)}%` : '—'}
           delta={signed(ustDelta, 'bp')} date={ust.data?.latest?.date ?? null}
           loading={ust.isLoading} error={ust.isError}
           onOpen={() => navigate('/info?asset=ust')} onRetry={() => ust.refetch()}
         />
       </div>
-      <p className="home-widget-method">各资产指标口径不同，不合成多空总分；收益率上行与债券价格下行通常方向相反。</p>
     </div>
   )
 }

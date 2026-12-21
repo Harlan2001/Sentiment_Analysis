@@ -29,7 +29,7 @@ function renderDetail(route: string) {
   return renderWithProviders(
     <Routes>
       <Route path="/news/:newsId" element={<><NewsDetailPage /><LocationProbe /></>} />
-      <Route path="/returns" element={<LocationProbe />} />
+      <Route path="/info" element={<LocationProbe />} />
       <Route path="/forecast" element={<LocationProbe />} />
       <Route path="/market" element={<LocationProbe />} />
       <Route path="/home" element={<LocationProbe />} />
@@ -49,7 +49,7 @@ describe('NewsDetailPage — 来源上下文', () => {
     expect(screen.getByText('新闻 99')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '返回收益日历' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/returns?date=2026-11-10')
+    expect(screen.getByTestId('location')).toHaveTextContent('/info?asset=cgb&lowerTab=calendar&date=2026-11-10')
   })
 
   it('预测证据和相似新闻均保留原报告日期', async () => {

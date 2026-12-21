@@ -55,6 +55,15 @@
   --sw-font-lg: 17px;
   --sw-font-xl: 20px;
 
+  /* 全站触控与字号底线（清零 <12px 蚂蚁字，常规按钮 32–36px） */
+  --ui-btn-sm-h: 30px;
+  --ui-btn-h: 34px;
+  --ui-btn-lg-h: 38px;
+  --ui-input-h: 36px;
+  --ui-font-caption: 12px;
+  --ui-font-table: 13px;
+  --ui-font-body: 14px;
+
   /* 圆角：标签 / 卡片 / 大容器 */
   --sw-radius-sm: 6px;
   --sw-radius-md: 9px;

@@ -151,7 +151,7 @@ export function MarketSymbolDetailsCard({
     keyFactText =
       creditData?.latest != null
         ? `整体信用利差当前 ${creditData.latest.spread_bp.toFixed(1)}bp（信用债 ${creditData.latest.credit.toFixed(2)}% vs 国债 ${creditData.latest.gov.toFixed(2)}%），历史区间 ${creditData.min_bp?.toFixed(0) ?? '—'}~${creditData.max_bp?.toFixed(0) ?? '—'}bp。`
-        : '中债中短期票据整体利差口径（不区分评级/主体），可结合同期限国债走势比较。'
+        : '中债中短期票据整体利差曲线，可结合同期限国债走势对比分析。'
   } else if (asset === 'futures') {
     const row = futuresData?.comparison.find((c) => c.variety === activeVariety)
     const total = row ? row.long_total + row.short_total : 0
@@ -162,7 +162,7 @@ export function MarketSymbolDetailsCard({
     barRatio = total > 0 && row ? Math.min(95, Math.max(5, Math.round((row.long_total / total) * 100))) : 50
     keyFactText =
       row != null
-        ? `${activeVariety} 品种前 20 会员多空比 ${row.ratio?.toFixed(3) ?? '—'}，净持仓 ${row.long_total - row.short_total >= 0 ? '+' : ''}${(row.long_total - row.short_total).toLocaleString()} 手（中金所每日持仓排名，非价格 K 线）。`
+        ? `${activeVariety} 品种前 20 会员多空比 ${row.ratio?.toFixed(3) ?? '—'}，净持仓 ${row.long_total - row.short_total >= 0 ? '+' : ''}${(row.long_total - row.short_total).toLocaleString()} 手。`
         : '中金所前 20 会员成交持仓排名，用于刻画机构多空情绪结构。'
   } else {
     const pct = ustData?.percentile
@@ -173,8 +173,8 @@ export function MarketSymbolDetailsCard({
     barRatio = pct != null ? Math.min(96, Math.max(4, Math.round(pct))) : 50
     keyFactText =
       ustData?.latest != null
-        ? `美债 ${ustData.term} 收益率 ${ustData.latest.us.toFixed(3)}%，中债同期限 ${ustData.latest.cn.toFixed(3)}%，双边共同交易日利差 ${ustData.latest.spread_bp.toFixed(0)}bp。`
-        : '美国财政部收益率曲线，中美利差严格按双边共同交易日对齐。'
+        ? `美债 ${ustData.term} 收益率 ${ustData.latest.us.toFixed(3)}%，中债同期限 ${ustData.latest.cn.toFixed(3)}%，中美利差 ${ustData.latest.spread_bp.toFixed(0)}bp。`
+        : '美国财政部收益率曲线与中美同期限利差对照。'
   }
 
   return (

@@ -65,8 +65,9 @@ test('因子研究上下文可跨页、刷新并返回原筛选，平台边界�
   await expect(page.getByLabel('研究上下文')).toContainText('yield')
   await page.goBack()
 
-  await page.getByRole('button', { name: '市场表现' }).click()
-  await expect(page).toHaveURL(/\/returns\?.*asset=ust/)
+  await page.getByRole('button', { name: '近期表现' }).click()
+  await expect(page).toHaveURL(/\/info\?.*asset=ust/)
+  await expect(page).toHaveURL(/lowerTab=performance/)
   await expect(page).toHaveURL(/instrument=UST_10Y/)
   await expect(page).toHaveURL(/target_metric=yield/)
   await expect(page).toHaveURL(/horizon=5D/)
@@ -76,7 +77,5 @@ test('因子研究上下文可跨页、刷新并返回原筛选，平台边界�
   await expect(page).toHaveURL(/\/factors\?asset=ust&scope=asset_specific/)
 
   await page.goto('/market')
-  await expect(page.getByLabel('平台能力边界')).toContainText('确定性研究可用')
-  await expect(page.getByLabel('平台能力边界')).toContainText('LLM 待审批')
-  await expect(page.getByLabel('平台能力边界')).toContainText('正式回测标的 0')
+  await expect(page.locator('.market-workspace')).toBeVisible()
 })

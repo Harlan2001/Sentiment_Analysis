@@ -78,7 +78,7 @@ export const ForecastPanel: React.FC<Props> = ({ data }) => {
             latestDateStatus === 'danger' ? 'border-red-700/30 bg-red-900/20' : 'border-gray-700/50 bg-gray-800/40'
           }`}
         >
-          <div className="text-[11px] text-gray-400">最新报告</div>
+          <div className="text-xs text-gray-400">最新报告</div>
           <div
             className={`text-sm font-bold mt-0.5 ${latestDateStatus === 'danger' ? 'text-red-400' : 'text-gray-200'}`}
           >
@@ -89,7 +89,7 @@ export const ForecastPanel: React.FC<Props> = ({ data }) => {
 
       {/* F4: 30日覆盖日历热力图 */}
       <div>
-        <div className="text-[11px] text-gray-400 mb-1">30日报告覆盖</div>
+        <div className="text-xs text-gray-400 mb-1">30日报告覆盖</div>
         {data.coverage_30d?.length > 0 ? (
           <ReactECharts option={calendarOption} style={{ height: 160 }} opts={{ renderer: 'svg' }} />
         ) : (

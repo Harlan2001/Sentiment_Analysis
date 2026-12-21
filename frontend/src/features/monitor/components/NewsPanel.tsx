@@ -134,7 +134,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
 
     {/* A2: 7日抓取趋势 */}
     <div className="mb-3">
-      <div className="text-[11px] text-gray-400 mb-1">7日抓取趋势（按源堆叠）</div>
+      <div className="text-xs text-gray-400 mb-1">7日抓取趋势（按源堆叠）</div>
       {data.trend_7d?.length > 0 ? (
         <ReactECharts option={buildTrendOption(data)} style={{ height: 180 }} opts={{ renderer: 'svg' }} />
       ) : (
@@ -144,7 +144,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
 
     {/* A3: 各源占比环形图 */}
     <div className="mb-3">
-      <div className="text-[11px] text-gray-400 mb-1">新闻源占比</div>
+      <div className="text-xs text-gray-400 mb-1">新闻源占比</div>
       {data.source_distribution?.length > 0 ? (
         <ReactECharts option={buildDonutOption(data)} style={{ height: 180 }} opts={{ renderer: 'svg' }} />
       ) : (
@@ -154,7 +154,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
 
     {/* A4: 各源最新抓取时间表格 */}
     <div>
-      <div className="text-[11px] text-gray-400 mb-2">最新抓取时间</div>
+      <div className="text-xs text-gray-400 mb-2">最新抓取时间</div>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-gray-500 border-b border-gray-700">
@@ -175,7 +175,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
                   }`}
                 />
                 <span
-                  className={`text-[10px] ${
+                  className={`text-xs ${
                     s.status === 'ok' ? 'text-green-400' : s.status === 'yellow' ? 'text-yellow-400' : 'text-red-400'
                   }`}
                 >

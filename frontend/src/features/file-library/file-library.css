@@ -32,7 +32,7 @@
 .file-library-overview-total { display: grid; gap: 5px; }
 .file-library-overview-total > span { color: #ffbd75; font-size: 12px; }
 .file-library-overview-total > strong { color: #ff9f43; font-size: 36px; font-weight: 650; line-height: 1.1; }
-.file-library-overview-total > small { color: #777580; font-size: 11px; }
+.file-library-overview-total > small { color: #777580; font-size: 12px; }
 .file-library-overview-stats { display: grid; gap: 13px; padding: 4px 0 4px 20px; border-left: 1px solid #303034; }
 .file-library-overview-stats > div { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 9px; color: #a5a3af; font-size: 12px; }
 .file-library-overview-stats i,.file-library-format-legend i { width: 8px; height: 8px; border-radius: 50%; }
@@ -47,11 +47,11 @@
 .file-library-donut { display: grid; flex: none; place-items: center; width: 112px; height: 112px; border-radius: 50%; }
 .file-library-donut > div { display: grid; place-content: center; width: 72px; height: 72px; border: 1px solid #343438; border-radius: 50%; background: #111; text-align: center; }
 .file-library-donut strong { color: #f3b66f; font-size: 21px; line-height: 1.1; }
-.file-library-donut span { margin-top: 3px; color: #85838e; font-size: 10px; }
+.file-library-donut span { margin-top: 3px; color: #85838e; font-size: 12px; }
 .file-library-format-legend { display: grid; grid-template-columns: repeat(2, minmax(80px, 1fr)); gap: 9px 15px; width: min(100%, 230px); }
 .file-library-format-legend > div { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-width: 0; }
-.file-library-format-legend span { overflow: hidden; color: #a7a5b0; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.file-library-format-legend strong { font-size: 11px; font-weight: 600; }
+.file-library-format-legend span { overflow: hidden; color: #a7a5b0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.file-library-format-legend strong { font-size: 12px; font-weight: 600; }
 .file-library-chart-empty { grid-column: 1 / -1; color: #85838e; }
 
 .file-library-refresh,
@@ -60,13 +60,13 @@
 .file-library-pagination button,
 .file-library-state button,
 .file-library-error button {
-  min-height: 34px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid #414141;
   border-radius: 8px;
   background: #191919;
-  color: #d0d0d0;
-  font-size: 12px;
+  color: #d6d6d6;
+  font-size: 13px;
   cursor: pointer;
 }
 .file-library-refresh:disabled,
@@ -85,7 +85,7 @@
   background: #151515;
 }
 .file-library-filter-panel label { display: grid; gap: 7px; min-width: 0; }
-.file-library-filter-panel label span { color: #999; font-size: 11px; }
+.file-library-filter-panel label span { color: #999; font-size: 12px; }
 .file-library-filter-panel select,
 .file-library-filter-panel input {
   width: 100%;
@@ -112,7 +112,7 @@
   margin: 22px 2px 10px;
 }
 .file-library-list-heading strong { font-size: 14px; }
-.file-library-list-heading span { color: #828282; font-size: 11px; }
+.file-library-list-heading span { color: #828282; font-size: 12px; }
 
 .file-library-list {
   overflow: hidden;
@@ -141,7 +141,7 @@
   border-radius: 8px;
   background: #202020;
   color: #c9c9c9;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 .file-library-glyph-pdf { color: #df9b9b; }
@@ -158,10 +158,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.file-library-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; color: #858585; font-size: 11px; }
+.file-library-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; color: #858585; font-size: 12px; }
 .file-library-meta i { color: #555; font-style: normal; }
 .file-library-meta time { white-space: nowrap; }
-.file-library-format { justify-self: start; padding: 4px 7px; border: 1px solid #383838; border-radius: 6px; color: #9a9a9a; font-size: 10px; }
+.file-library-format { justify-self: start; padding: 4px 7px; border: 1px solid #383838; border-radius: 6px; color: #9a9a9a; font-size: 12px; }
 .file-library-actions { display: grid; grid-template-columns: 72px 65px; gap: 7px; width: 144px; white-space: nowrap; }
 .file-library-actions > button { width: 100%; padding-right: 6px; padding-left: 6px; }
 .file-library-actions button:hover,

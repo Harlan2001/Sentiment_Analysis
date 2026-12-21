@@ -294,7 +294,7 @@ const DeptOverviewPanel: React.FC = () => {
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">今日活跃</div>
           <div className="text-xl font-bold text-green-400">{overview?.active_today ?? '-'}</div>
-          <div className="text-[10px] text-gray-500 mt-0.5">30日: {overview?.active_30d ?? '-'}</div>
+          <div className="text-xs text-gray-500 mt-0.5">30日: {overview?.active_30d ?? '-'}</div>
         </div>
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">今日Token</div>
@@ -311,21 +311,21 @@ const DeptOverviewPanel: React.FC = () => {
       {/* 部门行为概览卡片：今日会话 / 平均停留 / 重度用户 / 流失风险 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
-          <div className="text-[11px] text-gray-400">今日会话</div>
+          <div className="text-xs text-gray-400">今日会话</div>
           <div className="text-lg font-bold text-blue-400 mt-0.5">{behavior?.sessions_today ?? '-'}</div>
         </div>
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
-          <div className="text-[11px] text-gray-400">7日平均停留</div>
+          <div className="text-xs text-gray-400">7日平均停留</div>
           <div className="text-lg font-bold text-white mt-0.5">
             {behavior?.avg_duration_7d ? `${Math.round(behavior.avg_duration_7d / 60)}min` : '—'}
           </div>
         </div>
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3 flex items-center justify-between">
-          <span className="text-[11px] text-gray-400">重度用户</span>
+          <span className="text-xs text-gray-400">重度用户</span>
           <span className="text-lg font-bold text-green-400">{behavior?.power_users ?? '-'}</span>
         </div>
         <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3 flex items-center justify-between">
-          <span className="text-[11px] text-gray-400">流失风险</span>
+          <span className="text-xs text-gray-400">流失风险</span>
           <span className="text-lg font-bold text-red-400">{behavior?.churn_risk_users ?? '-'}</span>
         </div>
       </div>
@@ -407,12 +407,12 @@ const DeptOverviewPanel: React.FC = () => {
                     className="flex-1 flex flex-col items-center justify-end h-full"
                     title={`${item.date}: ${formatTokens(item.total as number)}`}
                   >
-                    <span className="text-[10px] text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
+                    <span className="text-xs text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
                     <div
                       className="w-full bg-green-500/60 hover:bg-green-400 rounded-t"
                       style={{ height: `${h}%`, minHeight: '2px' }}
                     />
-                    <span className="text-[10px] text-gray-500 mt-1">{item.date.slice(5)}</span>
+                    <span className="text-xs text-gray-500 mt-1">{item.date.slice(5)}</span>
                   </div>
                 )
               })}

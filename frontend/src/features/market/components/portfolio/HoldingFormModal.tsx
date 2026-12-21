@@ -136,7 +136,7 @@ export function HoldingFormModal({ isOpen, onClose, holding, onSubmit, onSuccess
             <textarea aria-label="持仓备注" value={note} onChange={(event) => setNote(event.target.value)} rows={2} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-purple-500" />
           </label>
         </div>
-        <p className="text-[11px] leading-5 text-gray-500">
+        <p className="text-xs leading-5 text-gray-500">
           {portfolioMode === 'target_allocation' ? '目标权重合计不得超过 100%；未配置部分为现金。' : '模拟持仓仅用于研究。期货必须是具体合约、方向和手数；会员持仓排名不会作为用户持仓。'}
         </p>
         {error && <p role="alert" className="text-xs leading-5 text-red-300">{error}</p>}

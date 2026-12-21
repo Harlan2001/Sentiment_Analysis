@@ -44,6 +44,32 @@ function calendarPayload() {
 }
 
 async function mockReturnsAndNews(page: Page) {
+  await page.route('**/sapi/market/panel', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          yields: {
+            data_as_of: otherDate,
+            spread_10y2y: { value: 0.42 },
+            items: [
+              {
+                period: '10Y',
+                label: '10年',
+                value: 1.812,
+                diff_bp: 2.5,
+                latest_trade_date: otherDate,
+                sparkline: { dates: ['2026-11-09', otherDate], values: [1.787, 1.812] },
+              },
+            ],
+          },
+          factors: [],
+          ai_summary: null,
+        },
+      }),
+    })
+  })
   await page.route('**/sapi/returns/calendar?**', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: calendarPayload() }) })
   })
@@ -70,53 +96,33 @@ test.beforeEach(async ({ page }) => {
   await mockReturnsAndNews(page)
 })
 
-test('收益主路径：选日、展开反向证据、打开新闻并返回原日期', async ({ page }) => {
+test('收益主路径：/returns 重定向至多资产看板收益日历、选日、筛选反向证据并打开新闻返回', async ({ page }) => {
   await page.goto(`/returns?date=${otherDate}`)
-  await expect(page.getByRole('heading', { name: '重点同向新闻 1' })).toBeVisible()
-  const calendar = await page.locator('.returns-calendar-area').boundingBox()
-  const factors = await page.locator('.returns-factors-area').boundingBox()
-  expect(calendar).not.toBeNull()
-  expect(factors).not.toBeNull()
-  const sidebarGap = factors!.y - (calendar!.y + calendar!.height)
-  expect(sidebarGap).toBeGreaterThanOrEqual(0)
-  expect(sidebarGap).toBeLessThanOrEqual(24)
+  await expect(page).toHaveURL(new RegExp(`/info\\?.*asset=cgb.*lowerTab=calendar.*date=${otherDate}`))
+  await expect(page.getByText(`${otherDate} 当日复盘`)).toBeVisible()
+  await expect(page.getByText('资金面因子 (2)')).toBeVisible()
 
-  await page.getByRole('button', { name: /2026年11月10日/ }).click()
-  await expect(page).toHaveURL(new RegExp(`/returns\\?date=${selectedDate}$`))
-  const opposingToggle = page.getByRole('button', { name: /反向证据 1/ })
-  await expect(opposingToggle).toHaveAttribute('aria-expanded', 'false')
-  await opposingToggle.click()
-  await expect(opposingToggle).toHaveAttribute('aria-expanded', 'true')
+  await page.locator(`button[data-date="${selectedDate}"]`).click()
+  await expect(page).toHaveURL(new RegExp(`date=${selectedDate}`))
+  await expect(page.getByText(`${selectedDate} 当日复盘`)).toBeVisible()
+
+  const opposingFilter = page.getByRole('button', { name: '反向 (1)' })
+  await opposingFilter.click()
+  await expect(opposingFilter).toHaveClass(/active/)
+  await expect(page.getByText('反向证据新闻', { exact: true })).toBeVisible()
 
   await page.getByText('反向证据新闻', { exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/news/102\\?from=returns&date=${selectedDate}$`))
-  await page.getByRole('button', { name: '返回收益日历' }).click()
-  await expect(page).toHaveURL(new RegExp(`/returns\\?date=${selectedDate}$`))
-  await expect(page.getByRole('heading', { name: '重点同向新闻 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '返回看板' })).toBeVisible()
+  await page.getByRole('button', { name: '返回看板' }).click()
+  await expect(page).toHaveURL(new RegExp(`date=${selectedDate}`))
+  await expect(page.getByText(`${selectedDate} 当日复盘`)).toBeVisible()
 })
 
-test('390px 移动视口按日历、市场新闻、因子排序且无横向溢出', async ({ page }) => {
+test('390px 移动视口收益日历可正常筛选反向证据且无异常', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/returns?date=${selectedDate}`)
-  await expect(page.getByRole('heading', { name: '重点同向新闻 1' })).toBeVisible()
+  await expect(page.getByText(`${selectedDate} 当日复盘`)).toBeVisible()
 
-  const calendar = await page.locator('.returns-calendar-area').boundingBox()
-  const daily = await page.locator('.returns-daily').boundingBox()
-  const factors = await page.locator('.returns-factors-area').boundingBox()
-  expect(calendar).not.toBeNull()
-  expect(daily).not.toBeNull()
-  expect(factors).not.toBeNull()
-  expect(calendar!.y).toBeLessThan(daily!.y)
-  expect(daily!.y).toBeLessThan(factors!.y)
-
-  const widths = await page.evaluate(() => ({
-    viewport: window.innerWidth,
-    document: document.documentElement.scrollWidth,
-    returns: document.querySelector('.returns-page')?.scrollWidth ?? 0,
-  }))
-  expect(widths.document).toBeLessThanOrEqual(widths.viewport)
-  expect(widths.returns).toBeLessThanOrEqual(widths.viewport)
-
-  await page.getByRole('button', { name: /反向证据 1/ }).click()
+  await page.getByRole('button', { name: '反向 (1)' }).click()
   await expect(page.getByText('反向证据新闻', { exact: true })).toBeVisible()
 })

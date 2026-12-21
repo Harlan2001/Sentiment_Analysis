@@ -23,7 +23,7 @@ export function TopNewsWidget() {
   if (!query.data?.items.length) {
     return <WidgetEmpty
       title="近 7 天暂无推荐新闻"
-      detail="不会用更早的数据冒充今日新闻，可进入完整新闻流调整时间范围。"
+      detail="可进入完整新闻流切换更长时间范围查看。"
       action={<Link className="home-widget-action" to="/market">查看全部新闻</Link>}
     />
   }

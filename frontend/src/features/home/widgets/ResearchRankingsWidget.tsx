@@ -9,7 +9,7 @@ export function ResearchRankingsWidget() {
   const data = query.data
   const empty = data && !data.hot_factors.length && !data.direction_board.positive.length && !data.direction_board.negative.length
   if (!data || empty) {
-    return <WidgetEmpty title="当前窗口暂无排行榜数据" detail="因子活跃度和新闻方向均由已入库分析生成，不会用模拟结果补齐。" />
+    return <WidgetEmpty title="当前窗口暂无排行榜数据" detail="可进入因子研究或资讯页切换更长时间窗口查看。" />
   }
 
   return (
@@ -40,7 +40,7 @@ export function ResearchRankingsWidget() {
           ))}
         </div>
       </section>
-      <footer className="home-widget-footer"><span>活跃度不等于历史有效性</span><Link to="/factors">进入因子研究 →</Link></footer>
+      <footer className="home-widget-footer"><span>近 7 天热度统计</span><Link to="/factors">进入因子研究 →</Link></footer>
     </div>
   )
 }

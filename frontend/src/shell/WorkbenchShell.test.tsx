@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { WorkbenchShell } from './WorkbenchShell'
+import { WorkbenchShell, formatConversationTitle } from './WorkbenchShell'
 import { renderWithProviders } from '@/test/render'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -69,27 +69,106 @@ vi.mock('@/features/account/UserManagementPanel', () => ({ UserManagementPanel: 
 vi.mock('@/features/auth/LoginModal', () => ({ default: () => null }))
 vi.mock('@/features/monitor/MonitorDashboardPanel', () => ({ default: () => null }))
 
-describe('WorkbenchShell focus mode', () => {
-  it('collapses the sidebar and home chat dock, then restores both', async () => {
+describe('WorkbenchShell sidebar rail collapse', () => {
+  it('collapses the sidebar leftward into compact 58px icon rail and expands it back', async () => {
     const { container } = renderWithProviders(<WorkbenchShell />, { route: '/factors', withAuth: false })
 
     await waitFor(() => expect(container.querySelector('.sidebar')).toBeInTheDocument())
-    const dock = container.querySelector<HTMLFormElement>('.home-agent-chat-dock')
-    expect(dock).not.toBeNull()
-    expect(dock).not.toHaveAttribute('inert')
+    expect(container.querySelector('.workbench-shell')).not.toHaveClass('rail-mode')
 
-    fireEvent.click(screen.getByRole('button', { name: '隐藏侧栏和底部对话框' }))
+    fireEvent.click(screen.getByRole('button', { name: '收起左侧导航栏' }))
 
-    expect(container.querySelector('.workbench-shell')).toHaveClass('focus-mode')
-    expect(screen.getByRole('button', { name: '显示侧栏和底部对话框' })).toHaveAttribute('aria-pressed', 'true')
-    expect(dock).toHaveAttribute('inert')
-    expect(dock).toHaveAttribute('data-focus-hidden', 'true')
+    expect(container.querySelector('.workbench-shell')).toHaveClass('rail-mode')
+    expect(screen.getByRole('button', { name: '展开左侧导航栏' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('link', { name: '多资产看板' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '显示侧栏和底部对话框' }))
+    fireEvent.click(screen.getByRole('button', { name: '展开左侧导航栏' }))
 
-    expect(container.querySelector('.workbench-shell')).not.toHaveClass('focus-mode')
-    expect(screen.getByRole('button', { name: '隐藏侧栏和底部对话框' })).toHaveAttribute('aria-pressed', 'false')
-    expect(dock).not.toHaveAttribute('inert')
-    expect(dock).not.toHaveAttribute('data-focus-hidden')
+    expect(container.querySelector('.workbench-shell')).not.toHaveClass('rail-mode')
+    expect(screen.getByRole('button', { name: '收起左侧导航栏' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('auto-collapses to icon rail on multi-asset terminal and allows manual expand', async () => {
+    const { container } = renderWithProviders(<WorkbenchShell />, { route: '/info?asset=cgb&tenor=10Y', withAuth: false })
+
+    await waitFor(() => expect(container.querySelector('.workbench-shell')).toHaveClass('rail-mode'))
+    // 从 /info?asset=cgb 切向「市场资讯」时必须剥离 asset，避免被 /market 旧重定向弹回 /info
+    const newsLink = within(screen.getByRole('navigation', { name: '主导航' })).getByRole('link', { name: '市场资讯' })
+    expect(newsLink).toHaveAttribute('href', '/market')
+
+    fireEvent.click(screen.getByRole('button', { name: '展开左侧导航栏' }))
+    expect(container.querySelector('.workbench-shell')).not.toHaveClass('rail-mode')
+  })
+})
+
+describe('WorkbenchShell consolidated menu and inline topbar tabs', () => {
+  it('removes legacy two-row workspace-navigation, fake search, and notification button', async () => {
+    const { container } = renderWithProviders(<WorkbenchShell />, { route: '/factors', withAuth: false })
+
+    await waitFor(() => expect(container.querySelector('.sidebar')).toBeInTheDocument())
+    expect(container.querySelector('.workspace-navigation')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(/搜索债券/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '通知' })).not.toBeInTheDocument()
+
+    const primaryNav = screen.getByRole('navigation', { name: '主导航' })
+    for (const label of [
+      '首页',
+      '市场资讯',
+      '多资产看板',
+      '因子与预测',
+      '组合管理',
+      '事件与策略',
+      'AI 对话',
+      '工作流',
+      '文件库',
+      '自定义',
+    ]) {
+      expect(within(primaryNav).getByRole('link', { name: label })).toBeInTheDocument()
+    }
+    expect(within(primaryNav).getByRole('link', { name: '因子与预测' })).toHaveAttribute('aria-current', 'page')
+
+    const topbarTabs = screen.getByRole('navigation', { name: '因子与预测切换' })
+    expect(within(topbarTabs).getByRole('link', { name: '因子' })).toHaveAttribute('aria-current', 'page')
+    expect(within(topbarTabs).getByRole('link', { name: '预测' })).toBeInTheDocument()
+  })
+
+  it('navigates across consolidated sections and custom settings with inline topbar tabs', async () => {
+    renderWithProviders(<WorkbenchShell />, { route: '/home', withAuth: false })
+    await waitFor(() => expect(screen.getByRole('navigation', { name: '主导航' })).toBeInTheDocument())
+    expect(screen.queryByRole('navigation', { name: /切换$/ })).not.toBeInTheDocument()
+
+    const primaryNav = screen.getByRole('navigation', { name: '主导航' })
+
+    fireEvent.click(within(primaryNav).getByRole('link', { name: '市场资讯' }))
+    expect(screen.queryByRole('navigation', { name: '市场资讯切换' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '市场表现' })).not.toBeInTheDocument()
+
+    fireEvent.click(within(primaryNav).getByRole('link', { name: '组合管理' }))
+    const portfolioTabs = screen.getByRole('navigation', { name: '组合管理切换' })
+    expect(within(portfolioTabs).getByRole('link', { name: '关注列表' })).toHaveAttribute('aria-current', 'page')
+    expect(within(portfolioTabs).getByRole('link', { name: '投资组合' })).toBeInTheDocument()
+
+    fireEvent.click(within(primaryNav).getByRole('link', { name: '事件与策略' }))
+    const strategyTabs = screen.getByRole('navigation', { name: '事件与策略切换' })
+    expect(within(strategyTabs).getByRole('link', { name: '事件研究' })).toHaveAttribute('aria-current', 'page')
+    expect(within(strategyTabs).getByRole('link', { name: '策略研究' })).toBeInTheDocument()
+
+    fireEvent.click(within(primaryNav).getByRole('link', { name: '自定义' }))
+    const customTabs = screen.getByRole('navigation', { name: '自定义设置切换' })
+    expect(within(customTabs).getByRole('link', { name: 'MCP 连接' })).toHaveAttribute('aria-current', 'page')
+    expect(within(customTabs).getByRole('link', { name: 'Skills' })).toBeInTheDocument()
+    expect(within(customTabs).getByRole('link', { name: '记忆' })).toBeInTheDocument()
+
+    fireEvent.click(within(customTabs).getByRole('link', { name: 'Skills' }))
+    expect(within(customTabs).getByRole('link', { name: 'Skills' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('strips raw [研究上下文] system prefix from sidebar conversation titles', () => {
+    expect(
+      formatConversationTitle('[研究上下文 | 资产：中国国债 · 10Y | 日期：2026-12-20]\n请复盘今日 MLF 续作影响')
+    ).toBe('请复盘今日 MLF 续作影响')
+    expect(formatConversationTitle('[研究上下文 | 资产：信用债 · 10Y | 指标：信用利差')).toBe('信用债 · 10Y · 投研追问')
+    expect(formatConversationTitle('近期央行公开市场操作解读')).toBe('近期央行公开市场操作解读')
+    expect(formatConversationTitle('')).toBe('新建对话')
   })
 })

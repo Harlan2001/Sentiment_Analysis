@@ -21,7 +21,7 @@
   border: 0;
   background: transparent;
   color: #8f8f8f;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .pc-back:hover {
@@ -29,7 +29,7 @@
 }
 .pc-kicker {
   color: #777;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
@@ -54,7 +54,7 @@
   border-radius: 999px;
   background: #171717;
   color: #aaa;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pc-layout {
   display: grid;
@@ -95,7 +95,7 @@
   border-radius: 8px;
   background: #202020;
   color: #c7c7c7;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pc-section h2 {
   margin: 1px 0 0;
@@ -104,7 +104,7 @@
 .pc-section header p {
   margin: 5px 0 0;
   color: #858585;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .pc-section header em {
@@ -112,7 +112,7 @@
   border-radius: 6px;
   background: #262626;
   color: #888;
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
 }
 .pc-fields,
@@ -131,7 +131,7 @@
   display: grid;
   gap: 7px;
   color: #aaa;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pc-page label strong {
   color: #cfcfcf;
@@ -169,7 +169,7 @@
   right: 9px;
   bottom: 8px;
   color: #626262;
-  font-size: 9px;
+  font-size: 12px;
 }
 .pc-secondary {
   min-height: 36px;
@@ -178,7 +178,7 @@
   border-radius: 9px;
   background: #202020;
   color: #c5c5c5;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .pc-secondary:hover {
@@ -191,7 +191,7 @@
   border: 1px dashed #343434;
   border-radius: 10px;
   color: #747474;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .pc-draft-list {
@@ -214,17 +214,17 @@
   border-radius: 5px;
   background: #292929;
   color: #aaa;
-  font-size: 9px;
+  font-size: 12px;
 }
 .pc-draft-list strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 .pc-draft-list p {
   max-height: 42px;
   margin: 5px 0 0;
   overflow: hidden;
   color: #7f7f7f;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .pc-draft-list button,
@@ -232,7 +232,7 @@
   border: 0;
   background: transparent;
   color: #8d6e69;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .pc-member-composer {
@@ -262,7 +262,7 @@
   border-radius: 50%;
   background: #363636;
   color: #ddd;
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
 }
 .pc-owner div,
@@ -272,20 +272,20 @@
 }
 .pc-owner strong,
 .pc-member strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 .pc-owner p,
 .pc-member p {
   margin: 4px 0 0;
   color: #777;
-  font-size: 9px;
+  font-size: 12px;
 }
 .pc-owner > span {
   padding: 4px 7px;
   border-radius: 6px;
   background: #292929;
   color: #aaa;
-  font-size: 9px;
+  font-size: 12px;
 }
 .pc-member select {
   width: 110px;
@@ -303,7 +303,7 @@
 .pc-summary > p {
   margin: 7px 0 0;
   color: #858585;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .pc-summary dl {
@@ -316,7 +316,7 @@
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pc-summary dt {
   color: #777;
@@ -332,12 +332,12 @@
   background: #202020;
 }
 .pc-boundary strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 .pc-boundary p {
   margin: 6px 0 0;
   color: #858585;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .pc-error {
@@ -353,7 +353,7 @@
   height: 40px;
   border-radius: 9px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .pc-create {

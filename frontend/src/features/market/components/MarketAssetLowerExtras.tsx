@@ -39,23 +39,23 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number | null) => (v == null ? '—' : `${v.toFixed(3)}%`),
       },
-      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 11 } },
-      grid: { left: 16, right: 58, top: 30, bottom: 24 },
+      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 12 } },
+      grid: { left: 16, right: 62, top: 32, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: series.map((s) => s.date),
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
+        axisLabel: { color: '#787a86', fontSize: 11, hideOverlap: true },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         scale: true,
-        axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' },
+        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       series: [
@@ -89,29 +89,29 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        textStyle: { color: '#ececef', fontSize: 12 },
         valueFormatter: (v: number) => `${v.toFixed(1)}bp`,
       },
-      grid: { left: 38, right: 44, top: 8, bottom: 20 },
+      grid: { left: 42, right: 50, top: 8, bottom: 22 },
       xAxis: {
         type: 'value',
-        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: '{value}bp' },
+        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}bp' },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       yAxis: {
         type: 'category',
         inverse: true,
         data: termStructure.map((item) => item.term),
-        axisLabel: { color: '#b4b6c0', fontSize: 10 },
+        axisLabel: { color: '#b4b6c0', fontSize: 11 },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       series: [
         {
           type: 'bar',
           data: termStructure.map((item) => item.spread_bp),
-          barMaxWidth: 13,
+          barMaxWidth: 14,
           itemStyle: { color: '#9bb4f0', borderRadius: [0, 3, 3, 0] },
-          label: { show: true, position: 'right', color: '#9a9ca6', fontSize: 10, formatter: '{c}bp' },
+          label: { show: true, position: 'right', color: '#9a9ca6', fontSize: 11, formatter: '{c}bp' },
         },
       ],
     }
@@ -125,15 +125,15 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        textStyle: { color: '#ececef', fontSize: 12 },
         valueFormatter: (v: number) => `${v.toFixed(3)}%`,
       },
-      legend: { top: 0, right: 8, textStyle: { color: '#8e909b', fontSize: 10 } },
-      grid: { left: 14, right: 50, top: 24, bottom: 20 },
+      legend: { top: 0, right: 8, textStyle: { color: '#8e909b', fontSize: 11 } },
+      grid: { left: 16, right: 56, top: 26, bottom: 22 },
       xAxis: {
         type: 'category',
         data: termStructure.map((item) => item.term),
-        axisLabel: { color: '#7c7e88', fontSize: 10 },
+        axisLabel: { color: '#848692', fontSize: 11 },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: {
@@ -141,7 +141,7 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
         position: 'right',
         scale: true,
         splitNumber: 3,
-        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: '{value}%' },
+        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       series: [
@@ -231,19 +231,24 @@ export function FuturesRankingPane({
   overview,
   variety,
   selectedContract,
+  onSelectContract,
 }: {
   overview?: FuturesOverviewResponse
   variety: string
   selectedContract?: string
+  onSelectContract?: (contract: string) => void
 }) {
   const [viewMode, setViewMode] = useState<'table' | 'net' | 'compare'>('table')
+  const varietyContracts = useMemo(
+    () => (overview?.contracts ?? []).filter((c) => c.variety === variety),
+    [overview, variety]
+  )
   const contract = useMemo(() => {
     if (selectedContract && (overview?.contracts ?? []).some((c) => c.contract === selectedContract)) {
       return selectedContract
     }
-    const match = (overview?.contracts ?? []).find((c) => c.variety === variety)
-    return match?.contract ?? ''
-  }, [overview, variety, selectedContract])
+    return varietyContracts[0]?.contract ?? ''
+  }, [overview, varietyContracts, selectedContract])
 
   const comparisonOption = useMemo(() => {
     const items = overview?.comparison ?? []
@@ -254,20 +259,20 @@ export function FuturesRankingPane({
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        textStyle: { color: '#ececef', fontSize: 12 },
         valueFormatter: (v: number) => (v != null ? v.toFixed(3) : '—'),
       },
-      grid: { left: 78, right: 44, top: 12, bottom: 20 },
+      grid: { left: 86, right: 50, top: 12, bottom: 22 },
       xAxis: {
         type: 'value',
         scale: true,
-        axisLabel: { color: '#7c7e88', fontSize: 9 },
+        axisLabel: { color: '#848692', fontSize: 11 },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       yAxis: {
         type: 'category',
         data: items.map((c) => VARIETY_LABELS[c.variety] ?? c.variety),
-        axisLabel: { color: '#c4c6d0', fontSize: 10 },
+        axisLabel: { color: '#c4c6d0', fontSize: 11 },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       series: [
@@ -282,14 +287,14 @@ export function FuturesRankingPane({
             show: true,
             position: 'right',
             color: '#9ea0ac',
-            fontSize: 10,
+            fontSize: 11,
             formatter: (p: { value?: number }) => (p.value != null ? p.value.toFixed(3) : '—'),
           },
           markLine: {
             silent: true,
             symbol: 'none',
             lineStyle: { color: '#555764', type: 'dashed', width: 1 },
-            label: { show: true, formatter: '1.0', color: '#7c7e88', fontSize: 9 },
+            label: { show: true, formatter: '1.0', color: '#848692', fontSize: 11 },
             data: [{ xAxis: 1 }],
           },
         },
@@ -343,11 +348,31 @@ export function FuturesRankingPane({
     )
   }
 
+  const maxAbsNet = useMemo(() => Math.max(...netTop.map((item) => Math.abs(item.net)), 1), [netTop])
+
   return (
     <div className="tv-table-wrap">
       <div className="tv-ranking-summary">
         <span>
-          合约 <b>{data.contract}</b> · {data.trade_date}
+          合约{' '}
+          {onSelectContract && varietyContracts.length > 1 ? (
+            <select
+              className="tv-tool-select"
+              style={{ height: 26, maxWidth: 120 }}
+              aria-label="选择持仓合约"
+              value={contract}
+              onChange={(e) => onSelectContract(e.target.value)}
+            >
+              {varietyContracts.map((item) => (
+                <option key={item.contract} value={item.contract}>
+                  {item.contract}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <b>{data.contract}</b>
+          )}{' '}
+          · {data.trade_date}
         </span>
         <span>
           前20多头 {data.summary.long_total.toLocaleString()} ({data.summary.long_change_total >= 0 ? '+' : ''}
@@ -447,8 +472,18 @@ export function FuturesRankingPane({
                 <td>{item.long.toLocaleString()}</td>
                 <td>{item.short.toLocaleString()}</td>
                 <td className={item.net > 0 ? 'is-up' : item.net < 0 ? 'is-down' : ''}>
-                  {item.net > 0 ? '+' : ''}
-                  {item.net.toLocaleString()}
+                  <div className="tv-net-bar-cell">
+                    <span>
+                      {item.net > 0 ? '+' : ''}
+                      {item.net.toLocaleString()}
+                    </span>
+                    <span className="tv-net-bar-track" aria-hidden="true">
+                      <i
+                        className={item.net >= 0 ? 'is-up' : 'is-down'}
+                        style={{ width: `${Math.max(4, Math.round((Math.abs(item.net) / maxAbsNet) * 100))}%` }}
+                      />
+                    </span>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -471,15 +506,15 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
-      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 11 } },
-      grid: { left: 16, right: 58, top: 30, bottom: 24 },
+      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 12 } },
+      grid: { left: 56, right: 62, top: 32, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: series.map((s) => s.date),
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
+        axisLabel: { color: '#787a86', fontSize: 11, hideOverlap: true },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: [
@@ -487,14 +522,14 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
           type: 'value',
           position: 'right',
           scale: true,
-          axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' },
+          axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
           splitLine: { lineStyle: { color: '#1b1c22' } },
         },
         {
           type: 'value',
           position: 'left',
           scale: true,
-          axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}bp' },
+          axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}bp' },
           splitLine: { show: false },
         },
       ],
@@ -541,14 +576,14 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number) => `${v.toFixed(3)}%`,
       },
-      grid: { left: 16, right: 54, top: 24, bottom: 24 },
+      grid: { left: 16, right: 58, top: 24, bottom: 26 },
       xAxis: {
         type: 'category',
         data: curve.map((c) => c.term),
-        axisLabel: { color: '#7c7e88', fontSize: 10 },
+        axisLabel: { color: '#848692', fontSize: 11 },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: {
@@ -556,7 +591,7 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
         position: 'right',
         scale: true,
         splitNumber: 3,
-        axisLabel: { color: '#7c7e88', fontSize: 10, formatter: '{value}%' },
+        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       series: [
@@ -655,13 +690,16 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
             </span>
           </div>
           <ReactECharts opts={{ renderer: 'svg' }} option={curveOption} style={{ height: 150 }} />
+          {usShape === '倒挂' && (
+            <p className="tv-pane-footnote">曲线形态：倒挂（短端高于长端，通常反映紧缩预期）。</p>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-/** 底部「近期表现」Tab（来自 /returns）：1D/5D/20D 多指标拆解 + 近24日变动柱图 + 近10日明细表 */
+/** 底部「近期表现」Tab：1D/5D/20D 多指标拆解 + 近24日变动柱图 + 近10日明细表 */
 export function AssetPerformanceDockPane({
   assetScope,
   selector,
@@ -671,6 +709,8 @@ export function AssetPerformanceDockPane({
   changeUnit,
   scale = 1,
   digits = 2,
+  horizon: controlledHorizon,
+  onChangeHorizon,
 }: {
   assetScope: ResearchAssetScope
   selector: string
@@ -680,8 +720,15 @@ export function AssetPerformanceDockPane({
   changeUnit: string
   scale?: number
   digits?: number
+  horizon?: ResearchHorizon
+  onChangeHorizon?: (next: ResearchHorizon) => void
 }) {
-  const [horizon, setHorizon] = useState<ResearchHorizon>('1D')
+  const [localHorizon, setLocalHorizon] = useState<ResearchHorizon>('1D')
+  const horizon = controlledHorizon ?? localHorizon
+  const setHorizon = (next: ResearchHorizon) => {
+    if (onChangeHorizon) onChangeHorizon(next)
+    else setLocalHorizon(next)
+  }
   const perfQ = useQuery({
     queryKey: ['market-dock-perf', assetScope, selector, horizon],
     queryFn: () => fetchResearchMarketPerformance(assetScope, selector, horizon),
@@ -715,22 +762,22 @@ export function AssetPerformanceDockPane({
         trigger: 'axis',
         backgroundColor: '#18181c',
         borderColor: '#32333b',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number | null) =>
           v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(chgDigits)}${changeUnit}`,
       },
-      grid: { left: 12, right: 50, top: 14, bottom: 22 },
+      grid: { left: 14, right: 56, top: 14, bottom: 24 },
       xAxis: {
         type: 'category',
         data: visible.map((p) => p.date.slice(5)),
-        axisLabel: { color: '#7c7e88', fontSize: 9, hideOverlap: true },
+        axisLabel: { color: '#848692', fontSize: 11, hideOverlap: true },
         axisLine: { lineStyle: { color: '#26272e' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         splitNumber: 3,
-        axisLabel: { color: '#7c7e88', fontSize: 9, formatter: `{value}${changeUnit}` },
+        axisLabel: { color: '#848692', fontSize: 11, formatter: `{value}${changeUnit}` },
         splitLine: { lineStyle: { color: '#1b1c22' } },
       },
       series: [
@@ -755,7 +802,7 @@ export function AssetPerformanceDockPane({
   return (
     <div className="tv-depth-pane">
       <div className="tv-forecast-review-head" style={{ marginBottom: 8 }}>
-        <span style={{ fontSize: 11, color: '#9ea0ac' }}>区间多指标变动拆解</span>
+        <span style={{ fontSize: 12, color: '#9ea0ac' }}>区间多指标变动拆解</span>
         <div className="tv-mini-tabs">
           {(['1D', '5D', '20D'] as ResearchHorizon[]).map((h) => (
             <button key={h} type="button" className={horizon === h ? 'active' : ''} onClick={() => setHorizon(h)}>
@@ -767,6 +814,13 @@ export function AssetPerformanceDockPane({
 
       {perfQ.isLoading ? (
         <Skeleton height="54px" variant="rectangular" />
+      ) : perfQ.isError ? (
+        <div className="tv-empty-state" style={{ marginBottom: 10 }}>
+          区间表现暂不可用{' '}
+          <button type="button" onClick={() => void perfQ.refetch()}>
+            重试
+          </button>
+        </div>
       ) : (perfQ.data?.items ?? []).length > 0 ? (
         <div className="tv-forecast-review-grid" style={{ marginBottom: 10 }}>
           {(perfQ.data?.items ?? []).map((item) => {
@@ -781,6 +835,9 @@ export function AssetPerformanceDockPane({
                     ? `${val > 0 ? '+' : ''}${val.toFixed(d)}${item.unit}`
                     : '数据不足'}
                 </strong>
+                <small>
+                  {item.start_at && item.end_at ? `${item.start_at} → ${item.end_at}` : '缺少足够有效观测'}
+                </small>
               </div>
             )
           })}

@@ -312,7 +312,7 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
               </div>
             </div>
             <div className="chat-drawer-note">
-              口径说明：中债中短期票据整体曲线与同期限国债之差（数据截至 {payload.data.latest?.date || '—'}），当前仅含整体利差，不含单券或评级分档。
+              数据源：中债中短期票据整体曲线与同期限国债（截至 {payload.data.latest?.date || '—'}）。
             </div>
             {payload.data.series?.length > 0 && (
               <div className="chat-drawer-card">
@@ -340,8 +340,8 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
               </div>
             )}
             <div className="chat-drawer-footer-actions">
-              <Link to="/credit-spread" className="chat-drawer-link">
-                打开信用利差页 →
+              <Link to="/info?asset=credit" className="chat-drawer-link">
+                打开信用债看板 →
               </Link>
               <button
                 type="button"
@@ -373,7 +373,7 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
                 </div>
               </div>
               <div className="chat-drawer-note">
-                口径说明：数据源为中金所每日会员成交持仓排名，仅展示多空持仓与趋势，不提供价格 K 线。
+                数据源：中金所每日会员成交持仓排名（前 20 会员多空结构）。
               </div>
               {cards.length > 0 && (
                 <div className="chat-drawer-card">
@@ -424,8 +424,8 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
                 </div>
               )}
               <div className="chat-drawer-footer-actions">
-                <Link to="/futures" className="chat-drawer-link">
-                  打开期货持仓页 →
+                <Link to="/info?asset=futures" className="chat-drawer-link">
+                  打开国债期货看板 →
                 </Link>
                 <button
                   type="button"
@@ -482,8 +482,8 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
               </div>
             )}
             <div className="chat-drawer-footer-actions">
-              <Link to="/treasury-spread" className="chat-drawer-link">
-                打开美债页 →
+              <Link to="/info?asset=ust" className="chat-drawer-link">
+                打开美债看板 →
               </Link>
               <button
                 type="button"

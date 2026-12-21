@@ -20,7 +20,7 @@
   margin-right: 8px;
 }
 .market-daily-brief-head span {
-  font-size: 11px;
+  font-size: 12px;
   color: #6c6d77;
 }
 .market-daily-brief-grid {
@@ -60,13 +60,13 @@
   gap: 6px;
 }
 .market-brief-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: #9e9fa9;
   letter-spacing: 0.02em;
 }
 .market-brief-card-top time {
-  font-size: 10px;
+  font-size: 12px;
   color: #686973;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -81,19 +81,19 @@
   overflow: hidden;
 }
 .market-brief-metric {
-  font-size: 11px;
+  font-size: 12px;
   color: #65c9b2;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .market-brief-reason {
   margin: 0;
-  font-size: 10px;
+  font-size: 12px;
   color: #72737d;
   line-height: 1.35;
 }
 .market-brief-cta {
   margin-top: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: #a6a7b2;
 }
 .market-brief-card:hover .market-brief-cta {
@@ -118,7 +118,7 @@
   flex-wrap: wrap;
 }
 .market-preset-links > span {
-  font-size: 11px;
+  font-size: 12px;
   color: #6e707a;
   margin-right: 6px;
 }
@@ -129,7 +129,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: #9a9ba6;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .market-preset-links button:hover {
@@ -170,7 +170,7 @@
   border: 1px solid #3c3d47;
   background: #23242b;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -233,7 +233,7 @@
   background: transparent;
   color: #8c8e99;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-tenor-strip button:hover {
@@ -254,7 +254,7 @@
   border: 1px solid #2e2f37;
   background: #18191e;
   color: #b8b9c2;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: none;
   cursor: pointer;
 }
@@ -308,7 +308,7 @@
 }
 .tv-legend-chg {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 600;
 }
@@ -322,7 +322,7 @@
   color: #8c8e99;
 }
 .tv-chart-legend small {
-  font-size: 10px;
+  font-size: 12px;
   color: #686a74;
 }
 .tv-chart-skeleton {
@@ -350,7 +350,7 @@
   background: transparent;
   color: #7d7f8a;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-range-strip button:hover {
@@ -362,7 +362,7 @@
   font-weight: 600;
 }
 .tv-footer-meta {
-  font-size: 10px;
+  font-size: 12px;
   color: #656771;
 }
 
@@ -409,7 +409,7 @@
   color: #e4e4e8;
 }
 .tv-pane-head span {
-  font-size: 10px;
+  font-size: 12px;
   color: #6c6e78;
 }
 .tv-table-wrap {
@@ -432,7 +432,7 @@
 .tv-table th {
   color: #777984;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   background: #131317;
 }
@@ -448,7 +448,7 @@
 .tv-table td small {
   color: #747680;
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-table tbody tr {
   cursor: pointer;
@@ -493,7 +493,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: #7f818c;
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -521,7 +521,7 @@
   border-left: 2px solid #8c7344;
   background: #191815;
   color: #c8b38a;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .tv-event-list,
@@ -533,19 +533,20 @@
 .tv-event-list li {
   border-bottom: 1px solid #1f2026;
 }
-.tv-event-list li button {
+.tv-event-list li button:not(.tv-event-ask-btn) {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 4px;
+  gap: 4px;
+  padding: 9px 6px;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: #e2e2e7;
   text-align: left;
   cursor: pointer;
 }
-.tv-event-list li button:hover {
+.tv-event-list li button:not(.tv-event-ask-btn):hover {
   background: #1a1b21;
 }
 .tv-event-row-top {
@@ -553,7 +554,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
 }
 .tv-event-tag {
@@ -567,7 +568,7 @@
   color: #ececef;
 }
 .tv-event-list li small {
-  font-size: 10px;
+  font-size: 12px;
   color: #686a74;
 }
 
@@ -579,7 +580,7 @@
   border-bottom: 1px solid #1f2026;
 }
 .tv-metric-row span {
-  font-size: 11px;
+  font-size: 12px;
   color: #8a8c97;
 }
 .tv-metric-row strong {
@@ -589,7 +590,7 @@
 }
 .tv-method-copy {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: #767882;
   line-height: 1.5;
 }
@@ -599,7 +600,7 @@
   justify-content: space-between;
   padding: 6px 0 4px;
   border-bottom: 1px solid #222329;
-  font-size: 11px;
+  font-size: 12px;
   color: #9c9ea8;
 }
 .tv-subhead a {
@@ -630,7 +631,7 @@
   white-space: nowrap;
 }
 .tv-link-list li span {
-  font-size: 10px;
+  font-size: 12px;
   color: #72747e;
 }
 
@@ -647,7 +648,7 @@
   border-radius: 5px;
   border: 1px solid #26272e;
   background: #16161b;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-ai-context-chip span {
   color: #7c7e88;
@@ -658,7 +659,7 @@
 }
 .tv-ai-context-chip small {
   color: #6c6e78;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-ai-tab-form {
   display: flex;
@@ -689,7 +690,7 @@
   gap: 8px;
 }
 .tv-ai-tab-actions small {
-  font-size: 10px;
+  font-size: 12px;
   color: #6c6e78;
 }
 .tv-ai-tab-actions button {
@@ -699,7 +700,7 @@
   border: 1px solid #3c3d47;
   background: #23242b;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -719,7 +720,7 @@
   border-top: 1px solid #202127;
 }
 .tv-ai-quick-prompts > span {
-  font-size: 11px;
+  font-size: 12px;
   color: #7d7f8a;
 }
 .tv-ai-quick-prompts button {
@@ -728,7 +729,7 @@
   border: 1px solid #24252c;
   background: #15151a;
   color: #c8c9d2;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   text-align: left;
   cursor: pointer;
@@ -792,14 +793,14 @@
   gap: 6px;
   padding-bottom: 6px;
   border-bottom: 1px solid #26272e;
-  font-size: 11px;
+  font-size: 12px;
   color: #a8aab4;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-range-popover-head em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: #65c9b2;
   margin-top: 2px;
 }
@@ -906,7 +907,7 @@
   border: 1px solid #2e2f37;
   background: #18191e;
   color: #b8b9c2;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   outline: none;
 }
@@ -933,7 +934,7 @@
   flex-wrap: wrap;
 }
 .tv-subpane-legend-left span {
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e88;
   padding: 1px 5px;
   border-radius: 3px;
@@ -945,7 +946,7 @@
 }
 .tv-subpane-legend-left em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   color: #9bb4f0;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -989,7 +990,7 @@
 .tv-pane-link {
   color: #a6a8b4;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-pane-link:hover {
   color: #fff;
@@ -1006,7 +1007,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: #9698a4;
   margin-bottom: 4px;
 }
@@ -1033,7 +1034,7 @@
   align-items: baseline;
   justify-content: space-between;
   padding: 0 8px;
-  font-size: 10px;
+  font-size: 12px;
   color: #6e707a;
 }
 .tv-gauge-labels strong {
@@ -1049,13 +1050,13 @@
 .tv-gauge-meta {
   display: flex;
   gap: 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: #787a84;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-gauge-summary {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: #9e9fa9;
   line-height: 1.45;
   width: 100%;
@@ -1070,28 +1071,28 @@
 .market-data-curve-compare { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #26272d; border-radius: 6px; background: #141418; }
 .curve-compare-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .curve-compare-header h2 { margin: 0; font-size: 13px; font-weight: 600; color: #f0f0f2; }
-.curve-compare-header p { margin: 3px 0 0; font-size: 11px; color: #7e808a; }
+.curve-compare-header p { margin: 3px 0 0; font-size: 12px; color: #7e808a; }
 .curve-compare-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.curve-compare-controls button { height: 26px; padding: 0 9px; border-radius: 4px; border: 1px solid #2f3038; background: #1a1b21; color: #b8b9c2; font-size: 11px; line-height: 1; cursor: pointer; }
+.curve-compare-controls button { height: 26px; padding: 0 9px; border-radius: 4px; border: 1px solid #2f3038; background: #1a1b21; color: #b8b9c2; font-size: 12px; line-height: 1; cursor: pointer; }
 .curve-compare-controls button:hover:not(:disabled) { border-color: #4f515e; color: #fff; }
 .curve-compare-controls button.active { background: #262730; border-color: #555764; color: #f4f4f6; font-weight: 600; }
 .curve-compare-controls button:disabled { opacity: 0.45; cursor: not-allowed; }
 .curve-date-adder { display: inline-flex; align-items: center; gap: 6px; }
-.curve-date-adder input[type="date"] { height: 26px; padding: 0 8px; border-radius: 4px; border: 1px solid #2f3038; background: #121216; color: #e4e4e8; font-size: 11px; font-variant-numeric: tabular-nums; color-scheme: dark; outline: none; }
+.curve-date-adder input[type="date"] { height: 26px; padding: 0 8px; border-radius: 4px; border: 1px solid #2f3038; background: #121216; color: #e4e4e8; font-size: 12px; font-variant-numeric: tabular-nums; color-scheme: dark; outline: none; }
 .curve-date-adder input[type="date"]:focus-visible { border-color: #5a5c68; }
 .curve-compare-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.curve-compare-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #1a1b21; border: 1px solid #2a2b33; font-size: 11px; color: #d6d6dc; }
+.curve-compare-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #1a1b21; border: 1px solid #2a2b33; font-size: 12px; color: #d6d6dc; }
 .curve-compare-chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .curve-compare-chip b { font-weight: 600; }
 .curve-compare-chip span { color: #8c8e99; font-variant-numeric: tabular-nums; }
 .curve-compare-chip button { border: 0; background: transparent; color: #8c8e99; cursor: pointer; font-size: 13px; padding: 0 2px; line-height: 1; }
 .curve-compare-chip button:hover { color: #fff; }
-.curve-compare-notices { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border-left: 2px solid #8c7344; background: #191815; color: #c8b38a; font-size: 11px; }
+.curve-compare-notices { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border-left: 2px solid #8c7344; background: #191815; color: #c8b38a; font-size: 12px; }
 .curve-compare-table-wrap { overflow-x: auto; }
 .curve-compare-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .curve-compare-table th, .curve-compare-table td { padding: 6px 10px; border-bottom: 1px solid #202127; text-align: right; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .curve-compare-table th { color: #848692; font-family: inherit; font-weight: 500; background: #16171c; }
-.curve-compare-table th small { display: block; font-size: 10px; color: #686a74; font-weight: 400; }
+.curve-compare-table th small { display: block; font-size: 12px; color: #686a74; font-weight: 400; }
 .curve-compare-table th:first-child, .curve-compare-table td:first-child { text-align: left; }
 .curve-compare-table tbody tr { cursor: pointer; transition: background 0.12s; }
 .curve-compare-table tbody tr:hover { background: #1a1b21; }
@@ -1103,36 +1104,36 @@
 
 /* 顶栏预警铃铛与弹出列表 */
 .tv-alert-wrap { position: relative; }
-.tv-alert-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; margin-left: 5px; padding: 0 4px; border-radius: 999px; background: #c95b6e; color: #fff; font-size: 10px; font-weight: 700; }
+.tv-alert-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; margin-left: 5px; padding: 0 4px; border-radius: 999px; background: #c95b6e; color: #fff; font-size: 12px; font-weight: 700; }
 .tv-alert-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 260px; padding: 10px; border-radius: 8px; border: 1px solid #32333b; background: #16161b; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
-.tv-alert-popover header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #24252c; font-size: 11px; }
+.tv-alert-popover header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #24252c; font-size: 12px; }
 .tv-alert-popover header strong { color: #ececef; }
 .tv-alert-popover header a { color: #9ea0ac; text-decoration: none; }
 .tv-alert-popover header a:hover { color: #fff; }
-.tv-alert-popover p { margin: 8px 0 4px; font-size: 11px; color: #767882; text-align: center; }
+.tv-alert-popover p { margin: 8px 0 4px; font-size: 12px; color: #767882; text-align: center; }
 .tv-alert-popover ul { list-style: none; margin: 0; padding: 0; }
 .tv-alert-popover li { border-bottom: 1px solid #1f2026; }
 .tv-alert-popover li a { display: flex; flex-direction: column; gap: 2px; padding: 6px 2px; text-decoration: none; }
 .tv-alert-popover li strong { font-size: 12px; color: #ececef; }
-.tv-alert-popover li span { font-size: 10px; color: #787a84; }
+.tv-alert-popover li span { font-size: 12px; color: #787a84; }
 
 /* 预测仪表盘周期切换与历史胜率 */
 .tv-gauge-horizons { display: inline-flex; gap: 2px; }
-.tv-gauge-horizons button { height: 20px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: #787a84; font-size: 10px; cursor: pointer; }
+.tv-gauge-horizons button { height: 20px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: #787a84; font-size: 12px; cursor: pointer; }
 .tv-gauge-horizons button.active { background: #262730; color: #fff; font-weight: 600; }
 .tv-gauge-horizons button:disabled { opacity: 0.35; cursor: not-allowed; }
-.tv-gauge-diag { display: flex; gap: 8px; font-size: 10px; color: #8c8e99; padding: 3px 8px; border-radius: 4px; background: #1b1c22; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.tv-gauge-diag { display: flex; gap: 8px; font-size: 12px; color: #8c8e99; padding: 3px 8px; border-radius: 4px; background: #1b1c22; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .tv-gauge-diag b { color: #65c9b2; }
 
 /* 信用分位条 / 期货席位摘要 / 深度图容器 */
 .tv-depth-pane { padding: 10px 14px 12px; }
 .tv-percentile-strip { margin-bottom: 10px; padding: 8px 10px; border-radius: 5px; border: 1px solid #24252c; background: #15151a; }
-.tv-percentile-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 11px; color: #8c8e99; }
+.tv-percentile-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: #8c8e99; }
 .tv-percentile-meta strong { font-size: 14px; color: #f0f0f2; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-.tv-percentile-meta small { font-size: 10px; color: #6e707a; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.tv-percentile-meta small { font-size: 12px; color: #6e707a; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .tv-percentile-track { height: 6px; border-radius: 999px; background: #22232b; overflow: hidden; }
 .tv-percentile-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #65c9b2, #d6a45b); }
-.tv-ranking-summary { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 7px 14px; border-bottom: 1px solid #1f2026; font-size: 11px; color: #8c8e99; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.tv-ranking-summary { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 7px 14px; border-bottom: 1px solid #1f2026; font-size: 12px; color: #8c8e99; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .tv-ranking-summary b { color: #f0f0f2; }
 
 
@@ -1162,7 +1163,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: #b4b6c0;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -1177,7 +1178,7 @@
   color: #ffffff;
 }
 .tv-curve-chip-term {
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e8a;
   font-weight: 600;
 }
@@ -1185,12 +1186,12 @@
   color: #d8d9e0;
 }
 .tv-curve-chip strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .tv-curve-chip em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-curve-ticker-spreads {
   display: inline-flex;
@@ -1204,7 +1205,7 @@
   border: 1px solid #26272f;
   background: #16161b;
   color: #848692;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -1224,7 +1225,7 @@
   overflow-x: auto;
 }
 .tv-horizon-label {
-  font-size: 10px;
+  font-size: 12px;
   color: #6e707a;
   white-space: nowrap;
 }
@@ -1238,13 +1239,13 @@
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-horizon-cell em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: #767884;
 }
 .tv-horizon-cell strong {
@@ -1268,13 +1269,13 @@
   border: 1px solid #5c4b2c;
   background: #221d14;
   color: #e7b66f;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-factor-pin-pill button {
   border: 0;
   background: transparent;
   color: #d6a45b;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   padding: 0 2px;
 }
@@ -1290,7 +1291,7 @@
   border: 0;
   background: transparent;
   color: #d6a45b;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   padding: 0;
 }
@@ -1330,7 +1331,7 @@
   border: 0;
   background: transparent;
   color: #d8d9e0;
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 2px;
   cursor: pointer;
   text-align: left;
@@ -1364,7 +1365,7 @@
   width: 30px;
   text-align: right;
   color: #8c8e99;
-  font-size: 10px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-factor-detail-btn {
@@ -1374,7 +1375,7 @@
   border-radius: 4px;
   background: transparent;
   color: #7c7e88;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1411,7 +1412,7 @@
   border-radius: 3px;
   background: transparent;
   color: #848692;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-mini-tabs button.active {
@@ -1424,14 +1425,14 @@
   border-radius: 4px;
   border: 1px solid #2c2d36;
   background: #17181e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .tv-review-link {
   margin-left: auto;
   color: #9ea0ac;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-review-link:hover {
   color: #fff;
@@ -1451,7 +1452,7 @@
   background: #141418;
 }
 .tv-review-stat span {
-  font-size: 10px;
+  font-size: 12px;
   color: #787a84;
 }
 .tv-review-stat strong {
@@ -1466,7 +1467,7 @@
   overflow-x: auto;
 }
 .tv-forecast-tape-label {
-  font-size: 10px;
+  font-size: 12px;
   color: #767884;
   white-space: nowrap;
 }
@@ -1485,7 +1486,7 @@
   border: 1px solid #262730;
   background: #16171c;
   text-decoration: none;
-  font-size: 10px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: nowrap;
 }
@@ -1530,7 +1531,7 @@
   text-decoration: underline;
 }
 .tv-exposure-meta {
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -1539,7 +1540,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: #8e909b;
   padding-top: 4px;
   border-top: 1px solid #202128;
@@ -1561,7 +1562,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #c8cad4;
 }
 .tv-exposure-holdings li span {
@@ -1571,7 +1572,7 @@
 }
 .tv-exposure-holdings li em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -1594,7 +1595,7 @@
   border: 1px solid #2b2c34;
   background: #16171c;
   color: #a6a8b4;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-back-overview-btn:hover {
@@ -1645,7 +1646,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: #d4d5de;
   cursor: pointer;
   padding: 3px 4px;
@@ -1704,7 +1705,7 @@
   border: 0;
   background: #17181e;
   color: #b4b6c0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1722,7 +1723,7 @@
 }
 .tv-quote-empty {
   padding: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: #6e707a;
   text-align: center;
 }
@@ -1737,7 +1738,7 @@
   border-radius: 4px;
   background: transparent;
   color: #d6d7e0;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   text-align: left;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -1762,7 +1763,7 @@
 }
 .tv-quote-row em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   min-width: 52px;
   text-align: right;
 }
@@ -1784,7 +1785,7 @@
   border-radius: 3px;
   background: transparent;
   color: #848692;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-intel-subtabs button:hover {
@@ -1807,7 +1808,7 @@
   border: 1px solid #262730;
   background: #15151a;
   color: #8c8e99;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-intel-filter-row button.active {
@@ -1821,7 +1822,7 @@
   border-radius: 4px;
   background: #16161b;
   color: #848692;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .tv-report-excerpt {
@@ -1845,7 +1846,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: #8c8e99;
   padding: 5px 8px;
   border-radius: 5px;
@@ -1868,7 +1869,7 @@
 }
 .tv-inline-ai-empty p {
   margin: 4px 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: #848692;
   line-height: 1.45;
 }
@@ -1884,7 +1885,7 @@
   border: 1px solid #262730;
   background: #15151a;
   color: #c8cad4;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -1914,7 +1915,7 @@
 .tv-inline-hint {
   color: #848692;
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-inline-msg-actions {
   margin-top: 6px;
@@ -1930,7 +1931,7 @@
   border: 1px solid #32333d;
   background: #1c1d24;
   color: #c8cad4;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-inline-msg-actions button:hover:not(:disabled) {
@@ -1967,7 +1968,7 @@
   border-radius: 5px;
   background: #2a2b34;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-inline-ai-form button:hover:not(:disabled) {
@@ -2003,7 +2004,7 @@
   border: 1px solid #2e2f37;
   background: #141418;
   color: #ececef;
-  font-size: 11px;
+  font-size: 12px;
   outline: none;
 }
 .tv-screener-input:focus {
@@ -2012,7 +2013,7 @@
 .tv-screener-count,
 .tv-cal-legend {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: #7c7e88;
 }
 .tv-inline-action-btn {
@@ -2022,7 +2023,7 @@
   border: 1px solid #30313a;
   background: #1a1b22;
   color: #b4b6c0;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-inline-action-btn:hover {
@@ -2033,7 +2034,7 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: #848692;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -2052,11 +2053,11 @@
   border: 1px solid #594426;
   background: #211b13;
   color: #e7b66f;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-cal-title {
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #ececef;
   line-height: 22px;
@@ -2068,7 +2069,7 @@
 }
 .tv-cal-weekday {
   text-align: center;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
   padding-bottom: 2px;
 }
@@ -2098,11 +2099,11 @@
   background: #1c1d24;
 }
 .tv-cal-day {
-  font-size: 10px;
+  font-size: 12px;
   color: #7a7c86;
 }
 .tv-cal-cell strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .tv-cal-dot {
@@ -2147,7 +2148,7 @@
   border: 1px solid #2e2f38;
   background: #101014;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   outline: none;
 }
 .tv-compare-popover-head input:focus {
@@ -2163,7 +2164,7 @@
 }
 .tv-compare-group-label {
   padding: 4px 7px 2px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: #747682;
 }
@@ -2178,7 +2179,7 @@
   border-radius: 4px;
   background: transparent;
   color: #d4d5de;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   text-align: left;
 }
@@ -2196,7 +2197,7 @@
 }
 .tv-compare-option em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-compare-option.active em {
@@ -2205,7 +2206,7 @@
 .tv-compare-popover-foot {
   padding: 6px 9px;
   border-top: 1px solid #22232b;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
   background: #121216;
 }
@@ -2219,7 +2220,7 @@
   border: 1px solid #2d2e38;
   background: #181920;
   color: #d6d7e0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-compare-chip i {
   width: 7px;
@@ -2314,7 +2315,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: #848692;
   padding-bottom: 12px;
   margin-bottom: 14px;
@@ -2392,7 +2393,7 @@
   font-weight: 500;
 }
 .tv-doc-ref-list small {
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 
@@ -2407,7 +2408,7 @@
   border-bottom: 1px solid #24252c;
 }
 .tv-alert-quick-title {
-  font-size: 11px;
+  font-size: 12px;
   color: #a6a8b4;
 }
 .tv-alert-quick-row {
@@ -2422,7 +2423,7 @@
   border: 1px solid #2e2f38;
   background: #101014;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 6px;
   outline: none;
 }
@@ -2441,7 +2442,7 @@
   border-radius: 4px;
   background: #2b2c36;
   color: #f0f0f2;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-alert-quick-row button:hover:not(:disabled) {
@@ -2452,7 +2453,7 @@
   cursor: not-allowed;
 }
 .tv-alert-feedback {
-  font-size: 10px;
+  font-size: 12px;
   color: #65c9b2;
 }
 
@@ -2482,19 +2483,19 @@
 }
 .tv-scenario-head em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #65c9b2;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-scenario-card p {
   margin: 0;
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.5 !important;
   color: #c8cad4 !important;
 }
 .tv-scenario-card small {
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-ust-curve-box {
@@ -2513,7 +2514,7 @@
   border: 1px solid #594426;
   background: #211b13;
   color: #e7b66f;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-sync-pill {
   padding: 1px 7px;
@@ -2521,7 +2522,7 @@
   border: 1px solid #35584e;
   background: #14221e;
   color: #65c9b2;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 
@@ -2567,13 +2568,13 @@
   padding: 1px 4px;
   border-radius: 3px;
   background: #202129;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-inline-md table {
   width: 100%;
   border-collapse: collapse;
   margin: 6px 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-inline-md th,
 .tv-inline-md td {
@@ -2598,7 +2599,7 @@
   border-radius: 4px;
   background: #17181e;
   color: #9ea0ac;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-pane-collapse-btn:hover {
@@ -2613,7 +2614,7 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: #7e808c;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -2628,7 +2629,7 @@
   border: 1px solid #2b2c35;
   background: #17181e;
   color: #c8cad4;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-pager-btns button:hover:not(:disabled) {
@@ -2689,24 +2690,109 @@
   border: 1px solid #353744;
   background: #1c1d25;
   color: #e4e4ea;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* ── 收益日历按日复盘双栏 ── */
 .tv-cal-split {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.15fr);
+  grid-template-columns: minmax(340px, 1.05fr) minmax(320px, 1.15fr);
   gap: 12px;
   align-items: start;
+}
+.tv-cal-cell.is-today {
+  border-color: #7c6236;
 }
 .tv-cal-cell.is-selected {
   border-color: #65c9b2;
   background: #172320;
 }
 .tv-cal-counts {
-  font-size: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
   color: #7c7e8a;
-  line-height: 1.1;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.tv-cal-counts .is-bull {
+  color: #e48394;
+}
+.tv-cal-counts .is-bear {
+  color: #65c9b2;
+}
+.tv-cal-show-all {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid #2e303a;
+  background: #17181f;
+  color: #c8cad4;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tv-cal-show-all:hover {
+  border-color: #4f5260;
+  color: #ffffff;
+}
+.tv-pane-footnote {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7c7e88;
+}
+.tv-review-stat small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #7c7e88;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.tv-net-bar-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+.tv-net-bar-track {
+  display: inline-block;
+  width: 56px;
+  height: 5px;
+  border-radius: 999px;
+  background: #23242c;
+  overflow: hidden;
+}
+.tv-net-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #6f8cff;
+}
+.tv-net-bar-track i.is-up {
+  background: #f7768e;
+}
+.tv-net-bar-track i.is-down {
+  background: #65c9b2;
+}
+.tv-table-action-btn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid #2f313b;
+  background: #181920;
+  color: #c8cad4;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tv-table-action-btn:hover {
+  border-color: #545768;
+  color: #ffffff;
+}
+.tv-terminal-context-wrap {
+  padding: 6px 12px 0;
+  background: #111115;
 }
 .tv-cal-detail {
   padding: 10px 12px;
@@ -2730,7 +2816,7 @@
   border-radius: 4px;
   border: 1px solid #24252e;
   background: #17181e;
-  font-size: 10px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .tv-cal-yield-chip em {
@@ -2748,7 +2834,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-cal-factor-tag {
@@ -2757,7 +2843,7 @@
   border: 1px solid #2c2d37;
   background: #181920;
   color: #d4d5de;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-cal-factor-tag:hover {
@@ -2783,7 +2869,7 @@
   border-radius: 4px;
   background: #16171d;
   color: #dcdde4;
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
@@ -2798,14 +2884,14 @@
   white-space: nowrap;
 }
 .tv-cal-news-list small {
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e88;
   white-space: nowrap;
 }
 .tv-cal-align {
   padding: 1px 5px;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 .tv-cal-align.is-supporting {
@@ -2858,7 +2944,7 @@
   color: #e4e5ec;
 }
 .tv-macro-compare-head small {
-  font-size: 11px;
+  font-size: 12px;
   color: #7c7e88;
 }
 .tv-macro-compare-side {
@@ -2882,7 +2968,7 @@
   border: 1px solid #272832;
   background: #181920;
   color: #9ea0ac;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-macro-domain-tabs button:hover {
@@ -2934,7 +3020,7 @@
 }
 .tv-macro-pick-row b {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: #dcdee6;
   overflow: hidden;
@@ -2943,13 +3029,13 @@
 }
 .tv-macro-pick-row small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
 }
 
 /* ── 研究分析迁移：预测诊断（校准度图 + 置信度分档） ── */
 .tv-review-ci {
-  font-size: 11px;
+  font-size: 12px;
   color: #8c8e9a;
   font-family: ui-monospace, Consolas, monospace;
 }
@@ -2960,7 +3046,7 @@
   border: 1px solid #4d3524;
   background: #221914;
   color: #f3b583;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .tv-forecast-diag-grid {
@@ -2988,7 +3074,7 @@
   color: #e2e3ea;
 }
 .tv-forecast-diag-head small {
-  font-size: 10px;
+  font-size: 12px;
   color: #7b7d88;
 }
 
@@ -3008,7 +3094,7 @@
   gap: 6px;
 }
 .tv-drawer-date-tag {
-  font-size: 11px;
+  font-size: 12px;
   color: #9ea0ac;
   font-family: ui-monospace, Consolas, monospace;
 }
@@ -3033,7 +3119,7 @@
   font-size: 14px;
 }
 .tv-drawer-hero-top span {
-  font-size: 11px;
+  font-size: 12px;
   color: #9ea0ac;
   font-family: ui-monospace, Consolas, monospace;
 }
@@ -3056,7 +3142,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #9698a4;
 }
 .tv-drawer-prob-meta em {
@@ -3068,7 +3154,7 @@
 }
 .tv-cond-block small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #8b8d9a;
   margin-bottom: 3px;
 }
@@ -3096,7 +3182,7 @@
 }
 .tv-drawer-driver-head em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-drawer-driver-item p {
   margin: 0;
@@ -3115,7 +3201,7 @@
   border-radius: 4px;
   background: #1b1d26;
   color: #8fb4f4;
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 7px;
   cursor: pointer;
 }
@@ -3168,7 +3254,7 @@
   color: #ececef;
 }
 .tv-capability-badge {
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -3184,14 +3270,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: #828490;
   margin-bottom: 5px;
 }
 .tv-capability-blockers {
   margin: 5px 0 0;
   padding-left: 16px;
-  font-size: 11px;
+  font-size: 12px;
   color: #9a9ca8;
   line-height: 1.5;
 }
@@ -3204,7 +3290,7 @@
 .tv-capability-selects .tv-tool-select {
   flex: 1;
   min-width: 96px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ── 7日迷你趋势折线 + 终端内一键关注 ── */
@@ -3222,7 +3308,7 @@
 }
 .tv-mini-spark-empty {
   color: #5e606b;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-wl-badge {
   display: inline-flex;
@@ -3232,7 +3318,7 @@
   border: 1px solid #2b4a3e;
   background: #14241e;
   color: #65c9b2;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .tv-wl-btn {
@@ -3278,11 +3364,11 @@
   gap: 4px;
 }
 .tv-drawer-hc-head b {
-  font-size: 11px;
+  font-size: 12px;
   color: #ececef;
 }
 .tv-drawer-hc-head small {
-  font-size: 9px;
+  font-size: 12px;
   color: #777985;
 }
 .tv-drawer-horizon-card strong {
@@ -3292,7 +3378,7 @@
 .tv-drawer-hc-probs {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   color: #9b9da9;
   font-family: ui-monospace, Consolas, monospace;
 }
@@ -3300,7 +3386,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 10px;
+  font-size: 12px;
   padding-top: 3px;
   border-top: 1px solid #22232c;
 }
@@ -3335,7 +3421,7 @@
   grid-template-columns: 54px 1fr 44px;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-review-bar-row span {
   color: #8c8e9a;
@@ -3364,7 +3450,7 @@
   background: #6a6d7b;
 }
 .tv-review-verdict {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: #c5c7d2;
   border-left: 2px solid #2e303c;
@@ -3372,7 +3458,7 @@
 }
 .tv-review-footnote {
   margin: 8px 0 0;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
   line-height: 1.5;
 }
@@ -3408,7 +3494,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: #8f929f;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-alert-tabs button:hover {
@@ -3423,7 +3509,7 @@
 }
 .tv-alert-notice {
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: #65c9b2;
   background: #14241e;
   border-bottom: 1px solid #233b33;
@@ -3435,7 +3521,7 @@
 .tv-alert-empty {
   padding: 16px 12px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: #7c7e8a;
   text-align: center;
 }
@@ -3465,7 +3551,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-alert-item-top strong {
   color: #ececef;
@@ -3474,13 +3560,13 @@
   gap: 5px;
 }
 .tv-alert-item-top span {
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
   font-family: ui-monospace, Consolas, monospace;
 }
 .tv-alert-cur-tag {
   font-style: normal;
-  font-size: 9px;
+  font-size: 12px;
   padding: 1px 4px;
   border-radius: 3px;
   background: #182a25;
@@ -3489,7 +3575,7 @@
 }
 .tv-alert-items p {
   margin: 4px 0 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: #b8bac4;
   line-height: 1.45;
 }
@@ -3504,7 +3590,7 @@
   gap: 6px;
 }
 .tv-alert-item-foot small {
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
 }
 .tv-alert-item-actions {
@@ -3513,7 +3599,7 @@
   gap: 8px;
 }
 .tv-alert-item-foot a {
-  font-size: 11px;
+  font-size: 12px;
   color: #8fb4f4;
   text-decoration: none;
 }
@@ -3522,7 +3608,7 @@
   border-radius: 4px;
   background: #1c1d26;
   color: #d0d2dc;
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px 7px;
   cursor: pointer;
 }
@@ -3533,7 +3619,7 @@
 .tv-alert-hint {
   display: block;
   margin-top: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: #70727c;
   line-height: 1.4;
 }
@@ -3575,7 +3661,7 @@
 }
 .tv-wl-open-btn strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: #e4e5ec;
   overflow: hidden;
@@ -3585,7 +3671,7 @@
 .tv-wl-open-btn span {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e8a;
 }
 .tv-wl-open-btn em {
@@ -3642,14 +3728,14 @@
   color: #e2e3ea;
 }
 .tv-pf-box-head small {
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e8a;
 }
 .tv-pf-board-badge {
   display: inline-block;
   margin-left: 5px;
   font-style: normal;
-  font-size: 9px;
+  font-size: 12px;
   padding: 1px 4px;
   border-radius: 3px;
   background: #162924;
@@ -3669,7 +3755,7 @@
   grid-template-columns: 76px 1fr 42px;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-pf-alloc-bars span {
   color: #b4b6c2;
@@ -3702,7 +3788,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-pf-cov-grid b {
@@ -3733,11 +3819,11 @@
   margin-bottom: 3px;
 }
 .tv-pf-risk-top b {
-  font-size: 11px;
+  font-size: 12px;
   color: #e2e3ea;
 }
 .tv-pf-risk-lvl {
-  font-size: 9px;
+  font-size: 12px;
   padding: 1px 5px;
   border-radius: 3px;
   white-space: nowrap;
@@ -3756,7 +3842,7 @@
 }
 .tv-pf-risk-list p {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: #9698a4;
 }
@@ -3786,11 +3872,11 @@
   border: 1px solid #2c2d38;
   background: #171820;
   color: #ececef;
-  font-size: 11px;
+  font-size: 12px;
   font-family: ui-monospace, Consolas, monospace;
 }
 .tv-pf-shock-unit {
-  font-size: 11px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-pf-scenario-out {
@@ -3811,7 +3897,7 @@
 }
 .tv-pf-ccy-card span {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
 }
 .tv-pf-ccy-card b {
@@ -3828,7 +3914,7 @@
 }
 .tv-pf-runs small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7e8a;
   margin-bottom: 4px;
 }
@@ -3844,7 +3930,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   color: #a2a4b0;
   padding: 3px 6px;
   border-radius: 4px;
@@ -3886,7 +3972,7 @@
   align-items: center;
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
 }
 .tv-pf-mode-badge.is-sim {
@@ -3924,7 +4010,7 @@
   border-radius: 5px;
   background: #171820;
   color: #c2c4ce;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
@@ -3965,7 +4051,7 @@
   border: 1px solid #2b2c38;
   background: #14151b;
   color: #ececef;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-strategy-quick-form input:focus {
   outline: none;
@@ -3977,7 +4063,7 @@
   border: 1px solid #35584e;
   background: #172b25;
   color: #8ee2cf;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -3995,7 +4081,7 @@
   align-items: center;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -4037,7 +4123,7 @@
 }
 .tv-st-metric-card span {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #848692;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4067,13 +4153,13 @@
   display: block;
   margin-top: 2px;
   font-style: normal;
-  font-size: 9px;
+  font-size: 12px;
   color: #f3b583;
 }
 .tv-st-code-pre {
   max-height: 260px;
   overflow: auto;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   background: #0f1014 !important;
   border: 1px solid #242530;
@@ -4100,7 +4186,7 @@
   border-radius: 6px;
   background: #14151a;
   color: #e6e7ec;
-  font-size: 11px;
+  font-size: 12px;
   outline: none;
 }
 .tv-side-search-bar input::placeholder {
@@ -4136,24 +4222,41 @@
   position: relative;
 }
 .tv-event-item .tv-event-main-btn {
-  padding-right: 52px;
+  padding: 9px 6px 10px;
 }
-.tv-event-ask-btn {
+.tv-event-item:has(.tv-event-ask-btn) .tv-event-main-btn small {
+  display: block;
+  padding-right: 68px;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-event-item:has(.tv-event-ask-btn) .tv-event-main-btn:not(:has(small)) {
+  padding-bottom: 36px;
+}
+.tv-event-list li .tv-event-ask-btn {
   position: absolute;
-  right: 8px;
+  right: 6px;
   bottom: 8px;
-  height: 22px;
-  padding: 0 7px;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 9px;
   border: 1px solid #353742;
-  border-radius: 5px;
+  border-radius: 6px;
   background: #191a20;
-  color: #b7bac4;
-  font-size: 10px;
+  color: #c2c5d0;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   z-index: 2;
 }
-.tv-event-ask-btn:hover {
+.tv-event-list li .tv-event-ask-btn:hover {
   border-color: #5a5e6d;
   background: #252730;
   color: #fff;
@@ -4166,7 +4269,7 @@
   border-radius: 6px;
   background: transparent;
   color: #9b9ea9;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-load-more-btn:hover {
@@ -4185,13 +4288,13 @@
   border-radius: 8px;
   background: #191a20;
   color: #e6e7ec;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 550;
   cursor: pointer;
 }
 .tv-signal-ask-btn small {
   color: #8f939e;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 .tv-signal-ask-btn:hover {
@@ -4217,16 +4320,16 @@
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-inline-charts .chat-inline-chart-head strong {
   color: #e6e7ec;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .tv-inline-charts .chat-inline-chart-head small {
   display: block;
   color: #858894;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-inline-charts .chat-inline-chart-actions {
   display: inline-flex;
@@ -4239,7 +4342,7 @@
   border-radius: 4px;
   background: #1b1c22;
   color: #c5c8d2;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-inline-charts .chat-inline-table-wrap {
@@ -4249,7 +4352,7 @@
 .tv-inline-charts .chat-inline-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-inline-charts .chat-inline-table th,
 .tv-inline-charts .chat-inline-table td {
@@ -4267,7 +4370,7 @@
 }
 .tv-inline-pill-label {
   color: #7c808c;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-inline-pill {
   display: inline-flex;
@@ -4279,7 +4382,7 @@
   border-radius: 999px;
   background: #181920;
   color: #d2d5de;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4291,7 +4394,7 @@
   border-radius: 4px;
   background: #272932;
   color: #b4b8c4;
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
 }
 .tv-inline-pill span {
@@ -4309,7 +4412,7 @@
   border: 1px solid #353742;
   border-radius: 8px;
   background: #16171d;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tv-inline-web-head {
   display: flex;
@@ -4319,7 +4422,7 @@
 }
 .tv-inline-web-head strong {
   color: #eceef2;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .tv-inline-web-head button {
@@ -4336,17 +4439,17 @@
   gap: 8px;
   margin-top: 5px;
   color: #858894;
-  font-size: 10px;
+  font-size: 12px;
 }
 .tv-inline-web-card p {
   margin: 6px 0 8px;
   color: #b4b7c2;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .tv-inline-web-card a {
   color: #d6d9e2;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
 }
 
@@ -4385,7 +4488,7 @@
   border-radius: 5px;
   background: #17181d;
   color: #cfd1da;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -4410,7 +4513,7 @@
   border-radius: 4px;
   background: transparent;
   color: #8c8f9b;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -4488,7 +4591,7 @@
   background: #16171d;
   color: #b7bac6;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-zoom-controls button:hover {
@@ -4634,7 +4737,7 @@
 .tv-sd-name {
   display: block;
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #858894;
 }
 .tv-sd-price-row {
@@ -4666,7 +4769,7 @@
   color: #9b9ea9;
 }
 .tv-sd-date {
-  font-size: 10px;
+  font-size: 12px;
   color: #777a86;
 }
 .tv-sd-meter {
@@ -4680,12 +4783,12 @@
 }
 .tv-sd-meter-labels small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #7b7e8a;
 }
 .tv-sd-meter-labels b {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   color: #d6d8e0;
 }
 .tv-sd-meter-track {
@@ -4712,7 +4815,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #e4e6ee;
 }
@@ -4720,7 +4823,7 @@
   border: 0;
   background: transparent;
   color: #9ea2b0;
-  font-size: 10.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-sd-kf-head button:hover {
@@ -4728,7 +4831,7 @@
 }
 .tv-sd-keyfacts p {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: #adb0bc;
 }
@@ -4737,7 +4840,7 @@
   border: 0;
   background: transparent;
   color: #d8dae3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   cursor: pointer;
 }
@@ -4780,7 +4883,7 @@
   height: 17px;
 }
 .tv-rail-btn span {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
 }
 .tv-rail-btn:hover {
@@ -4826,7 +4929,7 @@
   padding: 8px 10px;
   border-bottom: 1px solid #282a33;
   background: #14151a;
-  font-size: 11px;
+  font-size: 12px;
   color: #a6a9b6;
 }
 .tv-event-popover-head strong {
@@ -4845,7 +4948,7 @@
   border-radius: 5px;
   background: #1d1f27;
   color: #d8dae3;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tv-event-popover-ai:hover {
@@ -4903,7 +5006,7 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: #848894;
 }
 .tv-event-popover-meta time {
@@ -4913,7 +5016,7 @@
 .tv-ep-dir {
   padding: 1px 5px;
   border-radius: 3px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .tv-ep-dir.is-pos {
@@ -4930,18 +5033,463 @@
 }
 .tv-event-popover-list strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 550;
   line-height: 1.45;
   color: #eceef3;
 }
 .tv-event-popover-list p {
   margin: 4px 0 0;
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: #8f939f;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ============================================================
+   多资产投研看板：功能控件与按键尺寸升级（常规按钮 30–34px，清零 <12px 小字）
+   ============================================================ */
+.tv-toolbar {
+  height: auto;
+  min-height: 46px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  gap: 8px;
+}
+.tv-toolbar-left,
+.tv-toolbar-right {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tv-symbol {
+  font-size: 14px;
+}
+.tv-back-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.tv-asset-pills {
+  padding: 3px;
+  border-radius: 8px;
+}
+.tv-asset-pills button {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tv-tenor-strip {
+  gap: 3px;
+}
+.tv-tenor-strip button {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tv-tool-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.tv-tool-select {
+  height: 32px;
+  max-width: 190px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.tv-legend-title {
+  font-size: 13.5px;
+}
+.tv-legend-value {
+  font-size: 18px;
+}
+.tv-legend-chg {
+  font-size: 13px;
+}
+.tv-chart-legend small {
+  font-size: 12px;
+}
+.tv-chart-footer {
+  height: 40px;
+  padding: 0 14px;
+}
+.tv-range-strip {
+  gap: 4px;
+}
+.tv-range-strip button {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.tv-zoom-controls {
+  gap: 4px;
+}
+.tv-zoom-controls button {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.tv-footer-meta {
+  font-size: 12px;
+}
+
+/* 底部抽屉与数据表 */
+.market-workspace.tv-terminal-host .tv-lower-pane.is-collapsed {
+  height: 42px;
+}
+.tv-pane-head {
+  min-height: 42px;
+  padding: 6px 14px;
+}
+.tv-pane-head strong {
+  font-size: 13.5px;
+}
+.tv-pane-head span,
+.tv-pane-link {
+  font-size: 12px;
+}
+.tv-lower-tabs {
+  gap: 5px;
+}
+.tv-lower-tabs button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tv-pane-collapse-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.tv-table {
+  font-size: 13px;
+}
+.tv-table th {
+  font-size: 12px;
+  padding: 9px 14px;
+}
+.tv-table td {
+  padding: 9px 14px;
+}
+.tv-table td small {
+  font-size: 12px;
+}
+
+/* 右侧 52px 图标轨 + 检查面板 */
+.tv-icon-rail {
+  width: 52px;
+  gap: 6px;
+  padding: 10px 0;
+}
+.tv-rail-btn {
+  width: 44px;
+  height: 46px;
+  gap: 3px;
+  border-radius: 8px;
+}
+.tv-rail-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.tv-rail-btn span {
+  font-size: 12px;
+}
+.tv-inspector-head {
+  height: 42px;
+  padding: 0 12px;
+}
+.tv-inspector-head strong {
+  font-size: 13.5px;
+}
+.tv-inspector-close {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+.tv-inspector-tabs button {
+  height: 40px;
+  font-size: 13px;
+}
+
+/* 面板内部子标签、按钮、输入框与弹层 */
+.tv-mini-tabs button,
+.tv-intel-subtabs button,
+.tv-compact-board-tabs button {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+.tv-intel-filter-row button,
+.tv-gauge-horizons button,
+.tv-inline-msg-actions button,
+.tv-inline-action-btn,
+.tv-pager-btns button,
+.tv-event-ask-btn,
+.tv-event-popover-ai,
+.tv-inline-charts .chat-inline-chart-actions button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.tv-back-overview-btn,
+.market-preset-links button,
+.curve-compare-controls button,
+.curve-date-adder input[type="date"],
+.tv-screener-input,
+.tv-alert-quick-row select,
+.tv-alert-quick-row input,
+.tv-alert-quick-row button {
+  height: 32px;
+  font-size: 12.5px;
+}
+.tv-factor-detail-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+.tv-event-popover-close {
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+}
+.tv-event-popover {
+  width: 348px;
+}
+.tv-event-popover-head,
+.tv-event-popover-meta,
+.tv-ep-dir {
+  font-size: 12px;
+}
+.tv-event-popover-list strong {
+  font-size: 13px;
+}
+.tv-event-item .tv-event-main-btn {
+  padding-right: 6px;
+}
+.tv-load-more-btn {
+  height: 34px;
+  font-size: 12.5px;
+}
+.tv-ai-tab-form textarea {
+  font-size: 13.5px;
+}
+.tv-ai-tab-actions button {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.tv-ai-quick-prompts button {
+  padding: 9px 11px;
+  font-size: 12.5px;
+}
+.tv-range-popover-input input {
+  height: 32px;
+  font-size: 13px;
+}
+.tv-range-popover-input button {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+.tv-sd-name,
+.tv-sd-date,
+.tv-sd-meter-labels small,
+.tv-sd-meter-labels b,
+.tv-sd-kf-head,
+.tv-sd-kf-head button,
+.tv-sd-keyfacts p,
+.tv-sd-ask-link,
+.tv-event-row-top,
+.tv-event-list li small,
+.tv-scope-note,
+.tv-metric-row span,
+.tv-method-copy,
+.tv-subhead,
+.tv-link-list li span,
+.tv-ai-context-chip,
+.tv-ai-context-chip small,
+.tv-ai-tab-actions small,
+.tv-ai-quick-prompts > span,
+.tv-gauge-head,
+.tv-gauge-labels,
+.tv-subpane-legend-left span,
+.tv-subpane-legend-left em,
+.tv-inline-pill,
+.tv-inline-pill em,
+.tv-inline-pill-label,
+.tv-inline-web-card,
+.tv-inline-web-meta,
+.tv-inline-web-card p,
+.tv-inline-web-card a,
+.tv-inline-charts .chat-inline-chart-head,
+.tv-inline-charts .chat-inline-chart-head small,
+.tv-inline-charts .chat-inline-table {
+  font-size: 12px;
+}
+.tv-event-list li strong,
+.tv-link-list li strong {
+  font-size: 13px;
+}
+
+/* ============================================================
+   右侧检查栏对齐与窄栏自适应修复（防 2/3 标签错位、多列溢出与激活条偏移）
+   ============================================================ */
+.tv-intel-subtabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 7px;
+}
+.tv-intel-subtabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-intel-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tv-intel-filter-row button {
+  flex: 0 1 auto;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.tv-hot-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tv-hot-controls .tv-intel-filter-row {
+  margin-bottom: 0;
+}
+.tv-hot-tabs {
+  flex: 1 1 180px;
+  gap: 4px;
+}
+.tv-hot-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 6px;
+}
+.tv-hot-days {
+  flex: none;
+  gap: 4px;
+}
+.tv-hot-days button {
+  padding: 0 8px;
+}
+.tv-inline-empty {
+  margin: 0;
+  padding: 12px 6px;
+  color: #7c7f8c;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 右侧功能轨激活条收进按钮左侧内边，避免与轨道分隔线重叠错位 */
+.tv-rail-btn {
+  border: 1px solid transparent;
+}
+.tv-rail-btn.active {
+  border-color: #3a3d4a;
+  background: #23252e;
+  color: #ffffff;
+}
+.tv-rail-btn.active::before {
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+}
+
+/* 原本面向底部宽抽屉的多列面板，在 316px 右侧检查栏内自动单列堆叠、去双层内边距 */
+.tv-inspector .tv-portfolio-dock {
+  padding: 0;
+}
+.tv-inspector .tv-forecast-review-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tv-inspector .tv-forecast-diag-grid,
+.tv-inspector .tv-review-bars-card,
+.tv-inspector .tv-pf-structure-grid,
+.tv-inspector .tv-pf-risk-grid,
+.tv-inspector .tv-scenario-grid,
+.tv-inspector .tv-macro-compare-pane {
+  grid-template-columns: 1fr;
+}
+.tv-inspector .tv-screener-bar,
+.tv-inspector .tv-portfolio-dock-head {
+  gap: 6px;
+}
+.tv-inspector .tv-screener-input {
+  width: 100%;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.tv-inspector .tv-screener-bar .tv-tool-select {
+  flex: 1 1 110px;
+  max-width: none;
+  min-width: 0;
+}
+.tv-inspector .tv-table th,
+.tv-inspector .tv-table td {
+  padding: 7px 10px;
+}
+.tv-inspector .tv-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px;
+}
+.tv-inspector .tv-empty-state button {
+  margin-left: 0;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.tv-quote-group-head {
+  min-height: 34px;
+  padding: 7px 10px;
+}
+.tv-quote-row {
+  min-height: 32px;
+  padding: 6px 8px;
+}
+.tv-factor-name {
+  flex: 0 0 92px;
+  width: 92px;
+}
+.tv-factor-score {
+  width: auto;
+  min-width: 36px;
+  white-space: nowrap;
 }

@@ -69,7 +69,7 @@ export function ImportHoldingsModal({ isOpen, onClose, onSubmit, onSuccess }: Pr
             </div>
           </fieldset>
         </div>
-        <div className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-[11px] leading-5 text-gray-500">
+        <div className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-xs leading-5 text-gray-500">
           <p>字段：bond_code、bond_name、asset_category、weight_pct、yield_pct、duration_years、note。</p>
           <p>权重使用百分数。任一数据行有误时整批不写入；替换模式也遵循这一规则。</p>
         </div>

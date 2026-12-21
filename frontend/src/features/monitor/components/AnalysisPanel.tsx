@@ -101,7 +101,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
 
       {/* B4: 模型分布饼图 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">模型分布</div>
+        <div className="text-xs text-gray-400 mb-1">模型分布</div>
         {data.model_distribution?.length > 0 ? (
           <ReactECharts option={pieOption} style={{ height: 160 }} opts={{ renderer: 'svg' }} />
         ) : (
@@ -111,7 +111,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
 
       {/* B5: 7日方向分布 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">7日分析方向分布</div>
+        <div className="text-xs text-gray-400 mb-1">7日分析方向分布</div>
         {data.direction_7d?.length > 0 ? (
           <ReactECharts option={directionBarOption} style={{ height: 150 }} opts={{ renderer: 'svg' }} />
         ) : (

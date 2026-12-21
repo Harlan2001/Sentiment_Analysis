@@ -540,7 +540,7 @@ export function TerminalAlertsPopover({
               {saving ? '...' : '添加'}
             </button>
           </div>
-          <small className="tv-alert-hint">自动加入关注列表，冷却 1 小时，仅用于研究提醒不触发自动交易。</small>
+          <small className="tv-alert-hint">自动加入关注列表，触发冷却 1 小时。</small>
         </form>
       )}
     </div>

@@ -24,7 +24,7 @@ export const StatusLight: React.FC<StatusLightProps> = ({ label, ok, detail }) =
     />
     <div>
       <span className="text-xs font-medium text-gray-200">{label}</span>
-      {detail && <span className="text-[10px] text-gray-400 ml-2">{detail}</span>}
+      {detail && <span className="text-xs text-gray-400 ml-2">{detail}</span>}
     </div>
   </div>
 )
@@ -52,7 +52,7 @@ const statusTextColors = {
 
 export const MetricCard: React.FC<MetricCardProps> = ({ label, value, status = 'normal', className = '' }) => (
   <div className={`rounded-lg border ${statusColors[status]} px-4 py-3 ${className}`}>
-    <div className="text-[11px] text-gray-400 font-medium truncate">{label}</div>
+    <div className="text-xs text-gray-400 font-medium truncate">{label}</div>
     <div className={`text-xl font-bold mt-0.5 ${statusTextColors[status]}`}>{value}</div>
   </div>
 )

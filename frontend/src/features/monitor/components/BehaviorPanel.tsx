@@ -324,7 +324,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
         <MetricCard label="今日活跃用户" value={stats?.active_users_today || 0} />
         <MetricCard label="今日会话数" value={stats?.sessions_today || 0} />
         <div className="rounded-lg border border-gray-700/50 bg-gray-800/40 px-4 py-3">
-          <div className="text-[11px] text-gray-400">7日平均停留</div>
+          <div className="text-xs text-gray-400">7日平均停留</div>
           <div className="text-xl font-bold text-white mt-0.5">
             {stats?.avg_duration_7d ? `${Math.round(stats.avg_duration_7d / 60)}min` : '—'}
           </div>
@@ -460,7 +460,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
               <div className="absolute top-full left-0 mt-1 z-50 bg-gray-800 border border-gray-600 rounded-lg p-3 shadow-xl">
                 <div className="flex gap-3">
                   <div>
-                    <div className="text-[11px] text-gray-400 mb-1">开始日期</div>
+                    <div className="text-xs text-gray-400 mb-1">开始日期</div>
                     <input
                       type="date"
                       value={dateStart}
@@ -469,7 +469,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                     />
                   </div>
                   <div>
-                    <div className="text-[11px] text-gray-400 mb-1">结束日期</div>
+                    <div className="text-xs text-gray-400 mb-1">结束日期</div>
                     <input
                       type="date"
                       value={dateEnd}
@@ -534,7 +534,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                       <td className="text-gray-300 py-1.5 px-2">{item.username}</td>
                       <td className="text-gray-400 py-1.5 px-2">{item.page_title || item.page_route}</td>
                       <td className="text-gray-300 py-1.5 px-2">
-                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-700/50">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700/50">
                           {actionLabel(item.action_type || 'page_enter')}
                         </span>
                       </td>

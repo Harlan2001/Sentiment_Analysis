@@ -33,24 +33,24 @@
 .market-must-read-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: 5px;
   background: #242424;
   border: 1px solid #343434;
   color: #e5e5e5;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .market-must-read-title strong {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--sw-color-text, #f0f0f0);
 }
 
 .market-must-read-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sw-color-text-tertiary, #757575);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -59,15 +59,16 @@
 .market-must-read-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .market-must-read-toggle {
+  min-height: 30px;
   border: 1px solid var(--sw-color-border, #2a2a2a);
   background: var(--sw-color-surface-2, #1d1d1d);
   color: var(--sw-color-text-secondary, #9ca3af);
-  font-size: 11px;
-  padding: 3px 8px;
+  font-size: 12px;
+  padding: 0 11px;
   border-radius: var(--sw-radius-sm, 6px);
   cursor: pointer;
   transition: color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease;
@@ -83,12 +84,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   background: #121212;
   border-bottom: 1px solid #222222;
-  font-size: 12px;
+  font-size: 13px;
   color: #b4b4bc;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .market-must-read-summary strong {
@@ -133,7 +134,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .market-must-read-rank {
@@ -144,7 +145,7 @@
 }
 
 .market-must-read-cat {
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
   color: #8e8e96;
@@ -152,9 +153,9 @@
 
 .market-must-read-card h3 {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--sw-color-text, #f0f0f0);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -167,7 +168,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sw-color-text-tertiary, #757575);
 }
 
@@ -184,9 +185,10 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 1px 7px;
+  min-height: 26px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   border: 1px solid #2e2e2e;
   background: #1a1a1a;
@@ -221,12 +223,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border-radius: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid #303030;
   background: #1d1d1d;
   color: #b4b4bc;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -250,11 +253,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 8px 11px;
   border-radius: 9px;
   border: 1px solid #303138;
   background: #151519;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #9ca3af;
 }
 
@@ -262,10 +265,10 @@
   border: none;
   background: none;
   color: #e5e5e5;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  padding: 0;
+  padding: 2px 4px;
   white-space: nowrap;
 }
 
@@ -278,7 +281,7 @@
   border-radius: 12px;
   border: 1px solid #303138;
   background: #111114;
-  padding: 9px 10px 10px;
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -292,7 +295,7 @@
 }
 
 .market-hot-themes-head strong {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: #c8c8d0;
 }
@@ -304,12 +307,13 @@
 }
 
 .market-hot-themes-tab {
+  min-height: 28px;
   border: 1px solid transparent;
   background: transparent;
   color: #74747d;
   border-radius: 6px;
-  padding: 2px 7px;
-  font-size: 10px;
+  padding: 0 9px;
+  font-size: 12px;
   cursor: pointer;
   transition: color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
@@ -328,7 +332,7 @@
 .market-hot-themes-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .market-hot-theme-row {
@@ -337,13 +341,14 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 36px;
   text-align: left;
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-radius: 7px;
   border: 1px solid #24252a;
   background: #141418;
   color: #dedee2;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   transition: background-color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease;
 }
@@ -357,7 +362,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: #7c7c86;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -367,7 +372,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 9.5px;
+  font-size: 12px;
   color: #62626b;
 }
 
@@ -379,7 +384,7 @@
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 14px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: 10px;
   border: 1px solid #303138;
   background: #131317;
@@ -393,7 +398,7 @@
 }
 
 .info-anomaly-label {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #86868f;
   letter-spacing: 0.02em;
@@ -403,12 +408,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
   border: 1px solid #2e2f36;
   background: #18181c;
   color: #dedee2;
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
@@ -438,13 +444,13 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px solid #34353c;
   background: #18181c;
   color: #b8b8c0;
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
   white-space: nowrap;
   transition: border-color var(--sw-duration-fast, 120ms) ease, color var(--sw-duration-fast, 120ms) ease;
@@ -456,12 +462,12 @@
 }
 
 .quick-switcher-trigger kbd {
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 4px;
   border: 1px solid #36373e;
   background: #111114;
   color: #86868f;
-  font-size: 10px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -509,7 +515,7 @@ dialog.quick-switcher-dialog::backdrop {
   border: none;
   outline: none;
   color: #f0f0f0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .quick-switcher-search input::placeholder {
@@ -531,13 +537,14 @@ dialog.quick-switcher-dialog::backdrop {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  min-height: 40px;
+  padding: 8px 12px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: #dedee2;
   text-align: left;
-  font-size: 12px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 
@@ -556,14 +563,14 @@ dialog.quick-switcher-dialog::backdrop {
 
 .quick-switcher-item-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #f0f0f0;
-  min-width: 58px;
+  min-width: 62px;
 }
 
 .quick-switcher-item-asset {
-  font-size: 11px;
+  font-size: 12px;
   color: #7c7c86;
 }
 
@@ -571,9 +578,9 @@ dialog.quick-switcher-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 9px 14px;
   border-top: 1px solid #242424;
   background: #121212;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #6e6e78;
 }
