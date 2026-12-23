@@ -125,7 +125,7 @@ export default function PolicyDocumentDetailPage() {
           {analysis ? (
             <div className="space-y-4">
               {/* 影响方向 + 依据（同屏，依据不可省） */}
-              <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+              <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-sm font-medium text-gray-400">对债市影响</h2>
                   {directionMeta && <span className={directionMeta.className}>{directionMeta.label}</span>}
@@ -143,7 +143,7 @@ export default function PolicyDocumentDetailPage() {
                     {analysis.domains.map((domain) => (
                       <span
                         key={domain}
-                        className="rounded border border-[#343434] px-2 py-0.5 text-xs text-gray-400"
+                        className="rounded border border-[#32415d] px-2 py-0.5 text-xs text-gray-400"
                       >
                         {domain}
                       </span>
@@ -153,13 +153,13 @@ export default function PolicyDocumentDetailPage() {
               </section>
 
               {/* 原文依据 */}
-              <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+              <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                 <h2 className="mb-3 text-sm font-medium text-gray-400">原文依据</h2>
                 {analysis.evidence?.length ? (
                   <ul className="space-y-3">
                     {analysis.evidence.map((item, index) => (
-                      <li key={index} className="rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-3">
-                        <p className="border-l-2 border-[#3d3d42] pl-3 text-xs leading-relaxed text-gray-300">
+                      <li key={index} className="rounded-lg border border-[#1f283b] bg-[#0f131c] p-3">
+                        <p className="border-l-2 border-[#32415d] pl-3 text-xs leading-relaxed text-gray-300">
                           {item.text}
                         </p>
                         {item.inference && (
@@ -174,14 +174,14 @@ export default function PolicyDocumentDetailPage() {
               </section>
 
               {analysis.summary && (
-                <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+                <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                   <h2 className="mb-3 text-sm font-medium text-gray-400">文件摘要</h2>
                   <p className="text-sm leading-relaxed text-gray-300">{analysis.summary}</p>
                 </section>
               )}
 
               {analysis.key_points?.length ? (
-                <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+                <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                   <h2 className="mb-3 text-sm font-medium text-gray-400">政策要点</h2>
                   <ul className="space-y-2">
                     {analysis.key_points.map((point, index) => (
@@ -201,12 +201,12 @@ export default function PolicyDocumentDetailPage() {
             </div>
           ) : document.status !== 'failed' ? (
             <div className="report-detail-state">
-              <div className="mb-3 h-7 w-7 animate-spin rounded-full border-2 border-gray-600 border-t-blue-400" />
+              <div className="mb-3 h-7 w-7 animate-spin rounded-full border-2 border-[#32415d] border-t-blue-400" />
               AI 正在解读中，请稍候…
             </div>
           ) : null}
 
-          <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5 mt-4">
+          <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5 mt-4">
             <h2 className="mb-3 text-sm font-medium text-gray-400">正文预览</h2>
             <pre className="max-h-[320px] overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-gray-400">
               {document.text_preview || '（无正文）'}

@@ -80,7 +80,7 @@ const EVENT_MARKER_THEME: Record<
   }
 > = {
   cgb: {
-    fill: '#151c1b',
+    fill: '#171e2d',
     border: '#4da894',
     text: '#c1ece1',
     hoverFill: '#1d2f2b',
@@ -89,7 +89,7 @@ const EVENT_MARKER_THEME: Record<
     areaBottom: 'rgba(101, 201, 178, 0.00)',
   },
   credit: {
-    fill: '#1f1a13',
+    fill: '#171e2d',
     border: '#c9964c',
     text: '#f2dbb4',
     hoverFill: '#2e2517',
@@ -98,7 +98,7 @@ const EVENT_MARKER_THEME: Record<
     areaBottom: 'rgba(214, 164, 91, 0.00)',
   },
   futures: {
-    fill: '#1c1a14',
+    fill: '#171e2d',
     border: '#b8a160',
     text: '#ece2c2',
     hoverFill: '#2c271a',
@@ -107,7 +107,7 @@ const EVENT_MARKER_THEME: Record<
     areaBottom: 'rgba(200, 178, 115, 0.00)',
   },
   ust: {
-    fill: '#151a24',
+    fill: '#1f283b',
     border: '#7c9ee0',
     text: '#d3e2fc',
     hoverFill: '#1d273b',
@@ -776,11 +776,11 @@ export function MarketAssetResearchView({
     if (lastVal !== null) {
       markLines.push({
         yAxis: lastVal,
-        lineStyle: { color: '#494b56', type: 'dashed', width: 1 },
+        lineStyle: { color: '#43577a', type: 'dashed', width: 1 },
         label: {
           show: true,
           position: 'end',
-          backgroundColor: '#2a2b32',
+          backgroundColor: '#28344c',
           color: '#f0f0f2',
           padding: [3, 6],
           borderRadius: 4,
@@ -793,7 +793,7 @@ export function MarketAssetResearchView({
     if (asset === 'futures') {
       markLines.push({
         yAxis: 1.0,
-        lineStyle: { color: '#565864', type: 'dotted', width: 1 },
+        lineStyle: { color: '#52688f', type: 'dotted', width: 1 },
         label: {
           show: true,
           position: 'insideStartTop',
@@ -904,8 +904,8 @@ export function MarketAssetResearchView({
                 : v.toFixed(3),
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#26272e' } },
-        splitLine: { lineStyle: { color: '#1b1c22' } },
+        axisLine: { show: true, lineStyle: { color: '#28344c' } },
+        splitLine: { lineStyle: { color: '#1f283b' } },
       },
     ]
     if (secondaryAxisItem) {
@@ -922,7 +922,7 @@ export function MarketAssetResearchView({
             secondaryAxisItem.unit === '%' ? `${v.toFixed(2)}%` : `${v}${secondaryAxisItem.unit}`,
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#26272e' } },
+        axisLine: { show: true, lineStyle: { color: '#28344c' } },
         splitLine: { show: false },
       })
     }
@@ -1023,6 +1023,7 @@ export function MarketAssetResearchView({
       animation: false,
       animationDuration: 0,
       animationDurationUpdate: 0,
+      toolbox: { show: false },
       brush: CHART_BRUSH_OPTION,
       dataZoom: [
         {
@@ -1048,13 +1049,13 @@ export function MarketAssetResearchView({
           height: 16,
           bottom: 4,
           borderColor: 'transparent',
-          backgroundColor: '#111115',
+          backgroundColor: '#131824',
           fillerColor: 'rgba(180, 184, 196, 0.14)',
           handleSize: '76%',
           handleStyle: { color: '#6b6f7c', borderColor: '#8d91a0' },
           moveHandleSize: 3,
           dataBackground: {
-            lineStyle: { color: '#383a44', width: 1 },
+            lineStyle: { color: '#32415d', width: 1 },
             areaStyle: { color: 'rgba(130, 134, 148, 0.08)' },
           },
           selectedDataBackground: {
@@ -1082,13 +1083,13 @@ export function MarketAssetResearchView({
         trigger: 'axis',
         confine: true,
         extraCssText: 'z-index: 15 !important;',
-        backgroundColor: '#18181c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         axisPointer: {
           type: 'cross',
-          lineStyle: { color: '#454650', type: 'dashed' },
-          crossStyle: { color: '#454650' },
+          lineStyle: { color: '#43577a', type: 'dashed' },
+          crossStyle: { color: '#43577a' },
         },
       },
       grid: { left: secondaryAxisItem ? 62 : 18, right: 86, top: 44, bottom: 46 },
@@ -1103,8 +1104,8 @@ export function MarketAssetResearchView({
           fontFamily: 'ui-monospace, Consolas, monospace',
         },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#26272e' } },
-        splitLine: { show: true, lineStyle: { color: '#191a1f' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
+        splitLine: { show: true, lineStyle: { color: '#1f283b' } },
       },
       yAxis: yAxes,
       series: [
@@ -1611,7 +1612,7 @@ export function MarketAssetResearchView({
         <div className="tv-toolbar-right" ref={toolbarRightRef}>
           <button
             type="button"
-            className={'tv-tool-btn' + (brushMode ? ' active' : '')}
+            className={'tv-tool-btn tv-tool-btn--ai' + (brushMode ? ' active' : '')}
             onClick={() => setBrushMode((v) => !v)}
             title="开启后在主图按住左键横向框选区间即可追问 AI；关闭则默认左键拖拽平移"
           >
@@ -1648,7 +1649,7 @@ export function MarketAssetResearchView({
                 ))}
                 <label
                   className="tv-indicator-item"
-                  style={{ borderTop: '1px solid #262730', paddingTop: 6, marginTop: 2 }}
+                  style={{ borderTop: '1px solid #28344c', paddingTop: 6, marginTop: 2 }}
                 >
                   <input type="checkbox" checked={showEventMarkers} onChange={() => setShowEventMarkers((v) => !v)} />
                   <span>市场新闻事件打点 (E)</span>

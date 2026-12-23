@@ -9,12 +9,12 @@
   --color-up: #52c41a;
   --color-down: #ff4d4f;
   --color-neutral: #faad14;
-  --color-primary: #ffffff;
-  --color-bg: #000000;
-  --color-bg-card: #111111;
-  --color-border: #2a2a2a;
-  --color-text: #ffffff;
-  --color-text-secondary: #9ca3af;
+  --color-primary: #60a5fa;
+  --color-bg: #131824;
+  --color-bg-card: #171e2d;
+  --color-border: #28344c;
+  --color-text: #f5f8ff;
+  --color-text-secondary: #a4b3cb;
 }
 
 /* 全局样式 */
@@ -27,8 +27,8 @@
 body {
   font-family:
     'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  background: #000000;
-  color: #ffffff;
+  background: #0f131c;
+  color: #f5f8ff;
   min-height: 100vh;
   font-size: 13px;
   line-height: 1.55;
@@ -38,32 +38,32 @@ body {
 /* 自定义组件样式 */
 @layer components {
   .btn-primary {
-    @apply bg-white text-black px-5 py-2.5 rounded-lg font-medium text-sm hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-white/30 transition-all duration-200;
+    @apply bg-[#3b82f6] text-white px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-[#60a5fa] hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-200;
   }
 
   .btn-secondary {
-    @apply bg-gray-800 border border-gray-600 text-gray-200 px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-gray-700 transition-colors duration-200;
+    @apply bg-[#1f283b] border border-[#32415d] text-[#e2ecff] px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-[#273249] hover:border-[#43577a] transition-colors duration-200;
   }
 
   .panel {
-    @apply bg-gray-900/80 border border-gray-600 rounded-xl p-5 mb-5 backdrop-blur-sm;
+    @apply bg-[#171e2d]/90 border border-[#28344c] rounded-xl p-5 mb-5 backdrop-blur-sm;
   }
 
   /* 详情页更紧凑的卡片样式，增加信息密度 */
   .detail-card {
-    @apply bg-[#0a0a0a] border border-[#1f1f1f] rounded-lg p-3 mb-3;
+    @apply bg-[#171e2d] border border-[#28344c] rounded-lg p-3 mb-3;
   }
 
   .detail-title {
-    @apply text-[13px] font-semibold text-white leading-tight;
+    @apply text-[13px] font-semibold text-[#f5f8ff] leading-tight;
   }
 
   .input-field {
-    @apply px-3.5 py-2.5 border border-gray-600 rounded-lg text-sm bg-gray-900 text-white outline-none transition-colors duration-200 focus:border-white focus:shadow-sm focus:shadow-white/10;
+    @apply px-3.5 py-2.5 border border-[#32415d] rounded-lg text-sm bg-[#131824] text-[#f5f8ff] outline-none transition-colors duration-200 focus:border-[#60a5fa] focus:shadow-sm focus:shadow-blue-500/20;
   }
 
   .loading {
-    @apply text-center py-10 text-gray-400;
+    @apply text-center py-10 text-[#a4b3cb];
   }
 
   .error {
@@ -76,24 +76,6 @@ body {
   position: relative;
   width: 100%;
   border-radius: 1rem;
-}
-
-/* 滚动条样式 */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #000000;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #333333;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #4a4a4a;
 }
 
 /* 文本截断工具类 */

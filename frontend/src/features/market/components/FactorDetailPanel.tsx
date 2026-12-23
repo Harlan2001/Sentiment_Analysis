@@ -40,7 +40,7 @@ function DirectionTrendChart({ points, period }: { points: TrendPoint[]; period:
     <svg className="factor-detail-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${PERIOD_LABELS[period]}因子活跃度与方向趋势`}>
       {[0, 0.5, 1].map(ratio => {
         const y = padding.top + chartHeight * (1 - ratio)
-        return <g key={ratio}><line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="#252529" /><text x={padding.left - 7} y={y + 3} textAnchor="end" fill="#666" fontSize="9">{Math.round(maxTotal * ratio)}</text></g>
+        return <g key={ratio}><line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="#28344c" /><text x={padding.left - 7} y={y + 3} textAnchor="end" fill="#666" fontSize="9">{Math.round(maxTotal * ratio)}</text></g>
       })}
       {points.map((point, index) => {
         const x = padding.left + index * gap + (gap - barWidth) / 2
@@ -75,7 +75,7 @@ function DirectionDonut({ counts }: { counts: Record<'positive' | 'negative' | '
   const negative = total ? counts.negative / total * 100 : 0
   const background = total
     ? `conic-gradient(${DIRECTION_META.positive.color} 0 ${positive}%, ${DIRECTION_META.negative.color} ${positive}% ${positive + negative}%, ${DIRECTION_META.neutral.color} ${positive + negative}% 100%)`
-    : '#252529'
+    : '#28344c'
   return (
     <div className="factor-direction-summary">
       <div className="factor-direction-donut" style={{ background }}><span><b>{total}</b><small>事件</small></span></div>

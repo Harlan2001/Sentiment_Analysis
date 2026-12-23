@@ -16,7 +16,7 @@ export const YieldPanel: React.FC<Props> = ({ data }) => {
   const barOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -69,12 +69,12 @@ export const YieldPanel: React.FC<Props> = ({ data }) => {
   })
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="收益率数据" icon="📈" />
 
       {/* E2 + E3 */}
       <div className="grid grid-cols-2 gap-2 mb-3">
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/40 px-3 py-2">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/65 px-3 py-2">
           <div className="text-xs text-gray-400">日期范围</div>
           <div className="text-sm text-gray-200 mt-0.5">
             {data.date_min && data.date_max ? `${data.date_min} ~ ${data.date_max}` : 'N/A'}

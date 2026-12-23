@@ -14,7 +14,7 @@ export const ResearchPanel: React.FC<Props> = ({ data }) => {
 
   const pieOption = {
     tooltip: {
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
       formatter: '{b}: {c} 份 ({d}%)',
@@ -40,7 +40,7 @@ export const ResearchPanel: React.FC<Props> = ({ data }) => {
   }
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="研报分析" icon="📊" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">

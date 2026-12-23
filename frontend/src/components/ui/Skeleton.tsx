@@ -28,7 +28,7 @@ const Skeleton: React.FC<SkeletonProps> = ({
     none: '',
   }
 
-  const baseClasses = 'bg-gray-700'
+  const baseClasses = 'bg-[#1f283b]'
   const classes = `${baseClasses} ${variantClasses[variant]} ${animationClasses[animation]} ${className}`
 
   const style = {
@@ -43,7 +43,7 @@ const Skeleton: React.FC<SkeletonProps> = ({
         style={style}
       >
         <motion.div
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-gray-600 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-[#2b3854] to-transparent"
           initial={{ x: '-100%' }}
           animate={{ x: '100%' }}
           transition={{

@@ -31,9 +31,9 @@ function lineOption(dates: string[], values: Array<number | null>, color: string
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(24,24,28,.96)',
-      borderColor: '#45454c',
-      textStyle: { color: '#eee', fontSize: 12 },
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
       valueFormatter: (value: number) => `${value.toFixed(unit === 'bp' ? 1 : 3)}${unit}`,
     },
     xAxis: {
@@ -42,7 +42,7 @@ function lineOption(dates: string[], values: Array<number | null>, color: string
       data: dates,
       axisLabel: { color: '#7a7a84', fontSize: 12, hideOverlap: true },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#303038' } },
+      axisLine: { lineStyle: { color: '#32415d' } },
     },
     yAxis: {
       type: 'value',
@@ -51,7 +51,7 @@ function lineOption(dates: string[], values: Array<number | null>, color: string
       axisLabel: { color: '#7a7a84', fontSize: 12 },
       axisTick: { show: false },
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#25252b', type: 'dashed' } },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     series: [{
       type: 'line',

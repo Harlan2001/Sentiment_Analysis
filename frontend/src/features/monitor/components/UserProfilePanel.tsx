@@ -15,7 +15,7 @@ function RadarChart({ profile }: { profile: UserBehaviorProfile }) {
   const option = {
     tooltip: {
       trigger: 'item' as const,
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
       formatter: (p: { name: string; value: number }) => {
@@ -58,7 +58,7 @@ function RadarChart({ profile }: { profile: UserBehaviorProfile }) {
   }
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <div className="text-xs text-gray-400 font-medium mb-2">🎯 产品使用程度总览</div>
       {radarData.length > 0 ? (
         <ReactECharts option={option} style={{ height: 300 }} opts={{ renderer: 'svg' }} />
@@ -75,10 +75,10 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
   if (!prefs) return null
 
   const tagClass = (active: boolean) =>
-    `text-xs px-2 py-0.5 rounded-full ${active ? 'bg-blue-900/50 text-blue-300 border border-blue-700/30' : 'bg-gray-700/50 text-gray-500 border border-gray-600/30'}`
+    `text-xs px-2 py-0.5 rounded-full ${active ? 'bg-blue-900/50 text-blue-300 border border-blue-700/30' : 'bg-[#1f283b]/70 text-gray-500 border border-[#32415d]/30'}`
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <div className="text-xs text-gray-400 font-medium mb-3">📋 偏好细节</div>
       <div className="grid grid-cols-2 gap-4">
         {/* 偏好时段 */}
@@ -111,7 +111,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
                 <span className="text-gray-500 w-5">{i + 1}.</span>
                 <span className="text-gray-200 flex-1">{p.title || p.route}</span>
                 <span className="text-gray-500">{Math.round(p.affinity * 100)}%</span>
-                <div className="w-20 h-1.5 rounded bg-gray-700 ml-2 overflow-hidden">
+                <div className="w-20 h-1.5 rounded bg-[#1f283b] ml-2 overflow-hidden">
                   <div className="h-full rounded bg-blue-500/60" style={{ width: `${p.affinity * 100}%` }} />
                 </div>
               </div>
@@ -126,7 +126,7 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
         <div className="col-span-2">
           <div className="text-xs text-gray-500 mb-1">流失风险</div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 rounded-full bg-gray-700 overflow-hidden">
+            <div className="flex-1 h-2 rounded-full bg-[#1f283b] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${(prefs.churn_risk || 0) > 0.5 ? 'bg-red-500' : (prefs.churn_risk || 0) > 0.3 ? 'bg-yellow-500' : 'bg-green-500'}`}
                 style={{ width: `${(prefs.churn_risk || 0) * 100}%` }}
@@ -165,7 +165,7 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
       },
@@ -193,7 +193,7 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
   if (!data?.profiles?.length) return <div className="text-center text-gray-500 py-4">对比数据不可用</div>
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900 p-4">
+    <div className="rounded-lg border border-[#28344c] bg-[#131824] p-4">
       <div className="flex items-center justify-between mb-3">
         <div className="text-xs text-blue-400 font-medium">📊 用户对比</div>
         <button onClick={onClose} className="text-xs text-gray-500 hover:text-gray-300">
@@ -202,7 +202,7 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
       </div>
       <div className="flex gap-2 mb-3">
         {data.profiles.map((p) => (
-          <span key={p.user_id} className="text-xs px-2 py-0.5 rounded bg-gray-700/50 text-gray-300">
+          <span key={p.user_id} className="text-xs px-2 py-0.5 rounded bg-[#1f283b]/70 text-gray-300">
             {p.username}
           </span>
         ))}
@@ -253,7 +253,7 @@ function UserSearchSelect({
     <div ref={containerRef} className="relative w-56">
       <div
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-gray-600/50 bg-gray-700/40 cursor-pointer hover:border-gray-500 transition-colors"
+        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-[#32415d]/50 bg-[#1f283b]/60 cursor-pointer hover:border-gray-500 transition-colors"
       >
         {selectedUser ? (
           <span className="text-sm text-gray-200">{selectedUser.display_name}</span>
@@ -271,8 +271,8 @@ function UserSearchSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-gray-800 border border-gray-600/50 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-gray-700">
+        <div className="absolute z-50 mt-1 w-full bg-[#171e2d] border border-[#32415d]/50 rounded-lg shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-[#28344c]">
             <div className="relative">
               <svg
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500"
@@ -293,7 +293,7 @@ function UserSearchSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholder}
                 autoFocus
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-gray-700/50 border border-gray-600/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-[#1f283b]/70 border border-[#32415d]/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setOpen(false)
@@ -320,7 +320,7 @@ function UserSearchSelect({
                     setOpen(false)
                     setQuery('')
                   }}
-                  className={`w-full text-left px-3 py-2 text-sm transition-colors hover:bg-gray-700/50 flex items-center justify-between ${
+                  className={`w-full text-left px-3 py-2 text-sm transition-colors hover:bg-[#1f283b]/70 flex items-center justify-between ${
                     u.id === selectedUserId ? 'bg-blue-600/20 text-blue-300' : 'text-gray-300'
                   }`}
                 >
@@ -377,7 +377,7 @@ function MultiUserSelect({
     <div ref={containerRef} className="relative w-56">
       <div
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-gray-600/50 bg-gray-700/40 cursor-pointer hover:border-gray-500 transition-colors min-h-[32px]"
+        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-[#32415d]/50 bg-[#1f283b]/60 cursor-pointer hover:border-gray-500 transition-colors min-h-[32px]"
       >
         {selectedUsers.length > 0 ? (
           <div className="flex flex-wrap gap-1">
@@ -404,8 +404,8 @@ function MultiUserSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-gray-800 border border-gray-600/50 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-gray-700">
+        <div className="absolute z-50 mt-1 w-full bg-[#171e2d] border border-[#32415d]/50 rounded-lg shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-[#28344c]">
             <div className="relative">
               <svg
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500"
@@ -426,7 +426,7 @@ function MultiUserSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜索用户..."
                 autoFocus
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-gray-700/50 border border-gray-600/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-[#1f283b]/70 border border-[#32415d]/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setOpen(false)
@@ -451,7 +451,7 @@ function MultiUserSelect({
                     }}
                     disabled={disabled}
                     className={`w-full text-left px-3 py-2 text-sm transition-colors flex items-center gap-2 ${
-                      disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-700/50 cursor-pointer'
+                      disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#1f283b]/70 cursor-pointer'
                     } ${isSelected ? 'bg-green-600/20 text-green-300' : 'text-gray-300'}`}
                   >
                     <span
@@ -469,7 +469,7 @@ function MultiUserSelect({
             )}
           </div>
           {selectedIds.length > 0 && (
-            <div className="border-t border-gray-700 px-2 py-1.5 flex justify-between items-center">
+            <div className="border-t border-[#28344c] px-2 py-1.5 flex justify-between items-center">
               <span className="text-xs text-gray-500">
                 已选 {selectedIds.length}/{max}
               </span>
@@ -558,7 +558,7 @@ export const UserProfilePanel: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* 用户选择区 — 搜索下拉 + 对比操作 */}
-      <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-3">
+      <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-3">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-xs text-gray-500 flex-shrink-0">用户</span>
           {usersLoading ? (
@@ -636,7 +636,7 @@ export const UserProfilePanel: React.FC = () => {
                   <button
                     onClick={handleComputeProfile}
                     disabled={computing}
-                    className="px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-400 disabled:opacity-50 transition-colors"
+                    className="px-2 py-0.5 rounded bg-[#1f283b] hover:bg-[#28344c] text-gray-400 disabled:opacity-50 transition-colors"
                   >
                     {computing ? '⏳' : '🔄'}
                   </button>

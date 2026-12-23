@@ -141,7 +141,7 @@ export default function PolicyUploadModal({
                   ? 'border-blue-400 bg-blue-500/10'
                   : selectedFile
                     ? 'border-blue-500/50 bg-blue-500/5'
-                    : 'border-gray-600 bg-gray-800/30 hover:border-gray-500 hover:bg-gray-800/50'
+                    : 'border-[#32415d] bg-[#131824]/60 hover:border-[#43577a] hover:bg-[#1f283b]/60'
               } ${busy ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
             >
               <input
@@ -191,14 +191,14 @@ export default function PolicyUploadModal({
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleClose}
-                className="rounded-lg border border-[#3d3d42] px-3 py-2 text-xs text-gray-300 hover:bg-[#1b1b1d]"
+                className="rounded-lg border border-[#32415d] px-3 py-2 text-xs text-gray-300 hover:bg-[#1f283b]"
               >
                 取消
               </button>
               <button
                 onClick={handleUpload}
                 disabled={!selectedFile || busy}
-                className="rounded-lg bg-white px-3 py-2 text-xs font-medium text-black hover:bg-gray-200 disabled:opacity-40"
+                className="rounded-lg bg-[#60a5fa] px-3 py-2 text-xs font-semibold text-[#071326] hover:bg-[#93c5fd] disabled:opacity-40"
               >
                 {step === 'uploading' ? '上传解析中…' : '上传并解读'}
               </button>
@@ -252,7 +252,7 @@ export default function PolicyUploadModal({
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleDone}
-                className="rounded-lg bg-white px-3 py-2 text-xs font-medium text-black hover:bg-gray-200"
+                className="rounded-lg bg-[#60a5fa] px-3 py-2 text-xs font-semibold text-[#071326] hover:bg-[#93c5fd]"
               >
                 查看任务状态
               </button>

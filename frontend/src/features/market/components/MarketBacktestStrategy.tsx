@@ -94,8 +94,8 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11 },
       },
       grid: { left: 36, right: 16, top: 18, bottom: 24 },
@@ -103,13 +103,13 @@ export function TerminalBacktestPane({
         type: 'category',
         data: entries.map((e) => e[0]),
         axisLabel: { color: '#787a86', fontSize: 10 },
-        axisLine: { lineStyle: { color: '#26272e' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
         axisLabel: { color: '#787a86', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1b1c22' } },
+        splitLine: { lineStyle: { color: '#1f283b' } },
       },
       series: [
         {
@@ -145,8 +145,8 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'item',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11 },
         formatter: '{b}: {c} 个 ({d}%)',
       },
@@ -182,22 +182,22 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11 },
       },
       grid: { left: 78, right: 28, top: 6, bottom: 10 },
       xAxis: {
         type: 'value',
         axisLabel: { color: '#70727c', fontSize: 9 },
-        splitLine: { lineStyle: { color: '#1b1c22' } },
+        splitLine: { lineStyle: { color: '#1f283b' } },
       },
       yAxis: {
         type: 'category',
         inverse: true,
         data: top.map((i) => (i.factor_name || i.factor_code).slice(0, 7)),
         axisLabel: { color: '#a8aab6', fontSize: 9 },
-        axisLine: { lineStyle: { color: '#26272e' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
       },
       series: [
         {

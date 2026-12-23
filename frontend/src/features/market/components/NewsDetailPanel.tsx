@@ -57,11 +57,11 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
   const visibleYieldData = (yieldData?.data ?? []).slice(0, 10)
 
   return (
-    <div className="absolute inset-0 z-30 bg-[#0d0d0d] overflow-y-auto">
+    <div className="absolute inset-0 z-30 bg-[#0f131c] overflow-y-auto">
       {/* 顶部栏 */}
-      <div className="sticky top-0 z-10 flex items-center px-4 py-3 bg-[#0d0d0d]/95 backdrop-blur-sm border-b border-[#1f1f1f]">
+      <div className="sticky top-0 z-10 flex items-center px-4 py-3 bg-[#0f131c]/95 backdrop-blur-sm border-b border-[#1f283b]">
         <button onClick={onClose}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2a2a2a] text-[13px] text-[#8b949e] hover:text-white hover:border-[#3a3a3a] hover:bg-[#1a1a1a] transition-colors">
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#28344c] text-[13px] text-[#8b949e] hover:text-white hover:border-[#32415d] hover:bg-[#171e2d] transition-colors">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg>
           {closeLabel}
         </button>
@@ -94,7 +94,7 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
             {/* 关联因子与传导明细 */}
             {detail.factors && detail.factors.length > 0 && (
-              <div className="rounded-xl border border-[#2a2a2a] bg-[#111111] p-5">
+              <div className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                 <div className="mb-3 text-[11px] font-medium uppercase tracking-wide text-[#6b7280]">因子传导明细</div>
                 <p className="mb-4 text-[12px] leading-relaxed text-[#777]">以下因子展示这条新闻从政策或事件触发，经由经济变量变化，最终影响国债收益率的具体路径。</p>
                 <div className="grid gap-2">
@@ -102,10 +102,10 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
                     const factorDirection = f.direction === 'positive' ? '利多' : f.direction === 'negative' ? '利空' : '中性'
                     const factorColor = f.direction === 'positive' ? 'text-[#ef4444]' : f.direction === 'negative' ? 'text-[#22c55e]' : 'text-[#8b949e]'
                     return (
-                      <div key={f.code} className="rounded-lg border border-[#252525] bg-[#161616] px-3.5 py-3">
+                      <div key={f.code} className="rounded-lg border border-[#1f283b] bg-[#171e2d] px-3.5 py-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <strong className="text-[12px] font-medium text-[#d6d6d6]">{f.name || f.code}</strong>
-                          <span className="rounded border border-[#333] px-1.5 py-0.5 text-[9px] text-[#777]">{f.category || 'OTHER'}</span>
+                          <span className="rounded border border-[#32415d] px-1.5 py-0.5 text-[9px] text-[#777]">{f.category || 'OTHER'}</span>
                           <span className={`ml-auto text-[10px] ${factorColor}`}>{factorDirection}</span>
                         </div>
                         {f.driver && <p className="mt-2 text-[11px] leading-relaxed text-[#858585]">{f.driver}</p>}
@@ -125,11 +125,11 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
             {/* 收益率 */}
             {visibleYieldData.length > 0 && (
-              <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] p-5">
+              <div className="rounded-xl bg-[#171e2d] border border-[#28344c] p-5">
                 <div className="text-[11px] font-medium text-[#6b7280] uppercase tracking-wide mb-3">近期收益率</div>
                 <div className="flex flex-wrap gap-2">
                   {visibleYieldData.map((pt: any) => (
-                    <div key={pt.date} className="px-3 py-1.5 rounded-lg bg-[#1a1a1a] text-[12px] border border-[#1f1f1f]">
+                    <div key={pt.date} className="px-3 py-1.5 rounded-lg bg-[#171e2d] text-[12px] border border-[#1f283b]">
                       <span className="text-[#6b7280]">{pt.date}</span>
                       <span className="font-mono text-white ml-2">{pt.value}%</span>
                     </div>
@@ -139,7 +139,7 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
             )}
 
             {/* 发现更多 — 始终显示区域 */}
-            <div className="pt-6 border-t border-[#1f1f1f]">
+            <div className="pt-6 border-t border-[#1f283b]">
               <div className="text-lg font-bold text-white mb-4">发现更多</div>
               {similar && similar.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -148,7 +148,7 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
                     return (
                       <div key={s.news_id}
                         onClick={() => onNewsClick(s.news_id)}
-                        className="rounded-xl bg-[#111111] border border-[#2a2a2a] p-4 hover:bg-[#1a1a1a] transition-colors cursor-pointer flex flex-col gap-2">
+                        className="rounded-xl bg-[#171e2d] border border-[#28344c] p-4 hover:bg-[#171e2d] transition-colors cursor-pointer flex flex-col gap-2">
                         <div className="flex items-center gap-1.5">
                           <div className="relative shrink-0 overflow-hidden rounded-full w-5 h-5 bg-white">
                             <img src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}.com`} alt="" className="w-5 h-5 block" />

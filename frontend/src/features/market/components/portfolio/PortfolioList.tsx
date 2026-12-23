@@ -127,7 +127,7 @@ export function PortfolioList() {
             type="checkbox"
             checked={includeArchived}
             onChange={(event) => { setIncludeArchived(event.target.checked); setPage(1); setNotice(''); setActionError('') }}
-            className="rounded border-gray-600 bg-gray-900"
+            className="rounded border-[#32415d] bg-[#131824]"
           />
           显示已归档
         </label>
@@ -158,7 +158,7 @@ export function PortfolioList() {
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {items.map((portfolio) => (
-            <article key={portfolio.id} className={`${panelClass} p-4 transition-colors hover:border-[#414149]`}>
+            <article key={portfolio.id} className={`${panelClass} p-4 transition-colors hover:border-[#43577a]`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -176,8 +176,8 @@ export function PortfolioList() {
                 <div><dt className="text-xs text-gray-600">已投资</dt><dd className="mt-1 font-mono text-[#9eb5ff]">{formatPercent(portfolio.invested_weight)}</dd></div>
                 <div><dt className="text-xs text-gray-600">现金</dt><dd className="mt-1 font-mono text-gray-300">{formatPercent(portfolio.cash_weight)}</dd></div>
               </dl>
-              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#252529] pt-3">
-                <button type="button" className="rounded px-2.5 py-1.5 text-xs text-gray-400 hover:bg-[#202024] hover:text-white" onClick={() => openCopy(portfolio)}>复制</button>
+              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#28344c] pt-3">
+                <button type="button" className="rounded px-2.5 py-1.5 text-xs text-gray-400 hover:bg-[#1f283b] hover:text-white" onClick={() => openCopy(portfolio)}>复制</button>
                 <button
                   type="button"
                   aria-label={`${portfolio.status === 'archived' ? '恢复' : '归档'} ${portfolio.name}`}
@@ -213,7 +213,7 @@ export function PortfolioList() {
           <Input aria-label="副本名称" label="副本名称" value={copyName} onChange={(event) => setCopyName(event.target.value)} placeholder="留空则由后端生成名称" />
           <p className="text-xs leading-5 text-gray-500">复制组合设置和当前持仓，生成独立的新组合。</p>
           {copyMutation.isError && <p role="alert" className="text-xs text-red-300">{errorMessage(copyMutation.error, '复制组合失败')}</p>}
-          <div className="flex justify-end gap-2 border-t border-gray-700 pt-4">
+          <div className="flex justify-end gap-2 border-t border-[#28344c] pt-4">
             <button type="button" className={secondaryButtonClass} disabled={copyMutation.isPending} onClick={() => setCopyTarget(null)}>取消</button>
             <button type="submit" className={primaryButtonClass} disabled={copyMutation.isPending}>{copyMutation.isPending ? '复制中…' : '确认复制'}</button>
           </div>

@@ -21,9 +21,9 @@ const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
   const tag = DIR_TAG[data.direction] || DIR_TAG.neutral
 
   return (
-    <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] overflow-hidden cursor-pointer hover:border-[#3a3a3a] transition-colors"
+    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden cursor-pointer hover:border-[#32415d] transition-colors"
       onClick={onClick}>
-      <div className="px-3 py-2 border-b border-[#1f1f1f] flex items-center justify-between">
+      <div className="px-3 py-2 border-b border-[#1f283b] flex items-center justify-between">
         <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
           AI 市场摘要
         </span>

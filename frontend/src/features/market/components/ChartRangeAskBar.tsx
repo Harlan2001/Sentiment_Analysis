@@ -84,14 +84,6 @@ export function parseBrushEndSelection(
   }
 }
 
-export function parseBrushEndRange(
-  params: { areas?: Array<{ coordRange?: [number, number]; range?: [number, number] }> },
-  dates: string[]
-): [string, string] | null {
-  const res = parseBrushEndSelection(params, dates)
-  return res ? [res.start, res.end] : null
-}
-
 export function buildRangeMarkArea(start: string, end: string) {
   if (!start || !end) return undefined
   return {

@@ -17,7 +17,7 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
 
   const renderQuoteBlock = (block: NewsContentBlock) => (
     <div key={block.id} className="mb-4">
-      <blockquote className="border-l-4 border-gray-600 pl-4 italic text-gray-400">{block.content}</blockquote>
+      <blockquote className="border-l-4 border-[#32415d] pl-4 italic text-gray-400">{block.content}</blockquote>
     </div>
   )
 
@@ -72,7 +72,7 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
                 {block.table_headers.map((header, index) => (
                   <th
                     key={index}
-                    className="bg-gray-800 border border-gray-700 px-4 py-2 text-left text-sm font-medium text-gray-300"
+                    className="bg-[#171e2d] border border-[#28344c] px-4 py-2 text-left text-sm font-medium text-gray-300"
                   >
                     {header}
                   </th>
@@ -81,9 +81,9 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
             </thead>
             <tbody>
               {block.table_rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="hover:bg-gray-800/50">
+                <tr key={rowIndex} className="hover:bg-[#171e2d]/75">
                   {row.map((cell, cellIndex) => (
-                    <td key={cellIndex} className="border border-gray-700 px-4 py-2 text-sm text-gray-400">
+                    <td key={cellIndex} className="border border-[#28344c] px-4 py-2 text-sm text-gray-400">
                       {cell}
                     </td>
                   ))}

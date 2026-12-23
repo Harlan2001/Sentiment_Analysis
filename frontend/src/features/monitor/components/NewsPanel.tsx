@@ -41,7 +41,7 @@ function buildTrendOption(data: NewsModuleData) {
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -87,7 +87,7 @@ function buildDonutOption(data: NewsModuleData) {
   return {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
       formatter: '{b}: {c} 条 ({d}%)',
@@ -124,7 +124,7 @@ function buildDonutOption(data: NewsModuleData) {
 }
 
 export const NewsPanel: React.FC<Props> = ({ data }) => (
-  <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+  <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
     <PanelTitle title="新闻数据流" icon="📰" />
 
     {/* A1: 新闻总量卡片 */}
@@ -157,7 +157,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
       <div className="text-xs text-gray-400 mb-2">最新抓取时间</div>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-gray-500 border-b border-gray-700">
+          <tr className="text-gray-500 border-b border-[#28344c]">
             <th className="text-left py-1">源</th>
             <th className="text-right py-1">最新时间</th>
             <th className="text-center py-1">状态</th>
@@ -165,7 +165,7 @@ export const NewsPanel: React.FC<Props> = ({ data }) => (
         </thead>
         <tbody>
           {data.latest_per_source?.map((s) => (
-            <tr key={s.source} className="border-b border-gray-700/30">
+            <tr key={s.source} className="border-b border-[#28344c]/60">
               <td className="text-gray-300 py-1">{s.name}</td>
               <td className="text-right text-gray-400 py-1">{s.latest_time || '—'}</td>
               <td className="text-center py-1">

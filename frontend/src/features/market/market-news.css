@@ -7,7 +7,7 @@
 =================================================================== */
 
 :root {
-  --news-divider: #1f1f1f;
+  --news-divider: #1f283b;
   --news-dir-up: #ef4444;
   --news-dir-down: #22c55e;
   --news-dir-neutral: #6b7280;
@@ -306,7 +306,7 @@
 /* ── 推荐排行榜折叠面板（S3-3） ───────────────────────────────────── */
 
 .news-ranking-panel {
-  --news-divider: #1f1f1f;
+  --news-divider: #1f283b;
   --news-ranking-accent: #f97316;
   --news-ranking-gradient: linear-gradient(90deg, #f59e0b 0%, #f97316 48%, #ef4444 100%);
 

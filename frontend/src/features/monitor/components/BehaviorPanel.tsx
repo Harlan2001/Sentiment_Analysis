@@ -9,6 +9,7 @@ import { useBehaviorLogs } from '@/features/monitor/hooks/useSimpleBehavior'
 import { routeTitle as pageTitle, matchNewPage, NEW_PAGE_GROUPS, NEW_PAGE_ROUTES } from '@/config/routes'
 import { getActionLabel, getExitTypeLabel, getActionTargetLabel, ACTION_LABEL_MAP } from '@/config/labels'
 import { MetricCard } from './Widgets'
+import { DatePickerInput } from '@/components/ui'
 
 interface Props {
   stats: BehaviorStats | undefined
@@ -86,7 +87,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
   const sunburstOption = {
     tooltip: {
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
       formatter: (p: { name: string; value?: number }) =>
@@ -116,7 +117,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
   const durationBarOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -152,7 +153,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
       },
@@ -235,7 +236,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
     return {
       tooltip: {
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
         formatter: (p: { value: number[] }) =>
@@ -323,7 +324,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
         <MetricCard label="今日活跃用户" value={stats?.active_users_today || 0} />
         <MetricCard label="今日会话数" value={stats?.sessions_today || 0} />
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/40 px-4 py-3">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/65 px-4 py-3">
           <div className="text-xs text-gray-400">7日平均停留</div>
           <div className="text-xl font-bold text-white mt-0.5">
             {stats?.avg_duration_7d ? `${Math.round(stats.avg_duration_7d / 60)}min` : '—'}
@@ -343,7 +344,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
       {/* L7: 7日活跃趋势 + L8: 时段热力图 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">📈 用户活跃趋势 (7日)</div>
           {stats?.activity_trend?.length ? (
             <ReactECharts option={activityTrendOption} style={{ height: 240 }} opts={{ renderer: 'svg' }} />
@@ -352,7 +353,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           )}
         </div>
 
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">🕐 时段热力分布</div>
           {heatmapOption ? (
             <ReactECharts option={heatmapOption} style={{ height: 240 }} opts={{ renderer: 'svg' }} />
@@ -364,7 +365,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
       {/* L9 页面分布 + L12 停留排行 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">📊 页面访问分布 ({days}日)</div>
           {sunburstData.length ? (
             <ReactECharts option={sunburstOption} style={{ height: 260 }} opts={{ renderer: 'svg' }} />
@@ -373,7 +374,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           )}
         </div>
 
-        <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">⏱️ 平均停留时长排行</div>
           {dwellData.length ? (
             <ReactECharts option={durationBarOption} style={{ height: 220 }} opts={{ renderer: 'svg' }} />
@@ -384,7 +385,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
       </div>
 
       {/* L11: 审计日志表格 */}
-      <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+      <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <div className="text-xs text-gray-400 font-medium">📋 行为审计日志</div>
           <button
@@ -402,11 +403,11 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           <input
             type="text"
             placeholder="用户ID"
-            className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1 w-24"
+            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1 w-24"
             onChange={(e) => handleFilterChange('user_id', e.target.value)}
           />
           <select
-            className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1"
+            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
             onChange={(e) => handleFilterChange('page_route', e.target.value)}
             defaultValue=""
           >
@@ -418,7 +419,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
             ))}
           </select>
           <select
-            className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1"
+            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
             onChange={(e) => handleFilterChange('action_type', e.target.value)}
             defaultValue=""
           >
@@ -437,7 +438,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
               className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${
                 dateStart || dateEnd
                   ? 'bg-blue-900/30 border-blue-700/50 text-blue-300'
-                  : 'bg-gray-700 border-gray-600 text-gray-400 hover:text-gray-300'
+                  : 'bg-[#1f283b] border-[#32415d] text-gray-400 hover:text-gray-300'
               }`}
             >
               <span>📅</span>
@@ -457,31 +458,33 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
             {/* 弹出并排双日历 */}
             {dateRangeOpen && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-gray-800 border border-gray-600 rounded-lg p-3 shadow-xl">
+              <div className="absolute top-full left-0 mt-1 z-50 bg-[#171e2d] border border-[#32415d] rounded-lg p-3 shadow-xl">
                 <div className="flex gap-3">
                   <div>
                     <div className="text-xs text-gray-400 mb-1">开始日期</div>
-                    <input
-                      type="date"
+                    <DatePickerInput
+                      aria-label="开始日期"
                       value={dateStart}
-                      onChange={(e) => setDateStart(e.target.value)}
-                      className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1.5 w-36"
+                      onChange={setDateStart}
+                      className="w-36"
+                      inputClassName="!bg-[#1f283b] !text-xs !py-1.5"
                     />
                   </div>
                   <div>
                     <div className="text-xs text-gray-400 mb-1">结束日期</div>
-                    <input
-                      type="date"
+                    <DatePickerInput
+                      aria-label="结束日期"
                       value={dateEnd}
-                      onChange={(e) => setDateEnd(e.target.value)}
-                      className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1.5 w-36"
+                      onChange={setDateEnd}
+                      className="w-36"
+                      inputClassName="!bg-[#1f283b] !text-xs !py-1.5"
                     />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 mt-3">
                   <button
                     onClick={() => setDateRangeOpen(false)}
-                    className="text-xs px-3 py-1 rounded bg-gray-700 text-gray-400 hover:text-gray-300"
+                    className="text-xs px-3 py-1 rounded bg-[#1f283b] text-gray-400 hover:text-gray-300"
                   >
                     取消
                   </button>
@@ -505,7 +508,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-gray-500 border-b border-gray-700">
+                  <tr className="text-gray-500 border-b border-[#28344c]">
                     <th className="text-left py-2 px-2">日期</th>
                     <th className="text-left py-2 px-2">时间</th>
                     <th className="text-left py-2 px-2">用户</th>
@@ -518,7 +521,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                 </thead>
                 <tbody>
                   {logData?.items?.map((item: AuditLogEntry) => (
-                    <tr key={item.id} className="border-b border-gray-700/30 hover:bg-gray-700/20">
+                    <tr key={item.id} className="border-b border-[#28344c]/60 hover:bg-[#1f283b]/35">
                       <td className="text-gray-400 py-1.5 px-2 whitespace-nowrap">
                         {item.enter_time ? new Date(item.enter_time).toLocaleDateString('zh-CN') : '—'}
                       </td>
@@ -534,7 +537,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                       <td className="text-gray-300 py-1.5 px-2">{item.username}</td>
                       <td className="text-gray-400 py-1.5 px-2">{item.page_title || item.page_route}</td>
                       <td className="text-gray-300 py-1.5 px-2">
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700/50">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-[#1f283b]/70">
                           {actionLabel(item.action_type || 'page_enter')}
                         </span>
                       </td>
@@ -571,14 +574,14 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                   </span>
                   <div className="space-x-2">
                     <button
-                      className="px-2 py-1 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-40"
+                      className="px-2 py-1 rounded bg-[#1f283b] hover:bg-[#28344c] disabled:opacity-40"
                       disabled={(logFilter.offset || 0) === 0}
                       onClick={() => handlePageChange('prev')}
                     >
                       上一页
                     </button>
                     <button
-                      className="px-2 py-1 rounded bg-gray-700 hover:bg-gray-600 disabled:opacity-40"
+                      className="px-2 py-1 rounded bg-[#1f283b] hover:bg-[#28344c] disabled:opacity-40"
                       disabled={(logFilter.offset || 0) + (logFilter.limit || 30) >= (logData?.total || 0)}
                       onClick={() => handlePageChange('next')}
                     >

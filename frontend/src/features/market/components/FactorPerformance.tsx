@@ -168,6 +168,10 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
   const option = {
     tooltip: {
       trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
       formatter: (params: any[]) =>
         [
           `${params[0]?.axisValue ?? ''} 年`,
@@ -180,19 +184,19 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
       icon: 'roundRect',
       itemWidth: 10,
       itemHeight: 6,
-      textStyle: { color: '#858585', fontSize: 11 },
+      textStyle: { color: '#a4b3cb', fontSize: 11 },
     },
     grid: { left: 48, right: 16, top: 30, bottom: 24 },
     xAxis: {
       type: 'category',
       data: rows.map((row) => row.period_label),
-      axisLabel: { color: '#777', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#333' } },
+      axisLabel: { color: '#8c9cb8', fontSize: 10 },
+      axisLine: { lineStyle: { color: '#28344c' } },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: '#777', fontSize: 10, formatter: (v: number) => `${v * 100}%` },
-      splitLine: { lineStyle: { color: '#262626' } },
+      axisLabel: { color: '#8c9cb8', fontSize: 10, formatter: (v: number) => `${v * 100}%` },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     series: [
       {

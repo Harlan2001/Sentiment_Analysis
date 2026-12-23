@@ -8,7 +8,7 @@
 }
 
 .news-feed {
-  --news-divider: #242424;
+  --news-divider: #1f283b;
   --news-dir-up: #f87171;
   --news-dir-down: #4ade80;
   --news-dir-neutral: #9ca3af;
@@ -151,7 +151,7 @@
   overflow: hidden;
   border: 1px solid var(--sw-color-border);
   border-radius: var(--sw-radius-lg);
-  background: linear-gradient(145deg, #181818 0%, #141414 100%);
+  background: linear-gradient(145deg, #171e2d 0%, #131824 100%);
   cursor: pointer;
   transition: border-color var(--sw-duration-fast) ease,
     background-color var(--sw-duration-fast) ease,
@@ -161,7 +161,7 @@
 
 .news-card:hover {
   border-color: var(--sw-color-border-strong);
-  background: linear-gradient(145deg, #1c1c1c 0%, #171717 100%);
+  background: linear-gradient(145deg, #1f283b 0%, #171e2d 100%);
   box-shadow: var(--sw-shadow-card-hover);
   transform: translateY(-2px);
 }
@@ -271,7 +271,7 @@
 .news-card .news-factor-chip {
   max-width: 9em;
   padding: 3px 8px;
-  border: 1px solid #2b2b2b;
+  border: 1px solid #28344c;
   border-radius: var(--sw-radius-sm);
   background: rgba(255, 255, 255, 0.025);
   color: var(--sw-color-text-tertiary);
@@ -445,7 +445,7 @@
 
 .news-feed .news-ranking-panel {
   margin: var(--sw-space-2) var(--sw-space-5);
-  background: linear-gradient(145deg, #181818 0%, #141414 100%);
+  background: linear-gradient(145deg, #171e2d 0%, #131824 100%);
 }
 
 @container news-feed (min-width: 700px) {

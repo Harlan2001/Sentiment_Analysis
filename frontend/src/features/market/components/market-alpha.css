@@ -5,8 +5,8 @@
 .market-must-read {
   margin: 0 18px 10px;
   border-radius: var(--sw-radius-lg, 12px);
-  border: 1px solid var(--sw-color-border, #2a2a2a);
-  background: var(--sw-color-surface, #161616);
+  border: 1px solid var(--sw-color-border, #28344c);
+  background: var(--sw-color-surface, #171e2d);
   overflow: hidden;
 }
 
@@ -16,7 +16,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
-  border-bottom: 1px solid #242424;
+  border-bottom: 1px solid #1f283b;
 }
 
 .market-must-read.is-collapsed .market-must-read-head {
@@ -35,8 +35,8 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 5px;
-  background: #242424;
-  border: 1px solid #343434;
+  background: #1f283b;
+  border: 1px solid #32415d;
   color: #e5e5e5;
   font-size: 12px;
   font-weight: 600;
@@ -64,8 +64,8 @@
 
 .market-must-read-toggle {
   min-height: 30px;
-  border: 1px solid var(--sw-color-border, #2a2a2a);
-  background: var(--sw-color-surface-2, #1d1d1d);
+  border: 1px solid var(--sw-color-border, #28344c);
+  background: var(--sw-color-surface-2, #1f283b);
   color: var(--sw-color-text-secondary, #9ca3af);
   font-size: 12px;
   padding: 0 11px;
@@ -76,7 +76,7 @@
 
 .market-must-read-toggle:hover {
   color: #ffffff;
-  border-color: var(--sw-color-border-strong, #3a3a3a);
+  border-color: var(--sw-color-border-strong, #32415d);
 }
 
 .market-must-read-summary {
@@ -85,8 +85,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
-  background: #121212;
-  border-bottom: 1px solid #222222;
+  background: #131824;
+  border-bottom: 1px solid #1f283b;
   font-size: 13px;
   color: #b4b4bc;
   line-height: 1.55;
@@ -118,15 +118,15 @@
   gap: 7px;
   padding: 10px 11px;
   border-radius: var(--sw-radius-md, 9px);
-  border: 1px solid #262626;
-  background: linear-gradient(145deg, #181818 0%, #141414 100%);
+  border: 1px solid #28344c;
+  background: linear-gradient(145deg, #171e2d 0%, #131824 100%);
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .market-must-read-card:hover {
-  border-color: var(--sw-color-border-strong, #3a3a3a);
-  background: linear-gradient(145deg, #1c1c1c 0%, #171717 100%);
+  border-color: var(--sw-color-border-strong, #32415d);
+  background: linear-gradient(145deg, #1f283b 0%, #171e2d 100%);
 }
 
 .market-must-read-card-top {
@@ -190,16 +190,16 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  border: 1px solid #2e2e2e;
-  background: #1a1a1a;
+  border: 1px solid #28344c;
+  background: #171e2d;
   color: #d4d4d8;
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .news-impact-pill:hover {
-  border-color: #52525b;
-  background: #222222;
+  border-color: #43577a;
+  background: #1f283b;
 }
 
 .news-impact-pill.is-bullish {
@@ -226,9 +226,9 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid #303030;
-  background: #1d1d1d;
-  color: #b4b4bc;
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -237,15 +237,15 @@
 }
 
 .news-ask-ai-btn:hover {
-  background: #292929;
-  border-color: #484848;
+  background: rgba(59, 130, 246, 0.26);
+  border-color: #60a5fa;
   color: #ffffff;
 }
 
 /* 3. Right Side Panel: Hot Themes & Scope Highlight (matched 1:1 to .cross-asset-snapshot) */
 .cross-asset-snapshot button.is-scope-active {
-  background: #202127;
-  box-shadow: inset 0 0 0 1px #666872;
+  background: rgba(96, 165, 250, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.52);
 }
 
 .market-side-scope-hint {
@@ -255,8 +255,8 @@
   gap: 8px;
   padding: 8px 11px;
   border-radius: 9px;
-  border: 1px solid #303138;
-  background: #151519;
+  border: 1px solid #32415d;
+  background: #171e2d;
   font-size: 12px;
   color: #9ca3af;
 }
@@ -279,8 +279,8 @@
 
 .market-hot-themes {
   border-radius: 12px;
-  border: 1px solid #303138;
-  background: #111114;
+  border: 1px solid #32415d;
+  background: #131824;
   padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
@@ -320,12 +320,12 @@
 
 .market-hot-themes-tab:hover {
   color: #d4d4d8;
-  background: #1b1b20;
+  background: #1f283b;
 }
 
 .market-hot-themes-tab.is-active {
-  border-color: #41424b;
-  background: #272830;
+  border-color: #43577a;
+  background: #28344c;
   color: #f0f0f2;
 }
 
@@ -345,8 +345,8 @@
   text-align: left;
   padding: 7px 10px;
   border-radius: 7px;
-  border: 1px solid #24252a;
-  background: #141418;
+  border: 1px solid #28344c;
+  background: #171e2d;
   color: #dedee2;
   font-size: 13px;
   cursor: pointer;
@@ -354,8 +354,8 @@
 }
 
 .market-hot-theme-row:hover {
-  border-color: #3f4048;
-  background: #1c1d22;
+  border-color: #43577a;
+  background: #1f283b;
 }
 
 .market-hot-theme-meta {
@@ -386,8 +386,8 @@
   margin-bottom: 14px;
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid #303138;
-  background: #131317;
+  border: 1px solid #32415d;
+  background: #131824;
 }
 
 .info-anomaly-items {
@@ -411,8 +411,8 @@
   min-height: 30px;
   padding: 0 11px;
   border-radius: 7px;
-  border: 1px solid #2e2f36;
-  background: #18181c;
+  border: 1px solid #28344c;
+  background: #171e2d;
   color: #dedee2;
   font-size: 12.5px;
   cursor: pointer;
@@ -420,8 +420,8 @@
 }
 
 .info-anomaly-chip:hover {
-  border-color: #4f5059;
-  background: #202127;
+  border-color: #43577a;
+  background: #1f283b;
 }
 
 .info-anomaly-chip em {
@@ -447,8 +447,8 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid #34353c;
-  background: #18181c;
+  border: 1px solid #32415d;
+  background: #171e2d;
   color: #b8b8c0;
   font-size: 12.5px;
   cursor: pointer;
@@ -464,8 +464,8 @@
 .quick-switcher-trigger kbd {
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #36373e;
-  background: #111114;
+  border: 1px solid #32415d;
+  background: #131824;
   color: #86868f;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -473,9 +473,9 @@
 
 dialog.quick-switcher-dialog {
   padding: 0;
-  border: 1px solid #3a3a3a;
+  border: 1px solid #32415d;
   border-radius: 12px;
-  background: #161616;
+  background: #171e2d;
   color: var(--sw-color-text, #f0f0f0);
   width: min(540px, calc(100vw - 32px));
   max-height: min(74vh, 560px);
@@ -505,7 +505,7 @@ dialog.quick-switcher-dialog::backdrop {
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  border-bottom: 1px solid #262626;
+  border-bottom: 1px solid #28344c;
   color: #8e8e96;
 }
 
@@ -550,8 +550,8 @@ dialog.quick-switcher-dialog::backdrop {
 
 .quick-switcher-item:hover,
 .quick-switcher-item.is-selected {
-  background: #232327;
-  border-color: #38383f;
+  background: #1f283b;
+  border-color: #32415d;
   color: #ffffff;
 }
 
@@ -579,8 +579,8 @@ dialog.quick-switcher-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   padding: 9px 14px;
-  border-top: 1px solid #242424;
-  background: #121212;
+  border-top: 1px solid #1f283b;
+  background: #131824;
   font-size: 12px;
   color: #6e6e78;
 }

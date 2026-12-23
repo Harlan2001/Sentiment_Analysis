@@ -28,7 +28,7 @@ function AllocationBars({ portfolio }: { portfolio: PortfolioDetail }) {
   return (
     <table className="w-full text-left text-xs" aria-label="资产分类权重">
       <thead className="sr-only"><tr><th>资产分类</th><th>权重条形</th><th>权重</th></tr></thead>
-      <tbody className="divide-y divide-[#222226]">
+      <tbody className="divide-y divide-[#1f283b]">
         {allocations.map((item) => {
           const width = item.weight === null || !Number.isFinite(item.weight) ? 0 : Math.max(0, Math.min(100, item.weight))
           const value = formatPercent(item.weight)
@@ -36,7 +36,7 @@ function AllocationBars({ portfolio }: { portfolio: PortfolioDetail }) {
             <tr key={item.category} title={`${item.category}：${value}`}>
               <td className="w-24 py-2.5 pr-2 text-gray-300">{item.category}</td>
               <td className="px-2 py-2.5">
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#29292e]" role="img" aria-label={`${item.category}权重 ${value}`}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#28344c]" role="img" aria-label={`${item.category}权重 ${value}`}>
                   {item.weight !== null && <div className="h-full rounded-r bg-[#6f8cff]" style={{ width: `${width}%` }} />}
                 </div>
               </td>
@@ -75,7 +75,7 @@ function RiskList({ items }: { items: PortfolioRiskItem[] }) {
   return (
     <div className="space-y-3">
       {items.map((risk) => (
-        <article key={`${risk.code}-${risk.title}`} className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3">
+        <article key={`${risk.code}-${risk.title}`} className="rounded-lg border border-[#32415d] bg-[#0f131c] p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded px-1.5 py-0.5 text-xs ${riskTone(risk.level)}`}>{riskBadgeText(risk.level)}</span>
             <strong className="text-xs font-medium text-gray-200">{risk.title}</strong>
