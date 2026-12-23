@@ -51,13 +51,14 @@ export function MacroIndicatorSubPane({ code, name, onClose, onAskInline }: Macr
     if (dates.length < 2) return null
     return {
       animationDuration: 220,
+      toolbox: { show: false },
       brush: CHART_BRUSH_OPTION,
       tooltip: {
         trigger: 'axis',
         confine: true,
         extraCssText: 'z-index: 15 !important;',
-        backgroundColor: '#18181c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number | null) => (v == null ? '—' : isPct ? `${v}%` : String(v)),
       },
@@ -73,8 +74,8 @@ export function MacroIndicatorSubPane({ code, name, onClose, onAskInline }: Macr
           fontFamily: 'ui-monospace, Consolas, monospace',
         },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#26272e' } },
-        splitLine: { show: true, lineStyle: { color: '#191a1f' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
+        splitLine: { show: true, lineStyle: { color: '#1f283b' } },
       },
       yAxis: {
         type: 'value',
@@ -88,8 +89,8 @@ export function MacroIndicatorSubPane({ code, name, onClose, onAskInline }: Macr
           formatter: (v: number) => (isPct ? `${v}%` : `${v}`),
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#26272e' } },
-        splitLine: { lineStyle: { color: '#1b1c22' } },
+        axisLine: { show: true, lineStyle: { color: '#28344c' } },
+        splitLine: { lineStyle: { color: '#1f283b' } },
       },
       series: [
         {

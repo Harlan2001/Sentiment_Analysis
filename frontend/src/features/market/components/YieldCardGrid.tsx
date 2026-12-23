@@ -94,8 +94,8 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
   )
 
   return (
-    <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] overflow-hidden">
-      <div className="px-3 py-2 border-b border-[#1f1f1f] flex items-center justify-between">
+    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden">
+      <div className="px-3 py-2 border-b border-[#1f283b] flex items-center justify-between">
         <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
           国债收益率
         </span>
@@ -117,7 +117,7 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-px bg-[#1f1f1f]">
+      <div className="grid grid-cols-2 gap-px bg-[#1f283b]">
         {sorted.map((item) => {
           const isUp = item.direction === 'up'
           const isDown = item.direction === 'down'
@@ -132,7 +132,7 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
           return (
             <div
               key={item.period}
-              className="bg-[#111111] p-2.5 hover:bg-[#1a1a1a] transition-colors cursor-pointer"
+              className="bg-[#131824] p-2.5 hover:bg-[#171e2d] transition-colors cursor-pointer"
               onClick={() => onYieldClick(item.period)}
             >
               {/* 第一行：期限名 + 变动 */}

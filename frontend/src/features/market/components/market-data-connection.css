@@ -1,9 +1,9 @@
 .market-data-connection {
   margin: 12px 0;
   padding: 16px;
-  border: 1px solid #343944;
+  border: 1px solid #32415d;
   border-radius: 10px;
-  background: #171b22;
+  background: #1f283b;
   color: #d8dee9;
 }
 .market-data-connection-head {
@@ -42,7 +42,7 @@
 .market-data-connection thead {
   position: sticky;
   top: 0;
-  background: #171b22;
+  background: #1f283b;
 }
 .market-data-connection table {
   width: 100%;
@@ -53,7 +53,7 @@
 .market-data-connection td {
   padding: 10px;
   text-align: left;
-  border-bottom: 1px solid #343944;
+  border-bottom: 1px solid #32415d;
 }
 .market-data-connection caption {
   text-align: left;

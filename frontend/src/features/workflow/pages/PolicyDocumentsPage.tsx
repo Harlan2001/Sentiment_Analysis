@@ -6,6 +6,7 @@ import {
   reanalyzePolicyDocument,
 } from '@/api/policyDocuments'
 import PolicyUploadModal from '@/features/workflow/components/PolicyUploadModal'
+import { DatePickerInput } from '@/components/ui'
 import type { PolicyDocumentItem, PolicyDocumentStats, PolicyImpactDirection } from '@/types'
 
 /**
@@ -245,21 +246,21 @@ export default function PolicyDocumentsPage() {
               <option value="bearish">利空债券</option>
               <option value="neutral">中性</option>
             </select>
-            <input
-              type="date"
+            <DatePickerInput
               aria-label="开始日期"
+              placeholder="开始日期"
               value={dateStart}
-              onChange={(event) => {
-                setDateStart(event.target.value)
+              onChange={(val) => {
+                setDateStart(val)
                 setPage(1)
               }}
             />
-            <input
-              type="date"
+            <DatePickerInput
               aria-label="结束日期"
+              placeholder="结束日期"
               value={dateEnd}
-              onChange={(event) => {
-                setDateEnd(event.target.value)
+              onChange={(val) => {
+                setDateEnd(val)
                 setPage(1)
               }}
             />

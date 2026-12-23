@@ -18,7 +18,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const roseOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -49,7 +49,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const typePieOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -73,7 +73,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const lineOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -102,7 +102,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   }
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="因子体系" icon="📊" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">

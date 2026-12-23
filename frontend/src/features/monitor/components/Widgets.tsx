@@ -39,7 +39,7 @@ interface MetricCardProps {
 }
 
 const statusColors = {
-  normal: 'border-gray-700/50 bg-gray-800/40',
+  normal: 'border-[#28344c]/80 bg-[#171e2d]/65',
   warning: 'border-yellow-700/30 bg-yellow-900/20',
   danger: 'border-red-700/30 bg-red-900/20',
 }
@@ -73,7 +73,7 @@ const barColors = {
 }
 
 const bgBarColors = {
-  normal: 'bg-gray-800',
+  normal: 'bg-[#171e2d]',
   warning: 'bg-yellow-900/30',
   danger: 'bg-red-900/30',
 }

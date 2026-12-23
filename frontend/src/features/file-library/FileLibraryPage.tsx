@@ -6,6 +6,7 @@ import { authHeaders } from '@/api/client'
 import { getResearchCard, type ResearchCard } from '@/api/chat'
 import { fetchFileLibrary } from '@/api/fileLibrary'
 import type { FileLibraryItem, FileLibraryResponse } from '@/api/fileLibrary'
+import { DatePickerInput } from '@/components/ui'
 import './file-library.css'
 
 const PAGE_SIZE = 50
@@ -152,7 +153,7 @@ export function FileLibraryPage() {
   const chartStyle = {
     background: summary.total > 0
       ? `conic-gradient(${chartStops.join(', ')})`
-      : 'conic-gradient(#303036 0% 100%)',
+      : 'conic-gradient(#28344c 0% 100%)',
   }
 
   return (
@@ -206,11 +207,11 @@ export function FileLibraryPage() {
         </label>
         <label>
           <span>开始日期</span>
-          <input type="date" value={filters.date_start} onChange={(event) => updateFilter('date_start', event.target.value)} />
+          <DatePickerInput aria-label="开始日期" value={filters.date_start} onChange={(val) => updateFilter('date_start', val)} />
         </label>
         <label>
           <span>结束日期</span>
-          <input type="date" value={filters.date_end} onChange={(event) => updateFilter('date_end', event.target.value)} />
+          <DatePickerInput aria-label="结束日期" value={filters.date_end} onChange={(val) => updateFilter('date_end', val)} />
         </label>
         <button type="button" className="file-library-clear" onClick={clearFilters} disabled={!hasFilters}>
           清除筛选

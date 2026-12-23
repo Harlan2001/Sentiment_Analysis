@@ -8,7 +8,6 @@ import { MarketSnapshotWidget } from './widgets/MarketSnapshotWidget'
 import { YieldChart } from './widgets/YieldChart'
 import { ResearchTools } from './widgets/ResearchTools'
 import { Card, Switch, SummaryState } from './widgets/SummaryState'
-import './home.css'
 import './overview.css'
 
 const beijing = new Intl.DateTimeFormat('sv-SE', {

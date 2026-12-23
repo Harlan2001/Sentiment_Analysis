@@ -50,9 +50,9 @@ export function YieldChart() {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(24,24,28,.96)',
-      borderColor: '#45454c',
-      textStyle: { color: '#eee', fontSize: 12 },
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
       valueFormatter: (value: number | null) => (value == null ? '—' : value.toFixed(3) + '%'),
     },
     xAxis: {
@@ -68,7 +68,7 @@ export function YieldChart() {
       scale: true,
       splitNumber: 4,
       axisLabel: { color: '#90909b', fontSize: 12, formatter: '{value}%' },
-      splitLine: { lineStyle: { color: '#2a2b31', type: 'dashed' } },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     series: [
       {

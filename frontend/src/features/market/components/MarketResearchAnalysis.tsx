@@ -355,8 +355,8 @@ export function MacroCompareDockPane({ onPinMacroSubPane }: { onPinMacroSubPane?
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
       legend: {
@@ -373,14 +373,14 @@ export function MacroCompareDockPane({ onPinMacroSubPane }: { onPinMacroSubPane?
         type: 'category',
         data: dates,
         axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#26272e' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
       },
       yAxis: [
         {
           type: 'value',
           show: hasLeft,
           scale: true,
-          splitLine: { lineStyle: { color: '#1b1c22' } },
+          splitLine: { lineStyle: { color: '#1f283b' } },
           axisLabel: { color: '#6e707a', fontSize: 10 },
         },
         {
@@ -388,7 +388,7 @@ export function MacroCompareDockPane({ onPinMacroSubPane }: { onPinMacroSubPane?
           show: hasRight,
           position: 'right',
           scale: true,
-          splitLine: { show: !hasLeft, lineStyle: { color: '#1b1c22' } },
+          splitLine: { show: !hasLeft, lineStyle: { color: '#1f283b' } },
           axisLabel: { color: '#6e707a', fontSize: 10, formatter: '{value}%' },
         },
       ],

@@ -83,14 +83,25 @@ function SidebarNavIcon({ kind }: { kind: SidebarNavIconKey }) {
       return (
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <rect x="3" y="3.5" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M6.2 7.5h7.6M6.2 10.5h7.6M6.2 13.5h4.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path
+            d="M6.2 7.5h7.6M6.2 10.5h7.6M6.2 13.5h4.8"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       )
     case 'terminal':
       return (
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3 3.5v13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="m6 12.2 3.2-3.4 2.5 2.4L16 6.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="m6 12.2 3.2-3.4 2.5 2.4L16 6.2"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       )
     case 'factors':
@@ -103,14 +114,24 @@ function SidebarNavIcon({ kind }: { kind: SidebarNavIconKey }) {
       return (
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <rect x="3" y="5.5" width="14" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M7 5.5V4.2a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 13 4.2v1.3M3 9.5h14" stroke="currentColor" strokeWidth="1.45" />
+          <path
+            d="M7 5.5V4.2a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 13 4.2v1.3M3 9.5h14"
+            stroke="currentColor"
+            strokeWidth="1.45"
+          />
         </svg>
       )
     case 'strategy':
       return (
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <circle cx="10" cy="10" r="6.8" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M10 6.2V10l2.8 1.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M10 6.2V10l2.8 1.8"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       )
     case 'chat':
@@ -129,7 +150,12 @@ function SidebarNavIcon({ kind }: { kind: SidebarNavIconKey }) {
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <rect x="3" y="3.5" width="6" height="5.5" rx="1.4" stroke="currentColor" strokeWidth="1.5" />
           <rect x="11" y="11" width="6" height="5.5" rx="1.4" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M9 6.2h3.2a1.8 1.8 0 0 1 1.8 1.8V11M6 9v3a1.8 1.8 0 0 0 1.8 1.8H11" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+          <path
+            d="M9 6.2h3.2a1.8 1.8 0 0 1 1.8 1.8V11M6 9v3a1.8 1.8 0 0 0 1.8 1.8H11"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+          />
         </svg>
       )
     case 'files':
@@ -508,11 +534,7 @@ export function WorkbenchShell() {
                   const displayTitle = formatConversationTitle(conversation.title)
                   return (
                     <div className="conversation-row" key={conversation.id}>
-                      <NavLink
-                        to={`/chat/${conversation.id}`}
-                        className="side-row conversation"
-                        title={displayTitle}
-                      >
+                      <NavLink to={`/chat/${conversation.id}`} className="side-row conversation" title={displayTitle}>
                         {displayTitle}
                       </NavLink>
                       <button

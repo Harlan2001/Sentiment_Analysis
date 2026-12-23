@@ -33,9 +33,9 @@ export function ResearchContextBar() {
     snapshot && `快照 ${snapshot}`,
   ].filter(Boolean)
   if (!values.length && !returnRaw) return null
-  return <aside className="research-context-bar flex flex-none flex-wrap items-center gap-2 rounded-lg border border-[#292d35] bg-[#111318] px-3 py-2 text-xs text-gray-500" aria-label="研究上下文">
+  return <aside className="research-context-bar flex flex-none flex-wrap items-center gap-2 rounded-lg border border-[#28344c] bg-[#131824] px-3 py-2 text-xs text-gray-500" aria-label="研究上下文">
     <strong className="text-gray-300">研究上下文</strong>
-    {values.map((value) => <span key={value} className="rounded border border-[#30343d] px-2 py-0.5">{value}</span>)}
+    {values.map((value) => <span key={value} className="rounded border border-[#32415d] px-2 py-0.5">{value}</span>)}
     {returnRaw && <Link className="ml-auto text-[#9fb3e7]" to={safeReturnTo(returnRaw)}>返回来源研究 →</Link>}
   </aside>
 }

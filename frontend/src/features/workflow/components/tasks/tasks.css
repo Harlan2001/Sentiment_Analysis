@@ -4,14 +4,14 @@
   min-width: 104px;
   max-width: 136px;
   padding-right: 24px;
-  background: #191919;
+  background: #171e2d;
   color: #bdbdbd;
   color-scheme: dark;
   cursor: pointer;
 }
 
 .workflow-task-select option {
-  background: #1b1b1b;
+  background: #171e2d;
   color: #dedede;
 }
 
@@ -26,16 +26,16 @@
   gap: 7px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #2d2d2d;
+  border-top: 1px solid #28344c;
 }
 
 .workflow-task-pagination button {
   flex: none;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid #414141;
+  border: 1px solid #43577a;
   border-radius: 6px;
-  background: #191919;
+  background: #171e2d;
   color: #c5c5c5;
   font: inherit;
   font-size: 12px;
@@ -83,8 +83,8 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(440px, 100vw);
-  border-left: 1px solid #383838;
-  background: #141414;
+  border-left: 1px solid #32415d;
+  background: #131824;
   box-shadow: -16px 0 42px rgba(0, 0, 0, 0.42);
   color: #d9d9d9;
 }
@@ -95,7 +95,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 20px 22px 17px;
-  border-bottom: 1px solid #303030;
+  border-bottom: 1px solid #28344c;
 }
 
 .workflow-task-detail-head > div {
@@ -131,7 +131,7 @@
 }
 
 .workflow-task-detail-head > button:hover {
-  background: #292929;
+  background: #28344c;
   color: #eee;
 }
 
@@ -140,16 +140,14 @@
   padding: 16px 22px 26px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #484848 transparent;
 }
 
 .workflow-task-detail-section {
   margin-bottom: 13px;
   padding: 13px;
-  border: 1px solid #303030;
+  border: 1px solid #28344c;
   border-radius: 9px;
-  background: #191919;
+  background: #171e2d;
 }
 
 .workflow-task-detail-section h3 {
@@ -175,7 +173,7 @@
   margin-left: auto;
   padding: 3px 6px;
   border-radius: 5px;
-  background: #292929;
+  background: #28344c;
   color: #aaa;
   font-size: 12px;
 }
@@ -208,7 +206,7 @@
 .workflow-task-detail-description {
   margin: 13px 0 0;
   padding-top: 11px;
-  border-top: 1px solid #2d2d2d;
+  border-top: 1px solid #28344c;
   color: #969696;
   font-size: 12px;
   line-height: 1.65;
@@ -217,7 +215,7 @@
 
 .workflow-task-detail-error {
   border-color: #563535;
-  background: #211818;
+  background: #171e2d;
 }
 
 .workflow-task-detail-error pre,
@@ -264,7 +262,7 @@
   bottom: 0;
   left: 3px;
   width: 1px;
-  background: #383838;
+  background: #32415d;
   content: "";
 }
 
@@ -302,8 +300,8 @@
 
 .workflow-task-detail-actions {
   padding: 12px 22px 16px;
-  border-top: 1px solid #303030;
-  background: #171717;
+  border-top: 1px solid #28344c;
+  background: #171e2d;
 }
 
 .workflow-task-detail-actions > p {
@@ -311,7 +309,7 @@
   padding: 8px 10px;
   border: 1px solid #5d3838;
   border-radius: 7px;
-  background: #251919;
+  background: #1f283b;
   color: #dfa0a0;
   font-size: 12px;
 }
@@ -330,9 +328,9 @@
   justify-content: center;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid #494949;
+  border: 1px solid #43577a;
   border-radius: 7px;
-  background: #202020;
+  background: #1f283b;
   color: #d2d2d2;
   font: inherit;
   font-size: 12px;
@@ -341,9 +339,10 @@
 }
 
 .workflow-task-detail-actions a.primary {
-  border-color: #dedede;
-  background: #e8e8e8;
-  color: #171717;
+  border-color: #60a5fa;
+  background: #60a5fa;
+  color: #071326;
+  font-weight: 600;
 }
 
 .workflow-task-detail-actions button.danger {

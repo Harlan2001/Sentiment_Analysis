@@ -13,7 +13,7 @@ const MODEL_OPTIONS = [
 ]
 
 const fieldClass =
-  'w-full rounded-lg border border-gray-600 bg-gray-800/80 px-3 py-2 text-sm text-gray-200 ' +
+  'w-full rounded-lg border border-[#32415d] bg-[#171e2d]/90 px-3 py-2 text-sm text-gray-200 ' +
   'placeholder:text-gray-500 outline-none focus:border-blue-500 transition-colors'
 
 type Props = {
@@ -103,16 +103,16 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="输入机构或行业筛选来源"
           />
-          <div className="report-create-source-list max-h-60 overflow-y-auto rounded-lg border border-gray-700/60 divide-y divide-gray-700/40">
+          <div className="report-create-source-list max-h-60 overflow-y-auto rounded-lg border border-[#28344c]/60 divide-y divide-[#28344c]/60">
             {loading
               ? <div className="px-3 py-6 text-center text-sm text-gray-500">正在读取研报库…</div>
               : visibleItems.length === 0
                 ? <div className="px-3 py-6 text-center text-sm text-gray-500">当前条件下没有已完成分析的研报。</div>
                 : visibleItems.map((item) => (
-                  <label key={item.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-gray-800/60">
+                  <label key={item.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[#171e2d]/85">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 flex-shrink-0 accent-blue-600"
+                      className="h-4 w-4 flex-shrink-0 accent-[#60a5fa]"
                       checked={selectedIds.includes(item.id)}
                       onChange={() => toggle(item.id)}
                     />
@@ -159,10 +159,10 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
 
         {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <div className="report-create-actions flex justify-end gap-3 border-t border-gray-700/60 pt-4">
+        <div className="report-create-actions flex justify-end gap-3 border-t border-[#28344c]/60 pt-4">
           <button
             type="button"
-            className="rounded-lg px-4 py-2 text-sm text-gray-300 bg-gray-700/60 hover:bg-gray-700 transition-colors"
+            className="rounded-lg px-4 py-2 text-sm text-gray-300 bg-[#1f283b]/80 hover:bg-[#1f283b] transition-colors"
             onClick={onClose}
           >
             取消

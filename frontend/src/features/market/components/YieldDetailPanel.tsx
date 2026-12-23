@@ -9,7 +9,7 @@ import { request } from '@/api/client'
 interface Props { period: string; onClose: () => void; onNewsClick: (newsId: number) => void }
 
 const CH = 220
-const G = '#ef4444', R = '#22c55e', GRD = '#2a2a2a', AX = '#6b7280', FG = '#8b949e'
+const G = '#ef4444', R = '#22c55e', GRD = '#28344c', AX = '#6b7280', FG = '#8b949e'
 
 const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => {
   const [data, setData] = useState<any>(null)
@@ -56,8 +56,8 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
     setHoverIdx(Math.max(0, Math.min(n - 1, Math.round((mx / w) * (n - 1)))))
   }, [slicedVals])
 
-  if (loading) return <div className="absolute inset-0 z-30 bg-[#0d0d0d] flex items-center justify-center"><Loading text="加载中..." /></div>
-  if (!data || !slicedVals.length) return <div className="absolute inset-0 z-30 bg-[#0d0d0d] flex items-center justify-center text-[#8b949e] text-sm">无数据</div>
+  if (loading) return <div className="absolute inset-0 z-30 bg-[#0f131c] flex items-center justify-center"><Loading text="加载中..." /></div>
+  if (!data || !slicedVals.length) return <div className="absolute inset-0 z-30 bg-[#0f131c] flex items-center justify-center text-[#8b949e] text-sm">无数据</div>
 
   const vals = slicedVals, dts = slicedDates, nv = vals.length
   const yMin = Math.min(...vals), yMax = Math.max(...vals), yRng = yMax - yMin || 0.01
@@ -105,9 +105,9 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
   const sigDates = data.significant_dates || []
 
   return (
-    <div className="absolute inset-0 z-30 bg-[#0d0d0d] overflow-y-auto">
-      <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-2.5 bg-[#0d0d0d]/95 backdrop-blur-sm border-b border-[#1f1f1f]">
-        <button onClick={onClose} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] text-[#8b949e] hover:text-white hover:bg-[#1a1a1a]">
+    <div className="absolute inset-0 z-30 bg-[#0f131c] overflow-y-auto">
+      <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-2.5 bg-[#0f131c]/95 backdrop-blur-sm border-b border-[#1f283b]">
+        <button onClick={onClose} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] text-[#8b949e] hover:text-white hover:bg-[#171e2d]">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg>返回
         </button>
         <div className="flex items-center gap-1">
@@ -135,7 +135,7 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
               <div className="min-w-full" dangerouslySetInnerHTML={{ __html: chartSvg }} /><div style={{ width: '100%', minWidth: sw }} />
             </div>
             {safeHI >= 0 && (
-              <div className="absolute pointer-events-none z-20 px-2.5 py-1.5 rounded-lg bg-[#1a1a1a]/95 border border-[#3a3a3a] text-white text-[12px] font-mono shadow-lg"
+              <div className="absolute pointer-events-none z-20 px-2.5 py-1.5 rounded-lg bg-[#171e2d]/95 border border-[#32415d] text-white text-[12px] font-mono shadow-lg"
                 style={{ left: Math.min(12 + (safeHI / Math.max(nv - 1, 1)) * 620, 560), top: 6 }}>
                 <span className="text-[#8b949e]">{dts[safeHI]}</span><span className="ml-2 font-semibold">{vals[safeHI].toFixed(3)}%</span>
               </div>
@@ -144,12 +144,12 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
 
           {/* Metrics */}
           <div className="detail-card overflow-hidden">
-            <div className="grid grid-cols-3 gap-px bg-[#1f1f1f]">
-              {m1.map((m: any) => (<div key={m.label} className="bg-[#111111] px-4 py-4"><div className="text-sm text-[#6b7280]">{m.label}</div><div className="text-base font-mono font-semibold text-white mt-1">{m.value}</div></div>))}
+            <div className="grid grid-cols-3 gap-px bg-[#1f283b]">
+              {m1.map((m: any) => (<div key={m.label} className="bg-[#131824] px-4 py-4"><div className="text-sm text-[#6b7280]">{m.label}</div><div className="text-base font-mono font-semibold text-white mt-1">{m.value}</div></div>))}
             </div>
             {m2.length > 0 && (
-              <div className="grid grid-cols-3 gap-px bg-[#1f1f1f] border-t border-[#1f1f1f]">
-                {m2.map((m: any) => (<div key={m.label} className="bg-[#111111] px-4 py-4"><div className="text-sm text-[#6b7280]">{m.label}</div><div className="text-base font-mono font-semibold text-white mt-1">{m.value}</div></div>))}
+              <div className="grid grid-cols-3 gap-px bg-[#1f283b] border-t border-[#1f283b]">
+                {m2.map((m: any) => (<div key={m.label} className="bg-[#131824] px-4 py-4"><div className="text-sm text-[#6b7280]">{m.label}</div><div className="text-base font-mono font-semibold text-white mt-1">{m.value}</div></div>))}
               </div>
             )}
           </div>
@@ -159,7 +159,7 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
             <div>
               <h3 className="text-lg font-bold text-white mb-4">显著价格变动</h3>
               <div className="relative detail-card overflow-hidden">
-                <div className="divide-y divide-[#1f1f1f]">
+                <div className="divide-y divide-[#1f283b]">
                   {sigDates.map((sd: any, idx: number) => {
                     const up = sd.direction === 'up'
                     const hasNews = (sd.news || []).length > 0
@@ -167,12 +167,12 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
                       <div key={sd.date} className="relative">
                         {/* Vertical timeline connector */}
                         {idx < sigDates.length - 1 && (
-                          <div className="absolute left-[27px] top-10 bottom-0 w-px bg-[#2a2a2a]" />
+                          <div className="absolute left-[27px] top-10 bottom-0 w-px bg-[#28344c]" />
                         )}
                         <div className="p-4">
                           {/* Date + price row */}
                           <div className="flex items-center gap-3 mb-2">
-                            <span className={`relative z-10 w-2.5 h-2.5 rounded-full border-2 ${up ? 'border-[#ef4444] bg-[#ef4444]' : 'border-[#22c55e] bg-[#22c55e]'} ${sd.news?.length ? 'ring-2 ring-offset-2 ring-offset-[#111111] ' + (up ? 'ring-[#ef4444]/30' : 'ring-[#22c55e]/30') : ''}`} />
+                            <span className={`relative z-10 w-2.5 h-2.5 rounded-full border-2 ${up ? 'border-[#ef4444] bg-[#ef4444]' : 'border-[#22c55e] bg-[#22c55e]'} ${sd.news?.length ? 'ring-2 ring-offset-2 ring-offset-[#131824] ' + (up ? 'ring-[#ef4444]/30' : 'ring-[#22c55e]/30') : ''}`} />
                             <span className="text-[13px] text-white font-medium">{sd.date}</span>
                             <span className={`text-[13px] font-mono font-semibold ${up ? 'text-[#ef4444]' : 'text-[#22c55e]'}`}>
                               {up ? '↑' : '↓'} {Math.abs(sd.diff_bp).toFixed(1)}BP
@@ -183,7 +183,7 @@ const YieldDetailPanel: React.FC<Props> = ({ period, onClose, onNewsClick }) => 
                             <div className="ml-6 space-y-2">
                               {(sd.news || []).map((n: any) => (
                                 <div key={n.id} onClick={(e) => { e.stopPropagation(); onNewsClick(n.id) }}
-                                  className="rounded-lg bg-[#0a0a0a] border border-[#1f1f1f] p-3 hover:bg-[#151515] hover:border-[#2a2a2a] transition-colors cursor-pointer">
+                                  className="rounded-lg bg-[#0f131c] border border-[#1f283b] p-3 hover:bg-[#131824] hover:border-[#28344c] transition-colors cursor-pointer">
                                   <div className="flex items-center gap-2 mb-1">
                                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${n.direction === 'positive' ? 'bg-[#ef4444]' : 'bg-[#22c55e]'}`} />
                                     <span className="text-[13px] text-[#e0e0e0] leading-snug">{n.title}</span>

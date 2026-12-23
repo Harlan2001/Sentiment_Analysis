@@ -25,7 +25,7 @@ export function MarketCommentaryPanel({ collapsible = false }: { collapsible?: b
   if (query.isError) return <p role="alert">行情解读暂不可读取</p>
   const commentary = query.data?.commentary
   if (!commentary) return null
-  const content = <section aria-label="四资产行情解读" className={collapsible ? 'market-commentary-body' : 'my-4 rounded-xl border border-slate-700 bg-[#111820] p-5'}>
+  const content = <section aria-label="四资产行情解读" className={collapsible ? 'market-commentary-body' : 'my-4 rounded-xl border border-slate-700 bg-[#171e2d] p-5'}>
     {!collapsible && <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="text-lg font-semibold text-slate-100">四资产行情解读</h2>
         <p className="mt-1 text-xs text-slate-400">{commentary.model} · 基于真实行情的定性研究 · 各资产日期分别列示</p></div>

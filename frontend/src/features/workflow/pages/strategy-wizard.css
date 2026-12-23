@@ -24,8 +24,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 28px 24px;
-  scrollbar-width: thin;
-  scrollbar-color: #4e4e4e transparent;
 }
 
 .sw-wizard-scroll::-webkit-scrollbar {
@@ -35,7 +33,7 @@
 .sw-wizard-scroll::-webkit-scrollbar-thumb {
   border: 2px solid var(--sw-color-bg);
   border-radius: 999px;
-  background: #4e4e4e;
+  background: #43577a;
 }
 
 /* ── 头部 ──────────────────────────────────────────────── */

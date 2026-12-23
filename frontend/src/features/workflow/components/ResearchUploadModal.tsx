@@ -236,7 +236,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
             <div
               className={`upload-dropzone relative flex flex-col items-center justify-center py-8 px-4
                 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200
-                ${dragOver ? 'border-blue-400 bg-blue-500/10 scale-[1.02]' : 'border-gray-600 bg-gray-800/30 hover:border-gray-500 hover:bg-gray-800/50'}
+                ${dragOver ? 'border-blue-400 bg-blue-500/10 scale-[1.02]' : 'border-[#32415d] bg-[#131824]/60 hover:border-gray-500 hover:bg-[#171e2d]/75'}
                 ${busy ? 'pointer-events-none opacity-60' : ''}`}
               onClick={() => fileInputRef.current?.click()}
               onDrop={handleDrop}
@@ -254,7 +254,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                   e.target.value = ''
                 }}
               />
-              <div className="w-14 h-14 rounded-full bg-gray-700/50 flex items-center justify-center mb-2">
+              <div className="w-14 h-14 rounded-full bg-[#1f283b]/70 flex items-center justify-center mb-2">
                 <svg className="w-7 h-7 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
@@ -297,7 +297,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                 </button>
                 <button
                   onClick={() => setPhase('select')}
-                  className="w-full py-2 rounded-lg bg-gray-700/50 text-gray-300 text-sm hover:bg-gray-700 transition-colors"
+                  className="w-full py-2 rounded-lg bg-[#1f283b]/70 text-gray-300 text-sm hover:bg-[#1f283b] transition-colors"
                 >
                   继续添加文件
                 </button>
@@ -313,7 +313,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
         {rows.length > 0 && (
           <ul className="upload-row-list space-y-2 max-h-64 overflow-y-auto pr-1">
             {rows.map((row) => (
-              <li key={row.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/40 border border-gray-700/50">
+              <li key={row.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-[#171e2d]/65 border border-[#28344c]/80">
                 <svg className="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
@@ -384,7 +384,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
             </div>
             <button
               onClick={handleDone}
-              className="w-full py-2.5 rounded-lg bg-gray-700 text-gray-300 text-sm hover:bg-gray-600 transition-colors"
+              className="w-full py-2.5 rounded-lg bg-[#1f283b] text-gray-300 text-sm hover:bg-[#28344c] transition-colors"
             >
               完成
             </button>

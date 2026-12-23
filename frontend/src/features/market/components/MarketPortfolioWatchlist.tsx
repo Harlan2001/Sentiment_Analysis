@@ -1477,8 +1477,8 @@ export function TerminalWatchlistAnalyticsPane({
       tooltip: {
         trigger: 'item',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11 },
         formatter: '{b}：{c} 条',
       },
@@ -1487,13 +1487,13 @@ export function TerminalWatchlistAnalyticsPane({
         type: 'category',
         data: ['利多', '中性', '利空'],
         axisLabel: { color: '#a0a2ae', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#282932' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
         axisLabel: { color: '#6e707a', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1b1c22', type: 'dashed' } },
+        splitLine: { lineStyle: { color: '#1f283b', type: 'dashed' } },
       },
       series: [
         {
@@ -1563,8 +1563,8 @@ export function TerminalWatchlistAnalyticsPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#16171c',
-        borderColor: '#32333b',
+        backgroundColor: '#171e2d',
+        borderColor: '#32415d',
         textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
       legend: {
@@ -1582,7 +1582,7 @@ export function TerminalWatchlistAnalyticsPane({
         boundaryGap: false,
         data: allDates,
         axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#26272e' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
       },
       yAxis: {
         type: 'value',
@@ -1590,7 +1590,7 @@ export function TerminalWatchlistAnalyticsPane({
         name: view === 'macro_signal' ? '首期=100' : '关联新闻数',
         nameTextStyle: { color: '#6e707a', fontSize: 10 },
         axisLabel: { color: '#6e707a', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1b1c22', type: 'dashed' } },
+        splitLine: { lineStyle: { color: '#1f283b', type: 'dashed' } },
       },
       dataZoom:
         allDates.length > 18
@@ -1601,7 +1601,7 @@ export function TerminalWatchlistAnalyticsPane({
                 height: 12,
                 bottom: 4,
                 borderColor: 'transparent',
-                backgroundColor: '#191a20',
+                backgroundColor: '#1f283b',
                 fillerColor: 'rgba(101, 201, 178, 0.2)',
                 showDetail: false,
               },

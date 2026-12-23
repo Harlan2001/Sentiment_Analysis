@@ -1,3 +1,60 @@
+.research-home {
+  --home-surface: #171e2d;
+  --home-surface-raised: #1f283b;
+  --home-border: #32415d;
+  --home-border-strong: #43577a;
+  --home-text: #f5f8ff;
+  --home-muted: #a4b3cb;
+  --home-subtle: #7888a3;
+  --home-accent: #93c5fd;
+  width: 100%;
+  margin: 0 auto;
+  color: var(--home-text);
+}
+.research-home * {
+  box-sizing: border-box;
+}
+.research-home button,
+.research-home a {
+  -webkit-tap-highlight-color: transparent;
+}
+.research-home button {
+  cursor: pointer;
+}
+.research-home button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.research-home button:focus-visible,
+.research-home a:focus-visible,
+.home-widget-card:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+.home-widget-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--home-border);
+  border-radius: 12px;
+  background: var(--home-surface);
+}
+.home-widget-header {
+  flex: none;
+  padding: 13px 14px 10px;
+  border-bottom: 1px solid #28344c;
+}
+.home-widget-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.home-widget-heading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
 .home-chat-scroll:has(> .home-overview) {
   container: overview / size;
   padding-bottom: 0 !important;
@@ -5,7 +62,7 @@
 .research-home.home-overview {
   --gap: 14px;
   --pad: var(--sw-space-4);
-  --divider: #292b31;
+  --divider: #28344c;
   --numbers: ui-monospace, SFMono-Regular, Consolas, monospace;
   display: grid;
   grid-template-rows: clamp(104px, 16.5cqh, 146px) minmax(232px, 1.3fr) minmax(194px, 1fr);
@@ -139,7 +196,7 @@
 }
 .overview-quote small {
   color: #e7b66f;
-  background: #251f15;
+  background: #1f283b;
   border: 1px solid #4d3a20;
   border-radius: 4px;
   padding: 0 5px;
@@ -190,7 +247,7 @@
   padding: 2px;
   border: 1px solid var(--home-border);
   border-radius: 8px;
-  background: #101013;
+  background: #131824;
 }
 .overview-switch button,
 .summary-state button,
@@ -246,7 +303,7 @@
 .yield-key-metrics em {
   font: 12px var(--numbers);
   color: #b8c5d6;
-  background: #1b1f27;
+  background: #1f283b;
   border: 1px solid #2d3340;
   border-radius: 4px;
   padding: 1px 7px;
@@ -333,11 +390,11 @@
 }
 .summary-pill.is-neu {
   color: #b4b7c2;
-  background: #272931;
+  background: #28344c;
 }
 .summary-pill.is-tag {
   color: #a8b7ce;
-  background: #1e232c;
+  background: #1f283b;
   border: 1px solid #2e3542;
 }
 .summary-news a:hover .summary-news-title,
@@ -434,7 +491,7 @@
   color: #ef8585;
 }
 .summary-dir.is-neu {
-  background: #292d34;
+  background: #28344c;
   color: #c4c7ce;
 }
 .summary-report-body {
@@ -496,7 +553,7 @@
     border-color var(--sw-duration-fast);
 }
 .summary-tools a:hover {
-  background: #262830;
+  background: #28344c;
   border-color: var(--home-border-strong);
 }
 .summary-tools svg {

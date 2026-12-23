@@ -247,8 +247,8 @@ export function ForecastReviewPane({
           tooltip: {
             trigger: 'axis',
             confine: true,
-            backgroundColor: '#16171c',
-            borderColor: '#32333b',
+            backgroundColor: '#171e2d',
+            borderColor: '#32415d',
             textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
             formatter: (
               params: Array<{
@@ -280,14 +280,14 @@ export function ForecastReviewPane({
             boundaryGap: false,
             data: calibrationPoints.map((p) => p.month),
             axisLabel: { color: '#6e707a', fontSize: 10 },
-            axisLine: { lineStyle: { color: '#26272e' } },
+            axisLine: { lineStyle: { color: '#28344c' } },
           },
           yAxis: {
             type: 'value',
             min: 0,
             max: 1,
             axisLabel: { color: '#6e707a', fontSize: 10, formatter: (v: number) => `${Math.round(v * 100)}%` },
-            splitLine: { lineStyle: { color: '#1b1c22' } },
+            splitLine: { lineStyle: { color: '#1f283b' } },
           },
           series: [
             {
