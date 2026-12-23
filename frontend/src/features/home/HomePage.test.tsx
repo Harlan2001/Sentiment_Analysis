@@ -1,346 +1,255 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HomePage } from './HomePage'
-import { createDefaultHomeLayout } from './homeLayout'
-import { API_PREFIX } from '@/api/client'
+import { API_PREFIX as api } from '@/api/client'
 import { server } from '@/test/server'
 import { renderWithProviders } from '@/test/render'
 
-const calls = {
-  layoutGet: 0,
-  market: 0,
-  rankings: 0,
-  watchlist: 0,
-  portfolios: 0,
-  tasks: 0,
-}
-const putBodies: Array<{ expected_revision: number }> = []
+vi.mock('@/components/ECharts', () => ({
+  default: ({ option }: { option: { series: { data: (number | null)[] }[] } }) => (
+    <output data-testid="curve">{JSON.stringify(option.series.map((s) => s.data))}</output>
+  ),
+}))
 
-function json(data: unknown, status = 200) {
-  return HttpResponse.json({ data }, { status })
+const getLayout = vi.fn()
+const personal = vi.fn()
+const quotes = vi.fn()
+const today = '2026-11-20'
+const prior = '2026-11-19'
+function json(data: unknown) {
+  return HttpResponse.json({ data })
 }
-
-function installHandlers() {
+function mount() {
+  renderWithProviders(<HomePage />, { route: '/home' })
+}
+beforeEach(() => {
+  vi.clearAllMocks()
   server.use(
-    http.get(`${API_PREFIX}/workbench/home/layout`, () => {
-      calls.layoutGet += 1
-      return json({ config: null, revision: 0, updated_at: null })
+    http.all(api + '/workbench/home/layout', () => {
+      getLayout()
+      return json({ config: null })
     }),
-    http.put(`${API_PREFIX}/workbench/home/layout`, async ({ request }) => {
-      const body = (await request.json()) as { expected_revision: number; config: unknown }
-      putBodies.push(body)
-      return json({ config: body.config, revision: body.expected_revision + 1, updated_at: '2026-12-01T01:00:00Z' })
-    }),
-    http.get(`${API_PREFIX}/discover/market-panel`, () => {
-      calls.market += 1
+    http.get(api + '/research/:asset/market', ({ request, params }) => {
+      const selector = new URL(request.url).searchParams.get('selector')
+      quotes(params.asset, selector)
+      if (params.asset === 'cn_gov_bond') {
+        return json({
+          quality: { status: 'fresh', warnings: [] },
+          observed_at: today,
+          instruments: ['2Y', '10Y', '30Y'].map((selector, i) => {
+            const latest = { observed_at: i === 2 ? prior : today, value: i === 1 ? 0 : i + 1 }
+            return {
+              selector,
+              latest,
+              change_value: 0,
+              series: i === 2 ? [latest] : [{ observed_at: prior, value: i + 1.5 }, latest],
+            }
+          }),
+        })
+      }
+      const stale = params.asset === 'us_treasury'
+      const isCredit = params.asset === 'credit_bond'
+      const isFutures = params.asset === 'cn_treasury_futures'
       return json({
-        generated_at: '2026-12-01T00:00:00Z',
-        yields: {
-          data_as_of: '2026-11-20',
-          update_date: '2026-11-20',
-          spread_10y2y: null,
-          items: [
-            {
-              period: '10Y',
-              label: '10年',
-              value: 1.8,
-              diff_bp: -2,
-              direction: 'down',
-              latest_trade_date: '2026-11-20',
-              sparkline: { dates: ['11-19', '11-20'], values: [1.82, 1.8] },
+        quality: { status: stale ? 'stale' : 'fresh', warnings: [] },
+        instruments: [
+          {
+            selector,
+            series: [],
+            latest: {
+              value: isFutures ? 0.8878 : stale ? 4.2 : 0,
+              observed_at: stale ? prior : today,
+              components: isCredit ? { credit_yield: 1.61, gov_yield: 1.52 } : stale ? { cn_us_spread_bp: -240.5 } : {},
             },
-          ],
-        },
-        factors: [],
-        ai_summary: null,
+            change_value: isFutures ? -0.0009 : stale ? null : 0,
+          },
+        ],
+        details: isFutures
+          ? { comparison: [{ variety: 'T', long_total: 304842, short_total: 343377, ratio: 0.8878 }] }
+          : {},
       })
     }),
-    http.get(`${API_PREFIX}/credit-spread/overview`, () =>
-      json({
-        latest: { date: '2026-11-20', credit: 2, gov: 1.8, spread_bp: 20 },
-        series: [
-          { date: '2026-11-19', credit: 2.01, gov: 1.82, spread_bp: 19 },
-          { date: '2026-11-20', credit: 2, gov: 1.8, spread_bp: 20 },
-        ],
-        available_terms: ['10Y'],
-      })
-    ),
-    http.get(`${API_PREFIX}/futures/overview`, () =>
-      json({ trade_date: '2026-11-20', varieties: [], comparison: [{ variety: 'T', ratio: 1.1 }] })
-    ),
-    http.get(`${API_PREFIX}/futures/trend`, () =>
-      json({
-        variety: 'T',
-        series: [
-          { date: '2026-11-19', ratio: 1 },
-          { date: '2026-11-20', ratio: 1.1 },
-        ],
-      })
-    ),
-    http.get(`${API_PREFIX}/treasury/overview`, () =>
-      json({
-        latest: { date: '2026-11-20', us: 4.2, cn: 1.8, spread_bp: -240 },
-        series: [
-          { date: '2026-11-19', us: 4.19 },
-          { date: '2026-11-20', us: 4.2 },
-        ],
-      })
-    ),
-    http.get(`${API_PREFIX}/discover/news`, () =>
+    http.get(api + '/discover/news', () =>
       json({
         items: [
           {
             id: 7,
             title: '央行开展公开市场操作',
-            summary: '',
-            pub_time: '2026-11-20T09:00:00+08:00',
-            source: 'test',
-            source_name: '测试来源',
-            thumbnail: null,
+            pub_time: '2020-11-20T01:00:00Z',
             direction: 'positive',
-            reason: '',
-            factors: [],
-            importance_score: 80,
-            final_score: 78,
-            score_signals: null,
-            top_category: null,
+            top_category: 'LIQUIDITY',
+            factors: [{ id: 42, name: '资金面宽松' }],
           },
+          { id: 8, title: '国债招标结果', pub_time: '2020-11-19 16:05:00', source_name: '数据源 2' },
         ],
-        total: 1,
-        page: 1,
-        page_size: 6,
-        total_pages: 1,
       })
     ),
-    http.get(`${API_PREFIX}/discover/recommend-rankings`, () => {
-      calls.rankings += 1
-      return json({
-        days: 7,
-        top_news: [],
-        hot_factors: [{ id: 42, name: '资金面宽松', category: 'LIQUIDITY', news_count: 3, hit_rate: null }],
-        direction_board: { positive: [], negative: [] },
-        category_distribution: [],
+    http.get(api + '/discover/recommend-rankings', () =>
+      json({
+        hot_factors: [{ id: 42, name: '资金面宽松', category: 'LIQUIDITY', news_count: 3 }],
       })
-    }),
-    http.get(`${API_PREFIX}/watchlist`, () => {
-      calls.watchlist += 1
-      return json({ items: [] })
-    }),
-    http.get(`${API_PREFIX}/portfolios`, () => {
-      calls.portfolios += 1
-      return json({ items: [], total: 0, page: 1, page_size: 3, total_pages: 0 })
-    }),
-    http.get(`${API_PREFIX}/workbench/computer/tasks`, () => {
-      calls.tasks += 1
-      return json({
-        items: [],
-        total: 0,
-        page: 1,
-        page_size: 5,
-        total_pages: 0,
-        totals: { total: 0 },
-        status_counts: {},
+    ),
+    http.get(api + '/discover/market-panel', () =>
+      json({ ai_summary: { direction: 'neutral', date: prior, text: '收益率小幅震荡' } })
+    ),
+    ...['/watchlist', '/portfolios', '/workbench/computer/tasks'].map((path) =>
+      http.get(api + path, () => {
+        personal()
+        return json({ items: [] })
       })
-    })
+    )
   )
-}
-
-beforeEach(() => {
-  Object.keys(calls).forEach((key) => {
-    calls[key as keyof typeof calls] = 0
-  })
-  putBodies.length = 0
-  localStorage.clear()
-  localStorage.setItem('home-guide:v1:shared-admin', 'dismissed')
-  localStorage.setItem('home-guide:v1:visitor', 'dismissed')
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
-  )
-  Element.prototype.scrollIntoView = vi.fn()
-  installHandlers()
 })
 
-afterEach(() => vi.unstubAllGlobals())
-
-describe('HomePage', () => {
-  it('renders real public data, removes demo values and shares queries', async () => {
-    renderWithProviders(<HomePage />, { route: '/home' })
-
-    expect(await screen.findByText('央行开展公开市场操作')).toBeInTheDocument()
-    expect(screen.getByText('1.800%')).toBeInTheDocument()
-    expect(screen.getAllByText('数据截至 2026-11-20').length).toBeGreaterThan(0)
-    expect(screen.queryByText('1.842%')).not.toBeInTheDocument()
-    expect(screen.getByText('资金面宽松')).toBeInTheDocument()
-    expect(await screen.findByText('还没有关注内容')).toBeInTheDocument()
-    await waitFor(() => expect(calls.layoutGet).toBe(1))
-    expect(calls.market).toBe(1)
-    expect(calls.rankings).toBe(1)
-    expect(calls.watchlist).toBe(1)
-    expect(calls.portfolios).toBe(1)
-    expect(calls.tasks).toBe(1)
+describe('一页式首页', () => {
+  it('keeps asset dates, zero values, precision and deep links without reading or saving layout', async () => {
+    mount()
+    const us = await screen.findByRole('link', { name: /美国.*4\.200%/ })
+    expect(us).toHaveTextContent(prior)
+    expect(us).toHaveTextContent('滞后')
+    expect(us).toHaveTextContent('暂无前值')
+    expect(await screen.findByText('0.000%')).toBeInTheDocument()
+    expect(await screen.findByText('0.0bp', { selector: 'strong' })).toBeInTheDocument()
+    const futures = await screen.findByRole('link', { name: /多空比.*0\.888/ })
+    expect(futures).toHaveTextContent('-0.0009')
+    expect(futures).toHaveAttribute('href', '/info?asset=futures&variety=T')
+    expect(quotes).toHaveBeenCalledWith('cn_gov_bond', null)
+    expect(getLayout).not.toHaveBeenCalled()
+    expect(screen.queryByText('自定义工作台')).not.toBeInTheDocument()
   })
 
-  it('does not issue account queries for visitors and opens login on customize', async () => {
-    server.use(
-      http.get(`${API_PREFIX}/auth/status`, () => HttpResponse.json({ auth_enabled: true, authenticated: false }))
+  it('shows Beijing timestamps, news, factor and report links with the correct context', async () => {
+    mount()
+    const news = await screen.findByRole('link', { name: /央行开展公开市场操作/ })
+    expect(news).toHaveAttribute('href', '/news/7?from=home')
+    expect(news).toHaveTextContent('11/20 09:00')
+    expect(screen.getByText('11/19 16:05')).toBeInTheDocument()
+    const factorsRegion = screen.getByRole('region', { name: '热门因子' })
+    expect(await within(factorsRegion).findByRole('link', { name: /资金面宽松/ })).toHaveAttribute(
+      'href',
+      '/factor/42?from=home'
     )
-    const loginListener = vi.fn()
-    window.addEventListener('bondsense-open-login', loginListener)
+    expect(await screen.findByRole('link', { name: '查看报告' })).toHaveAttribute(
+      'href',
+      '/forecast?asset=cgb&instrument=CN_GB_10Y&legacy=1&date=' + prior
+    )
+    expect(screen.getByText('收益率小幅震荡')).toBeInTheDocument()
+  })
+
+  it('shares one request for both chart modes and keeps different trading dates separate', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<HomePage />, { route: '/home' })
-
-    expect(await screen.findByText('央行开展公开市场操作')).toBeInTheDocument()
-    expect(screen.getAllByText('登录后查看个人研究内容')).toHaveLength(3)
-    expect(calls.layoutGet).toBe(0)
-    expect(calls.watchlist).toBe(0)
-    expect(calls.portfolios).toBe(0)
-    expect(calls.tasks).toBe(0)
-    await user.click(screen.getByRole('button', { name: '登录后自定义' }))
-    expect(loginListener).toHaveBeenCalledTimes(1)
-    window.removeEventListener('bondsense-open-login', loginListener)
+    mount()
+    expect(await screen.findByTestId('curve')).toHaveTextContent('[[1,0,null],[1.5,2.5,3]]')
+    await user.click(screen.getByRole('button', { name: '10Y 走势' }))
+    expect(screen.getByTestId('curve')).toHaveTextContent('[[2.5,0]]')
+    expect(quotes.mock.calls.filter(([scope]) => scope === 'cn_gov_bond')).toHaveLength(1)
   })
 
-  it('keeps public cards usable but disables saving when layout read fails', async () => {
-    server.use(
-      http.get(`${API_PREFIX}/workbench/home/layout`, () =>
-        HttpResponse.json({ detail: 'unavailable' }, { status: 500 })
-      )
-    )
-    renderWithProviders(<HomePage />, { route: '/home' })
-
-    expect(await screen.findByText('央行开展公开市场操作', undefined, { timeout: 10000 })).toBeInTheDocument()
-    expect(await screen.findByText(/个性化布局暂不可用/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '自定义工作台' })).toBeDisabled()
-  })
-
-  it('unmounts hidden widgets and skips their queries', async () => {
-    const config = createDefaultHomeLayout()
-    const keep = config.layouts.desktop.items.find((item) => item.id === 'top_news')!
-    const mobileKeep = config.layouts.mobile.items.find((item) => item.id === 'top_news')!
-    config.layouts.desktop.items = [keep]
-    config.layouts.mobile.items = [mobileKeep]
-    server.use(
-      http.get(`${API_PREFIX}/workbench/home/layout`, () =>
-        json({ config, revision: 4, updated_at: '2026-11-30T00:00:00Z' })
-      )
-    )
-
-    renderWithProviders(<HomePage />, { route: '/home' })
-
-    expect(await screen.findByText('央行开展公开市场操作')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByText('市场有什么变化？')).not.toBeInTheDocument())
-    expect(calls.market).toBe(0)
-    expect(calls.rankings).toBe(0)
-    expect(calls.watchlist).toBe(0)
-  })
-
-  it('retains an edit draft after a failed save', async () => {
-    server.use(
-      http.put(`${API_PREFIX}/workbench/home/layout`, () =>
-        HttpResponse.json({ detail: 'save failed' }, { status: 500 })
-      )
-    )
+  it('switches news sort without losing access to the original selection', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<HomePage />, { route: '/home' })
-    await screen.findByText('央行开展公开市场操作')
-    await waitFor(() => expect(screen.getByRole('button', { name: '自定义工作台' })).toBeEnabled())
-    await user.click(screen.getByRole('button', { name: '自定义工作台' }))
-    await user.click(screen.getByRole('button', { name: '隐藏市场有什么变化？' }))
-    await user.click(screen.getByRole('button', { name: '保存布局' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('save failed')
-    expect(screen.getByText('自定义工作台')).toBeInTheDocument()
-    expect(screen.queryByText('市场有什么变化？')).not.toBeInTheDocument()
-  })
-
-  it('does not silently overwrite a newer layout after a conflict', async () => {
-    const latest = createDefaultHomeLayout()
     server.use(
-      http.put(`${API_PREFIX}/workbench/home/layout`, () => json({ detail: 'conflict' }, 409)),
-      http.get(`${API_PREFIX}/workbench/home/layout`, () =>
-        json({ config: latest, revision: 8, updated_at: '2026-12-01T00:00:00Z' })
-      )
-    )
-    const user = userEvent.setup()
-    renderWithProviders(<HomePage />, { route: '/home' })
-    await screen.findByText('央行开展公开市场操作')
-    await waitFor(() => expect(screen.getByRole('button', { name: '自定义工作台' })).toBeEnabled())
-    await user.click(screen.getByRole('button', { name: '自定义工作台' }))
-    await user.click(screen.getByRole('button', { name: '隐藏市场有什么变化？' }))
-    await user.click(screen.getByRole('button', { name: '保存布局' }))
-
-    expect(await screen.findByText('另一设备或标签页已更新布局')).toBeInTheDocument()
-    expect(screen.queryByText('市场有什么变化？')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '加载最新并放弃草稿' }))
-    await waitFor(() => expect(screen.getByText('市场有什么变化？')).toBeInTheDocument())
-    expect(screen.queryByText('保存布局')).not.toBeInTheDocument()
-  })
-
-  it('overwrites with the preserved draft only after explicit confirmation', async () => {
-    const latest = createDefaultHomeLayout()
-    const bodies: Array<{ expected_revision: number; config: ReturnType<typeof createDefaultHomeLayout> }> = []
-    server.use(
-      http.get(`${API_PREFIX}/workbench/home/layout`, () =>
-        json({ config: latest, revision: 8, updated_at: '2026-12-01T00:00:00Z' })
-      ),
-      http.put(`${API_PREFIX}/workbench/home/layout`, async ({ request }) => {
-        const body = (await request.json()) as (typeof bodies)[number]
-        bodies.push(body)
-        if (bodies.length === 1) return HttpResponse.json({ detail: 'conflict' }, { status: 409 })
-        return json({ config: body.config, revision: 9, updated_at: '2026-12-01T01:00:00Z' })
+      http.get(api + '/discover/news', ({ request }) => {
+        const params = new URL(request.url).searchParams
+        return json({
+          items: [
+            { id: 1, title: params.get('sort') + ' ' + params.get('page_size'), pub_time: '2020-11-19 16:05:00' },
+          ],
+        })
       })
     )
-    const user = userEvent.setup()
-    renderWithProviders(<HomePage />, { route: '/home' })
-    await screen.findByText('央行开展公开市场操作')
-    await waitFor(() => expect(screen.getByRole('button', { name: '自定义工作台' })).toBeEnabled())
-    await user.click(screen.getByRole('button', { name: '自定义工作台' }))
-    await user.click(screen.getByRole('button', { name: '隐藏市场有什么变化？' }))
-    await user.click(screen.getByRole('button', { name: '保存布局' }))
-    await screen.findByText('另一设备或标签页已更新布局')
-    await user.click(screen.getByRole('button', { name: '确认用当前草稿覆盖' }))
-
-    await waitFor(() => expect(screen.queryByRole('button', { name: '保存布局' })).not.toBeInTheDocument())
-    expect(bodies).toHaveLength(2)
-    expect(bodies[1].expected_revision).toBe(8)
-    expect(bodies[1].config.layouts.desktop.items.some((item) => item.id === 'market_snapshot')).toBe(false)
-    expect(screen.queryByText('市场有什么变化？')).not.toBeInTheDocument()
+    mount()
+    await screen.findByText('recommend 5')
+    await user.click(screen.getByRole('button', { name: '最新' }))
+    await screen.findByText('latest 5')
+    await user.click(screen.getByRole('button', { name: '推荐' }))
+    await screen.findByText('recommend 5')
+    expect(await screen.findByText('中性')).toBeInTheDocument()
   })
 
-  it('dismisses the guide locally without saving layout', async () => {
-    localStorage.removeItem('home-guide:v1:shared-admin')
-    const user = userEvent.setup()
-    renderWithProviders(<HomePage />, { route: '/home' })
+  it('shows nine research tools without fetching private lists', async () => {
+    mount()
     await screen.findByText('央行开展公开市场操作')
-    const skip = await screen.findByRole('button', { name: '跳过' })
-    await user.click(skip)
-
-    expect(localStorage.getItem('home-guide:v1:shared-admin')).toBe('dismissed')
-    expect(putBodies).toHaveLength(0)
+    const tools = within(screen.getByRole('navigation', { name: '研究工具' }))
+    expect(tools.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/backtest',
+      '/strategy/research',
+      '/watchlist',
+      '/portfolio',
+      '/computer/reports',
+      '/computer/policy',
+      '/computer/news',
+      '/computer/reports/library',
+      '/file-library',
+    ])
+    expect(screen.getByRole('link', { name: '工作流' })).toHaveAttribute('href', '/workflow')
+    expect(personal).not.toHaveBeenCalled()
   })
 
-  it('navigates guide steps with highlight tracking and closes cleanly on Escape', async () => {
+  it('keeps missing observations distinct from zero and avoids linking to invalid report dates', async () => {
+    server.use(
+      http.get(api + '/research/credit_bond/market', () =>
+        json({
+          quality: { status: 'missing', warnings: [] },
+          instruments: [],
+        })
+      ),
+      http.get(api + '/discover/market-panel', () =>
+        json({
+          ai_summary: { date: '2026-02-30', text: '未标日期报告' },
+        })
+      )
+    )
+    mount()
+    const missing = await screen.findByRole('link', { name: /信用利差.*暂无数据/ })
+    expect(missing).toHaveTextContent('—')
+    expect(missing).not.toHaveTextContent('0.0bp')
+    await screen.findByText('未标日期报告')
+    expect(screen.getByRole('link', { name: '进入预测' })).toHaveAttribute('href', '/forecast')
+  })
+
+  it('retries only a failing asset and keeps empty cards navigable', async () => {
     const user = userEvent.setup()
-    const { container } = renderWithProviders(<HomePage />, { route: '/home' })
-    await screen.findByText('央行开展公开市场操作')
+    server.use(
+      http.get(api + '/research/credit_bond/market', () => new HttpResponse(null, { status: 500 }), { once: true }),
+      http.get(api + '/discover/news', () => json({ items: [] })),
+      http.get(api + '/discover/market-panel', () => json({ ai_summary: null })),
+      http.get(api + '/discover/recommend-rankings', () => json({ hot_factors: [] }))
+    )
+    mount()
+    await screen.findByText('暂无预测报告')
+    expect(screen.getByRole('link', { name: '进入预测' })).toHaveAttribute('href', '/forecast')
+    await screen.findByText('近 7 天暂无资讯')
+    const market = within(screen.getByRole('region', { name: '多资产看板' }))
+    await user.click(await market.findByRole('button', { name: /重试/ }))
+    await market.findByText('0.0bp', { selector: 'strong' })
+    expect(quotes).toHaveBeenCalledTimes(4)
+    expect(personal).not.toHaveBeenCalled()
+  })
 
-    await user.click(screen.getByRole('button', { name: '使用引导' }))
-    expect(await screen.findByText('三步递进研究路径')).toBeInTheDocument()
-    expect(container.querySelector('.home-research-path')).toHaveClass('home-guide-highlight')
+  it('renders same-date secondary metrics, semantic tags, factor category and AI forecast link', async () => {
+    mount()
+    const cgb = await screen.findByRole('link', { name: /中国国债 10Y.*10Y-2Y/ })
+    expect(cgb).toHaveTextContent('10Y-2Y -100.0bp')
+    const credit = await screen.findByRole('link', { name: /信用利差 10Y.*信用 1\.61%/ })
+    expect(credit).toHaveTextContent('信用 1.61% / 国债 1.52%')
+    const futures = await screen.findByRole('link', { name: /国债期货 T 多空比.*多 30\.5万/ })
+    expect(futures).toHaveTextContent('多 30.5万 / 空 34.3万')
+    const us = await screen.findByRole('link', { name: /美国国债 10Y.*中美利差/ })
+    expect(us).toHaveTextContent('中美利差 -240.5bp')
 
-    await user.click(screen.getByRole('button', { name: '下一步' }))
-    expect(await screen.findByText('先看四资产市场变化')).toBeInTheDocument()
-    expect(container.querySelector('.home-research-path')).not.toHaveClass('home-guide-highlight')
-    expect(container.querySelector('[data-home-widget="market_snapshot"]')).toHaveClass('home-guide-highlight')
+    const news1 = await screen.findByRole('link', { name: /央行开展公开市场操作/ })
+    expect(news1).toHaveTextContent('利多')
+    expect(news1).toHaveTextContent('资金面宽松')
+    const news2 = screen.getByRole('link', { name: /国债招标结果/ })
+    expect(news2).toHaveTextContent('数据源 2')
 
-    await user.click(screen.getByRole('button', { name: '上一步' }))
-    expect(await screen.findByText('三步递进研究路径')).toBeInTheDocument()
+    const factorsRegion = screen.getByRole('region', { name: '热门因子' })
+    const factor = await within(factorsRegion).findByRole('link', { name: /资金面宽松.*资金/ })
+    expect(factor).toHaveAttribute('href', '/factor/42?from=home')
 
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: '首页使用引导' })).not.toBeInTheDocument())
-    expect(container.querySelector('.home-guide-highlight')).toBeNull()
+    const askLink = await screen.findByRole('link', { name: /问 AI 解读/ })
+    expect(askLink.getAttribute('href')).toContain('/chat?q=')
   })
 })

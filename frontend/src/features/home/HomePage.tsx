@@ -1,147 +1,201 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { HomeDashboardGrid } from './HomeDashboardGrid'
-import { HomeGuide } from './HomeGuide'
-import { HOME_WIDGET_REGISTRY } from './homeWidgets'
-import {
-  HOME_WIDGET_IDS,
-  addHomeWidget,
-  applyBreakpointLayout,
-  moveHomeWidget,
-  removeHomeWidget,
-  resizeHomeWidget,
-  visibleHomeWidgetIds,
-  type HomeWidgetId,
-} from './homeLayout'
-import { useHomeBreakpoint } from './useHomeBreakpoint'
-import { useHomeLayout } from './useHomeLayout'
+import { fetchDiscoverNews } from '@/api/market'
+import { useMarketPanel } from '@/features/market/hooks/useMarketPanel'
+import { useRecommendRankings } from '@/features/market/hooks/useRecommendRankings'
+import { MarketSnapshotWidget } from './widgets/MarketSnapshotWidget'
+import { YieldChart } from './widgets/YieldChart'
+import { ResearchTools } from './widgets/ResearchTools'
+import { Card, Switch, SummaryState } from './widgets/SummaryState'
 import './home.css'
+import './overview.css'
 
-type ResizeAction = 'wider' | 'narrower' | 'taller' | 'shorter'
+const beijing = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 
-const PATH_STEPS: Array<{ id: HomeWidgetId; label: string; detail: string }> = [
-  { id: 'market_snapshot', label: '发现变化', detail: '看最近有效市场快照' },
-  { id: 'top_news', label: '查看证据', detail: '读重点新闻与原始影响' },
-  { id: 'research_rankings', label: '深入研究', detail: '下钻因子、证据或个人任务' },
-]
+const CATEGORY_LABELS: Record<string, string> = {
+  POLICY: '政策',
+  LIQUIDITY: '资金',
+  MACRO: '宏观',
+  SUPPLY: '供给',
+  SENTIMENT: '情绪',
+  CREDIT: '信用',
+  MARKET: '市场',
+  OVERSEAS: '海外',
+  INFLATION: '通胀',
+}
+
+const NEWS_DIR_META: Record<string, { label: string; tone: 'pos' | 'neg' | 'neu' }> = {
+  positive: { label: '利多', tone: 'pos' },
+  bullish: { label: '利多', tone: 'pos' },
+  利多: { label: '利多', tone: 'pos' },
+  看涨: { label: '利多', tone: 'pos' },
+  negative: { label: '利空', tone: 'neg' },
+  bearish: { label: '利空', tone: 'neg' },
+  利空: { label: '利空', tone: 'neg' },
+  看跌: { label: '利空', tone: 'neg' },
+  neutral: { label: '中性', tone: 'neu' },
+  中性: { label: '中性', tone: 'neu' },
+}
+
+function newsTime(value: string) {
+  // 无时区的新闻时间已经是北京时间。
+  const local = value.match(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)?$/)
+  const stamp = local
+    ? local[1] + ' ' + local[2]
+    : Number.isFinite(Date.parse(value))
+      ? beijing.format(new Date(value))
+      : ''
+  if (!stamp) return '时间未知'
+  return stamp.slice(5).replace('-', '/')
+}
+
+function categoryLabel(category: string | null | undefined): string | null {
+  if (!category) return null
+  return CATEGORY_LABELS[category.toUpperCase()] ?? category
+}
+
+function News() {
+  const [latest, setLatest] = useState(false)
+  const sort = latest ? 'latest' : 'recommend'
+  const query = useQuery({
+    queryKey: ['home', 'top-news', 7, 5, sort],
+    queryFn: () => fetchDiscoverNews({ page: 1, page_size: 5, days: 7, sort }),
+    staleTime: 60_000,
+  })
+  const items = query.data?.items.slice(0, 5)
+  return (
+    <Card
+      title="市场资讯"
+      to="/market"
+      action="全部资讯"
+      controls={<Switch label="资讯排序" options={['推荐', '最新']} second={latest} onChange={setLatest} />}
+    >
+      {items?.length ? (
+        <div className="summary-news">
+          {items.map((item) => {
+            const dirMeta = item.direction ? NEWS_DIR_META[item.direction] : undefined
+            const tag = item.factors?.[0]?.name || categoryLabel(item.top_category)
+            const source = !dirMeta && !tag ? item.source_name : null
+            return (
+              <Link key={item.id} to={'/news/' + item.id + '?from=home'} title={item.title}>
+                <time dateTime={item.pub_time}>{newsTime(item.pub_time)}</time>
+                <span className="summary-news-title">{item.title}</span>
+                {(dirMeta || tag || source) && (
+                  <span className="summary-news-meta">
+                    {dirMeta && <em className={`summary-pill is-${dirMeta.tone}`}>{dirMeta.label}</em>}
+                    {tag && <em className="summary-pill is-tag">{tag}</em>}
+                    {source && <em className="summary-news-src">{source}</em>}
+                  </span>
+                )}
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <SummaryState query={query} empty="近 7 天暂无资讯" />
+      )}
+    </Card>
+  )
+}
+
+function Factors() {
+  const query = useRecommendRankings(7)
+  const items = query.data?.hot_factors.slice(0, 5) ?? []
+  const maxCount = Math.max(1, ...items.map((item) => item.news_count))
+  return (
+    <Card title="热门因子" to="/factors" controls={<small>近 7 天 · 新闻数</small>}>
+      {items.length ? (
+        <div className="summary-factors">
+          {items.map((factor, i) => {
+            const cat = categoryLabel(factor.category)
+            return (
+              <Link key={factor.id} to={'/factor/' + factor.id + '?from=home'} title={factor.name}>
+                <span className="summary-factor-rank" aria-hidden="true">
+                  0{i + 1}
+                </span>
+                <span className="summary-factor-name">
+                  <strong>{factor.name}</strong>
+                  {cat && <em className="summary-pill is-tag">{cat}</em>}
+                </span>
+                <i aria-hidden="true">
+                  <b style={{ width: (factor.news_count / maxCount) * 100 + '%' }} />
+                </i>
+                <span className="summary-factor-count">{factor.news_count}</span>
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <SummaryState query={query} empty="近 7 天暂无活跃因子" />
+      )}
+    </Card>
+  )
+}
+
+function Forecast() {
+  const query = useMarketPanel()
+  const report = query.data?.ai_summary
+  const date = report?.date
+  const dirKey = report?.direction ?? ''
+  const direction = report && ({ bullish: '看涨', bearish: '看跌', neutral: '中性' } as Record<string, string>)[dirKey]
+  const dirTone = dirKey === 'bullish' ? 'pos' : dirKey === 'bearish' ? 'neg' : 'neu'
+  const dated =
+    date &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0, 10) === date
+  const target = report?.text && dated ? '/forecast?asset=cgb&instrument=CN_GB_10Y&legacy=1&date=' + date : null
+  const askPrompt = dated
+    ? `请结合 ${date} 债市预测报告的核心观点，帮我拆解当前利率走势的关键驱动与风险点。`
+    : '请结合最新债市预测与行情走势，帮我总结当前利率债的核心驱动因素。'
+  return (
+    <Card title="债市预测" to={target ?? '/forecast'} action={target ? '查看报告' : '进入预测'}>
+      {report?.text ? (
+        <div className="summary-report-wrap">
+          <Link className="summary-report" to={target ?? '/forecast'}>
+            <div className="summary-report-meta">
+              {direction && <span className={`summary-dir is-${dirTone}`}>{direction}</span>}
+              <time>{dated ? date : '报告日期未标注'}</time>
+              <small>中债 10Y 基准报告</small>
+            </div>
+            <p className={`summary-report-body is-${dirTone}`} title={report.text}>
+              {report.text}
+            </p>
+          </Link>
+          <div className="summary-report-foot">
+            <span>研究参考 · 基于既有报告摘要</span>
+            <Link to={'/chat?q=' + encodeURIComponent(askPrompt)}>问 AI 解读 →</Link>
+          </div>
+        </div>
+      ) : (
+        <SummaryState query={query} empty="暂无预测报告" />
+      )}
+    </Card>
+  )
+}
 
 export function HomePage() {
-  const layout = useHomeLayout()
-  const breakpoint = useHomeBreakpoint()
-  const [guideRequest, setGuideRequest] = useState(0)
-  const visibleIds = visibleHomeWidgetIds(layout.config)
-  const missingIds = HOME_WIDGET_IDS.filter((id) => !visibleIds.includes(id))
-
-  function focusWidget(id: HomeWidgetId) {
-    const element = document.querySelector(`[data-home-widget="${id}"]`)
-    if (element instanceof HTMLElement) {
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      element.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
-      element.focus({ preventScroll: true })
-    }
-  }
-
   return (
-    <section className="home-page research-home">
-      <header className="home-hero">
-        <div>
-          <p className="home-hero-kicker">研究工作台</p>
-          <h1>今天，从哪里开始研究？</h1>
-          <p>从真实市场与新闻出发，逐步进入证据、因子和个人研究。</p>
-        </div>
-        <div className="home-hero-actions">
-          <Link to="/market" className="home-secondary-action">完整新闻流</Link>
-          <button type="button" className="home-secondary-action" disabled={layout.editing} onClick={() => setGuideRequest((value) => value + 1)}>使用引导</button>
-          {!layout.editing && <button
-            type="button"
-            className="home-primary-action"
-            onClick={layout.beginEdit}
-            disabled={!layout.requiresLogin && (!layout.canEdit || layout.isLoading)}
-          >
-            {layout.requiresLogin ? '登录后自定义' : '自定义工作台'}
-          </button>}
-        </div>
-      </header>
-
-      <ol className="home-research-path" aria-label="递进研究路径">
-        {PATH_STEPS.map((step, index) => {
-          const visible = visibleIds.includes(step.id)
-          return (
-            <li key={step.id}>
-              <button type="button" disabled={!visible || layout.editing} onClick={() => focusWidget(step.id)} title={visible ? step.detail : '卡片已隐藏，可在自定义模式添加'}>
-                <span>0{index + 1}</span>
-                <strong>{step.label}</strong>
-                <small>{step.detail}</small>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-
-      {layout.isLoading && <div className="home-layout-notice" role="status">正在读取账号布局，公共研究卡片已可先浏览。</div>}
-      {layout.loadFailed && (
-        <div className="home-layout-notice is-error" role="alert">
-          <span>{layout.unsupported ? '检测到较新或不支持的布局版本，当前为只读默认布局。' : '个性化布局暂不可用，当前为临时默认布局；保存已禁用。'}</span>
-          {!layout.unsupported && <button type="button" onClick={() => void layout.retryLoad()}>重试读取</button>}
-        </div>
-      )}
-      {layout.actionError && <div className="home-layout-notice is-error" role="alert">{layout.actionError}，编辑草稿仍保留。</div>}
-      {layout.conflict && (
-        <div className="home-conflict-banner" role="alert">
-          <strong>另一设备或标签页已更新布局</strong>
-          <p>当前草稿没有丢失。请选择加载最新版本，或确认用当前草稿覆盖最新版本。</p>
-          <div>
-            <button type="button" disabled={layout.isSaving} onClick={() => void layout.reloadLatest()}>加载最新并放弃草稿</button>
-            <button type="button" className="danger" disabled={layout.isSaving} onClick={() => void layout.overwriteWithDraft()}>确认用当前草稿覆盖</button>
-          </div>
-        </div>
-      )}
-
-      {layout.editing && (
-        <section className="home-editor" aria-label="工作台编辑工具">
-          <div className="home-editor-toolbar">
-            <div><strong>自定义工作台</strong><span>{breakpoint === 'desktop' ? '桌面 12 列' : '移动 4 列'} · 修改仅进入草稿</span></div>
-            <div>
-              <button type="button" disabled={layout.isSaving} onClick={layout.resetDraft}>恢复默认</button>
-              <button type="button" disabled={layout.isSaving} onClick={layout.cancelEdit}>取消</button>
-              <button type="button" className="save" disabled={!layout.dirty || layout.isSaving || layout.conflict} onClick={layout.save}>
-                {layout.isSaving ? '保存中…' : '保存布局'}
-              </button>
-            </div>
-          </div>
-          <div className="home-widget-palette">
-            <span>添加卡片</span>
-            {missingIds.map((id) => (
-              <button type="button" key={id} onClick={() => layout.updateDraft((current) => addHomeWidget(current, id))}>
-                ＋ {HOME_WIDGET_REGISTRY[id].title}
-              </button>
-            ))}
-            {!missingIds.length && <small>全部卡片已显示</small>}
-          </div>
-        </section>
-      )}
-
-      {layout.isLoading ? (
-        <div className="home-grid-loading" role="status"><span className="home-widget-spinner" aria-hidden="true" />正在准备研究卡片…</div>
-      ) : (
-        <HomeDashboardGrid
-          config={layout.config}
-          breakpoint={breakpoint}
-          editing={layout.editing}
-          onMove={(id, dx, dy) => layout.updateDraft((current) => moveHomeWidget(current, breakpoint, id, dx, dy))}
-          onResize={(id, action: ResizeAction) => layout.updateDraft((current) => resizeHomeWidget(current, breakpoint, id, action))}
-          onRemove={(id) => layout.updateDraft((current) => removeHomeWidget(current, id))}
-          onApplyLayout={(items) => layout.updateDraft((current) => applyBreakpointLayout(current, breakpoint, items))}
-          onEmptyEdit={layout.beginEdit}
-        />
-      )}
-
-      <HomeGuide
-        visibleIds={visibleIds}
-        editing={layout.editing}
-        requestId={guideRequest}
-        onCustomize={layout.beginEdit}
-      />
+    <section className="home-page research-home home-overview" aria-label="投研总览">
+      <MarketSnapshotWidget />
+      <div className="overview-middle">
+        <YieldChart />
+        <News />
+      </div>
+      <div className="overview-bottom">
+        <Factors />
+        <Forecast />
+        <ResearchTools />
+      </div>
     </section>
   )
 }
