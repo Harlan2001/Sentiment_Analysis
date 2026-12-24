@@ -41,13 +41,13 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
   }
 
   return (
-    <div className={`rounded-lg border border-gray-700/50 bg-gray-800/60 p-4 ${className}`}>
+    <div className={`rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4 ${className}`}>
       <div className="flex items-center justify-between">
         <div className="text-xs text-gray-400 font-medium">📅 历史快照</div>
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="text-xs text-blue-400 hover:text-blue-300 px-2 py-1 rounded border border-gray-600"
+            className="text-xs text-blue-400 hover:text-blue-300 px-2 py-1 rounded border border-[#32415d]"
           >
             {showHistory ? '收起' : '展开'}
           </button>
@@ -72,7 +72,7 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
               {history.map((snap: any) => (
                 <div
                   key={snap.id}
-                  className="flex items-center justify-between px-3 py-2 rounded bg-gray-700/30 border border-gray-700/30 hover:bg-gray-700/50 transition-colors"
+                  className="flex items-center justify-between px-3 py-2 rounded bg-[#1f283b]/50 border border-[#28344c]/60 hover:bg-[#1f283b]/70 transition-colors"
                 >
                   <span className="text-xs text-gray-300">{snap.snapshot_time}</span>
                   <button
@@ -91,11 +91,11 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
       {/* 快照详情弹窗 */}
       {selectedSnapshot && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#070a12]/70"
           onClick={() => setSelectedSnapshot(null)}
         >
           <div
-            className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto mx-4"
+            className="bg-[#171e2d] border border-[#32415d] rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto mx-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -118,7 +118,7 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
             {selectedSnapshot.metrics?.news && (
               <div className="mb-3">
                 <div className="text-xs text-gray-400 mb-1">新闻数据流</div>
-                <div className="text-xs text-gray-300 space-y-1 bg-gray-900/40 rounded p-3">
+                <div className="text-xs text-gray-300 space-y-1 bg-[#131824]/40 rounded p-3">
                   <div>
                     总量: {selectedSnapshot.metrics.news.total?.toLocaleString()} | 来源:{' '}
                     {selectedSnapshot.metrics.news.source_distribution
@@ -132,7 +132,7 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
             {selectedSnapshot.metrics?.analysis && (
               <div className="mb-3">
                 <div className="text-xs text-gray-400 mb-1">分析引擎</div>
-                <div className="text-xs text-gray-300 space-y-1 bg-gray-900/40 rounded p-3">
+                <div className="text-xs text-gray-300 space-y-1 bg-[#131824]/40 rounded p-3">
                   <div>
                     已分析: {selectedSnapshot.metrics.analysis.analyzed?.toLocaleString()} | 待分析:{' '}
                     {selectedSnapshot.metrics.analysis.pending?.toLocaleString()} | 覆盖率:{' '}
@@ -150,8 +150,8 @@ export const HistorySnapshotPanel: React.FC<Props> = ({ className = '' }) => {
 
 // 小工具
 const SnapshotValue: React.FC<{ label: string; value: number | string }> = ({ label, value }) => (
-  <div className="rounded bg-gray-700/30 px-3 py-2">
-    <div className="text-[10px] text-gray-500">{label}</div>
+  <div className="rounded bg-[#1f283b]/50 px-3 py-2">
+    <div className="text-xs text-gray-500">{label}</div>
     <div className="text-sm font-bold text-gray-200">{typeof value === 'number' ? value.toLocaleString() : value}</div>
   </div>
 )

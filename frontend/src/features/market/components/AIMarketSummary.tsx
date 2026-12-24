@@ -21,17 +21,17 @@ const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
   const tag = DIR_TAG[data.direction] || DIR_TAG.neutral
 
   return (
-    <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] overflow-hidden cursor-pointer hover:border-[#3a3a3a] transition-colors"
+    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden cursor-pointer hover:border-[#32415d] transition-colors"
       onClick={onClick}>
-      <div className="px-3 py-2 border-b border-[#1f1f1f] flex items-center justify-between">
-        <span className="text-[11px] font-medium text-[#6b7280] uppercase tracking-wide">
+      <div className="px-3 py-2 border-b border-[#1f283b] flex items-center justify-between">
+        <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
           AI 市场摘要
         </span>
         <div className="flex items-center gap-1.5">
           {data.date && (
-            <span className="text-[10px] text-[#6b7280]">{data.date}</span>
+            <span className="text-xs text-[#6b7280]">{data.date}</span>
           )}
-          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${tag.cls}`}>
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${tag.cls}`}>
             {tag.label}
           </span>
         </div>
@@ -45,7 +45,7 @@ const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
           {data.text.length > 200 && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="text-[11px] text-[#9ca3af] hover:text-[#c0c0c0] mt-1 transition-colors"
+              className="text-xs text-[#9ca3af] hover:text-[#c0c0c0] mt-1 transition-colors"
             >
               {expanded ? '收起' : '展开'}
             </button>

@@ -57,7 +57,7 @@ export function ImportHoldingsModal({ isOpen, onClose, onSubmit, onSuccess }: Pr
               aria-label="CSV 文件"
               type="file"
               accept=".csv,text/csv"
-              className="block w-full rounded-lg border border-gray-600 bg-gray-900 p-2 text-xs text-gray-300 file:mr-3 file:rounded file:border-0 file:bg-gray-700 file:px-3 file:py-2 file:text-gray-100"
+              className="block w-full rounded-lg border border-[#32415d] bg-[#131824] p-2 text-xs text-gray-300 file:mr-3 file:rounded file:border-0 file:bg-[#1f283b] file:px-3 file:py-2 file:text-gray-100"
               onChange={(event) => { setFile(event.target.files?.[0] ?? null); setResult(null); setError('') }}
             />
           </label>
@@ -69,7 +69,7 @@ export function ImportHoldingsModal({ isOpen, onClose, onSubmit, onSuccess }: Pr
             </div>
           </fieldset>
         </div>
-        <div className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3 text-[11px] leading-5 text-gray-500">
+        <div className="rounded-lg border border-[#32415d] bg-[#0f131c] p-3 text-xs leading-5 text-gray-500">
           <p>字段：bond_code、bond_name、asset_category、weight_pct、yield_pct、duration_years、note。</p>
           <p>权重使用百分数。任一数据行有误时整批不写入；替换模式也遵循这一规则。</p>
         </div>
@@ -80,10 +80,10 @@ export function ImportHoldingsModal({ isOpen, onClose, onSubmit, onSuccess }: Pr
             <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
               导入未执行：发现 {result.errors.length} 个错误，整批持仓均未写入。请修正后重新上传。
             </div>
-            <div className="max-h-64 overflow-auto rounded-lg border border-[#303034]">
+            <div className="max-h-64 overflow-auto rounded-lg border border-[#32415d]">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#0d0d0d] text-gray-400"><tr><th className="px-3 py-2">行号</th><th className="px-3 py-2">字段</th><th className="px-3 py-2">错误说明</th></tr></thead>
-                <tbody className="divide-y divide-[#252529]">
+                <thead className="bg-[#0f131c] text-gray-400"><tr><th className="px-3 py-2">行号</th><th className="px-3 py-2">字段</th><th className="px-3 py-2">错误说明</th></tr></thead>
+                <tbody className="divide-y divide-[#28344c]">
                   {result.errors.map((item, index) => <tr key={`${item.row}-${item.field}-${index}`}><td className="px-3 py-2 font-mono text-gray-300">{item.row}</td><td className="px-3 py-2 font-mono text-gray-400">{item.field || '—'}</td><td className="px-3 py-2 text-red-200">{item.message}</td></tr>)}
                 </tbody>
               </table>
@@ -97,7 +97,7 @@ export function ImportHoldingsModal({ isOpen, onClose, onSubmit, onSuccess }: Pr
           </div>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-gray-700 pt-4">
+        <div className="flex justify-end gap-2 border-t border-[#28344c] pt-4">
           <button type="button" className={secondaryButtonClass} onClick={onClose} disabled={pending}>{result?.errors.length === 0 ? '完成' : '取消'}</button>
           <button type="submit" className={primaryButtonClass} disabled={pending || !file}>{pending ? '导入中…' : result ? '重新导入' : '开始导入'}</button>
         </div>

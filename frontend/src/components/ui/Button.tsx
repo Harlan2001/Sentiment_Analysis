@@ -19,14 +19,14 @@ const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900'
+    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0f131c]'
 
   const variantClasses = {
     primary:
-      'bg-white text-black hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-white/30 focus:ring-white',
-    secondary: 'bg-gray-800 border border-gray-600 text-gray-200 hover:bg-gray-700 focus:ring-gray-500',
-    outline: 'border border-white text-white hover:bg-white hover:text-black focus:ring-white',
-    ghost: 'text-gray-400 hover:text-white hover:bg-gray-700/50 focus:ring-gray-500',
+      'bg-[#60a5fa] text-[#071326] font-semibold hover:bg-[#93c5fd] hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-[#3b82f6]/30 focus:ring-[#60a5fa]',
+    secondary: 'bg-[#1f283b] border border-[#32415d] text-[#dbe7fa] hover:bg-[#273249] hover:border-[#43577a] focus:ring-[#60a5fa]',
+    outline: 'border border-[#60a5fa]/60 text-[#dbe7fa] hover:bg-[#60a5fa]/15 hover:border-[#60a5fa] hover:text-white focus:ring-[#60a5fa]',
+    ghost: 'text-[#a4b3cb] hover:text-[#f5f8ff] hover:bg-[#1f283b]/70 focus:ring-[#60a5fa]',
   }
 
   const sizeClasses = {

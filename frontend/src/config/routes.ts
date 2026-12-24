@@ -33,10 +33,10 @@ export const ROUTES: RouteMeta[] = [
   { path: '/', title: '首页', redirect: '/home' },
 
   // ── 债券市场智能分析页面（视觉上由 SECTION_GROUPS 二级分组） ──
-  { path: '/market', title: '资讯', tabLabel: '资讯', brandTitle: true, group: '市场板块', track: true },
+  { path: '/market', title: '市场资讯', tabLabel: '资讯', brandTitle: true, group: '市场板块', track: true },
   { path: '/info', title: '市场', tabLabel: '市场', brandTitle: true, group: '市场板块', track: true },
   { path: '/factors', title: '因子', tabLabel: '因子', brandTitle: true, group: '市场板块', track: true },
-  { path: '/returns', title: '市场表现', tabLabel: '市场表现', brandTitle: true, group: '市场板块', track: true },
+  { path: '/returns', title: '市场表现', brandTitle: true, group: '市场板块', track: true },
   { path: '/forecast', title: '预测', tabLabel: '预测', brandTitle: true, group: '市场板块', track: true },
   { path: '/watchlist', title: '关注列表', tabLabel: '关注列表', brandTitle: true, group: '市场板块', track: true },
   { path: '/portfolio', title: '投资组合', tabLabel: '投资组合', brandTitle: true, group: '市场板块', track: true },
@@ -208,7 +208,7 @@ export const SECTION_GROUPS: {
   label: string
   routes: string[]
 }[] = [
-  { id: 'market', label: '市场洞察', routes: ['/market', '/info', '/returns'] },
+  { id: 'market', label: '市场洞察', routes: ['/market', '/info'] },
   { id: 'research', label: '研究分析', routes: ['/factors', '/forecast'] },
   { id: 'portfolio', label: '组合管理', routes: ['/watchlist', '/portfolio'] },
   {
@@ -233,3 +233,207 @@ export const PRODUCT_LINKS: { to: string; label: string; icon: string }[] = ROUT
 
 /** 工作台 tabs 可见的路径集合（tabs + 首页 + 根） */
 export const HOME_PATHS: Set<string> = new Set(SECTION_TABS.map((t) => t.to).concat(['/home', '/']))
+
+// ========== 菜单整合：左侧统一主导航 + 顶部单行 48px 内嵌子 Tab ==========
+
+export type SidebarNavIconKey =
+  | 'home'
+  | 'news'
+  | 'terminal'
+  | 'factors'
+  | 'portfolio'
+  | 'strategy'
+  | 'chat'
+  | 'workflow'
+  | 'files'
+  | 'custom'
+
+export interface SidebarNavItem {
+  id: string
+  label: string
+  to: string
+  icon: SidebarNavIconKey
+  /** 匹配此导航项高亮的路径前缀列表 */
+  matchPrefixes: string[]
+  /** 仅匹配精确路径列表 */
+  matchExact?: string[]
+  /** 是否保留跨页研究上下文 query 参数 */
+  preserveContext?: boolean
+}
+
+export interface SidebarNavSection {
+  id: 'business' | 'tools'
+  items: SidebarNavItem[]
+}
+
+/**
+ * 左侧统一主导航（不设占高度的分组标题，核心业务与独立工具间用 1px 细线分隔）：
+ * - 业务 7 项：首页、市场资讯、多资产看板、因子与预测、组合管理、事件与策略、AI 对话
+ * - 工具 3 项（保留各自独立入口，不合并）：工作流、文件库、自定义
+ */
+export const SIDEBAR_NAV_SECTIONS: SidebarNavSection[] = [
+  {
+    id: 'business',
+    items: [
+      {
+        id: 'home',
+        label: '首页',
+        to: '/home',
+        icon: 'home',
+        matchPrefixes: [],
+        matchExact: ['/home', '/'],
+      },
+      {
+        id: 'news',
+        label: '市场资讯',
+        to: '/market',
+        icon: 'news',
+        matchPrefixes: ['/market', '/news'],
+        preserveContext: true,
+      },
+      {
+        id: 'terminal',
+        label: '多资产看板',
+        to: '/info',
+        icon: 'terminal',
+        matchPrefixes: ['/info', '/returns', '/futures', '/credit-spread', '/treasury-spread', '/yield'],
+        preserveContext: true,
+      },
+      {
+        id: 'factors',
+        label: '因子与预测',
+        to: '/factors',
+        icon: 'factors',
+        matchPrefixes: ['/factors', '/factor', '/forecast'],
+        preserveContext: true,
+      },
+      {
+        id: 'portfolio',
+        label: '组合管理',
+        to: '/watchlist',
+        icon: 'portfolio',
+        matchPrefixes: ['/watchlist', '/portfolio'],
+        preserveContext: true,
+      },
+      {
+        id: 'strategy',
+        label: '事件与策略',
+        to: '/backtest',
+        icon: 'strategy',
+        matchPrefixes: ['/backtest', '/strategy'],
+        preserveContext: true,
+      },
+      {
+        id: 'chat',
+        label: 'AI 对话',
+        to: '/chat',
+        icon: 'chat',
+        matchPrefixes: ['/chat', '/projects'],
+      },
+    ],
+  },
+  {
+    id: 'tools',
+    items: [
+      {
+        id: 'workflow',
+        label: '工作流',
+        to: '/workflow',
+        icon: 'workflow',
+        matchPrefixes: ['/workflow', '/computer'],
+      },
+      {
+        id: 'files',
+        label: '文件库',
+        to: '/file-library',
+        icon: 'files',
+        matchPrefixes: ['/file-library'],
+      },
+      {
+        id: 'custom',
+        label: '自定义',
+        to: '/custom/mcp',
+        icon: 'custom',
+        matchPrefixes: ['/custom'],
+      },
+    ],
+  },
+]
+
+export function isSidebarItemActive(item: SidebarNavItem, pathname: string): boolean {
+  if (item.matchExact?.includes(pathname)) return true
+  return item.matchPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
+
+export interface TopbarTabItem {
+  label: string
+  to: string
+  matchPrefixes?: string[]
+  preserveContext?: boolean
+}
+
+export interface TopbarTabGroup {
+  id: string
+  title: string
+  ariaLabel: string
+  tabs: TopbarTabItem[]
+}
+
+/**
+ * 顶部单行 48px 栏内嵌的同级子 Tab（彻底取代原 68px 双行分组菜单与页内重复 tabs）。
+ */
+export const TOPBAR_TAB_GROUPS: TopbarTabGroup[] = [
+  {
+    id: 'factors',
+    title: '因子与预测',
+    ariaLabel: '因子与预测切换',
+    tabs: [
+      { label: '因子', to: '/factors', preserveContext: true },
+      { label: '预测', to: '/forecast', preserveContext: true },
+    ],
+  },
+  {
+    id: 'portfolio',
+    title: '组合管理',
+    ariaLabel: '组合管理切换',
+    tabs: [
+      { label: '关注列表', to: '/watchlist', preserveContext: true },
+      { label: '投资组合', to: '/portfolio', matchPrefixes: ['/portfolio'], preserveContext: true },
+    ],
+  },
+  {
+    id: 'strategy',
+    title: '事件与策略',
+    ariaLabel: '事件与策略切换',
+    tabs: [
+      { label: '事件研究', to: '/backtest', preserveContext: true },
+      { label: '策略研究', to: '/strategy/research', preserveContext: true },
+      ...(STRATEGY_GENERATION_ENABLED ? [{ label: '策略生成', to: '/strategy', preserveContext: true }] : []),
+    ],
+  },
+  {
+    id: 'custom',
+    title: '自定义',
+    ariaLabel: '自定义设置切换',
+    tabs: [
+      { label: 'MCP 连接', to: '/custom/mcp' },
+      { label: 'Skills', to: '/custom/skills' },
+      { label: '记忆', to: '/custom/memory' },
+    ],
+  },
+]
+
+export function isTopbarTabActive(tab: TopbarTabItem, pathname: string): boolean {
+  if (pathname === tab.to) return true
+  return (tab.matchPrefixes ?? []).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
+
+/** 返回当前路径对应的顶栏内嵌子 Tab 分组；详情深链与单页模块返回 null。 */
+export function topbarTabGroupForPath(pathname: string): TopbarTabGroup | null {
+  for (const group of TOPBAR_TAB_GROUPS) {
+    if (group.tabs.some((tab) => isTopbarTabActive(tab, pathname))) {
+      return group
+    }
+  }
+  return null
+}

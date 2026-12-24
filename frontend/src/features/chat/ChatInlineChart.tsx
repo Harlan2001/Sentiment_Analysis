@@ -10,7 +10,7 @@ function buildOption(chart: ChatChart) {
     animationDuration: 280,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#202024',
+      backgroundColor: '#1f283b',
       borderColor: '#444',
       textStyle: { color: '#eee', fontSize: 11 },
       valueFormatter: (value: number | null) =>
@@ -24,7 +24,7 @@ function buildOption(chart: ChatChart) {
       data: chart.x_labels,
       axisLabel: { color: '#8a90a2', fontSize: 10, hideOverlap: true },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#353740' } },
+      axisLine: { lineStyle: { color: '#32415d' } },
     },
     yAxis: {
       type: 'value',
@@ -37,7 +37,7 @@ function buildOption(chart: ChatChart) {
       },
       axisTick: { show: false },
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#292b33', type: 'dashed' } },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     series: chart.series.map((s, idx) => ({
       name: s.name,

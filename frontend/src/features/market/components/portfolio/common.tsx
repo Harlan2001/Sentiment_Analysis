@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import { portfolioKeys, type PortfolioDetail, type PortfolioListResponse, type PortfolioMode } from '@/api/portfolio'
 
-export const panelClass = 'rounded-xl border border-[#2a2a2e] bg-[#111111]'
+export const panelClass = 'rounded-xl border border-[#28344c] bg-[#171e2d]'
 export const secondaryButtonClass =
-  'rounded-lg border border-[#3d3d42] px-3 py-2 text-xs text-gray-300 hover:bg-[#1b1b1d] disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-lg border border-[#32415d] px-3 py-2 text-xs text-gray-300 hover:bg-[#1f283b] disabled:cursor-not-allowed disabled:opacity-40'
 export const primaryButtonClass =
-  'rounded-lg bg-white px-3 py-2 text-xs font-medium text-black hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-lg bg-[#60a5fa] px-3 py-2 text-xs font-semibold text-[#071326] hover:bg-[#93c5fd] disabled:cursor-not-allowed disabled:opacity-40'
 
 export function PortfolioLayout({ main, aside }: { main: ReactNode; aside: ReactNode }) {
   return (
@@ -53,7 +53,7 @@ export function todayInputValue(): string {
 export function StatusBadge({ status }: { status: 'active' | 'archived' }) {
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 text-[10px] ${
+      className={`rounded border px-1.5 py-0.5 text-xs ${
         status === 'archived'
           ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
           : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-200'
@@ -66,7 +66,7 @@ export function StatusBadge({ status }: { status: 'active' | 'archived' }) {
 
 export function PortfolioModeBadge({ mode = 'target_allocation' }: { mode?: PortfolioMode }) {
   const simulated = mode === 'simulated_position'
-  return <span className={`rounded border px-1.5 py-0.5 text-[10px] ${simulated ? 'border-sky-500/25 bg-sky-500/10 text-sky-200' : 'border-violet-500/25 bg-violet-500/10 text-violet-200'}`}>{simulated ? '模拟持仓' : '目标配置'}</span>
+  return <span className={`rounded border px-1.5 py-0.5 text-xs ${simulated ? 'border-sky-500/25 bg-sky-500/10 text-sky-200' : 'border-violet-500/25 bg-violet-500/10 text-violet-200'}`}>{simulated ? '模拟持仓' : '目标配置'}</span>
 }
 
 export function InlineAlert({
@@ -80,7 +80,7 @@ export function InlineAlert({
 }) {
   const tones = {
     error: 'border-red-500/30 bg-red-500/10 text-red-200',
-    info: 'border-[#3d3d42] bg-[#171719] text-gray-300',
+    info: 'border-[#32415d] bg-[#171e2d] text-gray-300',
     success: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200',
   }
   return (

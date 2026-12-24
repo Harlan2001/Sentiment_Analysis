@@ -34,7 +34,7 @@ export const ForecastPanel: React.FC<Props> = ({ data }) => {
 
     return {
       tooltip: {
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
         formatter: (params: any) => {
@@ -68,17 +68,17 @@ export const ForecastPanel: React.FC<Props> = ({ data }) => {
   })()
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="每日预测报告" icon="📋" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">
         <MetricCard label="报告总数" value={data.total_reports.toLocaleString()} />
         <div
           className={`rounded-lg border px-4 py-3 ${
-            latestDateStatus === 'danger' ? 'border-red-700/30 bg-red-900/20' : 'border-gray-700/50 bg-gray-800/40'
+            latestDateStatus === 'danger' ? 'border-red-700/30 bg-red-900/20' : 'border-[#28344c]/80 bg-[#171e2d]/65'
           }`}
         >
-          <div className="text-[11px] text-gray-400">最新报告</div>
+          <div className="text-xs text-gray-400">最新报告</div>
           <div
             className={`text-sm font-bold mt-0.5 ${latestDateStatus === 'danger' ? 'text-red-400' : 'text-gray-200'}`}
           >
@@ -89,7 +89,7 @@ export const ForecastPanel: React.FC<Props> = ({ data }) => {
 
       {/* F4: 30日覆盖日历热力图 */}
       <div>
-        <div className="text-[11px] text-gray-400 mb-1">30日报告覆盖</div>
+        <div className="text-xs text-gray-400 mb-1">30日报告覆盖</div>
         {data.coverage_30d?.length > 0 ? (
           <ReactECharts option={calendarOption} style={{ height: 160 }} opts={{ renderer: 'svg' }} />
         ) : (

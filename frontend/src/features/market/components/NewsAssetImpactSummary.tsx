@@ -54,7 +54,6 @@ export default function NewsAssetImpactSummary({ news, onSelect }: { news: NewsI
     <section className="news-asset-impact" aria-labelledby="news-asset-impact-title">
       <header>
         <div><span>ASSET IMPACT</span><h2 id="news-asset-impact-title">四资产影响</h2></div>
-        <p>仅展示方向结论；缺少影响记录不等于中性</p>
       </header>
       <div className="news-asset-impact-grid">
         {ASSETS.map((asset) => {

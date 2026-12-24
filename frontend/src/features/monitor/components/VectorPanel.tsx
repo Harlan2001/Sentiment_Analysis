@@ -20,7 +20,7 @@ export const VectorPanel: React.FC<Props> = ({ data }) => {
   const coverageStatus = data.coverage_pct < ALERT.VECTOR_COVERAGE_YELLOW ? 'warning' : 'normal'
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="向量库 & 存储" icon="🔍" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">

@@ -34,7 +34,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
   const pieOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -63,7 +63,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
       },
@@ -86,7 +86,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
   })()
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="分析引擎" icon="🧩" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">
@@ -101,7 +101,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
 
       {/* B4: 模型分布饼图 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">模型分布</div>
+        <div className="text-xs text-gray-400 mb-1">模型分布</div>
         {data.model_distribution?.length > 0 ? (
           <ReactECharts option={pieOption} style={{ height: 160 }} opts={{ renderer: 'svg' }} />
         ) : (
@@ -111,7 +111,7 @@ export const AnalysisPanel: React.FC<Props> = ({ data }) => {
 
       {/* B5: 7日方向分布 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">7日分析方向分布</div>
+        <div className="text-xs text-gray-400 mb-1">7日分析方向分布</div>
         {data.direction_7d?.length > 0 ? (
           <ReactECharts option={directionBarOption} style={{ height: 150 }} opts={{ renderer: 'svg' }} />
         ) : (

@@ -26,6 +26,7 @@ export function IntelFeedPanel({
   const [subTab, setSubTab] = useState<'news' | 'hot' | 'policy' | 'reports' | 'summary'>('news')
   const [sortMode, setSortMode] = useState<'latest' | 'recommend'>('latest')
   const [hotTab, setHotTab] = useState<'news' | 'factor' | 'direction'>('news')
+  const [hotDays, setHotDays] = useState<7 | 30>(7)
   const [directionFilter, setDirectionFilter] = useState<'all' | 'positive' | 'negative'>('all')
   const [expandedReportId, setExpandedReportId] = useState<number | null>(null)
   const [searchText, setSearchText] = useState('')
@@ -46,8 +47,8 @@ export function IntelFeedPanel({
     staleTime: 2 * 60 * 1000,
   })
   const hotQ = useQuery({
-    queryKey: ['market-intel', 'recommend-rankings', 7],
-    queryFn: () => fetchRecommendRankings(7),
+    queryKey: ['market-intel', 'recommend-rankings', hotDays],
+    queryFn: () => fetchRecommendRankings(hotDays),
     enabled: subTab === 'hot',
     staleTime: 2 * 60 * 1000,
     retry: false,
@@ -206,7 +207,6 @@ export function IntelFeedPanel({
               </div>
             )}
           </div>
-          {asset !== 'cgb' && <p className="tv-scope-hint">以下为公共债市事件，不直接等同于当前资产的方向标签。</p>}
           {newsQ.isLoading ? (
             <Skeleton height="220px" variant="rectangular" />
           ) : newsQ.isError ? (
@@ -268,97 +268,165 @@ export function IntelFeedPanel({
 
       {subTab === 'hot' && (
         <>
-          <div className="tv-intel-filter-row">
-            {(
-              [
-                ['news', '新闻榜 Top10'],
-                ['factor', '因子榜 Top10'],
-                ['direction', '多空榜 Top5'],
-              ] as const
-            ).map(([key, label]) => (
-              <button key={key} type="button" className={hotTab === key ? 'active' : ''} onClick={() => setHotTab(key)}>
-                {label}
-              </button>
-            ))}
+          <div className="tv-hot-controls">
+            <div className="tv-intel-filter-row tv-hot-tabs">
+              {(
+                [
+                  ['news', '新闻榜'],
+                  ['factor', '因子榜'],
+                  ['direction', '多空榜'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={hotTab === key ? 'active' : ''}
+                  onClick={() => setHotTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="tv-intel-filter-row tv-hot-days" role="group" aria-label="热榜时间窗口">
+              {([7, 30] as const).map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={hotDays === days ? 'active' : ''}
+                  onClick={() => setHotDays(days)}
+                >
+                  近{days}天
+                </button>
+              ))}
+            </div>
           </div>
           {hotQ.isLoading ? (
             <Skeleton height="200px" variant="rectangular" />
-          ) : !hotQ.data ? (
-            <div className="tv-empty-state">热榜暂不可用</div>
-          ) : hotTab === 'news' ? (
-            <ul className="tv-event-list">
-              {(hotQ.data.top_news ?? []).slice(0, 10).map((item, idx) => (
-                <li key={item.id} className="tv-event-item">
-                  <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
-                    <div className="tv-event-row-top">
-                      <span className="tv-event-tag">
-                        #{idx + 1} ·{' '}
-                        {item.direction === 'positive' ? '利多' : item.direction === 'negative' ? '利空' : '中性'}
-                      </span>
-                      <time>{(item.pub_time || '').slice(5, 16)}</time>
-                    </div>
-                    <strong>{item.title}</strong>
-                    <small>{item.final_score != null ? `重要度 ${Math.round(item.final_score)}` : '推荐热榜'}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : hotTab === 'factor' ? (
-            <ul className="tv-factor-rows">
-              {(hotQ.data.hot_factors ?? []).slice(0, 10).map((f, idx) => {
-                const maxCnt = Math.max(...(hotQ.data?.hot_factors ?? []).map((x) => x.news_count), 1)
-                return (
-                  <li key={f.id}>
-                    <button type="button" className="tv-factor-pin-btn" onClick={() => onOpenFactor?.(f.id)}>
-                      <span className="tv-factor-rank">{idx + 1}</span>
-                      <span className="tv-factor-name" title={f.name}>
-                        {f.name}
-                      </span>
-                      <span className="tv-factor-bar">
-                        <i style={{ width: `${Math.max(6, Math.round((f.news_count / maxCnt) * 100))}%` }} />
-                      </span>
-                      <span className="tv-factor-score">{f.news_count}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="tv-subhead">
-                <span className="tone-up">利多 Top 5</span>
-              </div>
-              <ul className="tv-event-list">
-                {(hotQ.data.direction_board?.positive ?? []).slice(0, 5).map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => onOpenNews(item.id)}>
-                      <strong>{item.title}</strong>
-                      <small>
-                        {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
-                        {(item.pub_time || '').slice(5, 16)}
-                      </small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="tv-subhead">
-                <span className="tone-down">利空 Top 5</span>
-              </div>
-              <ul className="tv-event-list">
-                {(hotQ.data.direction_board?.negative ?? []).slice(0, 5).map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => onOpenNews(item.id)}>
-                      <strong>{item.title}</strong>
-                      <small>
-                        {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
-                        {(item.pub_time || '').slice(5, 16)}
-                      </small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          ) : hotQ.isError || !hotQ.data ? (
+            <div className="tv-empty-state">
+              热榜暂不可用{' '}
+              <button type="button" onClick={() => void hotQ.refetch()}>
+                重试
+              </button>
             </div>
-          )}
+          ) : hotTab === 'news' ? (
+            (hotQ.data.top_news ?? []).length === 0 ? (
+              <div className="tv-empty-state">
+                近 {hotDays} 天暂无上榜新闻
+                {hotDays === 7 && (
+                  <button type="button" onClick={() => setHotDays(30)}>
+                    查看近 30 天
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul className="tv-event-list">
+                {(hotQ.data.top_news ?? []).slice(0, 10).map((item, idx) => (
+                  <li key={item.id} className="tv-event-item">
+                    <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
+                      <div className="tv-event-row-top">
+                        <span className="tv-event-tag">
+                          #{idx + 1} ·{' '}
+                          {item.direction === 'positive' ? '利多' : item.direction === 'negative' ? '利空' : '中性'}
+                        </span>
+                        <time>{(item.pub_time || '').slice(5, 16)}</time>
+                      </div>
+                      <strong>{item.title}</strong>
+                      <small>{item.final_score != null ? `重要度 ${Math.round(item.final_score)}` : '推荐热榜'}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : hotTab === 'factor' ? (
+            (hotQ.data.hot_factors ?? []).length === 0 ? (
+              <div className="tv-empty-state">
+                近 {hotDays} 天暂无活跃因子上榜
+                {hotDays === 7 && (
+                  <button type="button" onClick={() => setHotDays(30)}>
+                    查看近 30 天
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul className="tv-factor-rows">
+                {(hotQ.data.hot_factors ?? []).slice(0, 10).map((f, idx) => {
+                  const maxCnt = Math.max(...(hotQ.data?.hot_factors ?? []).map((x) => x.news_count), 1)
+                  return (
+                    <li key={f.id}>
+                      <button type="button" className="tv-factor-pin-btn" onClick={() => onOpenFactor?.(f.id)}>
+                        <span className="tv-factor-rank">{idx + 1}</span>
+                        <span className="tv-factor-name" title={f.name}>
+                          {f.name}
+                        </span>
+                        <span className="tv-factor-bar">
+                          <i style={{ width: `${Math.max(6, Math.round((f.news_count / maxCnt) * 100))}%` }} />
+                        </span>
+                        <span className="tv-factor-score">{f.news_count}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          ) : (() => {
+            const positive = (hotQ.data.direction_board?.positive ?? []).slice(0, 5)
+            const negative = (hotQ.data.direction_board?.negative ?? []).slice(0, 5)
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {positive.length === 0 && negative.length === 0 && hotDays === 7 && (
+                  <div className="tv-empty-state" style={{ padding: '14px 10px' }}>
+                    近 7 天暂无带方向打分的多空上榜新闻
+                    <button type="button" onClick={() => setHotDays(30)}>
+                      切换近 30 天
+                    </button>
+                  </div>
+                )}
+                <div className="tv-subhead">
+                  <span className="tone-up">利多 Top 5</span>
+                  <span>{positive.length} 条</span>
+                </div>
+                {positive.length === 0 ? (
+                  <p className="tv-inline-empty">近 {hotDays} 天暂无利多上榜新闻</p>
+                ) : (
+                  <ul className="tv-event-list">
+                    {positive.map((item) => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => onOpenNews(item.id)}>
+                          <strong>{item.title}</strong>
+                          <small>
+                            {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
+                            {(item.pub_time || '').slice(5, 16)}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="tv-subhead">
+                  <span className="tone-down">利空 Top 5</span>
+                  <span>{negative.length} 条</span>
+                </div>
+                {negative.length === 0 ? (
+                  <p className="tv-inline-empty">近 {hotDays} 天暂无利空上榜新闻</p>
+                ) : (
+                  <ul className="tv-event-list">
+                    {negative.map((item) => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => onOpenNews(item.id)}>
+                          <strong>{item.title}</strong>
+                          <small>
+                            {item.final_score != null ? `重要度 ${Math.round(item.final_score)} · ` : ''}
+                            {(item.pub_time || '').slice(5, 16)}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )
+          })()}
         </>
       )}
 
@@ -370,6 +438,13 @@ export function IntelFeedPanel({
           </div>
           {policyQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
+          ) : policyQ.isError ? (
+            <div className="tv-empty-state">
+              政策文件加载失败{' '}
+              <button type="button" onClick={() => void policyQ.refetch()}>
+                重试
+              </button>
+            </div>
           ) : filteredPolicies.length === 0 ? (
             <div className="tv-empty-state">暂无匹配的政策文件</div>
           ) : (
@@ -410,6 +485,13 @@ export function IntelFeedPanel({
           </div>
           {reportsQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
+          ) : reportsQ.isError ? (
+            <div className="tv-empty-state">
+              研报库加载失败{' '}
+              <button type="button" onClick={() => void reportsQ.refetch()}>
+                重试
+              </button>
+            </div>
           ) : filteredReports.length === 0 ? (
             <div className="tv-empty-state">暂无匹配的已解析研报</div>
           ) : (
@@ -462,6 +544,13 @@ export function IntelFeedPanel({
           </div>
           {summaryQ.isLoading ? (
             <Skeleton height="180px" variant="rectangular" />
+          ) : summaryQ.isError ? (
+            <div className="tv-empty-state">
+              每日新闻总结加载失败{' '}
+              <button type="button" onClick={() => void summaryQ.refetch()}>
+                重试
+              </button>
+            </div>
           ) : filteredSummaries.length === 0 ? (
             <div className="tv-empty-state">暂无匹配的新闻总结任务</div>
           ) : (

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
 import { fetchYieldCurveComparison } from '@/api/market'
-import { Skeleton } from '@/components/ui'
+import { DatePickerInput, Skeleton } from '@/components/ui'
 import '../pages/market-data.css'
 
 const CURVE_COLORS = ['#65c9b2', '#7aa2f7', '#e0af68', '#bb9af7']
@@ -77,7 +77,7 @@ export function YieldCurveComparisonPanel({
       animationDuration: 300,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#202024',
+        backgroundColor: '#1f283b',
         borderColor: '#444',
         textStyle: { color: '#eee', fontSize: 11 },
         valueFormatter: (value: number | null) => (value == null ? '—' : `${value.toFixed(3)}%`),
@@ -94,7 +94,7 @@ export function YieldCurveComparisonPanel({
         data: data.periods,
         axisLabel: { color: '#888', fontSize: 10 },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#35353b' } },
+        axisLine: { lineStyle: { color: '#32415d' } },
       },
       yAxis: {
         type: 'value',
@@ -102,8 +102,8 @@ export function YieldCurveComparisonPanel({
         splitNumber: 4,
         axisLabel: { color: '#888', fontSize: 10, formatter: '{value}%' },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#35353b' } },
-        splitLine: { lineStyle: { color: '#29292f', type: 'dashed' } },
+        axisLine: { lineStyle: { color: '#32415d' } },
+        splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
       },
       series: data.curves.map((curve, idx) => ({
         name: curve.effective_date ? `${curve.label} (${curve.effective_date})` : `${curve.label} (无数据)`,
@@ -136,12 +136,12 @@ export function YieldCurveComparisonPanel({
           <button type="button" onClick={() => applyPreset([0, -30, -90])} disabled={!anchorDate}>现/1月/3月</button>
           <button type="button" onClick={() => applyPreset([0, -7, -30, -90])} disabled={!anchorDate}>4期全对比</button>
           <div className="curve-date-adder">
-            <input
-              type="date"
+            <DatePickerInput
               aria-label="添加对比日期"
               value={dateInput}
               max={anchorDate || undefined}
-              onChange={(e) => setDateInput(e.target.value)}
+              onChange={setDateInput}
+              className="w-36"
             />
             <button type="button" onClick={addCustomDate} disabled={!dateInput}>添加日期</button>
           </div>

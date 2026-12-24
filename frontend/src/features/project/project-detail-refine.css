@@ -8,11 +8,11 @@
   margin: 12px 0 14px;
   padding: 30px;
   overflow: hidden;
-  border: 1px solid #353535;
+  border: 1px solid #32415d;
   border-radius: 18px;
   background:
     radial-gradient(circle at 88% 18%, rgba(116, 116, 116, .12), transparent 30%),
-    linear-gradient(135deg, #1b1b1b 0%, #141414 72%);
+    linear-gradient(135deg, #171e2d 0%, #131824 72%);
   box-shadow: 0 18px 45px rgba(0, 0, 0, .16);
 }
 .pm-detail-hero::after {
@@ -41,7 +41,7 @@
   justify-content: center;
   padding: 0 16px;
   border-radius: 10px;
-  background: rgba(27, 27, 27, .78);
+  background: rgba(23, 30, 45, .78);
   white-space: nowrap;
 }
 .pm-detail-hero .pm-actions .pm-button.danger {
@@ -63,9 +63,9 @@
   align-items: center;
   min-height: 24px;
   padding: 0 9px;
-  border: 1px solid #393939;
+  border: 1px solid #32415d;
   border-radius: 999px;
-  background: rgba(15, 15, 15, .42);
+  background: rgba(15, 19, 28, .42);
   color: #929292;
   letter-spacing: .04em;
   text-transform: none;
@@ -89,7 +89,7 @@
   gap: 7px 10px;
   margin-top: 17px;
   color: #797979;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pm-title-meta span {
   display: inline-flex;
@@ -114,13 +114,13 @@
   min-height: 112px;
   padding: 18px;
   overflow: hidden;
-  border: 1px solid #353535;
+  border: 1px solid #32415d;
   border-radius: 14px;
-  background: linear-gradient(145deg, #191919, #141414);
+  background: linear-gradient(145deg, #171e2d, #131824);
   transition: border-color .2s ease, transform .2s ease;
 }
 .pm-overview article:hover {
-  border-color: #464646;
+  border-color: #43577a;
   transform: translateY(-1px);
 }
 .pm-overview article::before {
@@ -148,7 +148,7 @@
 .pm-overview span {
   display: block;
   color: #7e7e7e;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pm-overview strong {
   display: block;
@@ -160,9 +160,9 @@
 .pm-detail-page .pm-tabs {
   min-height: 50px;
   padding: 0 8px;
-  border: 1px solid #343434;
+  border: 1px solid #32415d;
   border-radius: 13px;
-  background: linear-gradient(180deg, #181818, #151515);
+  background: linear-gradient(180deg, #171e2d, #131824);
 }
 .pm-detail-page .pm-tabs button {
   height: 49px;
@@ -172,7 +172,7 @@
   margin-top: 14px;
   padding: 22px;
   border-radius: 15px;
-  background: linear-gradient(145deg, #181818, #151515);
+  background: linear-gradient(145deg, #171e2d, #131824);
   box-shadow: 0 14px 36px rgba(0, 0, 0, .1);
 }
 .pm-detail-page .pm-card-head {
@@ -188,7 +188,7 @@
   min-height: 72px;
 }
 .pm-detail-page .pm-memory {
-  background: linear-gradient(145deg, #171717, #131313);
+  background: linear-gradient(145deg, #171e2d, #131824);
 }
 
 .pm-settings-layer .modal-backdrop {
@@ -202,9 +202,9 @@
   width: min(600px, 100%);
   max-height: min(680px, calc(100vh - 48px));
   overflow: hidden;
-  border: 1px solid #414141;
+  border: 1px solid #43577a;
   border-radius: 16px;
-  background: #171717;
+  background: #171e2d;
   box-shadow: 0 28px 80px rgba(0, 0, 0, .58);
   animation: modal-fade-in .16s ease-out;
 }
@@ -213,12 +213,12 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 22px 17px;
-  border-bottom: 1px solid #303030;
+  border-bottom: 1px solid #28344c;
   background: linear-gradient(90deg, rgba(255, 255, 255, .025), transparent 58%);
 }
 .pm-settings-head .pm-eyebrow {
   color: #707070;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: .08em;
 }
 .pm-settings-head h2 {
@@ -228,14 +228,14 @@
 }
 .pm-settings-head p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pm-settings-error {
   padding: 9px 22px;
   border-bottom: 1px solid #563b38;
-  background: #251918;
+  background: #1f283b;
   color: #df968e;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pm-settings-fields {
   display: grid;
@@ -250,7 +250,7 @@
   flex-direction: column;
   gap: 9px;
   color: #aaa;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pm-settings-fields label > span {
   display: flex;
@@ -260,15 +260,15 @@
 }
 .pm-settings-fields label > span small {
   color: #656565;
-  font-size: 9px;
+  font-size: 12px;
 }
 .pm-settings-modal .pm-settings-fields input,
 .pm-settings-modal .pm-settings-fields textarea {
   width: 100%;
   outline: 0;
-  border-color: #3e3e3e;
+  border-color: #32415d;
   border-radius: 10px;
-  background: #121212;
+  background: #131824;
   color: #e7e7e7;
   font: inherit;
   transition: border-color .18s ease, box-shadow .18s ease;
@@ -295,12 +295,12 @@
   justify-content: space-between;
   gap: 18px;
   padding: 13px 22px;
-  border-top: 1px solid #303030;
-  background: #141414;
+  border-top: 1px solid #28344c;
+  background: #131824;
 }
 .pm-settings-footer > span {
   color: #686868;
-  font-size: 10px;
+  font-size: 12px;
 }
 .pm-settings-footer .pm-button {
   min-width: 80px;

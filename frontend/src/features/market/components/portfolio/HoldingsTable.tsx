@@ -64,10 +64,10 @@ export function HoldingsTable({ portfolio, readOnly, busy, onAdd, onEdit, onDele
 
   return (
     <section className={`${panelClass} overflow-hidden`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2a2a2e] px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#28344c] px-4 py-3.5">
         <div>
           <h2 className="text-sm font-medium text-gray-200">持仓明细</h2>
-          <p className="mt-1 text-[11px] text-gray-500">共 {portfolio.holdings.length} 条 · 权重基于配置金额估算</p>
+          <p className="mt-1 text-xs text-gray-500">共 {portfolio.holdings.length} 条 · 权重基于配置金额估算</p>
         </div>
         {!readOnly && <button type="button" className={primaryButtonClass} onClick={openAdd} disabled={busy}>新增持仓</button>}
       </div>
@@ -80,19 +80,19 @@ export function HoldingsTable({ portfolio, readOnly, busy, onAdd, onEdit, onDele
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-xs">
-            <thead className="bg-[#0d0d0d] text-[11px] text-gray-400">
+            <thead className="bg-[#0f131c] text-xs text-gray-400">
               <tr>
                 {['债券', '资产分类', '权重', '到期收益率', '久期', '备注', ...(!readOnly ? ['操作'] : [])].map((label) => (
                   <th key={label} className="px-4 py-2.5 font-medium">{label}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#252529]">
+            <tbody className="divide-y divide-[#28344c]">
               {portfolio.holdings.map((holding, index) => (
-                <tr key={holding.id} className="hover:bg-[#151517]">
+                <tr key={holding.id} className="hover:bg-[#171e2d]">
                   <td className="px-4 py-3">
                     <div className="text-gray-200">{holding.bond_name}</div>
-                    <div className="mt-0.5 font-mono text-[10px] text-gray-500">{holding.bond_code}</div>
+                    <div className="mt-0.5 font-mono text-xs text-gray-500">{holding.bond_code}</div>
                   </td>
                   <td className="px-4 py-3 text-gray-300">{holding.asset_category}</td>
                   <td className="px-4 py-3 font-mono text-gray-200">{formatPercent(holding.weight_pct)}</td>
@@ -102,10 +102,10 @@ export function HoldingsTable({ portfolio, readOnly, busy, onAdd, onEdit, onDele
                   {!readOnly && (
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 whitespace-nowrap">
-                        <button type="button" aria-label={`上移 ${holding.bond_name}`} title="上移" className="rounded border border-[#343438] px-2 py-1 text-gray-400 hover:text-white disabled:opacity-25" disabled={busy || index === 0} onClick={() => void move(index, -1)}>↑</button>
-                        <button type="button" aria-label={`下移 ${holding.bond_name}`} title="下移" className="rounded border border-[#343438] px-2 py-1 text-gray-400 hover:text-white disabled:opacity-25" disabled={busy || index === portfolio.holdings.length - 1} onClick={() => void move(index, 1)}>↓</button>
-                        <button type="button" aria-label={`编辑 ${holding.bond_name}`} className="rounded px-2 py-1 text-[#9eb5ff] hover:bg-[#20202a]" disabled={busy} onClick={() => openEdit(holding)}>编辑</button>
-                        <button type="button" aria-label={`删除 ${holding.bond_name}`} className="rounded px-2 py-1 text-red-300 hover:bg-red-500/10" disabled={busy} onClick={() => { setDeleteError(''); setDeleteTarget(holding) }}>删除</button>
+                        <button type="button" aria-label={`上移 ${holding.bond_name}`} title="上移" className="min-h-[30px] rounded border border-[#32415d] px-2.5 py-1 text-xs text-gray-400 hover:text-white disabled:opacity-25" disabled={busy || index === 0} onClick={() => void move(index, -1)}>↑</button>
+                        <button type="button" aria-label={`下移 ${holding.bond_name}`} title="下移" className="min-h-[30px] rounded border border-[#32415d] px-2.5 py-1 text-xs text-gray-400 hover:text-white disabled:opacity-25" disabled={busy || index === portfolio.holdings.length - 1} onClick={() => void move(index, 1)}>↓</button>
+                        <button type="button" aria-label={`编辑 ${holding.bond_name}`} className="min-h-[30px] rounded px-2.5 py-1 text-xs text-[#9eb5ff] hover:bg-[#1f283b]" disabled={busy} onClick={() => openEdit(holding)}>编辑</button>
+                        <button type="button" aria-label={`删除 ${holding.bond_name}`} className="min-h-[30px] rounded px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/10" disabled={busy} onClick={() => { setDeleteError(''); setDeleteTarget(holding) }}>删除</button>
                       </div>
                     </td>
                   )}

@@ -238,7 +238,7 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
       {data.ai_summary ? (
         <AIMarketSummary data={data.ai_summary} onClick={onSummaryClick} />
       ) : (
-        <div className="rounded-xl bg-[#111111] border border-[#2a2a2a] p-3 text-center text-[11px] text-[#6b7280]">
+        <div className="rounded-xl bg-[#171e2d] border border-[#28344c] p-3 text-center text-xs text-[#6b7280]">
           AI 市场摘要暂无数据
         </div>
       )}

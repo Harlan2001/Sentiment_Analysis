@@ -8,11 +8,15 @@ vi.mock('@/api/client', () => ({
   request: vi.fn(),
 }))
 
-vi.mock('@/components/ui', () => ({
-  Modal: ({ isOpen, title, children }: { isOpen: boolean; title: string; children: React.ReactNode }) => (
-    isOpen ? <div role="dialog" aria-label={title}>{children}</div> : null
-  ),
-}))
+vi.mock('@/components/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui')>()
+  return {
+    ...actual,
+    Modal: ({ isOpen, title, children }: { isOpen: boolean; title: string; children: React.ReactNode }) => (
+      isOpen ? <div role="dialog" aria-label={title}>{children}</div> : null
+    ),
+  }
+})
 
 import { request } from '@/api/client'
 import PolicyUploadModal from '../components/PolicyUploadModal'

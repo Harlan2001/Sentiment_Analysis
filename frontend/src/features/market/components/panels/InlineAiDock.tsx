@@ -339,7 +339,7 @@ export function InlineAiDock({
                   </button>
                   {saveFeedback?.id === m.id && (
                     <span
-                      className={saveFeedback.isError ? 'text-[11px] text-red-400' : 'text-[11px] text-emerald-400'}
+                      className={saveFeedback.isError ? 'text-xs text-red-400' : 'text-xs text-emerald-400'}
                       role="status"
                     >
                       {saveFeedback.text}

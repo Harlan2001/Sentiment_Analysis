@@ -115,7 +115,7 @@ export function HoldingFormModal({ isOpen, onClose, holding, onSubmit, onSuccess
         <div className="grid gap-4 sm:grid-cols-2">
           <Input aria-label="债券代码" label="具体标的代码" value={bondCode} onChange={(event) => setBondCode(event.target.value)} placeholder={assetScope === 'china_government_bond_futures' ? '例如：T2612' : '例如：240004'} required />
           <Input aria-label="债券名称" label="标的名称" value={bondName} onChange={(event) => setBondName(event.target.value)} placeholder="例如：24附息国债04" required />
-          <label className="grid gap-1 text-sm font-medium text-gray-300">资产类型<select aria-label="资产类型" value={assetScope} onChange={event => setAssetScope(event.target.value as AssetScope)} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white"><option value="china_government_bond">中国国债</option><option value="credit_bond">信用债</option><option value="china_government_bond_futures">国债期货</option><option value="us_treasury">美债</option></select></label>
+          <label className="grid gap-1 text-sm font-medium text-gray-300">资产类型<select aria-label="资产类型" value={assetScope} onChange={event => setAssetScope(event.target.value as AssetScope)} className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white"><option value="china_government_bond">中国国债</option><option value="credit_bond">信用债</option><option value="china_government_bond_futures">国债期货</option><option value="us_treasury">美债</option></select></label>
           <Input aria-label="资产分类" label="资产分类" value={category} onChange={(event) => setCategory(event.target.value)} placeholder="例如：国债、政策性金融债" required />
           {portfolioMode === 'target_allocation' && <Input
             aria-label="持仓权重（%）"
@@ -128,19 +128,19 @@ export function HoldingFormModal({ isOpen, onClose, holding, onSubmit, onSuccess
             helperText="按组合配置金额的百分数填写。"
             required
           />}
-          {portfolioMode === 'simulated_position' && <><label className="grid gap-1 text-sm font-medium text-gray-300">持仓方向<select aria-label="持仓方向" value={direction} onChange={event => setDirection(event.target.value as PositionDirection)} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white"><option value="long">多头</option><option value="short">空头</option></select></label><Input aria-label="原始币种" label="原始币种" value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} required />{assetScope === 'china_government_bond_futures' ? <Input aria-label="合约手数" label="合约手数" type="number" min="1" step="1" value={contractCount} onChange={event => setContractCount(event.target.value)} required /> : <><Input aria-label="持仓数量" label="持仓数量（可选）" type="number" min="0" value={quantity} onChange={event => setQuantity(event.target.value)} /><Input aria-label="持仓面值" label="持仓面值（可选）" type="number" min="0" value={faceValue} onChange={event => setFaceValue(event.target.value)} /><Input aria-label="假设市值" label="假设市值（可选）" type="number" min="0" value={marketValue} onChange={event => setMarketValue(event.target.value)} /></>}</>}
+          {portfolioMode === 'simulated_position' && <><label className="grid gap-1 text-sm font-medium text-gray-300">持仓方向<select aria-label="持仓方向" value={direction} onChange={event => setDirection(event.target.value as PositionDirection)} className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white"><option value="long">多头</option><option value="short">空头</option></select></label><Input aria-label="原始币种" label="原始币种" value={currency} onChange={event => setCurrency(event.target.value.toUpperCase())} required />{assetScope === 'china_government_bond_futures' ? <Input aria-label="合约手数" label="合约手数" type="number" min="1" step="1" value={contractCount} onChange={event => setContractCount(event.target.value)} required /> : <><Input aria-label="持仓数量" label="持仓数量（可选）" type="number" min="0" value={quantity} onChange={event => setQuantity(event.target.value)} /><Input aria-label="持仓面值" label="持仓面值（可选）" type="number" min="0" value={faceValue} onChange={event => setFaceValue(event.target.value)} /><Input aria-label="假设市值" label="假设市值（可选）" type="number" min="0" value={marketValue} onChange={event => setMarketValue(event.target.value)} /></>}</>}
           <Input aria-label="到期收益率（%）" label="到期收益率（%，可选）" type="number" step="0.0001" value={yieldPct} onChange={(event) => setYieldPct(event.target.value)} placeholder="缺失时留空" />
           <Input aria-label="持仓久期（年）" label="久期（年，可选）" type="number" min="0" step="0.01" value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="缺失时留空" />
           <label className="grid gap-1 text-sm font-medium text-gray-300 sm:col-span-2">
             备注（可选）
-            <textarea aria-label="持仓备注" value={note} onChange={(event) => setNote(event.target.value)} rows={2} className="rounded-lg border border-gray-600 bg-gray-900 px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-purple-500" />
+            <textarea aria-label="持仓备注" value={note} onChange={(event) => setNote(event.target.value)} rows={2} className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-[#60a5fa]" />
           </label>
         </div>
-        <p className="text-[11px] leading-5 text-gray-500">
+        <p className="text-xs leading-5 text-gray-500">
           {portfolioMode === 'target_allocation' ? '目标权重合计不得超过 100%；未配置部分为现金。' : '模拟持仓仅用于研究。期货必须是具体合约、方向和手数；会员持仓排名不会作为用户持仓。'}
         </p>
         {error && <p role="alert" className="text-xs leading-5 text-red-300">{error}</p>}
-        <div className="flex justify-end gap-2 border-t border-gray-700 pt-4">
+        <div className="flex justify-end gap-2 border-t border-[#28344c] pt-4">
           <button type="button" className={secondaryButtonClass} onClick={onClose} disabled={pending}>取消</button>
           <button type="submit" className={primaryButtonClass} disabled={pending}>
             {pending ? '提交中…' : editing ? '保存持仓' : '添加持仓'}

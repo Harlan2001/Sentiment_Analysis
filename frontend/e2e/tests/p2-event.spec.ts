@@ -45,7 +45,7 @@ test('资产筛选到事件影响、证据详情并返回原筛选', async ({ pa
   for (const [asset, label] of [['中国国债', '中国国债影响详情'], ['信用债', '信用债影响详情'], ['国债期货', '国债期货影响详情']] as const) {
     await page.getByRole('button', { name: `查看${asset}影响详情` }).click()
     await expect(page.locator(`section[aria-label="${label}"]`)).toBeVisible()
-    await page.getByRole('button', { name: '收起' }).click()
+    await page.getByRole('button', { name: '收起', exact: true }).click()
   }
   await page.getByRole('button', { name: '查看美债影响详情' }).click()
   await expect(page.getByText('政策利率预期下移')).toBeVisible()

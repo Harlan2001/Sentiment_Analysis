@@ -18,7 +18,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const roseOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -49,7 +49,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const typePieOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -73,7 +73,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const lineOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
     },
@@ -102,7 +102,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   }
 
   return (
-    <div className="rounded-lg border border-gray-700/50 bg-gray-800/60 p-4">
+    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
       <PanelTitle title="因子体系" icon="📊" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">
@@ -112,7 +112,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
 
       {/* C2: 南丁格尔玫瑰图 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">因子分类分布</div>
+        <div className="text-xs text-gray-400 mb-1">因子分类分布</div>
         {data.category_distribution?.length > 0 ? (
           <ReactECharts option={roseOption} style={{ height: 180 }} opts={{ renderer: 'svg' }} />
         ) : (
@@ -122,7 +122,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
 
       {/* C3: 因子类型饼图 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">因子类型分布</div>
+        <div className="text-xs text-gray-400 mb-1">因子类型分布</div>
         {data.type_distribution?.length > 0 ? (
           <ReactECharts option={typePieOption} style={{ height: 120 }} opts={{ renderer: 'svg' }} />
         ) : (
@@ -132,7 +132,7 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
 
       {/* C4: 新因子7日趋势 */}
       <div className="mb-3">
-        <div className="text-[11px] text-gray-400 mb-1">新因子7日趋势</div>
+        <div className="text-xs text-gray-400 mb-1">新因子7日趋势</div>
         {data.new_factors_trend_7d?.length > 0 ? (
           <ReactECharts option={lineOption} style={{ height: 120 }} opts={{ renderer: 'svg' }} />
         ) : (

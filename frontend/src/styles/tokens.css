@@ -1,43 +1,45 @@
 /* ===================================================================
-   策略向导式工作台设计 tokens（S2）
+   全站统一设计 tokens —— 冰川钴蓝（Glacier Cobalt）深色主题体系
 
-   只新增变量、不改动任何既有页面外观。变量名统一 --sw- 前缀
-   （strategy workbench），后续重构其他页面时再逐步把散落的硬编码色值
-   收敛到这里。色板取自现有深色体系（#0e0e0e 底 / #181818 面 / 白字 /
-   绿涨红跌黄中性），保证两页与全站观感一致。
-=================================================================== */
+   明度阶梯：#0f131c（画布底）→ #131824（侧栏/顶栏）→ #171e2d（卡片）
+            → #1f283b（浮层/控件）→ #273249（悬停）
+   焦点亮色：#60a5fa（主亮蓝）/ #3b82f6（强交互）/ #93c5fd（链接/高光）
+   语义行情色：保留全站金融红绿黄语义，不与主题亮色混淆。
+   =================================================================== */
 
 :root {
+  color-scheme: dark;
+
   /* 表面层级：底 → 卡片 → 浮层（下拉/弹层） */
-  --sw-color-bg: #0e0e0e;
-  --sw-color-surface: #161616;
-  --sw-color-surface-2: #1d1d1d;
-  --sw-color-overlay: #222222;
+  --sw-color-bg: #0f131c;
+  --sw-color-surface: #171e2d;
+  --sw-color-surface-2: #1f283b;
+  --sw-color-overlay: #1f283b;
 
   /* 描边：弱分隔 / 常规 / 强交互 */
-  --sw-color-border: #2a2a2a;
-  --sw-color-border-strong: #3a3a3a;
-  --sw-color-border-focus: #6b6b6b;
+  --sw-color-border: #28344c;
+  --sw-color-border-strong: #32415d;
+  --sw-color-border-focus: #60a5fa;
 
   /* 文本：主 / 次 / 弱 */
-  --sw-color-text: #f0f0f0;
-  --sw-color-text-secondary: #9ca3af;
-  --sw-color-text-tertiary: #757575;
+  --sw-color-text: #f5f8ff;
+  --sw-color-text-secondary: #a4b3cb;
+  --sw-color-text-tertiary: #7888a3;
 
-  /* 主交互：黑底白字体系，主按钮=白底黑字 */
-  --sw-color-primary: #ffffff;
-  --sw-color-on-primary: #0e0e0e;
+  /* 主交互：冰川钴蓝高亮体系 */
+  --sw-color-primary: #60a5fa;
+  --sw-color-on-primary: #071326;
 
-  /* 状态色（与全站 --color-up/down/neutral 同色，另配低透明底做徽章） */
+  /* 状态色（保留金融语义，另配低透明底做徽章） */
   --sw-color-success: #52c41a;
   --sw-color-success-bg: rgba(82, 196, 26, 0.12);
   --sw-color-danger: #ff4d4f;
   --sw-color-danger-bg: rgba(255, 77, 79, 0.12);
   --sw-color-warning: #faad14;
   --sw-color-warning-bg: rgba(250, 173, 20, 0.12);
-  --sw-color-info: #5aa7ff;
-  --sw-color-info-bg: rgba(90, 167, 255, 0.12);
-  --sw-color-neutral-bg: rgba(156, 163, 175, 0.14);
+  --sw-color-info: #93c5fd;
+  --sw-color-info-bg: rgba(96, 165, 250, 0.14);
+  --sw-color-neutral-bg: rgba(164, 179, 203, 0.14);
 
   /* 间距：4 的倍数体系 */
   --sw-space-1: 4px;
@@ -55,14 +57,23 @@
   --sw-font-lg: 17px;
   --sw-font-xl: 20px;
 
+  /* 全站触控与字号底线（清零 <12px 蚂蚁字，常规按钮 32–36px） */
+  --ui-btn-sm-h: 30px;
+  --ui-btn-h: 34px;
+  --ui-btn-lg-h: 38px;
+  --ui-input-h: 36px;
+  --ui-font-caption: 12px;
+  --ui-font-table: 13px;
+  --ui-font-body: 14px;
+
   /* 圆角：标签 / 卡片 / 大容器 */
   --sw-radius-sm: 6px;
   --sw-radius-md: 9px;
   --sw-radius-lg: 12px;
 
   /* 阴影：浮层与悬浮卡片 */
-  --sw-shadow-overlay: 0 10px 28px rgba(0, 0, 0, 0.55);
-  --sw-shadow-card-hover: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --sw-shadow-overlay: 0 12px 32px rgba(4, 8, 18, 0.56);
+  --sw-shadow-card-hover: 0 4px 18px rgba(4, 8, 18, 0.36);
 
   /* 动效节奏 */
   --sw-duration-fast: 120ms;

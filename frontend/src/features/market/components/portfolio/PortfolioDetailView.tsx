@@ -223,7 +223,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
               <h1 className="break-all text-lg font-bold text-white">{data.name}</h1>
               <StatusBadge status={data.status} />
               <PortfolioModeBadge mode={data.portfolio_mode} />
-              <span className="rounded border border-[#343438] bg-[#191919] px-1.5 py-0.5 text-[10px] text-gray-500">版本 {data.version}</span>
+              <span className="rounded border border-[#32415d] bg-[#171e2d] px-1.5 py-0.5 text-xs text-gray-500">版本 {data.version}</span>
             </div>
             <p className="mt-1 text-xs leading-5 text-gray-500">
               指标日期 {data.as_of_date} · {data.portfolio_mode === 'simulated_position' ? '假设规模' : '配置金额'} {formatAmount(data.size_amount)}（估算） · 基准币种 {data.base_currency || 'CNY'} · 目标久期 {formatYears(data.target_duration)}
@@ -271,7 +271,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
 
       <PortfolioResearchAnalysis portfolio={data} contract={researchContract} />
 
-      {data.portfolio_mode !== 'simulated_position' && <p className="text-[11px] leading-5 text-gray-600">
+      {data.portfolio_mode !== 'simulated_position' && <p className="text-xs leading-5 text-gray-600">
         权重以配置金额为基数，持仓合计无需等于 100%；未投资部分自动形成现金。久期与收益率仅对有值持仓加权，覆盖率不足时不会将缺失值按 0 处理。
       </p>}
 

@@ -1,0 +1,1104 @@
+/* ===================================================================
+   全站统一风格：冰川钴蓝（Glacier Cobalt）深色投研终端主题
+   覆盖范围：全局工作台外壳 / 首页 / 市场资讯 / 多资产看板 / 因子与预测 /
+            组合与关注 / 策略与工作流 / AI 对话 / 监控与弹层
+   =================================================================== */
+
+:root {
+  color-scheme: dark;
+  --theme-bg: #0f131c;
+  --theme-bg-glow: radial-gradient(ellipse 68% 42% at 28% -8%, rgba(96, 165, 250, 0.105), transparent 70%);
+  --theme-sidebar: #131824;
+  --theme-sidebar-sheen: linear-gradient(180deg, rgba(96, 165, 250, 0.055), transparent 28%);
+  --theme-topbar: rgba(17, 22, 33, 0.9);
+  --theme-surface: #171e2d;
+  --theme-surface-top: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 32%);
+  --theme-surface-2: #1f283b;
+  --theme-hover: #273249;
+  --theme-border: rgba(198, 215, 245, 0.11);
+  --theme-border-strong: rgba(96, 165, 250, 0.28);
+  --theme-specular: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --theme-card-shadow: 0 10px 30px rgba(4, 8, 18, 0.36), var(--theme-specular);
+
+  --theme-text: #f5f8ff;
+  --theme-text-muted: #a4b3cb;
+  --theme-text-subtle: #7888a3;
+
+  --theme-accent: #60a5fa;
+  --theme-accent-strong: #3b82f6;
+  --theme-accent-link: #93c5fd;
+  --theme-on-accent: #071326;
+  --theme-accent-wash: linear-gradient(90deg, rgba(96, 165, 250, 0.17), rgba(59, 130, 246, 0.06));
+  --theme-accent-border: rgba(96, 165, 250, 0.44);
+  --theme-accent-glow: 0 0 18px rgba(96, 165, 250, 0.22);
+
+  --theme-brand-bg: linear-gradient(135deg, #60a5fa, #2563eb);
+  --theme-brand-ink: #ffffff;
+  --theme-fab-bg: linear-gradient(135deg, #2563eb, #5899ff);
+  --theme-fab-hover: linear-gradient(135deg, #3b82f6, #73abff);
+  --theme-fab-ink: #ffffff;
+  --theme-fab-border: rgba(147, 197, 253, 0.45);
+  --theme-fab-shadow: 0 10px 30px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --theme-bar-grad: linear-gradient(90deg, #3b82f6, #93c5fd);
+}
+
+/* ===================================================================
+   1. 全局工作台外壳（侧边栏 / 顶栏 / 主画布 / 账户与弹层）
+   =================================================================== */
+
+body {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+.workbench-shell {
+  background: var(--theme-bg);
+}
+
+.sidebar {
+  background: var(--theme-sidebar-sheen), var(--theme-sidebar);
+  border-right-color: var(--theme-border);
+}
+
+.sidebar-bottom {
+  background: var(--theme-sidebar);
+  border-top-color: var(--theme-border);
+}
+
+.brand-mark {
+  background: var(--theme-brand-bg);
+  color: var(--theme-brand-ink);
+  box-shadow: var(--theme-accent-glow);
+}
+
+.brand strong {
+  color: var(--theme-text);
+}
+
+.nav-link,
+.new-chat {
+  position: relative;
+  color: var(--theme-text-muted);
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.nav-link:hover,
+.new-chat:hover,
+.side-row:hover,
+.all-projects:hover,
+.account-button:hover,
+.account-button.active {
+  background: var(--theme-hover);
+  color: var(--theme-text);
+}
+
+.nav-link.active,
+.new-chat.active {
+  background: var(--theme-accent-wash);
+  color: var(--theme-text);
+  font-weight: 550;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.nav-link.active > span,
+.nav-link.active svg {
+  color: var(--theme-accent-link);
+}
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--theme-accent);
+  box-shadow: var(--theme-accent-glow);
+}
+
+.workspace-main {
+  background: var(--theme-bg-glow), var(--theme-bg);
+}
+
+.topbar {
+  background: var(--theme-topbar);
+  border-bottom-color: var(--theme-border);
+  backdrop-filter: blur(10px);
+}
+
+.topbar-title {
+  color: var(--theme-text);
+}
+
+.topbar-tab {
+  color: var(--theme-text-muted);
+}
+
+.topbar-tab:hover {
+  color: var(--theme-text);
+}
+
+.topbar-tab.active {
+  color: var(--theme-text);
+  border-bottom-color: var(--theme-accent);
+}
+
+.account-menu,
+.account-modal,
+.recycle-modal,
+.user-modal {
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
+  box-shadow:
+    0 20px 52px rgba(4, 8, 18, 0.62),
+    var(--theme-specular);
+}
+
+.account-menu-profile,
+.account-menu-item {
+  border-bottom-color: var(--theme-border);
+}
+
+.account-menu-item:hover {
+  background: var(--theme-hover);
+}
+
+/* ===================================================================
+   2. 首页一页式总览（冰川钴蓝高光卡片与分层）
+   =================================================================== */
+
+.research-home.home-overview {
+  --home-surface: var(--theme-surface);
+  --home-surface-raised: var(--theme-surface-2);
+  --home-border: var(--theme-border);
+  --home-border-strong: var(--theme-border-strong);
+  --home-text: var(--theme-text);
+  --home-muted: var(--theme-text-muted);
+  --home-subtle: var(--theme-text-subtle);
+  --home-accent: var(--theme-accent-link);
+  --divider: var(--theme-border);
+}
+
+.home-overview .home-widget-card {
+  background: var(--theme-surface-top), var(--theme-surface);
+  border-color: var(--theme-border);
+  box-shadow: var(--theme-card-shadow);
+  transition: border-color 180ms ease;
+}
+
+.home-overview .home-widget-card:hover {
+  border-color: var(--theme-border-strong);
+}
+
+.home-overview .home-widget-header {
+  border-bottom-color: var(--theme-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent);
+}
+
+.home-overview .home-widget-heading h2 {
+  color: var(--theme-text);
+  letter-spacing: 0.01em;
+}
+
+.overview-quote::after {
+  height: 2px;
+  opacity: 0.88;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--asset-accent) 42%, transparent);
+}
+
+.overview-quote a {
+  background: radial-gradient(
+    115% 85% at 0% 0%,
+    color-mix(in srgb, var(--asset-accent) 9%, transparent),
+    transparent 62%
+  );
+  transition: background 180ms ease;
+}
+
+.overview-quote a:hover {
+  background: radial-gradient(
+    115% 90% at 0% 0%,
+    color-mix(in srgb, var(--asset-accent) 16%, transparent),
+    rgba(255, 255, 255, 0.025) 68%
+  );
+}
+
+.overview-quote strong {
+  color: var(--theme-text);
+}
+
+.overview-quote-sub {
+  color: var(--theme-text-muted);
+}
+
+.home-overview .overview-more,
+.summary-report-foot a {
+  color: var(--theme-accent-link);
+  font-weight: 500;
+}
+
+.overview-switch {
+  background: rgba(10, 14, 24, 0.6);
+  border-color: var(--theme-border);
+}
+
+.overview-switch button[aria-pressed='true'] {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  box-shadow: var(--theme-accent-glow);
+}
+
+.summary-news a:hover,
+.summary-factors a:hover {
+  background: rgba(96, 165, 250, 0.06);
+}
+
+.summary-factors i {
+  background: rgba(198, 215, 245, 0.1);
+}
+
+.summary-factors b {
+  background: var(--theme-bar-grad);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.28);
+}
+
+.summary-factor-rank {
+  color: var(--theme-text-subtle);
+}
+
+.summary-factors a:nth-child(-n + 3) .summary-factor-rank {
+  color: var(--theme-accent-link);
+  font-weight: 600;
+}
+
+.summary-report-body {
+  background: rgba(96, 165, 250, 0.045);
+  color: var(--theme-text);
+}
+
+.summary-tools a {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)), var(--theme-surface-2);
+  border-color: var(--theme-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.summary-tools a:hover {
+  transform: translateY(-1px);
+  background: var(--theme-hover);
+  border-color: var(--theme-accent-border);
+  box-shadow:
+    0 6px 16px rgba(4, 8, 18, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.summary-tools svg {
+  stroke: var(--theme-text-muted);
+  transition: stroke 140ms ease;
+}
+
+.summary-tools a:hover svg {
+  stroke: var(--theme-accent-link);
+}
+
+.yield-key-metrics em,
+.summary-pill.is-tag {
+  background: rgba(96, 165, 250, 0.09);
+  border-color: rgba(96, 165, 250, 0.2);
+  color: var(--theme-accent-link);
+}
+
+/* ===================================================================
+   3. 市场资讯、多资产看板、因子、预测、组合、策略、AI 对话与工作流统一高光
+   =================================================================== */
+
+/* 统一全站主卡片亮度、顶部渐变加亮、冷白描边与悬浮阴影（与首页卡片 1:1 对齐）
+   使用 :root .workbench-shell 提升优先级，防止懒加载路由 CSS 的 background 简写覆盖渐变高光 */
+:root .workbench-shell :is(
+  .market-data-overview-card,
+  .market-must-read-summary,
+  .market-must-read-card,
+  .market-brief-card,
+  .market-commentary-summary,
+  .cross-asset-snapshot,
+  .news-feed-card,
+  .news-card,
+  .news-ranking-panel,
+  .factor-detail-card,
+  .factor-activity-ranking-panel,
+  .factor-signal-table,
+  .factor-macro-sidebar,
+  .forecast-target-controls,
+  .forecast-report-meta,
+  .forecast-horizon-card,
+  .forecast-panel,
+  .forecast-full-analysis,
+  .tv-capability-card,
+  .curve-compare-table-wrap,
+  .workflow-module-card,
+  .workflow-task-detail-section,
+  .report-library-card,
+  .report-source-detail,
+  .report-stat-chip,
+  .sw-panel,
+  .sw-card,
+  .sw-news-card,
+  .project-card,
+  .pm-detail-hero,
+  .pm-overview,
+  .pc-section,
+  .pc-summary,
+  .skills-grid article,
+  .memory-card,
+  .file-library-overview,
+  .file-library-filter-panel,
+  .chat-drawer-card,
+  .monitor-forecast-panel,
+  .computer-table-wrap,
+  .factor-table-wrap,
+  .timeline-panel,
+  .detail-card
+) {
+  background: var(--theme-surface-top), var(--theme-surface);
+  border-color: var(--theme-border);
+  box-shadow: var(--theme-card-shadow);
+  transition: border-color 180ms ease;
+}
+
+/* 保留左侧语义状态条的卡片（预测结论 / 能力门槛 / 策略结果）：同步渐变加亮与阴影，不覆盖左边框语义色 */
+:root .workbench-shell :is(
+  .forecast-hero,
+  .forecast-capability-state,
+  .sw-capability-card,
+  .sw-result-hero
+) {
+  background: var(--theme-surface-top), var(--theme-surface);
+  border-top-color: var(--theme-border);
+  border-right-color: var(--theme-border);
+  border-bottom-color: var(--theme-border);
+  box-shadow: var(--theme-card-shadow);
+  transition: border-color 180ms ease;
+}
+
+/* Tailwind rounded-xl 卡片（组合 / 关注 / 回测 / 因子 / 宏观 / 政策 / 监控等）同步首页渐变加亮与阴影 */
+:root .workbench-shell [class*='rounded-xl'][class*='bg-[#171e2d]'] {
+  background: var(--theme-surface-top), var(--theme-surface);
+  border-color: var(--theme-border);
+  box-shadow: var(--theme-card-shadow);
+  transition: border-color 180ms ease;
+}
+
+:root .workbench-shell :is(
+  .market-data-overview-card,
+  .market-must-read-card,
+  .news-feed-card,
+  .news-card,
+  .forecast-horizon-card,
+  .workflow-module-card,
+  .report-library-card,
+  .sw-card,
+  .project-card,
+  .skills-grid article,
+  .memory-card
+):hover {
+  border-color: var(--theme-border-strong);
+}
+
+:root .workbench-shell .forecast-horizon-card.active {
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.1), rgba(96, 165, 250, 0.02) 48%), var(--theme-surface-2);
+  border-color: var(--theme-accent-border);
+  box-shadow: var(--theme-card-shadow), 0 0 0 1px rgba(96, 165, 250, 0.22);
+}
+
+/* 行情总览与单资产终端内区卡片同步首页渐变加亮 */
+:root .workbench-shell :is(
+  .tv-chart-shell,
+  .tv-lower-panel,
+  .tv-inspector-card,
+  .tv-symbol-card,
+  .tv-doc-section
+) {
+  background: var(--theme-surface-top), var(--theme-surface);
+  border-color: var(--theme-border);
+  box-shadow: var(--theme-card-shadow);
+}
+
+/* 统一全站激活态选项卡与筛选胶囊（防止懒加载样式覆盖） */
+:root .workbench-shell :is(
+  .factor-view-tab.active,
+  .factor-filter-tab.active,
+  .tv-asset-pills button.active,
+  .tv-tenor-strip button.active,
+  .tv-range-strip button.active,
+  .tv-lower-tabs button.active,
+  .tv-mini-tabs button.active,
+  .tv-rail-btn.active,
+  .tv-inspector-tabs button.active,
+  .news-sort-btn.active,
+  .skills-filter-tabs button.active
+) {
+  border-color: var(--theme-accent-border);
+  background: rgba(96, 165, 250, 0.16);
+  color: var(--theme-text);
+}
+
+:root .workbench-shell :is(
+  .factor-mode-tab.active,
+  .info-tab.active,
+  .monitor-drawer-tabs button.active,
+  .finance-nav button.active
+) {
+  border-bottom-color: var(--theme-accent);
+  color: var(--theme-text);
+}
+
+.tv-asset-pills button.active,
+.tv-tenor-strip button.active {
+  color: var(--theme-accent-link);
+}
+
+.tv-rail-btn.active svg {
+  color: var(--theme-accent-link);
+}
+
+/* 统一全站主按钮与提交按钮（告别刺眼纯白块） */
+.computer-button.primary,
+.chat-composer-actions button,
+.market-chat-actions button,
+.report-send,
+.home-composer .composer-actions button,
+.compliance-btn-primary,
+.login-required-card button,
+.user-create-submit,
+.memory-add,
+.mcp-auth-actions button.primary {
+  background: var(--theme-fab-bg);
+  color: var(--theme-fab-ink);
+  border-color: var(--theme-fab-border);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+}
+
+.computer-button.primary:hover:not(:disabled),
+.chat-composer-actions button:hover:not(:disabled),
+.market-chat-actions button:hover:not(:disabled),
+.report-send:hover:not(:disabled),
+.home-composer .composer-actions button:hover:not(:disabled),
+.compliance-btn-primary:hover:not(:disabled),
+.login-required-card button:hover:not(:disabled),
+.user-create-submit:hover:not(:disabled),
+.memory-add:hover:not(:disabled),
+.mcp-auth-actions button.primary:hover:not(:disabled) {
+  background: var(--theme-fab-hover);
+  color: var(--theme-fab-ink);
+}
+
+/* AI 对话页输入框与用户气泡质感 */
+.chat-composer,
+.report-composer {
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
+  box-shadow:
+    0 14px 36px rgba(4, 8, 18, 0.42),
+    var(--theme-specular);
+}
+
+.chat-composer:focus-within,
+.report-composer:focus-within {
+  border-color: var(--theme-accent-border);
+  box-shadow:
+    0 14px 36px rgba(4, 8, 18, 0.45),
+    0 0 0 1px rgba(96, 165, 250, 0.2);
+}
+
+.chat-message.user .message-bubble {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.12));
+  border-color: rgba(96, 165, 250, 0.34);
+  color: var(--theme-text);
+}
+
+.chat-message:not(.user) .message-bubble {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+}
+
+/* 顶栏次级 Tabs（工作流 / 项目 / 自定义等）激活底线 */
+.computer-tabs > button.active,
+.custom-tabs > button.active,
+.project-tabs > button.active,
+.workspace-tab.active,
+.workspace-group-tab.active {
+  border-bottom-color: var(--theme-accent);
+  color: var(--theme-text);
+}
+
+/* 链接与焦点环统一冰川蓝 */
+:is(input, textarea, select):focus-visible {
+  border-color: var(--theme-accent);
+}
+
+/* ===================================================================
+   4. 右下角「问 AI」旗舰主交互按钮与浮窗
+   =================================================================== */
+
+.home-chat-fab-trigger {
+  background: var(--theme-fab-bg);
+  color: var(--theme-fab-ink);
+  border-color: var(--theme-fab-border);
+  box-shadow: var(--theme-fab-shadow);
+}
+
+.home-chat-fab-trigger:hover,
+.home-chat-fab-trigger.is-active {
+  background: var(--theme-fab-hover);
+  color: var(--theme-fab-ink);
+  border-color: var(--theme-fab-border);
+  transform: translateY(-1px);
+}
+
+.home-chat-popover {
+  background: var(--theme-surface);
+  border-color: var(--theme-border-strong);
+  box-shadow:
+    0 24px 64px rgba(4, 8, 18, 0.72),
+    var(--theme-specular);
+}
+
+.home-chat-popover-head,
+.home-chat-popover-foot {
+  background: var(--theme-surface-2);
+  border-color: var(--theme-border);
+}
+
+.home-chat-popover textarea {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+
+.home-chat-popover-send {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.home-chat-popover-send:hover:not(:disabled) {
+  background: var(--theme-accent-link);
+}
+
+/* ===================================================================
+   5. 原生表单控件（复选框 / 单选框 / 下拉框）与无箭头细滚动条全局统一
+   =================================================================== */
+
+html {
+  color-scheme: dark;
+}
+
+::selection {
+  background: rgba(96, 165, 250, 0.3);
+  color: #ffffff;
+}
+
+select,
+option,
+optgroup {
+  background-color: #171e2d;
+  color: var(--theme-text);
+}
+
+/* 现代可定制下拉框（Chrome/Edge 135+）：彻底告别系统纯黑尖角白边与灰黄高亮条 */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    cursor: pointer;
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  select:hover:not(:disabled) {
+    border-color: #43577a;
+  }
+
+  select:open,
+  select:focus-visible {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.16);
+  }
+
+  select::picker-icon {
+    color: #8c9cb8;
+    margin-left: auto;
+    padding-left: 8px;
+    transition:
+      transform 140ms ease,
+      color 140ms ease;
+  }
+
+  select:open::picker-icon {
+    transform: rotate(180deg);
+    color: #93c5fd;
+  }
+
+  select::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid #32415d;
+    border-radius: 10px;
+    background: #171e2d;
+    color: var(--theme-text);
+    box-shadow:
+      0 18px 44px rgba(4, 8, 18, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: transparent;
+    color: #dbe7fa;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  select option:hover,
+  select option:focus {
+    background: #273249;
+    color: #ffffff;
+  }
+
+  select option:checked {
+    background: rgba(96, 165, 250, 0.16);
+    color: #93c5fd;
+    font-weight: 500;
+  }
+
+  select option::checkmark {
+    color: #60a5fa;
+    order: 1;
+    margin-left: auto;
+  }
+
+  select optgroup {
+    color: #7888a3;
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+/* 自定义筛选下拉菜单与原生下拉框保持完全一致的冰川钴蓝质感 */
+.factor-filter-dropdown > button:hover {
+  border-color: #43577a;
+}
+
+.factor-filter-menu {
+  border: 1px solid #32415d;
+  border-radius: 10px;
+  background: #171e2d;
+  box-shadow:
+    0 18px 44px rgba(4, 8, 18, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.factor-filter-menu button {
+  border-radius: 6px;
+  color: #dbe7fa;
+}
+
+.factor-filter-menu button:hover {
+  background: #273249;
+  color: #ffffff;
+}
+
+.factor-filter-menu button.active {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  font-weight: 500;
+}
+
+/* 统一全站冰川钴蓝日历选择框与弹出日历面板（替代 Windows 灰色原生 date popup） */
+.gc-date-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.gc-date-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 2.1rem 0.55rem 0.75rem;
+  border: 1px solid #32415d;
+  border-radius: 8px;
+  background: #131824;
+  color: var(--theme-text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.gc-date-input::placeholder {
+  color: #6d7f9d;
+}
+
+.gc-date-input:hover:not(:disabled) {
+  border-color: #43577a;
+}
+
+.gc-date-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.16);
+}
+
+.gc-date-trigger {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #8c9cb8;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.gc-date-trigger:hover:not(:disabled) {
+  color: #93c5fd;
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.gc-date-popover {
+  position: fixed;
+  z-index: 9999;
+  width: 276px;
+  padding: 12px;
+  border: 1px solid #32415d;
+  border-radius: 12px;
+  background: var(--theme-surface-top), var(--theme-surface);
+  color: var(--theme-text);
+  box-shadow:
+    0 20px 52px rgba(4, 8, 18, 0.74),
+    var(--theme-specular);
+  user-select: none;
+}
+
+.gc-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.gc-date-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--theme-text);
+  letter-spacing: 0.01em;
+}
+
+.gc-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gc-date-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #a4b3cb;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.gc-date-nav button:hover {
+  background: #273249;
+  border-color: #32415d;
+  color: #ffffff;
+}
+
+.gc-date-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 11.5px;
+  color: #7888a3;
+}
+
+.gc-date-weekdays span {
+  padding: 4px 0;
+}
+
+.gc-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.gc-date-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #dbe7fa;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.gc-date-cell.is-outside {
+  color: #4f607d;
+}
+
+.gc-date-cell:hover:not(:disabled):not(.is-selected) {
+  background: #273249;
+  color: #ffffff;
+}
+
+.gc-date-cell.is-today:not(.is-selected) {
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.gc-date-cell.is-selected {
+  background: #60a5fa;
+  border-color: #60a5fa;
+  color: #071326;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(96, 165, 250, 0.35);
+}
+
+.gc-date-cell:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.gc-date-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-border);
+}
+
+.gc-date-foot-btn {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.gc-date-foot-btn:hover:not(:disabled) {
+  background: rgba(96, 165, 250, 0.14);
+  color: #ffffff;
+}
+
+.gc-date-foot-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 工作流日期范围弹窗同步冰川钴蓝风格 */
+:root .workbench-shell .calendar-popup {
+  border: 1px solid #32415d;
+  border-radius: 12px;
+  background: var(--theme-surface-top), var(--theme-surface);
+  box-shadow:
+    0 20px 52px rgba(4, 8, 18, 0.72),
+    var(--theme-specular);
+}
+
+:root .workbench-shell .calendar-day.selected {
+  background: #60a5fa;
+  color: #071326;
+  font-weight: 700;
+}
+
+:root .workbench-shell .calendar-day.in-range:not(.selected) {
+  background: rgba(96, 165, 250, 0.18);
+  color: #dbeafe;
+}
+
+/* 统一全部标准复选框与单选框，彻底消除 Windows 亮白未选方框与默认蓝 */
+input[type='checkbox']:not([role='switch']),
+input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
+  padding: 0;
+  border: 1.5px solid #43577a;
+  background-color: #131824;
+  cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+input[type='checkbox']:not([role='switch']) {
+  border-radius: 4px;
+}
+
+input[type='radio'] {
+  border-radius: 999px;
+}
+
+input[type='checkbox']:not([role='switch']):hover:not(:disabled),
+input[type='radio']:hover:not(:disabled) {
+  border-color: #60a5fa;
+  background-color: #1a2438;
+}
+
+input[type='checkbox']:not([role='switch']):focus-visible,
+input[type='radio']:focus-visible {
+  outline: none;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
+input[type='checkbox']:not([role='switch']):checked,
+input[type='radio']:checked {
+  border-color: #60a5fa;
+  background-color: #60a5fa;
+}
+
+input[type='checkbox']:not([role='switch']):checked::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background-color: #071326;
+  clip-path: polygon(14% 48%, 0 62%, 39% 100%, 100% 24%, 85% 10%, 38% 70%);
+}
+
+input[type='radio']:checked::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #071326;
+}
+
+input[type='checkbox']:not([role='switch']):disabled,
+input[type='radio']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 保留记忆页胶囊拨动开关自身造型，不受普通复选框规则影响 */
+.memory-switch input[type='checkbox'] {
+  display: block;
+  width: 30px;
+  height: 17px;
+  min-width: 30px;
+  min-height: 17px;
+  border: 0;
+  border-radius: 999px;
+  background: #43577a;
+}
+
+.memory-switch input[type='checkbox']:checked {
+  background: #60a5fa;
+}
+
+.memory-switch input[type='checkbox']:checked::before {
+  content: none;
+}
+
+/* 全局深钴蓝细滚动条（彻底隐藏 Windows 默认箭头按钮） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(67, 87, 122, 0.72);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.72);
+}
+
+/* Firefox 专属细滚动条（不干扰 Chromium 的 ::-webkit-scrollbar 渲染） */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #32415d transparent;
+  }
+}

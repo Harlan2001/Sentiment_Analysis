@@ -91,12 +91,12 @@ export default function BacktestPage() {
 
   if (asset !== 'cgb') {
     const boundary = asset === 'futures'
-      ? '当前只有会员持仓结构日频数据，没有期货价格序列；不能生成价格反应、收益或策略PnL事件研究。'
-      : '当前尚无通过时间对齐、证据验证和样本资格审核的历史样本；不会用模拟模型或不完整行情补齐统计。'
+      ? '当前仅接入会员持仓结构日频数据，暂缺期货连续价格序列，无法计算事件后价格反应。'
+      : '当前该资产暂无满足时间对齐与样本量要求的历史事件研究样本。'
     return <div className="home-section-page"><div className="home-section-grid"><main className="home-section-main space-y-4">
-      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header><ResearchContextBar />
+      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
       <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
-      <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/returns?asset=${asset}`)}>查看真实市场表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
+      <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/info?asset=${asset}&lowerTab=performance`)}>查看多资产近期表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
     </main></div></div>
   }
 
@@ -130,7 +130,7 @@ export default function BacktestPage() {
       <div className="home-section-page">
         <div className="home-section-grid">
           <main className="home-section-main space-y-4">
-            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">结果类型：事件研究，不是策略回测</p></header><ResearchContextBar />
+            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
             <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
             <Empty text="暂无回测结果，请先在服务端执行 scripts/run_factor_backtest.py" />
           </main>
@@ -147,7 +147,7 @@ export default function BacktestPage() {
             <div>
               <h1 className="text-lg font-bold text-white">因子事件研究</h1>
               <p className="mt-1 text-xs text-gray-500">
-                结果类型：事件研究 · 按交易日对齐 · 严格防未来函数
+                按交易日对齐 · 信号日 t 仅使用当日及此前信息
               </p>
             </div>
             <div className="factor-view-tabs">
@@ -181,7 +181,7 @@ export default function BacktestPage() {
           </section>
 
           {/* 命中率分布：直方图，看整体形态 */}
-          <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+          <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
             <h2 className="mb-1 text-sm font-medium text-gray-400">
               命中率分布（T+{holding}）
             </h2>
@@ -192,7 +192,7 @@ export default function BacktestPage() {
           </section>
 
           {/* 因子明细 */}
-          <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-5">
+          <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-medium text-gray-400">
                 因子明细 · {filtered.length} 个
@@ -205,7 +205,7 @@ export default function BacktestPage() {
                     setPage(1)
                   }}
                   placeholder="搜索因子"
-                  className="h-8 w-40 rounded border border-[#3d3d42] bg-[#0d0d0d] px-2 text-xs text-gray-200 outline-none"
+                  className="h-8 w-40 rounded border border-[#32415d] bg-[#0f131c] px-2 text-xs text-gray-200 outline-none"
                 />
                 <button
                   onClick={() => {
@@ -275,7 +275,7 @@ export default function BacktestPage() {
             </ChartCard>
 
             <p className="diag-footnote">
-              事件研究法：信号日 t 只用 t 及之前数据，市场反应从 t+1 起算；结果不代表可交易收益或盈利概率
+              信号日 t 仅用 t 及之前数据，市场反应从 t+1 起算。
             </p>
           </div>
         </aside>
@@ -387,18 +387,24 @@ function DistributionChart({
   const data = [...buckets.entries()].sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]))
 
   const option = {
-    tooltip: { trigger: 'axis' },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
+    },
     grid: { left: 44, right: 18, top: 14, bottom: 26 },
     xAxis: {
       type: 'category',
       data: data.map((item) => item[0]),
-      axisLabel: { color: '#777', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#333' } },
+      axisLabel: { color: '#8c9cb8', fontSize: 10 },
+      axisLine: { lineStyle: { color: '#28344c' } },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: '#777', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#262626' } },
+      axisLabel: { color: '#8c9cb8', fontSize: 10 },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     series: [
       {
@@ -434,19 +440,25 @@ function DistributionChart({
 function TopSamplesChart({ items }: { items: BacktestOverviewItem[] }) {
   if (!items.length) return <p className="diag-caption">暂无数据</p>
   const option = {
-    tooltip: { trigger: 'axis' },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
+    },
     grid: { left: 90, right: 22, top: 8, bottom: 8 },
     xAxis: {
       type: 'value',
-      axisLabel: { color: '#777', fontSize: 9 },
-      splitLine: { lineStyle: { color: '#262626' } },
+      axisLabel: { color: '#8c9cb8', fontSize: 9 },
+      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
     },
     yAxis: {
       type: 'category',
       inverse: true,
       data: items.map((item) => (item.factor_name || item.factor_code).slice(0, 8)),
-      axisLabel: { color: '#a7a7a7', fontSize: 9 },
-      axisLine: { lineStyle: { color: '#333' } },
+      axisLabel: { color: '#a4b3cb', fontSize: 9 },
+      axisLine: { lineStyle: { color: '#28344c' } },
     },
     series: [
       {
@@ -510,7 +522,14 @@ function AboveBaseDonut({
   const above = summary.above_base
   const below = Math.max(summary.sufficient - above, 0)
   const option = {
-    tooltip: { trigger: 'item', formatter: '{b}: {c} 个 ({d}%)' },
+    tooltip: {
+      trigger: 'item',
+      confine: true,
+      backgroundColor: 'rgba(19, 24, 36, 0.96)',
+      borderColor: '#32415d',
+      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      formatter: '{b}: {c} 个 ({d}%)',
+    },
     legend: {
       bottom: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 6,
       textStyle: { color: '#858585', fontSize: 10 },
@@ -541,7 +560,7 @@ function AboveBaseDonut({
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-[#2a2a2e] bg-[#111111] p-4">
+    <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-4">
       <h2 className="mb-2 text-sm font-medium text-gray-400">{title}</h2>
       {children}
     </section>
@@ -550,7 +569,7 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-[#2a2a2e] bg-[#111111] p-6 text-center text-sm text-gray-500">
+    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-[#28344c] bg-[#171e2d] p-6 text-center text-sm text-gray-500">
       {text}
     </div>
   )

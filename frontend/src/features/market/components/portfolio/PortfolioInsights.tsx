@@ -13,9 +13,9 @@ export function MetricCards({ portfolio }: { portfolio: PortfolioDetail }) {
     <section aria-label="组合指标" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {cards.map((card) => (
         <div key={card.label} className={`${panelClass} p-3.5`}>
-          <div className="text-[11px] text-gray-400">{card.label}</div>
+          <div className="text-xs text-gray-400">{card.label}</div>
           <div className={`mt-2 font-mono text-xl font-semibold ${card.tone}`}>{card.value}</div>
-          <div className="mt-1.5 text-[11px] text-gray-500">{card.meta}</div>
+          <div className="mt-1.5 text-xs text-gray-500">{card.meta}</div>
         </div>
       ))}
     </section>
@@ -28,7 +28,7 @@ function AllocationBars({ portfolio }: { portfolio: PortfolioDetail }) {
   return (
     <table className="w-full text-left text-xs" aria-label="资产分类权重">
       <thead className="sr-only"><tr><th>资产分类</th><th>权重条形</th><th>权重</th></tr></thead>
-      <tbody className="divide-y divide-[#222226]">
+      <tbody className="divide-y divide-[#1f283b]">
         {allocations.map((item) => {
           const width = item.weight === null || !Number.isFinite(item.weight) ? 0 : Math.max(0, Math.min(100, item.weight))
           const value = formatPercent(item.weight)
@@ -36,7 +36,7 @@ function AllocationBars({ portfolio }: { portfolio: PortfolioDetail }) {
             <tr key={item.category} title={`${item.category}：${value}`}>
               <td className="w-24 py-2.5 pr-2 text-gray-300">{item.category}</td>
               <td className="px-2 py-2.5">
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#29292e]" role="img" aria-label={`${item.category}权重 ${value}`}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#28344c]" role="img" aria-label={`${item.category}权重 ${value}`}>
                   {item.weight !== null && <div className="h-full rounded-r bg-[#6f8cff]" style={{ width: `${width}%` }} />}
                 </div>
               </td>
@@ -75,12 +75,12 @@ function RiskList({ items }: { items: PortfolioRiskItem[] }) {
   return (
     <div className="space-y-3">
       {items.map((risk) => (
-        <article key={`${risk.code}-${risk.title}`} className="rounded-lg border border-[#303034] bg-[#0d0d0d] p-3">
+        <article key={`${risk.code}-${risk.title}`} className="rounded-lg border border-[#32415d] bg-[#0f131c] p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded px-1.5 py-0.5 text-[10px] ${riskTone(risk.level)}`}>{riskBadgeText(risk.level)}</span>
+            <span className={`rounded px-1.5 py-0.5 text-xs ${riskTone(risk.level)}`}>{riskBadgeText(risk.level)}</span>
             <strong className="text-xs font-medium text-gray-200">{risk.title}</strong>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-gray-400">{risk.detail}</p>
+          <p className="mt-2 text-xs leading-5 text-gray-400">{risk.detail}</p>
         </article>
       ))}
     </div>
@@ -93,9 +93,9 @@ export function PortfolioInsights({ portfolio }: { portfolio: PortfolioDetail })
       <section className={`${panelClass} p-4`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-gray-200">资产分类</h2>
-          <span className="text-[10px] text-gray-600">指标日期 {portfolio.as_of_date}</span>
+          <span className="text-xs text-gray-600">指标日期 {portfolio.as_of_date}</span>
         </div>
-        <p className="mt-1 text-[11px] text-gray-600">占组合配置金额的权重</p>
+        <p className="mt-1 text-xs text-gray-600">占组合配置金额的权重</p>
         <div className="mt-3"><AllocationBars portfolio={portfolio} /></div>
       </section>
       <section className={`${panelClass} p-4`}>
@@ -110,10 +110,10 @@ export function PortfolioInsights({ portfolio }: { portfolio: PortfolioDetail })
       <section className={`${panelClass} p-4`}>
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium text-gray-200">规则风险项</h2>
-          <span className="text-[10px] text-gray-600">{portfolio.metrics.risk_items.length} 项</span>
+          <span className="text-xs text-gray-600">{portfolio.metrics.risk_items.length} 项</span>
         </div>
         <div className="mt-3"><RiskList items={portfolio.metrics.risk_items} /></div>
-        <p className="mt-3 text-[10px] leading-4 text-gray-600">风险项由确定性规则生成，仅用于研究，不构成投资建议。</p>
+        <p className="mt-3 text-xs leading-4 text-gray-600">风险项由确定性规则生成，仅用于研究，不构成投资建议。</p>
       </section>
     </>
   )

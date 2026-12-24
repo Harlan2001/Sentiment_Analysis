@@ -2,9 +2,9 @@
 
 dialog.compliance-dialog {
   padding: 0;
-  border: 1px solid #3a3a3a;
+  border: 1px solid #32415d;
   border-radius: var(--sw-radius-lg, 12px);
-  background: #181818;
+  background: #171e2d;
   color: var(--sw-color-text, #f0f0f0);
   width: min(640px, calc(100vw - 32px));
   max-height: min(82vh, 680px);
@@ -35,7 +35,7 @@ dialog.compliance-dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px 12px;
-  border-bottom: 1px solid var(--sw-color-border, #2a2a2a);
+  border-bottom: 1px solid var(--sw-color-border, #28344c);
 }
 
 .compliance-dialog-title {
@@ -47,13 +47,13 @@ dialog.compliance-dialog::backdrop {
 
 .compliance-dialog-meta {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sw-color-text-tertiary, #757575);
 }
 
 .compliance-dialog-close {
-  border: 1px solid var(--sw-color-border, #2a2a2a);
-  background: var(--sw-color-surface-2, #1d1d1d);
+  border: 1px solid var(--sw-color-border, #28344c);
+  background: var(--sw-color-surface-2, #1f283b);
   color: var(--sw-color-text-secondary, #9ca3af);
   border-radius: var(--sw-radius-sm, 6px);
   width: 28px;
@@ -69,15 +69,15 @@ dialog.compliance-dialog::backdrop {
 
 .compliance-dialog-close:hover {
   color: #ffffff;
-  border-color: var(--sw-color-border-strong, #3a3a3a);
+  border-color: var(--sw-color-border-strong, #32415d);
 }
 
 .compliance-dialog-tabs {
   display: flex;
   gap: 4px;
   padding: 8px 20px;
-  border-bottom: 1px solid #242424;
-  background: #141414;
+  border-bottom: 1px solid #1f283b;
+  background: #131824;
   flex-wrap: wrap;
 }
 
@@ -95,11 +95,11 @@ dialog.compliance-dialog::backdrop {
 
 .compliance-dialog-tab:hover {
   color: var(--sw-color-text, #f0f0f0);
-  background: #202020;
+  background: #1f283b;
 }
 
 .compliance-dialog-tab.is-active {
-  color: var(--sw-color-on-primary, #0e0e0e);
+  color: var(--sw-color-on-primary, #0f131c);
   background: var(--sw-color-primary, #ffffff);
   border-color: var(--sw-color-primary, #ffffff);
 }
@@ -116,8 +116,8 @@ dialog.compliance-dialog::backdrop {
   margin: 0 0 14px;
   padding: 9px 12px;
   border-radius: var(--sw-radius-sm, 6px);
-  background: #141414;
-  border: 1px solid var(--sw-color-border, #2a2a2a);
+  background: #131824;
+  border: 1px solid var(--sw-color-border, #28344c);
   color: #b8b8be;
   font-size: 12px;
   line-height: 1.6;
@@ -147,8 +147,8 @@ dialog.compliance-dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
-  border-top: 1px solid var(--sw-color-border, #2a2a2a);
-  background: #141414;
+  border-top: 1px solid var(--sw-color-border, #28344c);
+  background: #131824;
 }
 
 .compliance-dialog-actions {
@@ -170,15 +170,16 @@ dialog.compliance-dialog::backdrop {
 }
 
 .compliance-btn-primary {
-  border: 1px solid #f2f2f2;
-  background: #f2f2f2;
-  color: #141414;
+  border: 1px solid #60a5fa;
+  background: #60a5fa;
+  color: #071326;
+  font-weight: 600;
 }
 
 .compliance-btn-primary:hover:not(:disabled) {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #0e0e0e;
+  border-color: #93c5fd;
+  background: #93c5fd;
+  color: #071326;
 }
 
 .compliance-btn-primary:disabled {
@@ -187,14 +188,14 @@ dialog.compliance-dialog::backdrop {
 }
 
 .compliance-btn-secondary {
-  border: 1px solid #3a3a3a;
-  background: #1d1d1d;
+  border: 1px solid #32415d;
+  background: #1f283b;
   color: #d4d4d8;
 }
 
 .compliance-btn-secondary:hover:not(:disabled) {
-  border-color: #555555;
-  background: #282828;
+  border-color: #43577a;
+  background: #28344c;
   color: #ffffff;
 }
 
@@ -203,7 +204,7 @@ dialog.compliance-dialog::backdrop {
   cursor: not-allowed;
 }
 
-/* Native brand-consistent checkbox (neutral high-contrast monochrome) */
+/* Consent checkbox inherits global Glacier Cobalt styling from theme-palettes.css */
 .compliance-consent-row {
   display: flex;
   align-items: flex-start;
@@ -215,49 +216,13 @@ dialog.compliance-dialog::backdrop {
 }
 
 .compliance-consent-checkbox {
-  color-scheme: dark;
-  accent-color: #e5e5e5;
   width: 14px;
   height: 14px;
+  min-width: 14px;
+  min-height: 14px;
   margin-top: 2px;
   flex-shrink: 0;
   cursor: pointer;
-}
-
-.compliance-consent-checkbox:focus {
-  outline: none;
-}
-
-.compliance-consent-checkbox:focus-visible {
-  outline: 1.5px solid #8e8e96;
-  outline-offset: 2px;
-}
-
-@supports not (accent-color: #e5e5e5) {
-  .compliance-consent-checkbox {
-    appearance: none;
-    border: 1.5px solid #8e8e8e;
-    border-radius: 3px;
-    background: #181818;
-    position: relative;
-  }
-
-  .compliance-consent-checkbox:checked {
-    background: #e5e5e5;
-    border-color: #e5e5e5;
-  }
-
-  .compliance-consent-checkbox:checked::after {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 1px;
-    width: 4px;
-    height: 8px;
-    border: solid #0e0e0e;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-  }
 }
 
 .compliance-doc-link {
@@ -289,7 +254,7 @@ dialog.compliance-dialog::backdrop {
   padding: 6px 4px 2px;
   margin-top: 6px;
   color: #6b7280;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   text-align: center;
 }
@@ -297,7 +262,7 @@ dialog.compliance-dialog::backdrop {
 .compliance-disclaimer.is-compact {
   padding: 4px 2px 0;
   margin-top: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .compliance-disclaimer .compliance-doc-link {

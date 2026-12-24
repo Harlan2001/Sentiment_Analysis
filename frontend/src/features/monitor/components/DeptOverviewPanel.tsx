@@ -101,7 +101,7 @@ const DeptOverviewPanel: React.FC = () => {
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
       },
@@ -163,7 +163,7 @@ const DeptOverviewPanel: React.FC = () => {
     const maxVal = Math.max(...data.map((d) => d.count), 1)
     return {
       tooltip: {
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
         formatter: (p: { value: number[] }) =>
@@ -213,7 +213,7 @@ const DeptOverviewPanel: React.FC = () => {
 
   const sunburstOption = {
     tooltip: {
-      backgroundColor: 'rgba(17,24,39,0.95)',
+      backgroundColor: 'rgba(19, 24, 36,0.95)',
       borderColor: '#374151',
       textStyle: { color: '#e5e7eb', fontSize: 12 },
       formatter: (p: { name: string; value?: number }) =>
@@ -236,7 +236,7 @@ const DeptOverviewPanel: React.FC = () => {
     () => ({
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(17,24,39,0.95)',
+        backgroundColor: 'rgba(19, 24, 36,0.95)',
         borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
       },
@@ -287,20 +287,20 @@ const DeptOverviewPanel: React.FC = () => {
 
       {/* Top Cards — 全局汇总 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">总用户数</div>
           <div className="text-xl font-bold text-white">{overview?.total_users ?? '-'}</div>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">今日活跃</div>
           <div className="text-xl font-bold text-green-400">{overview?.active_today ?? '-'}</div>
-          <div className="text-[10px] text-gray-500 mt-0.5">30日: {overview?.active_30d ?? '-'}</div>
+          <div className="text-xs text-gray-500 mt-0.5">30日: {overview?.active_30d ?? '-'}</div>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">今日Token</div>
           <div className="text-xl font-bold text-blue-400">{overview ? formatTokens(overview.today_tokens) : '-'}</div>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
           <div className="text-xs text-gray-500 mb-1">本月Token</div>
           <div className="text-xl font-bold text-purple-400">
             {overview ? formatTokens(overview.month_tokens) : '-'}
@@ -310,33 +310,33 @@ const DeptOverviewPanel: React.FC = () => {
 
       {/* 部门行为概览卡片：今日会话 / 平均停留 / 重度用户 / 流失风险 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
-          <div className="text-[11px] text-gray-400">今日会话</div>
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
+          <div className="text-xs text-gray-400">今日会话</div>
           <div className="text-lg font-bold text-blue-400 mt-0.5">{behavior?.sessions_today ?? '-'}</div>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
-          <div className="text-[11px] text-gray-400">7日平均停留</div>
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3">
+          <div className="text-xs text-gray-400">7日平均停留</div>
           <div className="text-lg font-bold text-white mt-0.5">
             {behavior?.avg_duration_7d ? `${Math.round(behavior.avg_duration_7d / 60)}min` : '—'}
           </div>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3 flex items-center justify-between">
-          <span className="text-[11px] text-gray-400">重度用户</span>
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3 flex items-center justify-between">
+          <span className="text-xs text-gray-400">重度用户</span>
           <span className="text-lg font-bold text-green-400">{behavior?.power_users ?? '-'}</span>
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3 flex items-center justify-between">
-          <span className="text-[11px] text-gray-400">流失风险</span>
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-3 flex items-center justify-between">
+          <span className="text-xs text-gray-400">流失风险</span>
           <span className="text-lg font-bold text-red-400">{behavior?.churn_risk_users ?? '-'}</span>
         </div>
       </div>
 
       {/* 行为图表：活跃趋势 + 时段热力 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="text-xs text-gray-400 font-medium">📈 用户活跃趋势</div>
             <select
-              className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1"
+              className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
               value={behavDays}
               onChange={(e) => setBehavDays(Number(e.target.value))}
             >
@@ -350,7 +350,7 @@ const DeptOverviewPanel: React.FC = () => {
             <div className="text-gray-500 text-sm py-10 text-center">暂无数据</div>
           )}
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">🕐 时段热力分布</div>
           {heatmapOption() ? (
             <ReactECharts option={heatmapOption()!} style={{ height: 220 }} opts={{ renderer: 'svg' }} />
@@ -362,7 +362,7 @@ const DeptOverviewPanel: React.FC = () => {
 
       {/* 页面分布 + 停留排行 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">📊 页面访问分布</div>
           {sunburstData.length > 0 ? (
             <ReactECharts option={sunburstOption} style={{ height: 260 }} opts={{ renderer: 'svg' }} />
@@ -370,7 +370,7 @@ const DeptOverviewPanel: React.FC = () => {
             <div className="text-gray-500 text-sm py-10 text-center">暂无数据</div>
           )}
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <div className="text-xs text-gray-400 font-medium mb-2">⏱️ 平均停留时长排行</div>
           {(behavior?.page_avg_duration || []).length > 0 ? (
             <ReactECharts option={barOption()} style={{ height: 220 }} opts={{ renderer: 'svg' }} />
@@ -382,11 +382,11 @@ const DeptOverviewPanel: React.FC = () => {
 
       {/* Token趋势 + 模型分布 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-gray-300">Token消耗趋势</h3>
             <select
-              className="rounded bg-gray-700 border border-gray-600 text-gray-200 text-xs px-2 py-1"
+              className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
               value={trendDays}
               onChange={(e) => setTrendDays(Number(e.target.value))}
             >
@@ -407,19 +407,19 @@ const DeptOverviewPanel: React.FC = () => {
                     className="flex-1 flex flex-col items-center justify-end h-full"
                     title={`${item.date}: ${formatTokens(item.total as number)}`}
                   >
-                    <span className="text-[10px] text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
+                    <span className="text-xs text-gray-400 mb-1">{formatTokens(item.total as number)}</span>
                     <div
                       className="w-full bg-green-500/60 hover:bg-green-400 rounded-t"
                       style={{ height: `${h}%`, minHeight: '2px' }}
                     />
-                    <span className="text-[10px] text-gray-500 mt-1">{item.date.slice(5)}</span>
+                    <span className="text-xs text-gray-500 mt-1">{item.date.slice(5)}</span>
                   </div>
                 )
               })}
             </div>
           )}
         </div>
-        <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+        <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
           <h3 className="text-sm font-medium text-gray-300 mb-3">模型用量分布（{trendDays}天）</h3>
           {models.length === 0 ? (
             <div className="text-gray-500 text-sm text-center py-6">暂无数据</div>
@@ -433,7 +433,7 @@ const DeptOverviewPanel: React.FC = () => {
                       {formatTokens(m.tokens)} ({m.percentage}%)
                     </span>
                   </div>
-                  <div className="w-full bg-gray-700 rounded-full h-2.5">
+                  <div className="w-full bg-[#1f283b] rounded-full h-2.5">
                     <div
                       className="bg-gradient-to-r from-green-500 to-blue-500 h-2.5 rounded-full"
                       style={{ width: `${Math.max(m.percentage, 2)}%` }}
@@ -447,12 +447,12 @@ const DeptOverviewPanel: React.FC = () => {
       </div>
 
       {/* 用户排行 Top20 */}
-      <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-4">
+      <div className="bg-[#171e2d]/90 border border-[#28344c]/80 rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-gray-300">部门用户Token排行（Top 20）</h3>
           <div className="flex items-center gap-2 text-xs">
             <select
-              className="rounded bg-gray-700 border border-gray-600 text-gray-200 px-2 py-1"
+              className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 px-2 py-1"
               value={userSort}
               onChange={(e) => {
                 setUserSort(e.target.value)
@@ -464,7 +464,7 @@ const DeptOverviewPanel: React.FC = () => {
               <option value="total_calls">调用次数</option>
             </select>
             <button
-              className="px-2 py-1 rounded bg-gray-700 text-gray-300 hover:bg-gray-600"
+              className="px-2 py-1 rounded bg-[#1f283b] text-gray-300 hover:bg-[#28344c]"
               onClick={() => setUserOrder((o) => (o === 'desc' ? 'asc' : 'desc'))}
             >
               {userOrder === 'desc' ? '↓降序' : '↑升序'}
@@ -474,7 +474,7 @@ const DeptOverviewPanel: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-gray-700/50 text-gray-400">
+              <tr className="border-b border-[#28344c]/80 text-gray-400">
                 <th className="text-left py-2 px-2">#</th>
                 <th className="text-left py-2 px-2">用户</th>
                 <th className="text-right py-2 px-2">今日Token</th>
@@ -493,7 +493,7 @@ const DeptOverviewPanel: React.FC = () => {
                 </tr>
               ) : (
                 users.map((u, i) => (
-                  <tr key={u.user_id} className="border-b border-gray-800 hover:bg-gray-800/40">
+                  <tr key={u.user_id} className="border-b border-[#28344c]/60 hover:bg-[#171e2d]/65">
                     <td className="py-1.5 px-2 text-gray-500">{i + 1}</td>
                     <td className="py-1.5 px-2 text-gray-200">{u.display_name || u.username}</td>
                     <td className="py-1.5 px-2 text-right text-green-400 font-mono">{formatTokens(u.today_tokens)}</td>

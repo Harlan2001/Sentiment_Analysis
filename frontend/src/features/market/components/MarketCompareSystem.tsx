@@ -362,16 +362,16 @@ export function DynamicSplitChartPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: 'rgba(20, 20, 24, 0.96)',
-        borderColor: '#363740',
-        textStyle: { color: '#f0f0f2', fontSize: 11 },
+        backgroundColor: 'rgba(19, 24, 36, 0.96)',
+        borderColor: '#32415d',
+        textStyle: { color: '#f5f8ff', fontSize: 11 },
       },
       grid: { left: 10, right: 54, top: 14, bottom: 26 },
       xAxis: {
         type: 'category',
         data: dates,
         boundaryGap: false,
-        axisLine: { lineStyle: { color: '#26272e' } },
+        axisLine: { lineStyle: { color: '#28344c' } },
         axisTick: { show: false },
         axisLabel: { color: '#7c7e88', fontSize: 10, hideOverlap: true },
       },
@@ -386,8 +386,8 @@ export function DynamicSplitChartPane({
           formatter: (v: number) => (item.unit === '%' ? `${v.toFixed(2)}%` : `${v}${item.unit}`),
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#26272e' } },
-        splitLine: { lineStyle: { color: '#1b1c22' } },
+        axisLine: { show: true, lineStyle: { color: '#28344c' } },
+        splitLine: { lineStyle: { color: '#1f283b' } },
       },
       series: [
         {
