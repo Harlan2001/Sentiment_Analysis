@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "remote_private_root": "/data/codex-t16-jdcloud-c81c477f4c",
+  "image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+  "archive_top_level_paths": [
+    "backend",
+    "main.py",
+    "scripts",
+    ".env",
+    "docker-compose.yml"
+  ],
+  "source_entries": 314,
+  "source_files": 274,
+  "restored_content_and_posix_ownership_modes_match": true,
+  "live_source_unchanged": true,
+  "live_containers_unchanged": true,
+  "image_config_and_all_layers_verified": true,
+  "image_layers": 11,
+  "source_archive_and_image": {
+    "mounted-source-and-config.tar.gz": {
+      "bytes": 596865,
+      "sha256": "1a21fff1ae4d4a1e140c6fbae3f9587cdb5c1e229bccce95d28973df0b233ae4"
+    },
+    "runtime-image.tar": {
+      "bytes": 1441306112,
+      "sha256": "fc95005e60bb55ccef0d804cfe6352a1118d1dbf4e3f9163da8562e597a8c38b"
+    },
+    "source-manifest.private.json": {
+      "bytes": 63795,
+      "sha256": "07579b7fbdeb11085f577680cf815f08016fda4838923b528d7e1941cc37a7a3"
+    },
+    "sentiment-backend-inspect.private.json": {
+      "bytes": 12982,
+      "sha256": "4522789235227967b7fa066175b5c05f6f411d799a4fe3bd262592d2bc24b4ce"
+    },
+    "sentiment-mcp-inspect.private.json": {
+      "bytes": 11169,
+      "sha256": "c117616a7a588a6e9f83f6ea503c873c46219afafa4c492099421a847b4cefe5"
+    },
+    "image-inspect.private.json": {
+      "bytes": 4178,
+      "sha256": "bba1707f902b3035ae1723a30e33e850157873ef60a90111aaa5ab38c583d0b3"
+    }
+  },
+  "seconds": 33.98796299099922,
+  "production_database_writes": 0,
+  "live_services_restarted": false,
+  "data_models_logs_restored_or_overwritten": false
+}

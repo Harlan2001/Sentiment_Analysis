@@ -1,0 +1,17 @@
+{
+  "innodb_transactions": {
+    "count": 3,
+    "max_age_seconds": 28809
+  },
+  "pending_metadata_locks": {
+    "count": 0
+  },
+  "running_tasks": {
+    "count": 11,
+    "earliest_started_at": "2026-07-10 14:54:00",
+    "latest_started_at": "2026-12-11 08:05:42",
+    "latest_updated_at": "2026-12-11 08:05:42"
+  },
+  "transaction_default_databases": [],
+  "migration_target_locks": []
+}

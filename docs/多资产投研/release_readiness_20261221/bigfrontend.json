@@ -1,0 +1,64 @@
+{
+  "checked_at_utc": "2026-12-21T08:10:41.996009+00:00",
+  "identity": {
+    "db": "Sentiment_analysis",
+    "uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+    "version": "8.0.13",
+    "port": 3306
+  },
+  "mode": "read_only_transaction_rollback",
+  "database_writes_executed": 0,
+  "table_count": 94,
+  "column_count": 1177,
+  "schema_comparison": {
+    "missing_tables": [],
+    "extra_tables": [],
+    "missing_columns": [
+      "llm_usage_log.audit_json"
+    ],
+    "extra_columns": [],
+    "changed_column_types_or_nullability": [],
+    "missing_index_names": [],
+    "scope": "table/column presence, column type/nullability, index names only; defaults, index definitions, foreign keys and runtime behaviour require separate validation"
+  },
+  "selected_exact_row_counts": {
+    "users": 13,
+    "llm_usage_log": 4204,
+    "news": 19868,
+    "yield_data": 15651,
+    "treasury_yield": 693,
+    "credit_curve": 2592,
+    "futures_position": 12370,
+    "research_public_event": 0,
+    "research_event_impact": 0,
+    "research_factor_definition": 0,
+    "research_factor_event": 0,
+    "factor_event_study": 3333,
+    "research_signal_evaluation": 0,
+    "research_forecast_dataset": 0,
+    "research_forecast_model": 0,
+    "research_forecast_run": 0,
+    "research_portfolios": 0,
+    "research_risk_runs": 0,
+    "research_strategy_versions": 0,
+    "research_formal_backtest_results": 0
+  },
+  "queue_status_counts": {
+    "research_event_analysis_task": {},
+    "daily_news_summary_tasks": {
+      "failed": 1,
+      "succeeded": 2
+    },
+    "report_generation_tasks": {
+      "completed": 1
+    },
+    "task_runs": {
+      "completed": 2885,
+      "failed": 19,
+      "running": 11,
+      "completed_with_errors": 150,
+      "succeeded": 2
+    }
+  },
+  "readiness": "evidence_only_not_release_approval"
+}

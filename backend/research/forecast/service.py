@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from backend.research.event_study import dataset_hash
 from backend.research.forecast.baseline import (
     evaluate_predictions,
     predict_baseline,
@@ -14,7 +15,9 @@ from backend.research.forecast.contracts import ForecastObservation
 from backend.research.forecast.dataset import build_direction_dataset, purged_time_split
 from backend.research.forecast.registry import REGISTRY_VERSION, ForecastCapabilityRegistry
 from backend.research.market_service import MarketDataService
+from backend.research.platform_readiness import require_feature
 from backend.research.profiles import get_asset_profile
+from backend.research.source_binding import BoundResearchData
 
 
 class ForecastEngineeringService:
@@ -129,6 +132,35 @@ class ForecastEngineeringService:
             },
             "result_state": "insufficient_evidence",
             "reason": "真实行情可以验证数据集构建，但旧表缺少可信历史available_at，不能正式训练",
+        }
+
+    def dataset_preview_from_source(self, target_key: str, data: BoundResearchData) -> dict:
+        """显式来源的探索预览；无训练、发布或正式资格授予。"""
+        target = self.registry.resolve(target_key)
+        require_feature("forecast_research", target.asset_scope)
+        data.assert_identity(target.asset_scope, target.instrument_id,
+                             target.target_metric, data.cutoff)
+        if target.capability_status == "blocked" or target.forecast_type != "direction":
+            return {**self.capability_view(target_key), "dataset": None,
+                    "source_binding": data.header(), "formal_qualification": False}
+        data.require_ready()
+        observations = [ForecastObservation(
+            observed_at=p.observed_at, available_at=p.available_at, value=p.value,
+            source=p.source, source_version=p.source_version, quality_status=p.quality_status,
+        ) for p in data.points()]
+        dataset = build_direction_dataset(target, observations, qualification="exploratory")
+        bound_version = "source-dataset:" + dataset_hash({
+            "market_data_version": data.data_version, "dataset_version": dataset.dataset_version,
+        })
+        return {
+            "target": target.model_dump(mode="json"), "source_binding": data.header(),
+            "dataset": {"dataset_version": bound_version,
+                        "market_data_version": data.data_version,
+                        "qualification": dataset.qualification,
+                        "sample_count": len(dataset.samples),
+                        "eligible_count": len(dataset.eligible_samples)},
+            "result_state": "insufficient_evidence", "formal_qualification": False,
+            "limitations": ["仅作探索性数据预览；仍需已发布且当前有效的事件研究凭证、独立样本和时间切分"],
         }
 
     def run_development_test_pipeline(

@@ -1,0 +1,6 @@
+{
+  "agreement_read_degrades_to_schema_unavailable": true,
+  "audit_column_available": false,
+  "database_writes": 0,
+  "note": "No login POST, agreement UPDATE, logger INSERT, DDL or app startup performed"
+}

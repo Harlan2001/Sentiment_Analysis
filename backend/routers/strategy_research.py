@@ -12,6 +12,13 @@ from backend.common.api_response import ok
 from backend.config.config import API_PREFIX, AUTH_ENABLED
 from backend.repositories.strategy_execution_repository import StrategyExecutionRepository
 from backend.repositories.strategy_research_repository import StrategyResearchRepository
+from backend.research.platform_readiness import FeatureDisabledError
+from backend.research.source_binding import (
+    ResearchSourceRequest,
+    SourceReadUnavailable,
+    SourceResearchLoader,
+    SourceVersionConflict,
+)
 from backend.strategy.p7_contracts import (
     BacktestEvidence,
     ExecutionClass,
@@ -29,6 +36,7 @@ from backend.strategy.p7_service import (
     preflight,
     validate_capability_transition,
 )
+from backend.strategy.source_assessment import assess_backtest_from_source
 from backend.strategy.strategy_code_review import review_generated_code
 
 router = APIRouter(prefix=f"{API_PREFIX}/research/strategies", tags=["strategy-research"])
@@ -50,6 +58,7 @@ class BacktestAssessmentRequest(BaseModel):
     instrument_code: str
     execution_class: ExecutionClass
     evidence: BacktestEvidence
+    market_source: ResearchSourceRequest | None = None
 
 
 class StrategyVersionRequest(BaseModel):
@@ -288,6 +297,19 @@ def get_execution_result(request: Request, attempt_id: str):
 
 @router.post("/backtest-results/assess")
 def backtest_result_assessment(body: BacktestAssessmentRequest):
+    if body.market_source is not None:
+        try:
+            data = SourceResearchLoader().load(body.market_source, require_pin=True)
+            assessment = assess_backtest_from_source(
+                get_capability(body.instrument_code), body.execution_class, body.evidence, data,
+            )
+            return ok({**assessment.model_dump(mode="json"), "source_binding": data.header()})
+        except SourceVersionConflict as exc:
+            raise HTTPException(409, "行情版本发生变化，请重新核验") from exc
+        except (FeatureDisabledError, SourceReadUnavailable) as exc:
+            raise HTTPException(503, "回测研究暂不可用") from exc
+        except ValueError as exc:
+            raise HTTPException(422, "回测标的、区间或行情证据不一致") from exc
     assessment = assess_backtest(
         get_capability(body.instrument_code), body.execution_class, body.evidence
     )

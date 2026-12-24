@@ -1,0 +1,21 @@
+{
+  "python": "3.12.14",
+  "executable_scope": "repository local virtualenv",
+  "core_packages": {
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4",
+    "PyMySQL": "1.2.0",
+    "uvicorn": "0.52.1",
+    "DBUtils": "3.1.2",
+    "sentence-transformers": "5.6.1",
+    "faiss-cpu": "1.14.3"
+  },
+  "backend_archive_sha256": "430ce13e7f9bd5f2883f563cbd1c8ed93716fcc842ee89f5db0fccadbd434dce",
+  "archive_entries_verified": 278,
+  "frozen_archive_file_mismatches": [],
+  "model_scope": "existing offline model copied into isolated runtime only",
+  "local_model_sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+  "production_backend_image_built": false,
+  "complete_production_dependency_equivalence_claimed": false,
+  "archive_files_reverified_after_soak": true
+}

@@ -1,0 +1,21 @@
+{
+  "suites": {
+    "unit": {
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.294"
+    },
+    "integration": {
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.857"
+    }
+  },
+  "ruff": "scoped check passed",
+  "real_external_model_calls": 0,
+  "production_writes": 0
+}

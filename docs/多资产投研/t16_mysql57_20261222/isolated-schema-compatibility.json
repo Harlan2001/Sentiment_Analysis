@@ -1,0 +1,13 @@
+{
+  "engine": "8.0.13",
+  "schema_origin": "live MySQL 5.7 backup, unchanged",
+  "legacy_token_insert_passed": true,
+  "audit_read_schema_status": "migration_required",
+  "audit_metadata_version": "legacy_untracked",
+  "agreement_persistence_returns_false": true,
+  "schema_migrated": false,
+  "external_model_calls": 0,
+  "production_writes": 0,
+  "same_version_mysql57_write_proven": false,
+  "own_test_rows_cleaned": true
+}

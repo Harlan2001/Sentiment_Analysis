@@ -1,0 +1,347 @@
+{
+  "identity": {
+    "db": "Sentiment_analysis_test",
+    "uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+    "ro": 1
+  },
+  "scope": "actual router and test DB read path; not full app startup/auth/browser/stability acceptance",
+  "database_writes": 0,
+  "external_provider_calls": 0,
+  "cases": [
+    {
+      "url": "/sapi/research/instruments",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "catalog_version",
+        "items",
+        "limitations"
+      ],
+      "items_count": 27
+    },
+    {
+      "url": "/sapi/research/platform/readiness",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "liveness",
+        "readiness",
+        "stage",
+        "acceptance_state",
+        "database",
+        "deterministic_research",
+        "external_llm",
+        "dream_strategy_execution",
+        "formal_backtest_instruments",
+        "blockers",
+        "external_probe_performed"
+      ],
+      "readiness": "ready",
+      "formal_backtest_instruments": 0
+    },
+    {
+      "url": "/sapi/research/platform/capabilities",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "stage",
+        "acceptance_state",
+        "assets",
+        "summary",
+        "gate_invariant"
+      ]
+    },
+    {
+      "url": "/sapi/research/market-data/read?asset_scope=cn_gov_bond&source_mode=legacy&selector=10Y&limit=10",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "context",
+        "state",
+        "message",
+        "source_mode",
+        "read_at",
+        "snapshot_key",
+        "snapshot_cutoff_at",
+        "points",
+        "upstream_record_count",
+        "matched_record_count",
+        "possibly_truncated",
+        "limitations"
+      ],
+      "state": "partial",
+      "points_count": 10
+    },
+    {
+      "url": "/sapi/research/cn_gov_bond/chart?source_mode=legacy&selector=10Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "history",
+        "interval",
+        "state",
+        "chart_type",
+        "points",
+        "bars",
+        "issues",
+        "rejected_day_count",
+        "output_truncated",
+        "data_snapshot_id"
+      ],
+      "state": "partial",
+      "chart_type": "line",
+      "points_count": 13,
+      "bars_count": 0
+    },
+    {
+      "url": "/sapi/research/cn_gov_bond/panel-summary?source_mode=legacy&selector=10Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "market",
+        "capabilities"
+      ]
+    },
+    {
+      "url": "/sapi/research/market-data/read?asset_scope=ust&source_mode=legacy&selector=10Y&limit=10",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "context",
+        "state",
+        "message",
+        "source_mode",
+        "read_at",
+        "snapshot_key",
+        "snapshot_cutoff_at",
+        "points",
+        "upstream_record_count",
+        "matched_record_count",
+        "possibly_truncated",
+        "limitations"
+      ],
+      "state": "partial",
+      "points_count": 10
+    },
+    {
+      "url": "/sapi/research/ust/chart?source_mode=legacy&selector=10Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "history",
+        "interval",
+        "state",
+        "chart_type",
+        "points",
+        "bars",
+        "issues",
+        "rejected_day_count",
+        "output_truncated",
+        "data_snapshot_id"
+      ],
+      "state": "partial",
+      "chart_type": "line",
+      "points_count": 3,
+      "bars_count": 0
+    },
+    {
+      "url": "/sapi/research/ust/panel-summary?source_mode=legacy&selector=10Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "market",
+        "capabilities"
+      ]
+    },
+    {
+      "url": "/sapi/research/market-data/read?asset_scope=credit&source_mode=legacy&selector=1Y&limit=10",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "context",
+        "state",
+        "message",
+        "source_mode",
+        "read_at",
+        "snapshot_key",
+        "snapshot_cutoff_at",
+        "points",
+        "upstream_record_count",
+        "matched_record_count",
+        "possibly_truncated",
+        "limitations"
+      ],
+      "state": "partial",
+      "points_count": 10
+    },
+    {
+      "url": "/sapi/research/credit/chart?source_mode=legacy&selector=1Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "history",
+        "interval",
+        "state",
+        "chart_type",
+        "points",
+        "bars",
+        "issues",
+        "rejected_day_count",
+        "output_truncated",
+        "data_snapshot_id"
+      ],
+      "state": "insufficient_data",
+      "chart_type": "line",
+      "points_count": 0,
+      "bars_count": 0
+    },
+    {
+      "url": "/sapi/research/credit/panel-summary?source_mode=legacy&selector=1Y&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "market",
+        "capabilities"
+      ]
+    },
+    {
+      "url": "/sapi/research/market-data/read?asset_scope=futures&source_mode=legacy&selector=T&limit=10",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "context",
+        "state",
+        "message",
+        "source_mode",
+        "read_at",
+        "snapshot_key",
+        "snapshot_cutoff_at",
+        "points",
+        "upstream_record_count",
+        "matched_record_count",
+        "possibly_truncated",
+        "limitations"
+      ],
+      "state": "partial",
+      "points_count": 2
+    },
+    {
+      "url": "/sapi/research/futures/chart?source_mode=legacy&selector=T&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "history",
+        "interval",
+        "state",
+        "chart_type",
+        "points",
+        "bars",
+        "issues",
+        "rejected_day_count",
+        "output_truncated",
+        "data_snapshot_id"
+      ],
+      "state": "partial",
+      "chart_type": "line",
+      "points_count": 2,
+      "bars_count": 0
+    },
+    {
+      "url": "/sapi/research/futures/panel-summary?source_mode=legacy&selector=T&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "market",
+        "capabilities"
+      ]
+    },
+    {
+      "url": "/sapi/research/market-data/coverage?source_mode=legacy&start=2026-12-01&end=2026-12-21",
+      "http_status": 200,
+      "expected_status": 200,
+      "passed": true,
+      "top_level_keys": [
+        "data"
+      ],
+      "data_keys": [
+        "start",
+        "end",
+        "source_name",
+        "items",
+        "note"
+      ],
+      "items_count": 23
+    },
+    {
+      "url": "/sapi/research/market-data/read?asset_scope=credit&source_mode=legacy&selector=AAA_MTN&limit=10",
+      "http_status": 404,
+      "expected_status": 404,
+      "passed": true,
+      "top_level_keys": [
+        "detail"
+      ],
+      "data_keys": [],
+      "detail": "该资产不存在指定选择项"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+  "version": "5.7.44-log",
+  "tables": 94,
+  "columns": 1175,
+  "objects": [
+    [
+      "BASE TABLE",
+      "InnoDB",
+      94,
+      "625442816"
+    ]
+  ],
+  "stored_objects": [
+    0,
+    0,
+    0
+  ],
+  "trigger_privilege": true,
+  "routine_privilege": true,
+  "changes": {
+    "only_a": [],
+    "only_b": [],
+    "changes": [
+      {
+        "table": "users",
+        "category": "列",
+        "object_name": "agreement_accepted_at",
+        "field": "完整定义",
+        "a": "<absent>",
+        "b": {
+          "column_type": "datetime",
+          "nullable": true,
+          "default": null,
+          "extra": "",
+          "comment": "最近签署合规协议时间",
+          "charset": null,
+          "collation": null,
+          "generation_expression": null
+        }
+      },
+      {
+        "table": "users",
+        "category": "列",
+        "object_name": "agreement_version",
+        "field": "完整定义",
+        "a": "<absent>",
+        "b": {
+          "column_type": "varchar(32)",
+          "nullable": true,
+          "default": null,
+          "extra": "",
+          "comment": "最近签署的合规协议版本",
+          "charset": "utf8mb4",
+          "collation": "utf8mb4_unicode_ci",
+          "generation_expression": null
+        }
+      }
+    ],
+    "common_count": 94
+  }
+}

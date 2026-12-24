@@ -1,0 +1,160 @@
+{
+  "removed_paths": [],
+  "new_paths": [
+    "/sapi/forecast/dataset-preview/source",
+    "/sapi/research/instruments",
+    "/sapi/research/instruments/resolve",
+    "/sapi/research/market-data/coverage",
+    "/sapi/research/market-data/read",
+    "/sapi/research/source-research/data-preview",
+    "/sapi/research/source-research/event-study",
+    "/sapi/research/source-research/factor-study",
+    "/sapi/research/source-research/forecast-admission",
+    "/sapi/research/{asset_scope}/chart",
+    "/sapi/research/{asset_scope}/panel-summary"
+  ],
+  "changed_operations": [],
+  "removed_schema_names": [],
+  "changed_schemas": {
+    "BacktestAssessmentRequest": {
+      "before": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "execution_class": {
+            "$ref": "#/components/schemas/ExecutionClass"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BacktestEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code",
+          "execution_class",
+          "evidence"
+        ],
+        "title": "BacktestAssessmentRequest"
+      },
+      "after": {
+        "properties": {
+          "instrument_code": {
+            "type": "string",
+            "title": "Instrument Code"
+          },
+          "execution_class": {
+            "$ref": "#/components/schemas/ExecutionClass"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BacktestEvidence"
+          },
+          "market_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchSourceRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_code",
+          "execution_class",
+          "evidence"
+        ],
+        "title": "BacktestAssessmentRequest"
+      }
+    },
+    "RiskCalculationRequest": {
+      "before": {
+        "properties": {
+          "portfolio_contract": {
+            "$ref": "#/components/schemas/PortfolioPositionsContract"
+          },
+          "valuation_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation As Of"
+          },
+          "risk_parameters": {
+            "items": {
+              "$ref": "#/components/schemas/RiskParameterSnapshot"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Risk Parameters"
+          },
+          "parameter_snapshot_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Parameter Snapshot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_contract",
+          "valuation_as_of",
+          "risk_parameters",
+          "parameter_snapshot_id"
+        ],
+        "title": "RiskCalculationRequest"
+      },
+      "after": {
+        "properties": {
+          "portfolio_contract": {
+            "$ref": "#/components/schemas/PortfolioPositionsContract"
+          },
+          "valuation_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation As Of"
+          },
+          "risk_parameters": {
+            "items": {
+              "$ref": "#/components/schemas/RiskParameterSnapshot"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Risk Parameters"
+          },
+          "parameter_snapshot_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Parameter Snapshot Id"
+          },
+          "market_sources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ResearchSourceRequest"
+                },
+                "type": "object",
+                "maxProperties": 32,
+                "minProperties": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_contract",
+          "valuation_as_of",
+          "risk_parameters",
+          "parameter_snapshot_id"
+        ],
+        "title": "RiskCalculationRequest"
+      }
+    }
+  }
+}

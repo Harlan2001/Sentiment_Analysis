@@ -1,0 +1,15 @@
+{
+  "tables": 94,
+  "rows": 684274,
+  "all_table_counts_match_backup": true,
+  "identity_and_settings": [
+    "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+    "5.7.44-log",
+    "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION",
+    "utf8",
+    "utf8_general_ci",
+    "REPEATABLE-READ",
+    0
+  ],
+  "production_writes": 0
+}

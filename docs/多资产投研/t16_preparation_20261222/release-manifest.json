@@ -1,0 +1,11 @@
+{
+  "commit": "6c1f0d7a83b132f8688d1ee02b79636453013c66",
+  "branch": "codex/release-t16-20261222",
+  "archive": "t16-backend-source.zip",
+  "sha256": "430ce13e7f9bd5f2883f563cbd1c8ed93716fcc842ee89f5db0fccadbd434dce",
+  "entries": 316,
+  "scope": "backend source and locked dependency metadata; no runtime data, frontend, credentials or database backup",
+  "backend_source_matches_working_tree_normalized_lf": true,
+  "unit_tests_passed": 1693,
+  "production_deployed": false
+}

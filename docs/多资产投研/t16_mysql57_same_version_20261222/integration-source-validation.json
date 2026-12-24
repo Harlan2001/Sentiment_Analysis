@@ -1,0 +1,24 @@
+{
+  "all_loaded_backend_modules_from_frozen_tree": true,
+  "loaded_modules": {
+    "backend/common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/common/database.py": "0e917ec2052a8dfd7e837263462b5e35d751a44eb22bd5da263ca32efaa6bf19",
+    "backend/common/redaction.py": "c6bbbdcda93d394a98b855adc1ff778ecf6190f3bd74a4288d75e3cf536e0ca1",
+    "backend/common/llm_logger.py": "fbff5427c484268f3c98a30fa7583ef8d317709884902cf446cd44ab0f9f74b8",
+    "backend/common/usage_audit.py": "3f8c2cbd2262f2478318ab10c45ae045a857535c90b6e65b6f93121ad99b1577",
+    "backend/routers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/config/config.py": "f2c2788f1d3a5832081032e5e67dc585f331385577fbc8f4ce3c8602fc8e81af",
+    "backend/dashboard/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/dashboard/helpers.py": "dc1562768bb7e393b9ac06c299597e76f1e2069063fcc440ea7a953c2e63b530",
+    "backend/repositories/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/repositories/base.py": "c6ff4c0de6c49a6559bab0fdff42117ef45c94e1eed10738744f76610d226a2f",
+    "backend/repositories/forecast_report_repository.py": "0b88664acbddf23ddf04d342ace7131197c517c977c142845c145a2d28903c67",
+    "backend/dashboard/dashboard_service.py": "23eda8cab0e06eeda4efb7778007515b020d16bfa00e27cfc77b33a4d7920f23",
+    "backend/routers/dashboard.py": "153576d6a1f26b7d6d36927626da0192466907a501207b7c74aaaa03e02bd494",
+    "backend/common/request_trace.py": "c62c9f90237e2a9502312bfe868a1e9ea77cd7cb90b59e9f1ccddc1821267a6f"
+  },
+  "migration_helper_matches_frozen_git": true,
+  "pytest_root_scope": ".",
+  "test_exit_code": 0
+}

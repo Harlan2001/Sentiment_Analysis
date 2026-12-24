@@ -107,20 +107,7 @@ class EventStudyRepository(FactorPipelineRepository):
             cur.execute("SELECT @@server_uuid AS uuid")
             if cur.fetchone()["uuid"] != plan.expected_server_uuid:
                 raise ValueError("P4 测试服务器身份不匹配")
-            cur.execute(
-                "SELECT result_json FROM task_runs WHERE task_name='market_validation_snapshot' "
-                "AND idempotency_key=%s AND status='completed'" + suffix,
-                ("market-snapshot:" + plan.snapshot_key,),
-            )
-            snapshot_row = cur.fetchone()
-            if not snapshot_row:
-                raise ValueError("可追溯行情快照不存在")
-            snapshot = decode(snapshot_row["result_json"])
-            if (
-                datetime.fromisoformat(snapshot["validation_cutoff_at"].replace("Z", "+00:00"))
-                > plan.validation_cutoff_at
-            ):
-                raise ValueError("行情快照超过验收截止时间")
+            marks, market_version = self.market_inputs(cur, plan, suffix)
             cur.execute(
                 "SELECT id,idempotency_key,result_json FROM task_runs "
                 "WHERE task_name='factor_event_publication' AND status='completed' ORDER BY id"
@@ -280,7 +267,24 @@ class EventStudyRepository(FactorPipelineRepository):
                 if not app_signals:
                     raise ValueError(f"应用 {app_id} 在最近三个月没有有效 P3 发布凭证")
                 signals.extend(app_signals)
-        return signals, snapshot_marks(snapshot), receipts, dataset_hash(snapshot)
+        return signals, marks, receipts, market_version
+
+    def market_inputs(self, cur, plan, suffix):
+        cur.execute(
+            "SELECT result_json FROM task_runs WHERE task_name='market_validation_snapshot' "
+            "AND idempotency_key=%s AND status='completed'" + suffix,
+            ("market-snapshot:" + plan.snapshot_key,),
+        )
+        snapshot_row = cur.fetchone()
+        if not snapshot_row:
+            raise ValueError("可追溯行情快照不存在")
+        snapshot = decode(snapshot_row["result_json"])
+        if (
+            datetime.fromisoformat(snapshot["validation_cutoff_at"].replace("Z", "+00:00"))
+            > plan.validation_cutoff_at
+        ):
+            raise ValueError("行情快照超过验收截止时间")
+        return snapshot_marks(snapshot), dataset_hash(snapshot)
 
     def run(self, plan: StudyPlan, *, execute=False):
         # Same lock as P3 publication; re-read and row-lock inputs in the publishing transaction.

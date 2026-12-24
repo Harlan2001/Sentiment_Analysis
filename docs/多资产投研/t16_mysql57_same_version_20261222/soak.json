@@ -1,0 +1,2582 @@
+{
+  "started_at_utc": "2026-12-22T07:06:37.298721+00:00",
+  "finished_at_utc": "2026-12-22T07:36:39.800247+00:00",
+  "scope": "isolated test database, actual authenticated HTTP GET, lifespan on; full frozen startup/shutdown callbacks enabled",
+  "database": {
+    "db": "t16_2777bea9e7_test",
+    "uuid": "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+    "version": "5.7.44-log"
+  },
+  "duration_seconds": 1802.438000000002,
+  "warmup_seconds": 30.35899999999674,
+  "concurrency": 2,
+  "requests": 4437,
+  "errors": 0,
+  "p95_ms": 344.3181000002369,
+  "p99_ms": 355.7151999993948,
+  "baseline_rss": 596566016,
+  "peak_rss": 598343680,
+  "rss_growth_bytes": 1777664,
+  "resources": [
+    {
+      "elapsed": 0.0,
+      "available": true,
+      "rss": 596566016,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 5.032000000002881,
+      "available": true,
+      "rss": 596746240,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 10.032000000002881,
+      "available": true,
+      "rss": 596746240,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 15.0470000000023,
+      "available": true,
+      "rss": 596746240,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 20.0470000000023,
+      "available": true,
+      "rss": 596746240,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 25.06300000000192,
+      "available": true,
+      "rss": 596754432,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 30.079000000001543,
+      "available": true,
+      "rss": 596758528,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 35.07900000000154,
+      "available": true,
+      "rss": 596783104,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 40.09400000000096,
+      "available": true,
+      "rss": 596807680,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 45.09400000000096,
+      "available": true,
+      "rss": 596828160,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 50.09400000000096,
+      "available": true,
+      "rss": 596893696,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 55.09400000000096,
+      "available": true,
+      "rss": 596897792,
+      "private_bytes": 3706404864,
+      "handles": 615
+    },
+    {
+      "elapsed": 60.11000000000058,
+      "available": true,
+      "rss": 596897792,
+      "private_bytes": 3706368000,
+      "handles": 610
+    },
+    {
+      "elapsed": 65.11000000000058,
+      "available": true,
+      "rss": 596897792,
+      "private_bytes": 3706368000,
+      "handles": 610
+    },
+    {
+      "elapsed": 70.11000000000058,
+      "available": true,
+      "rss": 596856832,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 75.11000000000058,
+      "available": true,
+      "rss": 596856832,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 80.125,
+      "available": true,
+      "rss": 596869120,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 85.14100000000326,
+      "available": true,
+      "rss": 596873216,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 90.14100000000326,
+      "available": true,
+      "rss": 596873216,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 95.15700000000288,
+      "available": true,
+      "rss": 596885504,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 100.15700000000288,
+      "available": true,
+      "rss": 596893696,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 105.1720000000023,
+      "available": true,
+      "rss": 596955136,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 110.1720000000023,
+      "available": true,
+      "rss": 596955136,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 115.18800000000192,
+      "available": true,
+      "rss": 596955136,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 120.18800000000192,
+      "available": true,
+      "rss": 596955136,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 125.18800000000192,
+      "available": true,
+      "rss": 596971520,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 130.20400000000154,
+      "available": true,
+      "rss": 596987904,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 135.21900000000096,
+      "available": true,
+      "rss": 596987904,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 140.21900000000096,
+      "available": true,
+      "rss": 597049344,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 145.23500000000058,
+      "available": true,
+      "rss": 597065728,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 150.23500000000058,
+      "available": true,
+      "rss": 597069824,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 155.23500000000058,
+      "available": true,
+      "rss": 597069824,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 160.23500000000058,
+      "available": true,
+      "rss": 597069824,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 165.25,
+      "available": true,
+      "rss": 597073920,
+      "private_bytes": 3706294272,
+      "handles": 607
+    },
+    {
+      "elapsed": 170.26600000000326,
+      "available": true,
+      "rss": 597106688,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 175.26600000000326,
+      "available": true,
+      "rss": 597114880,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 180.28200000000288,
+      "available": true,
+      "rss": 597114880,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 185.2970000000023,
+      "available": true,
+      "rss": 597114880,
+      "private_bytes": 3707342848,
+      "handles": 606
+    },
+    {
+      "elapsed": 190.32900000000154,
+      "available": true,
+      "rss": 597114880,
+      "private_bytes": 3707342848,
+      "handles": 606
+    },
+    {
+      "elapsed": 195.32900000000154,
+      "available": true,
+      "rss": 597147648,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 200.34400000000096,
+      "available": true,
+      "rss": 597159936,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 205.34400000000096,
+      "available": true,
+      "rss": 597164032,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 210.36000000000058,
+      "available": true,
+      "rss": 597168128,
+      "private_bytes": 3707342848,
+      "handles": 607
+    },
+    {
+      "elapsed": 215.375,
+      "available": true,
+      "rss": 597180416,
+      "private_bytes": 3707342848,
+      "handles": 606
+    },
+    {
+      "elapsed": 220.375,
+      "available": true,
+      "rss": 597139456,
+      "private_bytes": 3707277312,
+      "handles": 601
+    },
+    {
+      "elapsed": 225.39100000000326,
+      "available": true,
+      "rss": 597139456,
+      "private_bytes": 3707277312,
+      "handles": 601
+    },
+    {
+      "elapsed": 230.40700000000288,
+      "available": true,
+      "rss": 597139456,
+      "private_bytes": 3707277312,
+      "handles": 601
+    },
+    {
+      "elapsed": 235.40700000000288,
+      "available": true,
+      "rss": 597270528,
+      "private_bytes": 3707314176,
+      "handles": 601
+    },
+    {
+      "elapsed": 240.40700000000288,
+      "available": true,
+      "rss": 597323776,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 245.40700000000288,
+      "available": true,
+      "rss": 597336064,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 250.4220000000023,
+      "available": true,
+      "rss": 597340160,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 255.4220000000023,
+      "available": true,
+      "rss": 597352448,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 260.4380000000019,
+      "available": true,
+      "rss": 597360640,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 265.4380000000019,
+      "available": true,
+      "rss": 597360640,
+      "private_bytes": 3707412480,
+      "handles": 606
+    },
+    {
+      "elapsed": 270.45400000000154,
+      "available": true,
+      "rss": 597426176,
+      "private_bytes": 3707412480,
+      "handles": 605
+    },
+    {
+      "elapsed": 275.45400000000154,
+      "available": true,
+      "rss": 597426176,
+      "private_bytes": 3707412480,
+      "handles": 606
+    },
+    {
+      "elapsed": 280.46900000000096,
+      "available": true,
+      "rss": 597426176,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 285.46900000000096,
+      "available": true,
+      "rss": 597426176,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 290.4850000000006,
+      "available": true,
+      "rss": 597463040,
+      "private_bytes": 3707412480,
+      "handles": 607
+    },
+    {
+      "elapsed": 295.4850000000006,
+      "available": true,
+      "rss": 597454848,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 300.4850000000006,
+      "available": true,
+      "rss": 597454848,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 305.4850000000006,
+      "available": true,
+      "rss": 597454848,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 310.5,
+      "available": true,
+      "rss": 597471232,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 315.5,
+      "available": true,
+      "rss": 597536768,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 320.5,
+      "available": true,
+      "rss": 597536768,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 325.5,
+      "available": true,
+      "rss": 597536768,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 330.5,
+      "available": true,
+      "rss": 597536768,
+      "private_bytes": 3707375616,
+      "handles": 606
+    },
+    {
+      "elapsed": 335.5,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 340.5,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 345.51600000000326,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 350.51600000000326,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 355.51600000000326,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 360.51600000000326,
+      "available": true,
+      "rss": 597495808,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 365.51600000000326,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 370.51600000000326,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 605
+    },
+    {
+      "elapsed": 375.5320000000029,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 380.5320000000029,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 385.5470000000023,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 390.5470000000023,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 605
+    },
+    {
+      "elapsed": 395.5630000000019,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 605
+    },
+    {
+      "elapsed": 400.5630000000019,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 405.5630000000019,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 410.57900000000154,
+      "available": true,
+      "rss": 597561344,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 415.57900000000154,
+      "available": true,
+      "rss": 597626880,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 420.59400000000096,
+      "available": true,
+      "rss": 597626880,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 425.6100000000006,
+      "available": true,
+      "rss": 597626880,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 430.625,
+      "available": true,
+      "rss": 597626880,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 435.625,
+      "available": true,
+      "rss": 597626880,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 440.625,
+      "available": true,
+      "rss": 597692416,
+      "private_bytes": 3707301888,
+      "handles": 606
+    },
+    {
+      "elapsed": 445.625,
+      "available": true,
+      "rss": 597827584,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 450.625,
+      "available": true,
+      "rss": 597925888,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 455.6100000000006,
+      "available": true,
+      "rss": 597925888,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 460.625,
+      "available": true,
+      "rss": 597893120,
+      "private_bytes": 3707719680,
+      "handles": 600
+    },
+    {
+      "elapsed": 465.625,
+      "available": true,
+      "rss": 597917696,
+      "private_bytes": 3707772928,
+      "handles": 606
+    },
+    {
+      "elapsed": 470.625,
+      "available": true,
+      "rss": 597925888,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 475.625,
+      "available": true,
+      "rss": 597925888,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 480.625,
+      "available": true,
+      "rss": 597991424,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 485.64100000000326,
+      "available": true,
+      "rss": 597991424,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 490.6570000000029,
+      "available": true,
+      "rss": 597991424,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 495.6720000000023,
+      "available": true,
+      "rss": 597991424,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 500.6880000000019,
+      "available": true,
+      "rss": 598024192,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 505.6880000000019,
+      "available": true,
+      "rss": 598036480,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 510.70400000000154,
+      "available": true,
+      "rss": 598040576,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 515.7040000000015,
+      "available": true,
+      "rss": 598056960,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 520.719000000001,
+      "available": true,
+      "rss": 598069248,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 525.7350000000006,
+      "available": true,
+      "rss": 598069248,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 530.75,
+      "available": true,
+      "rss": 598069248,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 535.7660000000033,
+      "available": true,
+      "rss": 598110208,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 540.7660000000033,
+      "available": true,
+      "rss": 598110208,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 545.7820000000029,
+      "available": true,
+      "rss": 598110208,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 550.7820000000029,
+      "available": true,
+      "rss": 598110208,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 555.7970000000023,
+      "available": true,
+      "rss": 598175744,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 560.7970000000023,
+      "available": true,
+      "rss": 598192128,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 565.8130000000019,
+      "available": true,
+      "rss": 598204416,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 570.8290000000015,
+      "available": true,
+      "rss": 598208512,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 575.8290000000015,
+      "available": true,
+      "rss": 598208512,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 580.8290000000015,
+      "available": true,
+      "rss": 598208512,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 585.844000000001,
+      "available": true,
+      "rss": 598220800,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 590.844000000001,
+      "available": true,
+      "rss": 598224896,
+      "private_bytes": 3707854848,
+      "handles": 606
+    },
+    {
+      "elapsed": 595.844000000001,
+      "available": true,
+      "rss": 598224896,
+      "private_bytes": 3707854848,
+      "handles": 605
+    },
+    {
+      "elapsed": 600.844000000001,
+      "available": true,
+      "rss": 598224896,
+      "private_bytes": 3707854848,
+      "handles": 605
+    },
+    {
+      "elapsed": 605.8600000000006,
+      "available": true,
+      "rss": 598200320,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 610.875,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 615.875,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 620.875,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 625.875,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 630.8910000000033,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 635.9070000000029,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 640.9070000000029,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 645.9220000000023,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 650.9220000000023,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 655.9380000000019,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 660.9540000000015,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 665.9540000000015,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 670.969000000001,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 675.9850000000006,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 681.0160000000033,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 686.0160000000033,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 691.0160000000033,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 696.0320000000029,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 701.0320000000029,
+      "available": true,
+      "rss": 598233088,
+      "private_bytes": 3707719680,
+      "handles": 600
+    },
+    {
+      "elapsed": 706.0470000000023,
+      "available": true,
+      "rss": 598233088,
+      "private_bytes": 3707719680,
+      "handles": 600
+    },
+    {
+      "elapsed": 711.0470000000023,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 716.0470000000023,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 721.0630000000019,
+      "available": true,
+      "rss": 598233088,
+      "private_bytes": 3707719680,
+      "handles": 600
+    },
+    {
+      "elapsed": 726.0630000000019,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 731.0630000000019,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 605
+    },
+    {
+      "elapsed": 736.0790000000015,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 606
+    },
+    {
+      "elapsed": 741.094000000001,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 746.1100000000006,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 751.1100000000006,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 756.125,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 761.1410000000033,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 766.1410000000033,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 771.1570000000029,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 776.1570000000029,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 781.1570000000029,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 786.1720000000023,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 791.1720000000023,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 796.1720000000023,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 801.1880000000019,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 806.2040000000015,
+      "available": true,
+      "rss": 598298624,
+      "private_bytes": 3707842560,
+      "handles": 608
+    },
+    {
+      "elapsed": 811.2040000000015,
+      "available": true,
+      "rss": 598265856,
+      "private_bytes": 3707781120,
+      "handles": 604
+    },
+    {
+      "elapsed": 816.219000000001,
+      "available": true,
+      "rss": 598319104,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 821.219000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 826.219000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 831.219000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 836.219000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 841.219000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 846.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 851.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 856.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 861.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 866.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 871.2350000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 876.25,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 881.2660000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 886.2660000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 891.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 896.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 901.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 906.2970000000023,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 911.2970000000023,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 916.2970000000023,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 921.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 926.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 931.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 936.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 941.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 946.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 951.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 956.2820000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 961.3130000000019,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 966.3130000000019,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 971.3290000000015,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 976.344000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 981.3600000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 986.3600000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 991.3600000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 996.3600000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1001.3910000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1006.4070000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 1011.4070000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 608
+    },
+    {
+      "elapsed": 1016.4070000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 609
+    },
+    {
+      "elapsed": 1021.4070000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1026.4220000000023,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1031.4220000000023,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1036.4540000000015,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1041.4540000000015,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1046.469000000001,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1051.4850000000006,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1056.5,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1061.5,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1066.5160000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1071.5160000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1076.5160000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1081.5160000000033,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1086.5320000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1091.5320000000029,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1096.563000000002,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1101.5790000000015,
+      "available": true,
+      "rss": 598323200,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1106.594000000001,
+      "available": true,
+      "rss": 598343680,
+      "private_bytes": 3707879424,
+      "handles": 611
+    },
+    {
+      "elapsed": 1111.594000000001,
+      "available": true,
+      "rss": 598343680,
+      "private_bytes": 3707879424,
+      "handles": 610
+    },
+    {
+      "elapsed": 1116.6100000000006,
+      "available": true,
+      "rss": 598343680,
+      "private_bytes": 3707879424,
+      "handles": 609
+    },
+    {
+      "elapsed": 1121.6100000000006,
+      "available": true,
+      "rss": 598310912,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1126.6100000000006,
+      "available": true,
+      "rss": 598310912,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1131.625,
+      "available": true,
+      "rss": 598310912,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1136.625,
+      "available": true,
+      "rss": 598310912,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1141.6410000000033,
+      "available": true,
+      "rss": 591171584,
+      "private_bytes": 3707817984,
+      "handles": 605
+    },
+    {
+      "elapsed": 1146.6410000000033,
+      "available": true,
+      "rss": 591171584,
+      "private_bytes": 3707817984,
+      "handles": 605
+    },
+    {
+      "elapsed": 1151.6410000000033,
+      "available": true,
+      "rss": 591171584,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1156.6570000000029,
+      "available": true,
+      "rss": 591171584,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1161.6570000000029,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1166.6570000000029,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1171.6570000000029,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1176.6720000000023,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1181.688000000002,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1186.688000000002,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1191.719000000001,
+      "available": true,
+      "rss": 591175680,
+      "private_bytes": 3707817984,
+      "handles": 604
+    },
+    {
+      "elapsed": 1196.7040000000015,
+      "available": true,
+      "rss": 591208448,
+      "private_bytes": 3707879424,
+      "handles": 610
+    },
+    {
+      "elapsed": 1201.7040000000015,
+      "available": true,
+      "rss": 591220736,
+      "private_bytes": 3707879424,
+      "handles": 610
+    },
+    {
+      "elapsed": 1206.719000000001,
+      "available": true,
+      "rss": 591200256,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1211.719000000001,
+      "available": true,
+      "rss": 591241216,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1216.719000000001,
+      "available": true,
+      "rss": 591241216,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1221.7350000000006,
+      "available": true,
+      "rss": 591245312,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1226.75,
+      "available": true,
+      "rss": 591249408,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1231.75,
+      "available": true,
+      "rss": 591253504,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1236.7660000000033,
+      "available": true,
+      "rss": 591253504,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1241.7660000000033,
+      "available": true,
+      "rss": 591257600,
+      "private_bytes": 3707842560,
+      "handles": 610
+    },
+    {
+      "elapsed": 1246.7660000000033,
+      "available": true,
+      "rss": 591503360,
+      "private_bytes": 3708325888,
+      "handles": 610
+    },
+    {
+      "elapsed": 1251.7660000000033,
+      "available": true,
+      "rss": 591581184,
+      "private_bytes": 3708325888,
+      "handles": 610
+    },
+    {
+      "elapsed": 1256.7820000000029,
+      "available": true,
+      "rss": 591646720,
+      "private_bytes": 3708325888,
+      "handles": 610
+    },
+    {
+      "elapsed": 1261.7970000000023,
+      "available": true,
+      "rss": 591646720,
+      "private_bytes": 3708325888,
+      "handles": 610
+    },
+    {
+      "elapsed": 1266.813000000002,
+      "available": true,
+      "rss": 591654912,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1271.8290000000015,
+      "available": true,
+      "rss": 591654912,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1276.8290000000015,
+      "available": true,
+      "rss": 591654912,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1281.8600000000006,
+      "available": true,
+      "rss": 591659008,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1286.8600000000006,
+      "available": true,
+      "rss": 591659008,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1291.875,
+      "available": true,
+      "rss": 591691776,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1296.8910000000033,
+      "available": true,
+      "rss": 591691776,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1301.8910000000033,
+      "available": true,
+      "rss": 591753216,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1306.8910000000033,
+      "available": true,
+      "rss": 591753216,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1311.9070000000029,
+      "available": true,
+      "rss": 591814656,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1316.9070000000029,
+      "available": true,
+      "rss": 591814656,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1321.9070000000029,
+      "available": true,
+      "rss": 591814656,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1326.9070000000029,
+      "available": true,
+      "rss": 591814656,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1331.9220000000023,
+      "available": true,
+      "rss": 591818752,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1336.9220000000023,
+      "available": true,
+      "rss": 591818752,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1341.938000000002,
+      "available": true,
+      "rss": 591818752,
+      "private_bytes": 3708805120,
+      "handles": 609
+    },
+    {
+      "elapsed": 1346.938000000002,
+      "available": true,
+      "rss": 591818752,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1351.9540000000015,
+      "available": true,
+      "rss": 591818752,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1356.969000000001,
+      "available": true,
+      "rss": 591822848,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1361.9850000000006,
+      "available": true,
+      "rss": 591822848,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1366.9850000000006,
+      "available": true,
+      "rss": 591822848,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1371.9850000000006,
+      "available": true,
+      "rss": 591822848,
+      "private_bytes": 3708805120,
+      "handles": 609
+    },
+    {
+      "elapsed": 1377.0,
+      "available": true,
+      "rss": 591822848,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1382.0160000000033,
+      "available": true,
+      "rss": 591872000,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1387.0160000000033,
+      "available": true,
+      "rss": 591872000,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1392.0320000000029,
+      "available": true,
+      "rss": 591888384,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1397.0320000000029,
+      "available": true,
+      "rss": 591904768,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1402.0470000000023,
+      "available": true,
+      "rss": 591904768,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1407.063000000002,
+      "available": true,
+      "rss": 591904768,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1412.063000000002,
+      "available": true,
+      "rss": 591904768,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1417.063000000002,
+      "available": true,
+      "rss": 591904768,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1422.063000000002,
+      "available": true,
+      "rss": 591908864,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1427.063000000002,
+      "available": true,
+      "rss": 591974400,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1432.063000000002,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1437.063000000002,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1442.0790000000015,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1447.094000000001,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1452.094000000001,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1457.094000000001,
+      "available": true,
+      "rss": 591978496,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1462.094000000001,
+      "available": true,
+      "rss": 591994880,
+      "private_bytes": 3708805120,
+      "handles": 611
+    },
+    {
+      "elapsed": 1467.094000000001,
+      "available": true,
+      "rss": 591994880,
+      "private_bytes": 3708805120,
+      "handles": 609
+    },
+    {
+      "elapsed": 1472.1100000000006,
+      "available": true,
+      "rss": 592060416,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1477.1100000000006,
+      "available": true,
+      "rss": 592060416,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1482.125,
+      "available": true,
+      "rss": 592060416,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1487.1100000000006,
+      "available": true,
+      "rss": 592064512,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1492.125,
+      "available": true,
+      "rss": 592064512,
+      "private_bytes": 3708805120,
+      "handles": 610
+    },
+    {
+      "elapsed": 1497.125,
+      "available": true,
+      "rss": 592093184,
+      "private_bytes": 3709857792,
+      "handles": 609
+    },
+    {
+      "elapsed": 1502.1410000000033,
+      "available": true,
+      "rss": 592093184,
+      "private_bytes": 3709857792,
+      "handles": 610
+    },
+    {
+      "elapsed": 1507.1570000000029,
+      "available": true,
+      "rss": 592093184,
+      "private_bytes": 3709857792,
+      "handles": 610
+    },
+    {
+      "elapsed": 1512.1570000000029,
+      "available": true,
+      "rss": 592093184,
+      "private_bytes": 3709857792,
+      "handles": 610
+    },
+    {
+      "elapsed": 1517.1720000000023,
+      "available": true,
+      "rss": 592093184,
+      "private_bytes": 3709857792,
+      "handles": 610
+    },
+    {
+      "elapsed": 1522.1720000000023,
+      "available": true,
+      "rss": 592121856,
+      "private_bytes": 3709857792,
+      "handles": 610
+    },
+    {
+      "elapsed": 1527.188000000002,
+      "available": true,
+      "rss": 592175104,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1532.188000000002,
+      "available": true,
+      "rss": 592179200,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1537.188000000002,
+      "available": true,
+      "rss": 592199680,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1542.2040000000015,
+      "available": true,
+      "rss": 592199680,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1547.2040000000015,
+      "available": true,
+      "rss": 592199680,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1552.2040000000015,
+      "available": true,
+      "rss": 592224256,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1557.219000000001,
+      "available": true,
+      "rss": 592236544,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1562.2350000000006,
+      "available": true,
+      "rss": 592248832,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1567.2350000000006,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1572.2350000000006,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1577.25,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1582.25,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1587.2660000000033,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1592.2660000000033,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 611
+    },
+    {
+      "elapsed": 1597.2660000000033,
+      "available": true,
+      "rss": 592318464,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1602.2660000000033,
+      "available": true,
+      "rss": 592384000,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1607.2660000000033,
+      "available": true,
+      "rss": 592384000,
+      "private_bytes": 3709947904,
+      "handles": 612
+    },
+    {
+      "elapsed": 1612.2660000000033,
+      "available": true,
+      "rss": 592363520,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1617.2660000000033,
+      "available": true,
+      "rss": 592367616,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1622.2820000000029,
+      "available": true,
+      "rss": 592367616,
+      "private_bytes": 3709911040,
+      "handles": 611
+    },
+    {
+      "elapsed": 1627.2970000000023,
+      "available": true,
+      "rss": 592773120,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1632.2970000000023,
+      "available": true,
+      "rss": 592773120,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1637.2970000000023,
+      "available": true,
+      "rss": 592773120,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1642.2970000000023,
+      "available": true,
+      "rss": 592773120,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1647.2970000000023,
+      "available": true,
+      "rss": 592838656,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1652.2970000000023,
+      "available": true,
+      "rss": 592838656,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1657.2970000000023,
+      "available": true,
+      "rss": 592850944,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1662.313000000002,
+      "available": true,
+      "rss": 592850944,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1667.3290000000015,
+      "available": true,
+      "rss": 592855040,
+      "private_bytes": 3709911040,
+      "handles": 612
+    },
+    {
+      "elapsed": 1672.3290000000015,
+      "available": true,
+      "rss": 592855040,
+      "private_bytes": 3709911040,
+      "handles": 610
+    },
+    {
+      "elapsed": 1677.3290000000015,
+      "available": true,
+      "rss": 593055744,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1682.3290000000015,
+      "available": true,
+      "rss": 593100800,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1687.3290000000015,
+      "available": true,
+      "rss": 593125376,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1692.344000000001,
+      "available": true,
+      "rss": 593125376,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1697.344000000001,
+      "available": true,
+      "rss": 593149952,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1702.344000000001,
+      "available": true,
+      "rss": 593149952,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1707.344000000001,
+      "available": true,
+      "rss": 593154048,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1712.344000000001,
+      "available": true,
+      "rss": 593235968,
+      "private_bytes": 3710390272,
+      "handles": 613
+    },
+    {
+      "elapsed": 1717.3600000000006,
+      "available": true,
+      "rss": 593235968,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1722.3600000000006,
+      "available": true,
+      "rss": 593317888,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1727.375,
+      "available": true,
+      "rss": 593321984,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1732.375,
+      "available": true,
+      "rss": 593408000,
+      "private_bytes": 3710390272,
+      "handles": 612
+    },
+    {
+      "elapsed": 1737.375,
+      "available": true,
+      "rss": 593874944,
+      "private_bytes": 3710869504,
+      "handles": 612
+    },
+    {
+      "elapsed": 1742.3910000000033,
+      "available": true,
+      "rss": 593874944,
+      "private_bytes": 3710869504,
+      "handles": 612
+    },
+    {
+      "elapsed": 1747.4070000000029,
+      "available": true,
+      "rss": 593887232,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1752.4070000000029,
+      "available": true,
+      "rss": 593887232,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1757.4220000000023,
+      "available": true,
+      "rss": 593948672,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1762.4070000000029,
+      "available": true,
+      "rss": 594014208,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1767.4070000000029,
+      "available": true,
+      "rss": 594075648,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1772.4220000000023,
+      "available": true,
+      "rss": 594087936,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1777.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1782.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1787.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1792.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 612
+    },
+    {
+      "elapsed": 1797.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 610
+    },
+    {
+      "elapsed": 1802.438000000002,
+      "available": true,
+      "rss": 594726912,
+      "private_bytes": 3711348736,
+      "handles": 612
+    }
+  ],
+  "path_counts": {
+    "/health": 404,
+    "/sapi/research/platform/readiness": 404,
+    "/sapi/research/platform/capabilities": 404,
+    "/sapi/research/market-data/observations?mode=snapshot&limit=40": 403,
+    "/sapi/forecast/capabilities": 404,
+    "/sapi/forecast/research-history?limit=20": 403,
+    "/sapi/research-factors?asset_scope=ust": 403,
+    "/sapi/news/{news_id}": 403,
+    "/sapi/research-events/{event_id}": 403,
+    "/sapi/portfolios/{portfolio_id}": 403,
+    "/sapi/research/strategies/attempts/{attempt_id}/result": 403
+  },
+  "failures": [],
+  "limits": {
+    "seconds": 1800,
+    "p95_ms": 2000,
+    "p99_ms": 5000,
+    "rss_growth_bytes": 67108864
+  },
+  "checks": {
+    "full_duration": true,
+    "zero_errors": true,
+    "p95": true,
+    "p99": true,
+    "rss_growth": true,
+    "resources_available": true,
+    "source_unchanged": true
+  },
+  "passed": true,
+  "http_retries": 0,
+  "timeout_seconds": 20,
+  "production_writes": 0
+}

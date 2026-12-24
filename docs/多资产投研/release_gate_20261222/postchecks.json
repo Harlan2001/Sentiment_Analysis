@@ -1,0 +1,8 @@
+{
+  "legacy_insert_without_new_column": true,
+  "default_audit_null": true,
+  "own_probe_deleted": true,
+  "usage_row_count": 39,
+  "post_write_migration_skipped": true,
+  "production_writes": 0
+}

@@ -1,0 +1,5 @@
+services:
+  backend:
+    image: codex/t16-base:c81c477f4c
+  mcp:
+    image: codex/t16-base:c81c477f4c

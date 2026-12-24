@@ -1,0 +1,277 @@
+{
+  "api_prefix": "/sapi",
+  "baseline_commit": "1446d4bb95fb695c5c3d60d391fdd3f4ef17f490",
+  "input_hashes": {
+    "backend/app.py": "77d6525384acbf5eecc1d7fbfebc96d5c1efba65e7ae7ee0c538688328cd67a1",
+    "backend/auth/dependencies.py": "a6598ea3f8a90cd0a7b93c0e56b894307bb803222340116049bad96eb0b95b31",
+    "backend/common/api_response.py": "fca6f21152b7ac92e3c7cdc32ca7db4ab8716071a7ab3d7e53958d15e748f6e5",
+    "backend/config/config.py": "f2c2788f1d3a5832081032e5e67dc585f331385577fbc8f4ce3c8602fc8e81af",
+    "backend/market_data/__init__.py": "d9b8b83c038a407e8dd11a508c6513e209080c1bbf490054284763370d37bc3b",
+    "backend/market_data/adapters.py": "a9c0525b5ed891e3048be37e54275dc49f54e43463429c9bf45224aa4d296b42",
+    "backend/market_data/commentary.py": "451124569d5e31a579692ac2ab17ef08f592fd64eba1f7b5547bb3ae6e2581b6",
+    "backend/market_data/contracts.py": "cdb36b8f47efc1b83f37a127fce0bbf08bfee56ddb20bc81ee9f83f8c29fff39",
+    "backend/portfolio/__init__.py": "71a811def5c2e6dedb52682908af6d8a7547837a58c6dbf40c8c7efac62e527a",
+    "backend/portfolio/csv_io.py": "644f1508a5da738bfb789c34c051e86a4432eed16113c26ca64568c5a8939983",
+    "backend/portfolio/metrics.py": "fcb2396df3f2aac6df3a38427ff0a3f2192b22e640a9865267e83e1676c7c9f3",
+    "backend/portfolio/p6_contracts.py": "5d4c9bc2393261cb461bc1e93787602436b74753adbccc16f9c3a104209ceda6",
+    "backend/portfolio/p6_risk.py": "4ec3afa3a69db45b3883ead3b06685c42659d422eba45e0c88df0dcfe2d28d56",
+    "backend/portfolio/p6_scenario.py": "786f5d58989974a33b6cadb170365de51836038f62370d8c89ae33b01dab4077",
+    "backend/portfolio/source_risk.py": "c47ab7d7717af103637d09a6b76b545e9b02cb471c0adff9babf14c28eaa96ca",
+    "backend/repositories/event_study_repository.py": "ea526e535ed4552cd1590d0383d2238effbbc06835a83d672d2d9b9458521c8a",
+    "backend/repositories/forecast_admission_repository.py": "96be5534e475377b875c63ca4af5cb3fa6a8fbd1fd72b5633d2ccca24342c71c",
+    "backend/repositories/market_history_repository.py": "b46ea7e4efa45b2983371846522e12625f8fe3989f50a47b20065015c53fb6e8",
+    "backend/repositories/market_snapshot_repository.py": "20a101664daa550d0fd1729d580d188b344eedfd82ea3b6443b789af61e71554",
+    "backend/repositories/portfolio_research_repository.py": "b58e7e757d4a546bb3205c813df22f2fc36092748fbf56607848dd1d85074dc8",
+    "backend/research/__init__.py": "3be76337a6199639300616bb7bc655844304de413e93364fdcd8f88e63682c5e",
+    "backend/research/daily_chart.py": "46d8aad69ae059fbe6c7d49351e39881053e6266b7295b49b67ff312e0f8ba7e",
+    "backend/research/event_study.py": "672715c61ea436f8f6de5842fb86a0e6ae68a3172e3d5d696dda17f08a40f530",
+    "backend/research/forecast/__init__.py": "4b48186722d9b780e92a34d8852345e98da5c7abe9b7734f0ccdd7c2d2fe5f38",
+    "backend/research/forecast/admission.py": "8af9651a9588412cab716a30ec7de01f32e3b69b6e022c1ba7309701ed11780f",
+    "backend/research/forecast/baseline.py": "ccec3a8c730c5012e7dfd19fd1ee28306fe38fe4c573cfd4a0e9620bd21a3053",
+    "backend/research/forecast/contracts.py": "ed8f247de4abbd231055fc9e33d36215271a3befc692238d1c8ef98c149c88c1",
+    "backend/research/forecast/dataset.py": "0e390c63350d6e02186ba68cd4b1fcc36a950573d5a998c35829450a7d9524c3",
+    "backend/research/forecast/registry.py": "02c3512f1d0c49d2936205bcc7e6e47239d22ea33630243b2438ae035f66cfbc",
+    "backend/research/forecast/service.py": "0cb616365b5cecaa4ad38101ce40dfdb2cebfe1b406dafd1d59874e7e562db48",
+    "backend/research/historical_research.py": "04fa6fdb08f269a4c67f054c2c5a1bd5426de76fc753e4270b5fee74244e751f",
+    "backend/research/history_reader.py": "224760f14d39fb2179eb1d5e33d7f09de491ec29acf2b5105f289af6d8fff6af",
+    "backend/research/instrument_catalog.py": "c4264ec1ae8eb61b1a4253eb0703db58cf78433460f65957f82bf2132e52e6fd",
+    "backend/research/market_contracts.py": "d53c124b367bb4253608b91f1e78334ec38d6621917569164c8a1a1d3f1e0f96",
+    "backend/research/market_performance.py": "57b7f97e904ecb6c4e403ed877b924854f87f100139d32da8f700c14bec86fbc",
+    "backend/research/market_service.py": "925260a21f1802a532ed62f68c8c0553cb8ebf6283627c09f48265cc7d27d93f",
+    "backend/research/platform_readiness.py": "47fa3f000f7be300b3f346d396b0d0f823c1379ffeca62442ee6e1b73e079b51",
+    "backend/research/profiles.py": "4300198ecdf98a2be715806abd0fb0b3bea6144b7aa527c781f6b14249ee7014",
+    "backend/research/source_binding.py": "aed69740ab4f2b732d6ff2b530731aaa8a403887820cc81537c25a4a22669e7e",
+    "backend/research/source_forecast.py": "76f58ffd6f87f7ceef1a20408011c5ecf1c29325e1b5abe95117c85664bf3de5",
+    "backend/research/source_reader.py": "e8fe26bbffe50258d39522efedaba72a0bdd3b0ef5c19dec50cb335528d8d35e",
+    "backend/research/source_studies.py": "7ac2d6f00c0ae4d12f24381536f1c8669417c9092f970b52091595f8299aa03b",
+    "backend/research/time_alignment.py": "bc1298e2d511baf1282bac075e0b080dcdd857124de6a2ebfe1e5a61de682a24",
+    "backend/research/user_summary.py": "2906f3ce4715b8376b32e1b3c270083c788f57047a0b43757a23ab0b604b1d2f",
+    "backend/routers/forecast.py": "ab990824341c483aa49baf1210910880be5f226462266d6843c48bbe16d47a83",
+    "backend/routers/market_data.py": "a763f42cf11c7642b74e8ff8203777f6861cc5070d65fdb419146b7bf118d523",
+    "backend/routers/portfolio_research.py": "97500010d7cb647862d9ad24ed146add7194c25fe610f3a320452c4893cdd59d",
+    "backend/routers/research_events.py": "3ec078cff74ed32a8ec69af0c12b9104021947b0fe24918a1100b69cd4320f0e",
+    "backend/routers/research_factors.py": "1e6be964e344725f67befca1c64e3017f1779a410d5dbe8294021f380c832d4f",
+    "backend/routers/research_market.py": "3dcacb7def182a8712d30252cfdd28c89d444442c9f726504502d643d0fc4085",
+    "backend/routers/research_summary.py": "647c7b718310e90dbd8209d8159040b53e5302a8e792aa805fe800992408f433",
+    "backend/routers/source_research.py": "9ef03e032a9a1980c161ece76ec347b8b1fdb4b7587de5ff0a0206901a43fb97",
+    "backend/routers/strategy_research.py": "bffeefdd5340fdb05daddcbb6933c8a19857ebb5bbe29a935cc94d026d50289e",
+    "backend/strategy/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/strategy/backtest_log_parser.py": "2170d6e7daacceee4f184230961e0f4e71ea7353b7b859fae25b8aedce1b23dd",
+    "backend/strategy/backtest_validation.py": "21c1fe22121c1078623f1831b70f2cfbb1e25201198e5fd945d4ade7e25dd96d",
+    "backend/strategy/dream_strategy_prompt.py": "94ae90152a9c735e1940b09987e267e6333a5a1c530479cadc398057ec60cfb4",
+    "backend/strategy/p7_contracts.py": "15a8bfb0f7fe1fe5223dd229fe268ada119a85fa7795b247ef0b8d8d3f751b57",
+    "backend/strategy/p7_evidence.py": "eb202ef2aab40090ec5ae9d7f9fabc2af88a79f77a0e4bdbdce111e119925785",
+    "backend/strategy/p7_sandbox.py": "b3d4f60d67550ff44dafccbd349ca925c68bf8a71ba31d99501680d6ea13b798",
+    "backend/strategy/p7_service.py": "027de305497ec89ee2b4a01e2d0b03aaa90a2f1f6e96a382f622953e5158ab41",
+    "backend/strategy/paid_execution.py": "df494fe855b856652765e24cf70f854a83d8a20da7af29d02005c7e7e08f0c61",
+    "backend/strategy/portfolio_analysis.py": "a650a6676e6550ae2ff11a2f3e0d26bf55f632addb47c3807228a779cf5d8b8d",
+    "backend/strategy/sentiment_context.py": "9cdd3ac8ce4c5fa086f6c9d8ebc78fb47560b13627caef7d7c6d0b79d0680c8a",
+    "backend/strategy/signal_panel.py": "ccc1fca6942323598de729d7aca57cbd0ef693ca4f06a03a6314791e0e8a843f",
+    "backend/strategy/source_assessment.py": "b56617dee8b3ba54a7461f8eff05f53d0b4b050356ed440b2a7a64cb4a45ab47",
+    "backend/strategy/strategy_code_review.py": "06792dfc7c8b63947e76ab3556585a45b9207ef9cab20761dcd70dee09bbabcc",
+    "frontend/src/api/client.ts": "e3adccbe05f7b9d43333257480c7ee828d5e687d4b25a5d0cf9d60a1b7980d35",
+    "frontend/src/api/researchMarket.ts": "4d14a82bd3c8706a3484b1c79471e727013e8f073a3c5ee19ea2cb9861bf4b97",
+    "frontend/src/features/market/utils/researchContext.ts": "cb77d655cbb92ec1418cd0100b40536a6a77822a3c7419cf25e8aa7a9cdf2e12",
+    "frontend/vite.config.ts": "cd8c22b62adc26ab51350132b8e3ca7a520a9712a895c887df1f2a0e64b98935",
+    "scripts/export_multi_asset_handoff.py": "eeaa33f60eb68359fbf2f29ba26659f70e77b706847421702a4fb605c681c529",
+    "scripts/multi_asset_handoff_fixtures.py": "e03bbc0d63eb7ff61133d07f7943ada76d465caf0a5e884f71286f9f4fba607b"
+  },
+  "middleware": "OpenAPI未声明认证及所有运行错误；真实中间件行为另见错误矩阵和联调说明",
+  "mock_cases": 67,
+  "operations": 37,
+  "operations_without_mocks": [],
+  "page_acceptance": {
+    "browsers_tested": [],
+    "screenshots": [],
+    "status": "pending_frontend"
+  },
+  "production_acceptance": "not_performed",
+  "response_schema_gaps": [
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/forecast/capabilities",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/forecast/capabilities/{target_key}",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/forecast/dataset-preview",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/forecast/dataset-preview/source",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/forecast/research-history",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research-events/evidence/{evidence_id}/detail",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research-events/{event_id}",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research-events/{event_id}/impact-versions",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research-factors",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research-factors/{factor_id}",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/assets",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/market-data/contract",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/market-data/status",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/portfolios/{portfolio_id}",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/portfolios/{portfolio_id}/risk-calculations",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/portfolios/{portfolio_id}/runs",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/portfolios/{portfolio_id}/scenario-runs",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/portfolios/{portfolio_id}/versions",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/source-research/data-preview",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/source-research/event-study",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/source-research/factor-study",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/source-research/forecast-admission",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/strategies/backtest-results/assess",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/strategies/capabilities",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/strategies/capabilities/{instrument_code}",
+      "schema": {}
+    },
+    {
+      "method": "POST",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/strategies/preflight",
+      "schema": {}
+    },
+    {
+      "method": "GET",
+      "note": "服务端未声明完整响应模型；使用实际样例，勿推定字段穷尽",
+      "path": "/sapi/research/{asset_scope}/performance",
+      "schema": {}
+    }
+  ],
+  "runtime_error_schema_differences": [
+    "invalid-selector",
+    "wrong-source",
+    "source-409",
+    "source-unavailable",
+    "gate-event-study",
+    "gate-factor-study",
+    "gate-forecast-admission",
+    "risk-nonowner",
+    "auth-401",
+    "auth-403",
+    "admin-403",
+    "event-1",
+    "event-1-impact-versions",
+    "event-evidence-1-detail",
+    "factor-missing",
+    "scenario-missing-risk"
+  ],
+  "scope": "B01–B05实际路由的限定导出，不是全应用OpenAPI",
+  "tool_versions": {
+    "fastapi": "0.141.1",
+    "httpx": "0.28.1",
+    "pydantic": "2.13.4"
+  }
+}

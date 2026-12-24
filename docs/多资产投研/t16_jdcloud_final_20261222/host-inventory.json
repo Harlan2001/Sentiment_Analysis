@@ -1,0 +1,178 @@
+{
+  "host_platform": "Linux-3.10.0-1160.el7.x86_64-x86_64-with-glibc2.17",
+  "host_arch": "x86_64",
+  "disk": {
+    "/data": {
+      "total": 321961070592,
+      "free": 277373554688
+    },
+    "/tmp": {
+      "total": 63173320704,
+      "free": 10562797568
+    }
+  },
+  "containers": {
+    "sentiment-backend": {
+      "id": "9dd29a11489886354cbe132a7ceee0e2026cab4ac82bfd9f9807cb20c31857f4",
+      "image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+      "image_reference": "sentiment-backend:latest",
+      "created": "2026-12-21T07:25:11.106612678Z",
+      "started_at": "2026-12-21T07:25:43.378523652Z",
+      "status": "running",
+      "health": "healthy",
+      "working_directory": "/app",
+      "user": "appuser",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/models",
+          "Destination": "/app/models",
+          "RW": true,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/main.py",
+          "Destination": "/app/main.py",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/backend",
+          "Destination": "/app/backend",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/scripts",
+          "Destination": "/app/scripts",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/data",
+          "Destination": "/app/data",
+          "RW": true,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/logs",
+          "Destination": "/app/logs",
+          "RW": true,
+          "Propagation": "rprivate"
+        }
+      ],
+      "compose": {
+        "com.docker.compose.project": "sentiment",
+        "com.docker.compose.service": "backend",
+        "com.docker.compose.project.working_dir": "/data/sentiment",
+        "com.docker.compose.project.config_files": "/data/sentiment/docker-compose.yml",
+        "com.docker.compose.config-hash": "559777b66e6f1c2e8c31f317c539b094e27463ac48b7b511616c947360862761"
+      },
+      "restart_policy": {
+        "Name": "unless-stopped",
+        "MaximumRetryCount": 0
+      },
+      "image": {
+        "created": "2026-12-08T06:12:09.839567528Z",
+        "size": 1415818826,
+        "os": "linux",
+        "architecture": "amd64",
+        "repo_digests": []
+      }
+    },
+    "sentiment-mcp": {
+      "id": "978220a0d37f25487d91ddc91394644dcfae1cd5e23d522edbdfb0ff0c1cbb1b",
+      "image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+      "image_reference": "sentiment-backend:latest",
+      "created": "2026-12-21T07:25:11.479431088Z",
+      "started_at": "2026-12-21T07:25:43.289334594Z",
+      "status": "running",
+      "health": null,
+      "working_directory": "/app",
+      "user": "appuser",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/logs",
+          "Destination": "/app/logs",
+          "RW": true,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/models",
+          "Destination": "/app/models",
+          "RW": true,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/backend",
+          "Destination": "/app/backend",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/data/sentiment/data",
+          "Destination": "/app/data",
+          "RW": true,
+          "Propagation": "rprivate"
+        }
+      ],
+      "compose": {
+        "com.docker.compose.project": "sentiment",
+        "com.docker.compose.service": "mcp",
+        "com.docker.compose.project.working_dir": "/data/sentiment",
+        "com.docker.compose.project.config_files": "/data/sentiment/docker-compose.yml",
+        "com.docker.compose.config-hash": "bac0903bdb763b3493a95005c7d954735259f3ab8fa7789fa897b0061fcae641"
+      },
+      "restart_policy": {
+        "Name": "unless-stopped",
+        "MaximumRetryCount": 0
+      },
+      "image": {
+        "created": "2026-12-08T06:12:09.839567528Z",
+        "size": 1415818826,
+        "os": "linux",
+        "architecture": "amd64",
+        "repo_digests": []
+      }
+    },
+    "sentiment-frontend": {
+      "id": "b6ec886f0ebffb401b853b314f8247895386cc78999de629c977d2e93e985f16",
+      "image_id": "sha256:72416d751e5d21cd1b30ca5062845fe2e0b7fc8cbcebf85207c1a6debcc91c14",
+      "image_reference": "sentiment-frontend:latest",
+      "created": "2026-12-03T01:11:20.994472032Z",
+      "started_at": "2026-12-03T01:11:21.55054308Z",
+      "status": "running",
+      "health": "healthy",
+      "working_directory": "/",
+      "user": "",
+      "mounts": [],
+      "compose": {
+        "com.docker.compose.project": "sentiment",
+        "com.docker.compose.service": "frontend",
+        "com.docker.compose.project.working_dir": "/data/sentiment",
+        "com.docker.compose.project.config_files": "/data/sentiment/docker-compose.yml",
+        "com.docker.compose.config-hash": "33f42303e333fa5f94d0c3ee135d24dc449c2825d573e003017911e8449f90d7"
+      },
+      "restart_policy": {
+        "Name": "unless-stopped",
+        "MaximumRetryCount": 0
+      },
+      "image": {
+        "created": "2026-12-03T01:14:27.313961835Z",
+        "size": 71819481,
+        "os": "linux",
+        "architecture": "amd64",
+        "repo_digests": []
+      }
+    }
+  }
+}

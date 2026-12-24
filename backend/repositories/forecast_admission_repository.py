@@ -25,6 +25,9 @@ def encoded(value):
 
 
 class ForecastAdmissionRepository(EventStudyRepository):
+    def targets(self):
+        return ForecastCapabilityRegistry().list()
+
     def run(self, plan: StudyPlan, *, execute=False):
         if execute:
             with self.locked("p3-catalog-publication") as (conn, _):
@@ -44,7 +47,7 @@ class ForecastAdmissionRepository(EventStudyRepository):
         p4 = EventStudyRepository._run(self, conn, plan, execute=False)
         if not p4.get("replayed"):
             raise ValueError("P5 必须引用已持久化且 current 的 P4 凭证，不能使用临时统计")
-        targets = ForecastCapabilityRegistry().list()
+        targets = self.targets()
         fp = dataset_hash(
             {
                 "version": VERSION,

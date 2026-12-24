@@ -1,0 +1,14 @@
+{
+  "database": "release_gate_b23a0f29016e_test",
+  "server_uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+  "mysql_version": "8.0.13",
+  "tables": 94,
+  "ddl": "ALTER TABLE llm_usage_log ADD COLUMN audit_json JSON DEFAULT NULL COMMENT '本地调用、供应商标识及版本化用量估算；非账单', ALGORITHM=INSTANT",
+  "ddl_sha256": "bc0011bd585d8d5c2af3753256d3b976013d9772358c56b5fba504d882860af8",
+  "first_applied": true,
+  "second_applied": false,
+  "historical_rows": 39,
+  "historical_values_preserved": true,
+  "historical_audit_null": true,
+  "production_writes": 0
+}

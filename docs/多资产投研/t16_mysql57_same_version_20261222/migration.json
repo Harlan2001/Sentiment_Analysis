@@ -1,0 +1,20 @@
+{
+  "version": "5.7.44-log",
+  "uuid": "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+  "database": "t16_2777bea9e7_test",
+  "first_applied": true,
+  "repeat_applied": false,
+  "algorithm": "INPLACE",
+  "lock": "NONE",
+  "lock_wait_timeout": 5,
+  "metadata_lock_failure_errno": 1205,
+  "metadata_lock_failure_seconds": 5.03099999999904,
+  "column_absent_after_timeout": true,
+  "historical_row_count": 11535,
+  "historical_values_preserved": true,
+  "historical_audit_null": true,
+  "columns_before": 1175,
+  "columns_after": 1176,
+  "apply_seconds": 0.8280000000013388,
+  "production_writes": 0
+}
