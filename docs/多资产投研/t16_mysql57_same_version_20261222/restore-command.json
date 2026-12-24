@@ -1,0 +1,9 @@
+{
+  "exit": 0,
+  "same_version": "5.7.44",
+  "backup_source_uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+  "target_uuid": "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+  "database": "t16_2777bea9e7_test",
+  "uncompressed_bytes": 548656197,
+  "seconds": 105.71900000000096
+}

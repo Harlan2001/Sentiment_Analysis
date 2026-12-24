@@ -1,0 +1,9 @@
+{
+  "name": "filelock",
+  "version": "4.3.3",
+  "file": "filelock-4.3.3-py3-none-any.whl",
+  "bytes": 245561,
+  "url": "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl",
+  "sha256": "a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3",
+  "matches_frozen_lock": true
+}

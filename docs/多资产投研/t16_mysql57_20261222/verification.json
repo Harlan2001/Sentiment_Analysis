@@ -1,0 +1,60 @@
+{
+  "recorded_at_utc": "2026-12-22T06:23:10.633137+00:00",
+  "status": "assessment_complete_production_changes_paused",
+  "authoritative_target": {
+    "host": "172.18.0.59",
+    "port": 3306,
+    "database": "Sentiment_analysis",
+    "uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+    "version": "5.7.44-log",
+    "tables": 94,
+    "columns": 1175
+  },
+  "frozen_candidate": "6c1f0d7a83b132f8688d1ee02b79636453013c66",
+  "backup": {
+    "complete": true,
+    "source_database": "Sentiment_analysis",
+    "source_uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+    "client": "mysqldump 8.0.29",
+    "single_transaction": true,
+    "lock_tables": false,
+    "hex_blob": true,
+    "set_gtid_purged": "OFF",
+    "command_exit": 0,
+    "file_sha256": "819325b3d8546e0ae3be73d7b6d7b53ad292d0f8ad2e837b3c93554829dabb71",
+    "compressed_bytes": 143415025,
+    "duration_seconds": 374.71900000000096,
+    "production_writes": 0,
+    "format": "mysqldump-sql-gzip"
+  },
+  "restore": {
+    "passed": true,
+    "target_database": "restore_saas_8ca5feb6c910_test",
+    "target_server_uuid": "7f678dcf-c5dd-11ec-9b10-0242ac110002",
+    "source_uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+    "tables": 94,
+    "rows": 684274,
+    "all_insert_rows_accepted_without_warnings": true,
+    "all_dump_and_restored_row_counts_match": true,
+    "backup_sha256_verified": true,
+    "duration_seconds": 459.57800000000134,
+    "production_writes": 0
+  },
+  "private_backup_directory": "E:\\金仕达\\Sentiment_Analysis_git\\.codex_tmp\\production_prepare_20261222\\live57\\backup-native",
+  "restore_target_version": "8.0.13",
+  "same_version_mysql57_restore_or_write_rehearsal": false,
+  "production_writes": 0,
+  "application_deployments": 0,
+  "database_switches": 0,
+  "frontend_changes": false,
+  "network_configuration_changes": false,
+  "release_ready": false,
+  "remaining": [
+    "same-version MySQL 5.7 DDL/write/startup validation",
+    "resolve agreement persistence scope or explicitly accept legacy degradation",
+    "validate full frozen runtime dependency environment",
+    "authorize and restore bigfrontend maintenance connectivity",
+    "application rollback and maintenance proof before any separately authorized production change"
+  ],
+  "restore_database_cleaned": true
+}

@@ -3618,6 +3618,45 @@
         }
       }
     },
+    "/sapi/forecast/dataset-preview/source": {
+      "post": {
+        "tags": [
+          "forecast"
+        ],
+        "summary": "Source Dataset Preview",
+        "operationId": "source_dataset_preview_sapi_forecast_dataset_preview_source_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceDatasetPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/forecast": {
       "get": {
         "tags": [
@@ -4716,6 +4755,975 @@
         }
       }
     },
+    "/sapi/research/market-data/coverage": {
+      "get": {
+        "tags": [
+          "multi-asset-market",
+          "multi-asset-summary"
+        ],
+        "summary": "Market Coverage",
+        "operationId": "market_coverage_sapi_research_market_data_coverage_get",
+        "parameters": [
+          {
+            "name": "source_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "title": "Source Mode"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "snapshot_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Key"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/CoverageSummary"
+                  },
+                  "title": "Response Market Coverage Sapi Research Market Data Coverage Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/sapi/research/{asset_scope}/panel-summary": {
+      "get": {
+        "tags": [
+          "multi-asset-market",
+          "multi-asset-summary"
+        ],
+        "summary": "Panel Summary",
+        "operationId": "panel_summary_sapi_research__asset_scope__panel_summary_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "source_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "title": "Source Mode"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selector"
+            }
+          },
+          {
+            "name": "dataset_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Kind"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "name": "snapshot_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Key"
+            }
+          },
+          {
+            "name": "source_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Version"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1D",
+                "5D",
+                "20D"
+              ],
+              "type": "string",
+              "default": "1D",
+              "title": "Horizon"
+            }
+          },
+          {
+            "name": "forecast_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "direction",
+                "qualitative",
+                "probability",
+                "magnitude",
+                "interval"
+              ],
+              "type": "string",
+              "default": "direction",
+              "title": "Forecast Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/PanelSummary"
+                  },
+                  "title": "Response Panel Summary Sapi Research  Asset Scope  Panel Summary Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/sapi/research/source-research/data-preview": {
+      "post": {
+        "tags": [
+          "multi-asset-market",
+          "source-research"
+        ],
+        "summary": "Source Data Preview",
+        "operationId": "source_data_preview_sapi_research_source_research_data_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/source-research/event-study": {
+      "post": {
+        "tags": [
+          "multi-asset-market",
+          "source-research"
+        ],
+        "summary": "Source Event Study",
+        "operationId": "source_event_study_sapi_research_source_research_event_study_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceStudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/source-research/factor-study": {
+      "post": {
+        "tags": [
+          "multi-asset-market",
+          "source-research"
+        ],
+        "summary": "Source Factor Study",
+        "operationId": "source_factor_study_sapi_research_source_research_factor_study_post",
+        "parameters": [
+          {
+            "name": "factor_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Factor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceStudyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/source-research/forecast-admission": {
+      "post": {
+        "tags": [
+          "multi-asset-market",
+          "source-research"
+        ],
+        "summary": "Source Forecast Admission",
+        "operationId": "source_forecast_admission_sapi_research_source_research_forecast_admission_post",
+        "parameters": [
+          {
+            "name": "target_key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "title": "Target Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceStudyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/instruments": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "List Instruments",
+        "description": "只读静态目录：兼容旧标的，不探测行情或研究资格。",
+        "operationId": "list_instruments_sapi_research_instruments_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/InstrumentCatalog"
+                  },
+                  "title": "Response List Instruments Sapi Research Instruments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/instruments/resolve": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Resolve Instrument Alias",
+        "description": "显式来源下解析旧期限/品种；不做跨口径回退。",
+        "operationId": "resolve_instrument_alias_sapi_research_instruments_resolve_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "source_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "title": "Source Mode"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selector"
+            }
+          },
+          {
+            "name": "dataset_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Kind"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/ResolvedInstrument"
+                  },
+                  "title": "Response Resolve Instrument Alias Sapi Research Instruments Resolve Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/market-data/read": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Read Market Source",
+        "description": "统一只读来源，不自动回退、不组装K线或推定研究资格。",
+        "operationId": "read_market_source_sapi_research_market_data_read_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "source_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "title": "Source Mode"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selector"
+            }
+          },
+          {
+            "name": "dataset_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Kind"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "name": "snapshot_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Key"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 2,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/SourceReadReply"
+                  },
+                  "title": "Response Read Market Source Sapi Research Market Data Read Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sapi/research/assets": {
       "get": {
         "tags": [
@@ -4921,6 +5929,241 @@
                     "$ref": "#/components/schemas/MarketSnapshot"
                   },
                   "title": "Response Asset Market Sapi Research  Asset Scope  Market Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sapi/research/{asset_scope}/chart": {
+      "get": {
+        "tags": [
+          "multi-asset-market"
+        ],
+        "summary": "Daily Chart",
+        "description": "有界日频图表；只返回可验证图点，不补造缺失OHLC。",
+        "operationId": "daily_chart_sapi_research__asset_scope__chart_get",
+        "parameters": [
+          {
+            "name": "asset_scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Scope"
+            }
+          },
+          {
+            "name": "source_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ],
+              "type": "string",
+              "title": "Source Mode"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selector"
+            }
+          },
+          {
+            "name": "dataset_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Kind"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "name": "snapshot_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Key"
+            }
+          },
+          {
+            "name": "source_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Version"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "1D",
+              "type": "string",
+              "default": "1D",
+              "title": "Interval"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/DailyChartReply"
+                  },
+                  "title": "Response Daily Chart Sapi Research  Asset Scope  Chart Get"
                 }
               }
             }
@@ -13282,6 +14525,16 @@
           },
           "evidence": {
             "$ref": "#/components/schemas/BacktestEvidence"
+          },
+          "market_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchSourceRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -13852,6 +15105,39 @@
         ],
         "title": "CapabilityState"
       },
+      "CapabilitySummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "missing_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Conditions"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Next Steps"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "name"
+        ],
+        "title": "CapabilitySummary"
+      },
       "CashFlow": {
         "properties": {
           "payment_at": {
@@ -13885,6 +15171,38 @@
           "currency"
         ],
         "title": "CashFlow"
+      },
+      "ChartIssue": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ChartIssue"
       },
       "CompareRequest": {
         "properties": {
@@ -14073,6 +15391,172 @@
         ],
         "title": "CorrelationRequest"
       },
+      "CoverageSummary": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "以下仅为所选来源和日期区间的展示覆盖，不代表预测、风险或回测资格"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "source_name",
+          "items"
+        ],
+        "title": "CoverageSummary"
+      },
+      "DailyCandle": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "open": {
+            "type": "number",
+            "title": "Open"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "contract": {
+            "type": "string",
+            "title": "Contract"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "title": "Source Version"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "open",
+          "high",
+          "low",
+          "close",
+          "contract",
+          "source",
+          "source_version",
+          "evidence"
+        ],
+        "title": "DailyCandle"
+      },
+      "DailyChartReply": {
+        "properties": {
+          "history": {
+            "$ref": "#/components/schemas/HistoryReply"
+          },
+          "interval": {
+            "type": "string",
+            "const": "1D",
+            "title": "Interval",
+            "default": "1D"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "chart_type": {
+            "type": "string",
+            "title": "Chart Type"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/DailyValue"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/DailyCandle"
+            },
+            "type": "array",
+            "title": "Bars"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ChartIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "rejected_day_count": {
+            "type": "integer",
+            "title": "Rejected Day Count",
+            "default": 0
+          },
+          "output_truncated": {
+            "type": "boolean",
+            "title": "Output Truncated",
+            "default": false
+          },
+          "data_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Snapshot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "history",
+          "state",
+          "chart_type"
+        ],
+        "title": "DailyChartReply"
+      },
       "DailyNewsSummaryCreateRequest": {
         "properties": {
           "start_date": {
@@ -14106,6 +15590,29 @@
           "end_date"
         ],
         "title": "DailyNewsSummaryCreateRequest"
+      },
+      "DailyValue": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/HistoryPoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "value",
+          "evidence"
+        ],
+        "title": "DailyValue"
       },
       "DataQuality": {
         "type": "string",
@@ -14205,6 +15712,64 @@
           "message"
         ],
         "title": "DataReply"
+      },
+      "DatasetDefinition": {
+        "properties": {
+          "dataset_kind": {
+            "type": "string",
+            "title": "Dataset Kind"
+          },
+          "source_modes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "legacy",
+                "customer",
+                "snapshot"
+              ]
+            },
+            "type": "array",
+            "title": "Source Modes"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricDefinition"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "default_metric": {
+            "type": "string",
+            "title": "Default Metric"
+          },
+          "supported_intervals": {
+            "items": {
+              "type": "string",
+              "const": "1D"
+            },
+            "type": "array",
+            "title": "Supported Intervals"
+          },
+          "requires_contract": {
+            "type": "boolean",
+            "title": "Requires Contract",
+            "default": false
+          },
+          "availability": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Availability",
+            "default": "not_checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_kind",
+          "source_modes",
+          "metrics",
+          "default_metric"
+        ],
+        "title": "DatasetDefinition"
       },
       "DateRangeRequest": {
         "properties": {
@@ -14844,6 +16409,251 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HistoryPoint": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "title": "Observed At"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "quality_status": {
+            "type": "string",
+            "title": "Quality Status"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "observed_at_precision": {
+            "type": "string",
+            "title": "Observed At Precision",
+            "default": "date"
+          },
+          "available_at_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At Basis"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "metric",
+          "value",
+          "unit",
+          "source",
+          "quality_status"
+        ],
+        "title": "HistoryPoint"
+      },
+      "HistoryReply": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ResolvedInstrument"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "partial",
+              "not_configured",
+              "configuration_error",
+              "timeout",
+              "unauthorized",
+              "forbidden",
+              "missing_fields",
+              "invalid_data",
+              "connection_error",
+              "not_found"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source_mode": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "customer",
+              "snapshot"
+            ],
+            "title": "Source Mode"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read At"
+          },
+          "snapshot_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Key"
+          },
+          "snapshot_cutoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Cutoff At"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "upstream_record_count": {
+            "type": "integer",
+            "title": "Upstream Record Count",
+            "default": 0
+          },
+          "matched_record_count": {
+            "type": "integer",
+            "title": "Matched Record Count",
+            "default": 0
+          },
+          "possibly_truncated": {
+            "type": "boolean",
+            "title": "Possibly Truncated",
+            "default": false
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "coverage": {
+            "type": "string",
+            "title": "Coverage",
+            "default": "unknown"
+          },
+          "point_in_time_verified": {
+            "type": "boolean",
+            "title": "Point In Time Verified",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "context",
+          "state",
+          "message",
+          "source_mode",
+          "read_at",
+          "start",
+          "end",
+          "as_of"
+        ],
+        "title": "HistoryReply"
+      },
       "HoldingCreateRequest": {
         "properties": {
           "bond_code": {
@@ -15259,6 +17069,90 @@
           "authorized_internal"
         ],
         "title": "InputSource"
+      },
+      "InstrumentCatalog": {
+        "properties": {
+          "catalog_version": {
+            "type": "string",
+            "title": "Catalog Version",
+            "default": "research-instruments-v1"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentDefinition"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "InstrumentCatalog"
+      },
+      "InstrumentDefinition": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "asset_name": {
+            "type": "string",
+            "title": "Asset Name"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "selector": {
+            "type": "string",
+            "title": "Selector"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "calendar": {
+            "type": "string",
+            "title": "Calendar"
+          },
+          "is_legacy_default": {
+            "type": "boolean",
+            "title": "Is Legacy Default"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetDefinition"
+            },
+            "type": "array",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "asset_name",
+          "instrument_id",
+          "display_name",
+          "selector",
+          "timezone",
+          "calendar",
+          "is_legacy_default",
+          "datasets"
+        ],
+        "title": "InstrumentDefinition"
       },
       "IntelligencePackageRequest": {
         "properties": {
@@ -15908,6 +17802,142 @@
         ],
         "title": "MarketSnapshot"
       },
+      "MarketSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "missing_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Conditions"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Next Steps"
+          },
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "asset_name": {
+            "type": "string",
+            "title": "Asset Name"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "instrument_name": {
+            "type": "string",
+            "title": "Instrument Name"
+          },
+          "metric_name": {
+            "type": "string",
+            "title": "Metric Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "contract_options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contract Options"
+          },
+          "latest_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Date"
+          },
+          "latest_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Value"
+          },
+          "change_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Value"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "valid_days": {
+            "type": "integer",
+            "title": "Valid Days",
+            "default": 0
+          },
+          "coverage_note": {
+            "type": "string",
+            "title": "Coverage Note",
+            "default": "尚未核验数据覆盖"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "asset_scope",
+          "asset_name",
+          "instrument_id",
+          "instrument_name",
+          "metric_name",
+          "unit",
+          "source_name"
+        ],
+        "title": "MarketSummary"
+      },
       "MemoryCreateRequest": {
         "properties": {
           "category": {
@@ -16085,6 +18115,39 @@
           "client_message_id"
         ],
         "title": "MessageCreateRequest"
+      },
+      "MetricDefinition": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "line",
+              "candlestick",
+              "bar"
+            ],
+            "title": "Chart Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "display_name",
+          "unit",
+          "chart_type"
+        ],
+        "title": "MetricDefinition"
       },
       "MonitoringCondition": {
         "type": "string",
@@ -16762,6 +18825,27 @@
         ],
         "title": "PageVisitEvent"
       },
+      "PanelSummary": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/MarketSummary"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilitySummary"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "market",
+          "capabilities"
+        ],
+        "title": "PanelSummary"
+      },
       "ParameterSource": {
         "type": "string",
         "enum": [
@@ -17352,6 +19436,20 @@
         ],
         "title": "PromptDraftConfirmRequest"
       },
+      "PublicError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "PublicError"
+      },
       "ReportGenerationCreateRequest": {
         "properties": {
           "title": {
@@ -17816,6 +19914,190 @@
         ],
         "title": "ResearchPositionContract"
       },
+      "ResearchSourceRequest": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "source_mode": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "customer",
+              "snapshot"
+            ],
+            "title": "Source Mode"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "dataset_kind": {
+            "type": "string",
+            "title": "Dataset Kind"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "snapshot_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Key"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "expected_data_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^research-data:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Data Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "source_mode",
+          "instrument_id",
+          "metric",
+          "dataset_kind",
+          "start",
+          "end",
+          "as_of"
+        ],
+        "title": "ResearchSourceRequest"
+      },
+      "ResolvedInstrument": {
+        "properties": {
+          "catalog_version": {
+            "type": "string",
+            "title": "Catalog Version",
+            "default": "research-instruments-v1"
+          },
+          "asset_scope": {
+            "type": "string",
+            "title": "Asset Scope"
+          },
+          "instrument_id": {
+            "type": "string",
+            "title": "Instrument Id"
+          },
+          "selector": {
+            "type": "string",
+            "title": "Selector"
+          },
+          "source_mode": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "customer",
+              "snapshot"
+            ],
+            "title": "Source Mode"
+          },
+          "dataset_kind": {
+            "type": "string",
+            "title": "Dataset Kind"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "chart_type": {
+            "type": "string",
+            "title": "Chart Type"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "requires_contract": {
+            "type": "boolean",
+            "title": "Requires Contract"
+          },
+          "availability": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Availability",
+            "default": "not_checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "instrument_id",
+          "selector",
+          "source_mode",
+          "dataset_kind",
+          "metric",
+          "unit",
+          "chart_type",
+          "requires_contract"
+        ],
+        "title": "ResolvedInstrument"
+      },
       "ReviewPayload": {
         "properties": {
           "extraction": {
@@ -17875,6 +20157,22 @@
             "maxLength": 128,
             "minLength": 1,
             "title": "Parameter Snapshot Id"
+          },
+          "market_sources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ResearchSourceRequest"
+                },
+                "type": "object",
+                "maxProperties": 32,
+                "minProperties": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sources"
           }
         },
         "type": "object",
@@ -18637,6 +20935,235 @@
         ],
         "title": "SkillPayload"
       },
+      "SourceDatasetPreviewRequest": {
+        "properties": {
+          "target_key": {
+            "type": "string",
+            "title": "Target Key"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ResearchSourceRequest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_key",
+          "source"
+        ],
+        "title": "SourceDatasetPreviewRequest"
+      },
+      "SourcePoint": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "title": "Observed At"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "quality_status": {
+            "type": "string",
+            "title": "Quality Status"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "metric",
+          "value",
+          "unit",
+          "source",
+          "quality_status"
+        ],
+        "title": "SourcePoint"
+      },
+      "SourceReadReply": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ResolvedInstrument"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "partial",
+              "not_configured",
+              "configuration_error",
+              "timeout",
+              "unauthorized",
+              "forbidden",
+              "missing_fields",
+              "invalid_data",
+              "connection_error",
+              "not_found"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source_mode": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "customer",
+              "snapshot"
+            ],
+            "title": "Source Mode"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read At"
+          },
+          "snapshot_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Key"
+          },
+          "snapshot_cutoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Cutoff At"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SourcePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "upstream_record_count": {
+            "type": "integer",
+            "title": "Upstream Record Count",
+            "default": 0
+          },
+          "matched_record_count": {
+            "type": "integer",
+            "title": "Matched Record Count",
+            "default": 0
+          },
+          "possibly_truncated": {
+            "type": "boolean",
+            "title": "Possibly Truncated",
+            "default": false
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "context",
+          "state",
+          "message",
+          "source_mode",
+          "read_at"
+        ],
+        "title": "SourceReadReply"
+      },
+      "SourceStudyRequest": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/ResearchSourceRequest"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/StudyPlan"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "plan"
+        ],
+        "title": "SourceStudyRequest"
+      },
       "StrategyInstrumentCapability": {
         "properties": {
           "instrument_code": {
@@ -19036,6 +21563,51 @@
         ],
         "title": "StudyObservation"
       },
+      "StudyPlan": {
+        "properties": {
+          "application_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Application Ids"
+          },
+          "validation_cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Validation Cutoff At"
+          },
+          "expected_server_uuid": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Expected Server Uuid"
+          },
+          "snapshot_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Snapshot Key"
+          },
+          "calendars": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TradingCalendar"
+            },
+            "type": "object",
+            "title": "Calendars"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "application_ids",
+          "validation_cutoff_at",
+          "expected_server_uuid",
+          "snapshot_key",
+          "calendars"
+        ],
+        "title": "StudyPlan"
+      },
       "ToolRequest": {
         "properties": {
           "arguments": {
@@ -19046,6 +21618,73 @@
         },
         "type": "object",
         "title": "ToolRequest"
+      },
+      "TradingCalendar": {
+        "properties": {
+          "asset_scope": {
+            "type": "string",
+            "enum": [
+              "cgb",
+              "credit",
+              "futures",
+              "ust"
+            ],
+            "title": "Asset Scope"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "marks": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "source_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source Version"
+          },
+          "source_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Source Urls"
+          },
+          "valuation_time_verified": {
+            "type": "boolean",
+            "title": "Valuation Time Verified",
+            "default": false
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_scope",
+          "timezone",
+          "marks",
+          "source",
+          "source_version",
+          "source_urls"
+        ],
+        "title": "TradingCalendar"
       },
       "TradingEvidenceProof": {
         "properties": {

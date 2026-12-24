@@ -28,7 +28,7 @@ def _current_openapi() -> dict:
 def _write_snapshot(current: dict) -> None:
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     SNAPSHOT.write_text(
-        json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
 

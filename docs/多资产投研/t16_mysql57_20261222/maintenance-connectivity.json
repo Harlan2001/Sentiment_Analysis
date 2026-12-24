@@ -1,0 +1,37 @@
+[
+  {
+    "host": "10.253.50.112",
+    "port": 22,
+    "reachable": false,
+    "error": "TimeoutError"
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 80,
+    "reachable": false,
+    "error": "TimeoutError"
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 443,
+    "reachable": false,
+    "error": "TimeoutError"
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 3389,
+    "reachable": false,
+    "error": "TimeoutError"
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 8000,
+    "reachable": false,
+    "error": "TimeoutError"
+  },
+  {
+    "host": "10.253.50.134",
+    "port": 3306,
+    "reachable": true
+  }
+]

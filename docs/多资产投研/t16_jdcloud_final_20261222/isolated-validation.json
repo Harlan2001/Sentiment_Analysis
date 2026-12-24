@@ -1,0 +1,38 @@
+{
+  "rollback": {
+    "python": "3.12.11",
+    "source_files_verified": 262,
+    "backend_python_files_compiled": 254,
+    "api_app_imported": true,
+    "mcp_entry_imported": true,
+    "installed_packages_verified": 105,
+    "filelock": "4.2.4",
+    "lifespan_executed": false,
+    "network": "none",
+    "production_config_mounted": false,
+    "database_connected": false,
+    "seconds": 8.018238641321659,
+    "validation_container_removed": true
+  },
+  "candidate": {
+    "python": "3.12.11",
+    "source_files_verified": 278,
+    "backend_python_files_compiled": 267,
+    "api_app_imported": true,
+    "mcp_entry_imported": true,
+    "installed_packages_verified": 105,
+    "filelock": "4.3.3",
+    "lifespan_executed": false,
+    "network": "none",
+    "production_config_mounted": false,
+    "database_connected": false,
+    "seconds": 8.32549961283803,
+    "validation_container_removed": true
+  },
+  "passed": true,
+  "candidate_image_id": "sha256:cd9318a549cd5b79aa2805cced1da3412846d54eee0de88f72a56f8fb0d1da5f",
+  "candidate_tag": "codex/t16-backend:6c1f0d7a83b1-c81c477f4c",
+  "base_image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+  "base_layers_unchanged": true,
+  "candidate_image_bytes": 1419972326
+}

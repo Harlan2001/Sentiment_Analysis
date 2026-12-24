@@ -1,0 +1,6 @@
+{
+  "candidate": "6c1f0d7a83b132f8688d1ee02b79636453013c66",
+  "sql_like_literal_count": 808,
+  "mysql8_syntax_findings": [],
+  "scope": "SQL-like string literals only; dynamic SQL, complete startup and write compatibility not proven"
+}

@@ -1,0 +1,54 @@
+{
+  "recorded_at_utc": "2026-12-22T05:48:29.099767+00:00",
+  "status": "stopped_before_production_write",
+  "authorized_candidate": "6c1f0d7a83b132f8688d1ee02b79636453013c66",
+  "failure_stage": "live_application_database_identity_guard",
+  "reason": "configured/documented backup target differs from resolved live application database",
+  "expected_saas": {
+    "host": "172.18.0.4",
+    "port": 24336,
+    "uuid": "4abed3df-f2f8-11f1-89e6-fa163eda580b",
+    "version": "8.0.46",
+    "columns": 1177
+  },
+  "observed_saas": {
+    "resolved_target": {
+      "host": "172.18.0.59",
+      "port": 3306,
+      "database": "Sentiment_analysis"
+    },
+    "identity": [
+      "Sentiment_analysis",
+      "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+      "5.7.44-log",
+      3306,
+      "MSS-462pytjg1l"
+    ],
+    "tables": 94,
+    "columns": 1175,
+    "audit_json_present": false
+  },
+  "bigfrontend_application_connectivity": {
+    "host": "10.253.50.112",
+    "ports_tested": [
+      22,
+      80,
+      8000
+    ],
+    "all_timed_out": true,
+    "deployment_started": false
+  },
+  "production_ddl_executed": 0,
+  "code_uploads": 0,
+  "service_restarts": 0,
+  "production_config_changes": 0,
+  "frontend_changes": false,
+  "rollback_required": false,
+  "rollback_reason": "no production state was changed",
+  "guard_tests": {
+    "passed": 9,
+    "failed": 0
+  },
+  "existing_backups_scope": "documented targets only; SaaS 8.0.46 backup does not cover live application MySQL 5.7",
+  "release_candidate_changed": false
+}

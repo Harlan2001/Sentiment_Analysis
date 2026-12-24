@@ -1,0 +1,24 @@
+{
+  "files": {
+    "deploy.override.yml": {
+      "sha256": "58fb456d883d62baa18c22caf2e75a9e49c4452c48aa40594a64266e802b169f",
+      "image": "codex/t16-backend:6c1f0d7a83b1-c81c477f4c"
+    },
+    "rollback.override.yml": {
+      "sha256": "a27d968e9ff88af223e2324cc086a3238ca8ad23305faef4f0ca012d45ab9bc4",
+      "image": "codex/t16-base:c81c477f4c"
+    }
+  },
+  "services": [
+    "backend",
+    "mcp"
+  ],
+  "other_services_recreated": false,
+  "effective_config_only_images_change": true,
+  "live_environment_drift_keys": {
+    "backend": [],
+    "mcp": []
+  },
+  "compose_version": "2.27.1",
+  "passed": true
+}

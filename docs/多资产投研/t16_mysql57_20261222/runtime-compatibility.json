@@ -1,0 +1,32 @@
+{
+  "python": "3.12.11",
+  "packages": {
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4",
+    "PyMySQL": "1.2.0",
+    "uvicorn": "0.52.1",
+    "DBUtils": "3.1.2"
+  },
+  "files": {
+    "pyproject.toml": "3a407889de584ce91cf011b84e8e807e62429f443367efec8d56eb3652fb53a8",
+    "uv.lock": "75c88bb326f45595651537a498c464ccc7df8d1612206cf34da955d81a272c2c"
+  },
+  "frozen_dependency_files_match": {
+    "pyproject.toml": false,
+    "uv.lock": false
+  },
+  "core_package_version_matches": {
+    "fastapi": true,
+    "pydantic": true,
+    "PyMySQL": true,
+    "uvicorn": true,
+    "DBUtils": true
+  },
+  "frozen_core_versions": {
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4",
+    "PyMySQL": "1.2.0",
+    "uvicorn": "0.52.1",
+    "DBUtils": "3.1.2"
+  }
+}

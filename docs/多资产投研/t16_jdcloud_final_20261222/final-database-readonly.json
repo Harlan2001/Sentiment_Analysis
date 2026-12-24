@@ -1,0 +1,14 @@
+{
+  "checked_at_utc": "2026-12-22T08:31:30.074747+00:00",
+  "identity": [
+    "Sentiment_analysis",
+    "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+    "5.7.44-log",
+    3306
+  ],
+  "tables": 94,
+  "columns": 1175,
+  "special_columns": [],
+  "transaction": "read only; rolled back",
+  "production_writes": 0
+}

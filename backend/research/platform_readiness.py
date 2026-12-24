@@ -12,6 +12,7 @@ from time import perf_counter
 from typing import Callable
 
 from backend.common.database import get_repo_connection
+from backend.config.config import API_PREFIX
 from backend.research.forecast.registry import ForecastCapabilityRegistry
 from backend.research.profiles import ASSET_PROFILES, get_asset_profile
 from backend.strategy.p7_service import list_capabilities as list_strategy_capabilities
@@ -106,6 +107,13 @@ def route_feature(path: str) -> str | None:
         (feature for prefix, feature in ROUTE_FEATURE_PREFIXES if path == prefix or path.startswith(f"{prefix}/")),
         None,
     )
+
+
+def operational_rejection(path: str, decision: FeatureDecision) -> dict[str, str]:
+    """B04用户入口隐藏运行开关诊断；旧接口保留原响应。"""
+    if path == f"{API_PREFIX}/research/market-data/coverage":
+        return {"detail": "行情功能暂不可用，请联系管理员确认开放安排"}
+    return {"detail": "；".join(decision.reasons), "business_status": decision.business_status}
 
 
 def capability_matrix() -> dict[str, object]:

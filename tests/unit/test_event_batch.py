@@ -17,6 +17,7 @@ from backend.common.llm_budget import BatchStopped, RequestBudget
 from backend.common.llm_call import llm_chat
 from backend.event_analysis.batch_policy import EventBatchPolicy, content_hash, qualification
 from backend.event_analysis.batch_runner import EventBatchRunner
+from backend.event_analysis.service import run_event_analysis
 from backend.repositories.analysis_batch_repository import BatchBusy
 
 
@@ -433,6 +434,7 @@ def test_all_or_partial_failure_preserves_states_and_stops(harness, bad_call, va
     runner, repo, calls, p = harness([news(1), news(2)], transform=transform)
     result = runner.run(p, dry_run=False, idempotency_key="unit")
     assert result["status"] == "paused" and result["failure_rate_exceeded"]
+    assert result["last_error_type"] == "EventAnalysisFailed"
     assert len(calls) == bad_call and 1 not in repo.claims
     saved = repo.results[2]
     assert saved["task_status"] == "failed"
@@ -440,6 +442,27 @@ def test_all_or_partial_failure_preserves_states_and_stops(harness, bad_call, va
     assert (
         sum(i["analysis_state"] == "analysis_failed" for i in saved["impacts"]) == 4 - valid_assets
     )
+
+
+def test_non_batch_all_asset_failure_still_cannot_complete(harness):
+    _, repo, _, p = harness()
+    repo.claim_news(1, "unit", p, 1)
+    stages = []
+
+    def caller(messages, **kwargs):
+        payload = response(messages)
+        stages.append(kwargs["call_source"])
+        if "impacts" in payload:
+            payload["impacts"][0]["strength"] = "moderate"
+        return json.dumps(payload)
+
+    with pytest.raises(RuntimeError, match="全部失败"):
+        run_event_analysis(
+            1, "unit", repository=repo, llm_caller=caller,
+            lease_token="unit-lease", run_id=101, fail_fast=False,
+        )
+    assert len(stages) == 5
+    assert not repo.results
 
 
 def test_schema_retry_reuses_valid_stages_without_resetting_cost(harness):

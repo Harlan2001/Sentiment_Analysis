@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
 
 from backend.common.api_response import ok
 from backend.config.config import API_PREFIX
@@ -8,6 +9,13 @@ from backend.evaluation.forecast_evaluation import build_forecast_diagnosis
 from backend.repositories.forecast_report_repository import ForecastReportRepository
 from backend.repositories.research_forecast_repository import ResearchForecastRepository
 from backend.research.forecast.service import ForecastEngineeringService
+from backend.research.platform_readiness import FeatureDisabledError
+from backend.research.source_binding import (
+    ResearchSourceRequest,
+    SourceReadUnavailable,
+    SourceResearchLoader,
+    SourceVersionConflict,
+)
 
 router = APIRouter(prefix=f"{API_PREFIX}/forecast", tags=["forecast"])
 
@@ -18,6 +26,25 @@ def _repository() -> ForecastReportRepository:
 
 def _engineering_service() -> ForecastEngineeringService:
     return ForecastEngineeringService()
+
+
+class SourceDatasetPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_key: str
+    source: ResearchSourceRequest
+
+
+@router.post("/dataset-preview/source")
+def source_dataset_preview(body: SourceDatasetPreviewRequest):
+    try:
+        data = SourceResearchLoader().load(body.source, require_pin=True)
+        return ok(_engineering_service().dataset_preview_from_source(body.target_key, data))
+    except SourceVersionConflict as exc:
+        raise HTTPException(409, "行情版本发生变化，请重新核验") from exc
+    except (FeatureDisabledError, SourceReadUnavailable) as exc:
+        raise HTTPException(503, "预测研究暂不可用") from exc
+    except ValueError as exc:
+        raise HTTPException(422, "预测目标、来源或证据不符合要求") from exc
 
 
 @router.get("")

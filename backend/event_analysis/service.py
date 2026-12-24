@@ -241,9 +241,6 @@ def run_event_analysis(
     if not fail_fast and impacts and all(item["analysis_state"] == "analysis_failed" for item in impacts):
         raise RuntimeError("四资产影响分析全部失败；任务不得标记为 completed")
 
-    if impacts and all(item["analysis_state"] == "analysis_failed" for item in impacts):
-        raise RuntimeError("四资产影响分析全部失败；任务不得标记为 completed")
-
     if stage_callback:
         stage_callback("saving", "四资产分析已完成，正在原子保存结果")
     repo.complete_task(

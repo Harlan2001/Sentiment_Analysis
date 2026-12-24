@@ -1,0 +1,18 @@
+{
+  "backup-result.json": "deac661ae8f18f899d50db53ddba0441baf0730ba8ae93a7ecf8b6dc91c33c59",
+  "candidate-freeze.json": "28cab2c393c9ad51827a598a38f992b4e02645f9a395f295421bb48e07d3eb27",
+  "candidate-runtime-comparison.json": "661f100e6a0d04b1273edfdc8000c8c29476805927177a2be88a4cfdd600036f",
+  "compatibility-source-comparison.json": "9acfce49b236b7f78b4bb168739806c8b6bd286a187f6bfdf7b4cee54c593083",
+  "compose-plan-validation.json": "2c9a9a36365d1b9c137a9fd4ce4e291a35a55ca08d6933bb10cd2d6c304c370d",
+  "deploy.override.yml": "58fb456d883d62baa18c22caf2e75a9e49c4452c48aa40594a64266e802b169f",
+  "filelock-wheel.json": "d125fd4a4eb50629cc7c4dfcc6b99bdfb2a5eb4ef183998def8dcec97e84b68a",
+  "final-database-readonly.json": "a8cd2d10868502e4ee8ecf90b860434770690d7d4aa08f069b95bb60c986a08e",
+  "final-live-status.json": "c3024d0c24ba9331386289de598b8a9686176aad6983090487fb9d4e66904de7",
+  "frozen-runtime-comparison.json": "a9de0e485900ee81800c1d731b0ab83e85a2e1d813babc26435ee53eb34fe806",
+  "host-inventory.json": "867639b827a0c0a4d7f6429b272c2ecdb81b7739b35f341604a2a64849537380",
+  "isolated-validation.json": "dbe3ddc29f7e1cbba3569eb8a9caa18d31465fb1157aca4b5f27f2b5141e1fe3",
+  "mcp-runtime-comparison.json": "d3c89f9c76cbbe6fc3940bc1f7c581cdef3ff980554ee7d8496847a3a9180fc8",
+  "preparation-validation-summary.json": "da484bd3f7772e50a4ea2bc9e332830d0d7c4040ea927d75a28966788dca12fa",
+  "README.md": "02a1106f327e2e68b7f3b2cb04d1b1bff35d9490799ca4a7f575e41f8f9d2ef4",
+  "rollback.override.yml": "a27d968e9ff88af223e2324cc086a3238ca8ad23305faef4f0ca012d45ab9bc4"
+}

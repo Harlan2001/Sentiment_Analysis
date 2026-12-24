@@ -1,0 +1,13 @@
+{
+  "auth_enabled": true,
+  "authenticated": true,
+  "accept_http_status": 200,
+  "accept_response_success": true,
+  "subsequent_status_accepted_version": null,
+  "subsequent_status_agreement_required": false,
+  "invalid_version_http": 400,
+  "anonymous_accept_http": 401,
+  "agreement_columns_still_missing": true,
+  "conclusion": "HTTP success does not prove persistent signing; legacy schema bypasses re-sign reminder",
+  "production_changes": 0
+}

@@ -1,0 +1,14 @@
+{
+  "owned_databases": [
+    {
+      "database": "release_gate_b23a0f29016e_test",
+      "removed": true
+    },
+    {
+      "database": "release_gate_1ac5c4ddb6fb_test",
+      "removed": true
+    }
+  ],
+  "production_writes": 0,
+  "shared_test_writes": 0
+}

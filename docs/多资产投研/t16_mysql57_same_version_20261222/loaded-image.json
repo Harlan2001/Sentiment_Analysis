@@ -1,0 +1,15 @@
+{
+  "registry": "registry-1.docker.io/library/mysql",
+  "tag": "5.7.44",
+  "manifest_digest": "sha256:dab0a802b44617303694fb17d166501de279c3031ddeb28c56ecf7fcab5ef0da",
+  "config_digest": "sha256:5107333e08a87b836d48ff7528b1e84b9c86781cc9f1748bbc1b8c42a870d933",
+  "all_layer_digests_verified": true,
+  "tls_verification": true,
+  "loaded_image_id": "sha256:060300c85ab06f745d0e8b755df9aaffe35fd2dec0879813ae36a80f0058ebaa",
+  "architecture": "amd64",
+  "os": "linux",
+  "loaded_rootfs_matches_verified_config": true,
+  "loaded_config_matches_verified_config_after_normalization": true,
+  "normalized_default_field": "Docker inspect omits OnBuild=null",
+  "container_image_matches_loaded_image": true
+}

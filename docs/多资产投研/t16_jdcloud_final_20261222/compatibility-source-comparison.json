@@ -1,0 +1,8 @@
+{
+  "existing_and_candidate_files_identical": {
+    "backend/common/llm_logger.py": true,
+    "backend/common/usage_audit.py": true,
+    "backend/routers/auth.py": false
+  },
+  "new_production_database_write_test_run": false
+}

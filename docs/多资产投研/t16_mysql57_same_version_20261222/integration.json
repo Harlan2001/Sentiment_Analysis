@@ -1,0 +1,7 @@
+{
+  "exit_code": 0,
+  "database_engine": "5.7.44",
+  "real_database_writes": true,
+  "external_model_calls": 0,
+  "production_writes": 0
+}

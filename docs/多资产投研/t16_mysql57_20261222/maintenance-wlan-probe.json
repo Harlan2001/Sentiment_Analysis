@@ -1,0 +1,42 @@
+[
+  {
+    "host": "10.253.50.112",
+    "port": 22,
+    "interface_index": 16,
+    "reachable": false,
+    "error": "PermissionError",
+    "errno": 13
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 80,
+    "interface_index": 16,
+    "reachable": false,
+    "error": "PermissionError",
+    "errno": 13
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 443,
+    "interface_index": 16,
+    "reachable": false,
+    "error": "PermissionError",
+    "errno": 13
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 3389,
+    "interface_index": 16,
+    "reachable": false,
+    "error": "PermissionError",
+    "errno": 13
+  },
+  {
+    "host": "10.253.50.112",
+    "port": 8000,
+    "interface_index": 16,
+    "reachable": false,
+    "error": "PermissionError",
+    "errno": 13
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "version": "5.7.44-log",
+  "uuid": "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+  "port": 60476,
+  "database": "t16_2777bea9e7_test",
+  "image_id": "sha256:060300c85ab06f745d0e8b755df9aaffe35fd2dec0879813ae36a80f0058ebaa",
+  "repo_digests": [
+    "mysql@sha256:060300c85ab06f745d0e8b755df9aaffe35fd2dec0879813ae36a80f0058ebaa"
+  ],
+  "source_settings": {
+    "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION",
+    "character_set_server": "utf8",
+    "collation_server": "utf8_general_ci",
+    "lower_case_table_names": 0,
+    "transaction_isolation": "REPEATABLE-READ",
+    "innodb_strict_mode": 1,
+    "max_allowed_packet": 1073741824,
+    "database_charset": "utf8mb4",
+    "database_collation": "utf8mb4_unicode_ci"
+  },
+  "docker_internal_network": false,
+  "dedicated_test_bridge": true,
+  "loopback_only": true
+}

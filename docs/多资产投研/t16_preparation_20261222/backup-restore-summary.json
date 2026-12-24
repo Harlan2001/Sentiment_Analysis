@@ -1,0 +1,57 @@
+{
+  "recorded_at_utc": "2026-12-22T02:08:59.210780+00:00",
+  "production_writes": 0,
+  "shared_test_writes": 0,
+  "bigfrontend": {
+    "backup_complete": true,
+    "tables": 94,
+    "rows": 612707,
+    "consistent_snapshot": true,
+    "format": "typed-jsonl-gzip-v1",
+    "schema_sha256": "d7c807dcd266eea8ba4edbd1ca977c0d83bc372cea854c200ee5760c703251f5",
+    "manifest_sha256": "33c40a8ca8d3aae151de248198ab72dde23d3b83b9f1e51008c11160fd43e57c",
+    "backup_seconds": 86.73399999999992,
+    "restore_seconds": 374.0619999999999,
+    "restore_passed": true,
+    "data_verification": "all row counts and typed row multiset SHA256 sums match",
+    "structure_changes": 0,
+    "restored_database_cleaned": true
+  },
+  "saas": {
+    "backup": {
+      "complete": true,
+      "source_database": "Sentiment_analysis",
+      "source_uuid": "4abed3df-f2f8-11f1-89e6-fa163eda580b",
+      "client": "mysqldump 8.0.29",
+      "single_transaction": true,
+      "lock_tables": false,
+      "hex_blob": true,
+      "set_gtid_purged": "OFF",
+      "command_exit": 0,
+      "file_sha256": "77d95086d3f3b1de460c31309de3c1f2e94efc23bf8020215f46ee3128461b52",
+      "compressed_bytes": 127937461,
+      "duration_seconds": 464.375,
+      "production_writes": 0,
+      "format": "mysqldump-sql-gzip"
+    },
+    "restore_status": "passed",
+    "tables": 94,
+    "rows": 607151,
+    "restore_seconds": 412.8130000000001,
+    "all_insert_rows_accepted_without_warnings": true,
+    "all_dump_and_restored_row_counts_match": true,
+    "structure_changes": 0,
+    "restored_database_cleaned": true
+  },
+  "restore_target_kind": "logically isolated *_test databases on bigfrontend MySQL 8.0.13 instance; not separate physical DR infrastructure",
+  "private_backup_root": "E:\\金仕达\\Sentiment_Analysis_git\\.codex_tmp\\production_prepare_20261222",
+  "raw_business_rows_published": false,
+  "local_backup_acl": "current user and SYSTEM only; inheritance protected; 2 rules",
+  "subsequent_t16_execution_discovery": {
+    "status": "live_application_target_mismatch",
+    "documented_saas_backup_still_valid_for_uuid": "4abed3df-f2f8-11f1-89e6-fa163eda580b",
+    "live_saas_application_uuid": "ea3504ee-fb2d-11f0-8932-fa163e50f24d",
+    "existing_saas_backup_covers_live_application": false,
+    "report": "../T16_执行中止报告_2026-12-22.md"
+  }
+}

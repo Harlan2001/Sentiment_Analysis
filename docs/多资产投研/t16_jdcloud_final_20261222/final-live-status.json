@@ -1,0 +1,37 @@
+{
+  "checked_at_utc": "2026-12-22T08:33:13.598796+00:00",
+  "live_source_and_private_config_unchanged": true,
+  "source_entries_verified": 314,
+  "private_backup_root_mode": "0700",
+  "temporary_validation_containers_remaining": [],
+  "containers": {
+    "sentiment-backend": {
+      "id": "9dd29a11489886354cbe132a7ceee0e2026cab4ac82bfd9f9807cb20c31857f4",
+      "image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+      "started_at": "2026-12-21T07:25:43.378523652Z",
+      "status": "running",
+      "health": "healthy"
+    },
+    "sentiment-mcp": {
+      "id": "978220a0d37f25487d91ddc91394644dcfae1cd5e23d522edbdfb0ff0c1cbb1b",
+      "image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+      "started_at": "2026-12-21T07:25:43.289334594Z",
+      "status": "running",
+      "health": null
+    },
+    "sentiment-frontend": {
+      "id": "b6ec886f0ebffb401b853b314f8247895386cc78999de629c977d2e93e985f16",
+      "image_id": "sha256:72416d751e5d21cd1b30ca5062845fe2e0b7fc8cbcebf85207c1a6debcc91c14",
+      "started_at": "2026-12-03T01:11:21.55054308Z",
+      "status": "running",
+      "health": "healthy"
+    }
+  },
+  "candidate_image_id": "sha256:cd9318a549cd5b79aa2805cced1da3412846d54eee0de88f72a56f8fb0d1da5f",
+  "latest_image_id": "sha256:df203809b54adc05f5c2d8dc6ca27a9964b073bd65b86a4c06290a06e5fd6d39",
+  "production_database_writes": 0,
+  "production_services_restarted": false,
+  "frontend_modified": false,
+  "private_archives_transferred": false,
+  "baseline_container_identity_and_start_time_unchanged": true
+}

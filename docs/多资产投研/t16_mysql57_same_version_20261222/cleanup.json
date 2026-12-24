@@ -1,0 +1,14 @@
+{
+  "backend_port_closed": true,
+  "mysql_port_closed": true,
+  "graceful_backend_shutdown": true,
+  "container_status": "exited",
+  "container_retained": true,
+  "test_volume_retained": true,
+  "image_retained": true,
+  "temporary_jwt_file_removed": true,
+  "temporary_env_file_removed": true,
+  "production_changes": 0,
+  "route_created": false,
+  "persistent_route_created": false
+}

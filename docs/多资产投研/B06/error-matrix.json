@@ -1,0 +1,762 @@
+{
+  "notice": "以真实HTTP样例为准；200不等于数据或资格可用，接口通过不等于页面完成",
+  "rows": [
+    {
+      "business_status": null,
+      "case_id": "catalog",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/instruments",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "legacy-assets",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/assets",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "legacy-overview",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market/overview",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "legacy-market",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/market",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "legacy-performance",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/performance",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "customer-contract",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/contract",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "customer-status",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/status",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "customer-observations",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/observations",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "admin-probe",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/market-data/connection-test",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "credit-legacy",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/instruments/resolve",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "credit-customer",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/instruments/resolve",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "invalid-selector",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research/instruments/resolve",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "wrong-source",
+      "detail_shape": "string",
+      "http_status": 422,
+      "method": "GET",
+      "path_template": "/sapi/research/instruments/resolve",
+      "schema_caveat": "真实detail形态与自动OpenAPI默认错误模型不同；按运行样例兼容解析",
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "legacy-read",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/read",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "timeout"
+      },
+      "case_id": "customer-timeout",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/read",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "not_found"
+      },
+      "case_id": "snapshot-missing",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/read",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "gov-chart",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "available"
+      },
+      "case_id": "futures-normal",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "insufficient_data"
+      },
+      "case_id": "futures-incomplete",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "partial"
+      },
+      "case_id": "futures-gap",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "insufficient_data"
+      },
+      "case_id": "futures-mixed_version",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "chart-422",
+      "detail_shape": "array",
+      "http_status": 422,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/chart",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "可查看"
+      },
+      "case_id": "panel-normal",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "可查看"
+      },
+      "case_id": "panel-zero",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "部分可用"
+      },
+      "case_id": "panel-customer-partial",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "尚未接入"
+      },
+      "case_id": "panel-not_configured",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "暂时不可用"
+      },
+      "case_id": "panel-timeout",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "暂无访问权限"
+      },
+      "case_id": "panel-unauthorized",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "数据待补齐"
+      },
+      "case_id": "panel-missing_fields",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "数据待核对"
+      },
+      "case_id": "panel-invalid_data",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "功能暂不可用"
+      },
+      "case_id": "panel-disabled",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "panel-404",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "panel-422",
+      "detail_shape": "string",
+      "http_status": 422,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "coverage",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/coverage",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "coverage-contract",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/coverage",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "coverage-disabled",
+      "detail_shape": "string",
+      "http_status": 503,
+      "method": "GET",
+      "path_template": "/sapi/research/market-data/coverage",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.status",
+        "value": "可用于后续证据核验"
+      },
+      "case_id": "source-preview",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/data-preview",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "source-409",
+      "detail_shape": "string",
+      "http_status": 409,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/data-preview",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "source-unavailable",
+      "detail_shape": "string",
+      "http_status": 503,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/data-preview",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "gate-event-study",
+      "detail_shape": "string",
+      "http_status": 422,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/event-study",
+      "schema_caveat": "真实detail形态与自动OpenAPI默认错误模型不同；按运行样例兼容解析",
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "gate-factor-study",
+      "detail_shape": "string",
+      "http_status": 422,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/factor-study",
+      "schema_caveat": "真实detail形态与自动OpenAPI默认错误模型不同；按运行样例兼容解析",
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "gate-forecast-admission",
+      "detail_shape": "string",
+      "http_status": 422,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/forecast-admission",
+      "schema_caveat": "真实detail形态与自动OpenAPI默认错误模型不同；按运行样例兼容解析",
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.result_state",
+        "value": "insufficient_evidence"
+      },
+      "case_id": "forecast-source",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/forecast/dataset-preview/source",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.formal_eligible",
+        "value": false
+      },
+      "case_id": "risk-source",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}/risk-calculations",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "risk-nonowner",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "POST",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}/risk-calculations",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": {
+        "path": "data.formal_status",
+        "value": "blocked"
+      },
+      "case_id": "backtest-legacy",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/strategies/backtest-results/assess",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.formal_status",
+        "value": "blocked"
+      },
+      "case_id": "backtest-source",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/strategies/backtest-results/assess",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "auth-401",
+      "detail_shape": "string",
+      "http_status": 401,
+      "method": "POST",
+      "path_template": "/sapi/research/source-research/data-preview",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "auth-403",
+      "detail_shape": "string",
+      "http_status": 403,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "admin-403",
+      "detail_shape": "string",
+      "http_status": 403,
+      "method": "POST",
+      "path_template": "/sapi/research/market-data/connection-test",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": {
+        "path": "data.market.status",
+        "value": "可查看"
+      },
+      "case_id": "visitor-read",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/{asset_scope}/panel-summary",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "event-1",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research-events/{event_id}",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "event-1-impact-versions",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research-events/{event_id}/impact-versions",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "event-evidence-1-detail",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research-events/evidence/{evidence_id}/detail",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "factor-empty",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research-factors",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "factor-missing",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "GET",
+      "path_template": "/sapi/research-factors/{factor_id}",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "forecast-capabilities",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/forecast/capabilities",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.result_state",
+        "value": "insufficient_evidence"
+      },
+      "case_id": "forecast-capability",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/forecast/capabilities/{target_key}",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.result_state",
+        "value": "insufficient_evidence"
+      },
+      "case_id": "forecast-old-preview",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/forecast/dataset-preview",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "forecast-history-unavailable",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/forecast/research-history",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "portfolio-contract",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "portfolio-versions",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}/versions",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "portfolio-runs",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}/runs",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "scenario-missing-risk",
+      "detail_shape": "string",
+      "http_status": 404,
+      "method": "POST",
+      "path_template": "/sapi/research/portfolios/{portfolio_id}/scenario-runs",
+      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
+      "status_declared_in_openapi": false
+    },
+    {
+      "business_status": null,
+      "case_id": "strategy-capabilities",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/strategies/capabilities",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": {
+        "path": "data.state",
+        "value": "not_enabled"
+      },
+      "case_id": "strategy-capability",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "GET",
+      "path_template": "/sapi/research/strategies/capabilities/{instrument_code}",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    },
+    {
+      "business_status": null,
+      "case_id": "strategy-preflight",
+      "detail_shape": null,
+      "http_status": 200,
+      "method": "POST",
+      "path_template": "/sapi/research/strategies/preflight",
+      "schema_caveat": null,
+      "status_declared_in_openapi": true
+    }
+  ]
+}

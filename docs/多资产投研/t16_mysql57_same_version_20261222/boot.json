@@ -1,0 +1,20 @@
+{
+  "pid": 18008,
+  "port": 8027,
+  "identity": {
+    "db": "t16_2777bea9e7_test",
+    "uuid": "39080aec-fdd4-11f1-9e4a-228ee69000ad",
+    "version": "5.7.44-log"
+  },
+  "lifespan": "on",
+  "columns_after_startup": 1176,
+  "agreement_columns": 0,
+  "usage_rows_before_soak": 11535,
+  "startup_callbacks": [
+    "startup_event",
+    "startup_workbench",
+    "startup_ai_tasks",
+    "observer"
+  ],
+  "keepalive_seconds": 10
+}

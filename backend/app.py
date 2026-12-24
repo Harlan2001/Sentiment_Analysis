@@ -18,7 +18,11 @@ from backend.integrations.feishu.repository import FeishuConnectionRepository
 from backend.repositories.ai_strategy_history_repository import AiStrategyHistoryRepository
 from backend.repositories.project_management_repository import ProjectManagementRepository
 from backend.repositories.user_memory_repository import UserMemoryRepository
-from backend.research.platform_readiness import feature_decision, route_feature
+from backend.research.platform_readiness import (
+    feature_decision,
+    operational_rejection,
+    route_feature,
+)
 from backend.routers.ai_strategy_generation import (
     router as ai_strategy_generation_router,
 )
@@ -39,6 +43,7 @@ from backend.routers.macro_data import router as macro_data_router
 from backend.routers.market_data import router as market_data_router
 from backend.routers.mcp_business import router as mcp_business_router
 from backend.routers.news import router as news_router
+from backend.routers.news_auto import router as news_auto_router
 from backend.routers.pipeline import router as pipeline_router
 from backend.routers.platform_readiness import router as platform_readiness_router
 from backend.routers.policy_documents import router as policy_documents_router
@@ -104,7 +109,7 @@ async def p8_operational_kill_switches(request: Request, call_next):
         if not decision.allowed:
             return JSONResponse(
                 status_code=503,
-                content={"detail": "；".join(decision.reasons), "business_status": decision.business_status},
+                content=operational_rejection(request.url.path, decision),
             )
     return await call_next(request)
 
@@ -118,6 +123,7 @@ app.include_router(ai_strategy_generation_router)
 app.include_router(macro_router)
 app.include_router(factors_router)
 app.include_router(news_router)
+app.include_router(news_auto_router)
 app.include_router(pipeline_router)
 app.include_router(market_data_router)
 app.include_router(platform_readiness_router)
@@ -225,3 +231,17 @@ async def shutdown_ai_tasks():
     from backend.task_execution.dispatcher import stop_dispatcher
 
     await stop_dispatcher(app)
+
+
+@app.on_event("startup")
+async def startup_news_auto():
+    from backend.analysis.news_auto_service import start_news_auto
+
+    await start_news_auto(app)
+
+
+@app.on_event("shutdown")
+async def shutdown_news_auto():
+    from backend.analysis.news_auto_service import stop_news_auto
+
+    await stop_news_auto(app)

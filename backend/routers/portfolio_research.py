@@ -20,7 +20,16 @@ from backend.portfolio.p6_contracts import (
 )
 from backend.portfolio.p6_risk import calculate_portfolio_risk
 from backend.portfolio.p6_scenario import run_scenario
+from backend.portfolio.source_risk import calculate_risk_from_sources
 from backend.repositories.portfolio_research_repository import PortfolioResearchRepository
+from backend.research.platform_readiness import FeatureDisabledError
+from backend.research.source_binding import (
+    ResearchSourceRequest,
+    SourceBindingError,
+    SourceReadUnavailable,
+    SourceResearchLoader,
+    SourceVersionConflict,
+)
 from backend.routers.workbench_helpers import raise_repository_error
 
 router = APIRouter(prefix=f"{API_PREFIX}/research/portfolios", tags=["portfolio-research"])
@@ -31,6 +40,7 @@ class RiskCalculationRequest(BaseModel):
     valuation_as_of: datetime
     risk_parameters: list[RiskParameterSnapshot] = Field(max_length=5000)
     parameter_snapshot_id: str = Field(min_length=1, max_length=128)
+    market_sources: dict[str, ResearchSourceRequest] | None = Field(default=None, min_length=1, max_length=32)
 
 
 class ScenarioRunRequest(BaseModel):
@@ -147,19 +157,42 @@ def calculate_risk(request: Request, portfolio_id: str, body: RiskCalculationReq
         if int(stored["portfolio"]["version"]) != body.portfolio_contract.portfolio.version:
             raise HTTPException(status_code=409, detail="portfolio version changed; refresh before calculation")
         canonical_contract = PortfolioPositionsContract.model_validate(stored)
-        response = calculate_portfolio_risk(
-            canonical_contract,
-            body.risk_parameters,
-            valuation_as_of=body.valuation_as_of,
-        )
+        if body.market_sources is None:
+            response = calculate_portfolio_risk(
+                canonical_contract, body.risk_parameters, valuation_as_of=body.valuation_as_of,
+            )
+            binding_headers = None
+        else:
+            expected = {str(p.id) for p in canonical_contract.positions}
+            if set(body.market_sources) != expected:
+                raise HTTPException(422, "行情绑定必须覆盖当前持仓，且不得引用其他持仓")
+            loader, cache, bindings = SourceResearchLoader(), {}, {}
+            for position_id, source in body.market_sources.items():
+                key = source.model_dump_json()
+                if key not in cache:
+                    cache[key] = loader.load(source, require_pin=True)
+                bindings[position_id] = cache[key]
+            response = calculate_risk_from_sources(
+                canonical_contract, body.risk_parameters, bindings,
+                valuation_as_of=body.valuation_as_of,
+            )
+            binding_headers = {key: data.header() for key, data in bindings.items()}
         run_id = repository.save_risk_run(
             request.state.username, portfolio_id, response, body.parameter_snapshot_id
         )
         payload = response.model_dump(mode="json")
         payload["run_id"] = run_id
+        if binding_headers is not None:
+            payload["source_bindings"] = binding_headers
         return ok(payload)
     except HTTPException:
         raise
+    except SourceVersionConflict as exc:
+        raise HTTPException(409, "行情版本发生变化，请重新核验") from exc
+    except SourceBindingError as exc:
+        raise HTTPException(422, "持仓或风险参数与行情版本不一致") from exc
+    except (FeatureDisabledError, SourceReadUnavailable) as exc:
+        raise HTTPException(503, "组合研究暂不可用") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

@@ -1,0 +1,26 @@
+{
+  "application": [
+    {
+      "InterfaceAlias": "AmneziaVPN",
+      "InterfaceIndex": 49,
+      "DestinationPrefix": null,
+      "NextHop": null,
+      "RouteMetric": null
+    },
+    {
+      "InterfaceAlias": "AmneziaVPN",
+      "InterfaceIndex": 49,
+      "DestinationPrefix": "0.0.0.0/0",
+      "NextHop": "0.0.0.0",
+      "RouteMetric": 0
+    }
+  ],
+  "database_exception": {
+    "InterfaceAlias": "WLAN",
+    "InterfaceIndex": 16,
+    "DestinationPrefix": "10.253.50.134/32",
+    "NextHop": "10.253.3.254",
+    "RouteMetric": 24178
+  },
+  "network_config_changed": false
+}
