@@ -80,7 +80,10 @@ def _market_sentiment_payload(
     keyword: str | None,
     source: str | None,
 ) -> dict[str, Any]:
-    counts = Counter(_direction(item.get("direction")) for item in news)
+    counts = Counter(
+        _direction(item["direction"]) if item.get("direction") is not None else "未形成方向"
+        for item in news
+    )
     total = len(news)
     analyzed = sum(
         1 for item in news if str(item.get("reason") or "").strip() not in {"", "待分析"}
@@ -91,7 +94,7 @@ def _market_sentiment_payload(
     elif score < -0.1:
         dominant = "利空"
     else:
-        dominant = "中性"
+        dominant = "中性" if counts["利多"] + counts["利空"] + counts["中性"] else "未形成方向"
 
     def representatives(direction: str) -> list[dict[str, Any]]:
         return [
@@ -122,6 +125,8 @@ def _market_sentiment_payload(
             "bullish_count": counts["利多"],
             "bearish_count": counts["利空"],
             "neutral_count": counts["中性"],
+            "unavailable_count": counts["未形成方向"],
+            "direction_scope": "cgb",
             "analyzed_count": analyzed,
             "analysis_coverage": round(analyzed / total, 4) if total else 0.0,
         },
@@ -135,19 +140,22 @@ def _market_sentiment_payload(
     }
 
 
-async def analyze_bond_sentiment(news_id: int, force_refresh: bool = False) -> dict[str, Any]:
-    current = _data(get_news_detail(news_id, model=None, include_all_models=False))
-    needs_analysis = str(current.get("reason") or "").strip() in {"", "待分析"}
-    refreshed = force_refresh or needs_analysis
-    if refreshed:
-        from backend.analysis.analyzer import process_single_news_analysis
+async def analyze_bond_sentiment(
+    news_id: int, force_refresh: bool = False, *, owner_username: str = "admin",
+) -> dict[str, Any]:
+    from backend.event_analysis.policy import news_eligible
+    from backend.event_analysis.service import enqueue_news_analysis
 
-        result = await process_single_news_analysis(
-            news_id, force_restart=force_refresh
+    current = _data(get_news_detail(news_id, model=None, include_all_models=False))
+    impacts = [i for i in current.get("asset_impacts", []) if not i.get("legacy_adapter")]
+    task = None
+    if news_eligible({"pub_time": current.get("publish_time")}) and (force_refresh or not impacts):
+        task = await asyncio.to_thread(
+            enqueue_news_analysis, news_id, owner_username, force=force_refresh,
         )
-        if not result.get("success"):
-            raise RuntimeError(result.get("message") or "新闻舆情分析失败")
-        current = _data(get_news_detail(news_id, model=None, include_all_models=False))
+    cgb = next((i for i in impacts if i["asset_scope"] == "cgb"), None)
+    projected = "direction_state" in current
+    legacy = str(current.get("reason") or "").strip() not in {"", "待分析"}
     return {
         "news_id": news_id,
         "title": current.get("title"),
@@ -155,12 +163,19 @@ async def analyze_bond_sentiment(news_id: int, force_refresh: bool = False) -> d
         "source": current.get("source"),
         "source_url": current.get("source_url"),
         "content": current.get("content"),
-        "direction": _direction(current.get("direction")),
-        "horizon": current.get("horizon"),
-        "reason": current.get("reason"),
-        "factors": current.get("factors") or [],
-        "model": current.get("model"),
-        "refreshed": refreshed,
+        "direction": current.get("direction") if projected else
+        (_direction(cgb["market_effect"]) if cgb.get("market_effect") else None)
+        if cgb else (_direction(current.get("direction")) if legacy else None),
+        "horizon": current.get("horizon") if projected else (cgb.get("horizon") if cgb else current.get("horizon")),
+        "reason": current.get("reason") if projected else (cgb.get("reason") if cgb else current.get("reason")),
+        "factors": current.get("research_factors") or current.get("factors") or [],
+        "direction_scope": "cgb",
+        "direction_state": current.get("direction_state"),
+        "model": cgb.get("model_name") if cgb else current.get("model"),
+        "refreshed": False,
+        "task": task,
+        "status": task["status"] if task else ("completed" if impacts else "not_analyzed"),
+        "asset_impacts": impacts,
         "data_as_of": current.get("publish_time"),
     }
 

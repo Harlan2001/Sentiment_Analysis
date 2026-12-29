@@ -11,6 +11,11 @@ import NewsAssetImpactSummary from './NewsAssetImpactSummary'
 import EventImpactDetail from './EventImpactDetail'
 import type { AssetScope } from '@/types'
 import NewsAnalysisProcessPanel from './NewsAnalysisProcess'
+import NewsResearchFactors from './NewsResearchFactors'
+import NewsSynthesisPanel, { synthesisNeedsPolling, usesMultiAssetPipeline } from './NewsSynthesisPanel'
+import ImportanceBadge from './ImportanceBadge'
+import ResearchFactorDetailPanel from './ResearchFactorDetailPanel'
+import { buildResearchUrl } from '../utils/researchContext'
 
 interface Props { newsId: number; onClose: () => void; onNewsClick: (newsId: number) => void; closeLabel?: string }
 
@@ -30,16 +35,25 @@ function formatDateTime(value?: string) {
 
 const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeLabel = '返回发现页' }) => {
   const [selectedAsset, setSelectedAsset] = useState<AssetScope | null>(null)
+  const [selectedFactor, setSelectedFactor] = useState<string | null>(null)
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedFactor) setSelectedFactor(null)
+        else onClose()
+      }
+    }
     document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
-  }, [onClose])
+  }, [onClose, selectedFactor])
+  useEffect(() => { setSelectedFactor(null) }, [newsId])
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ['news', 'detail', newsId],
     queryFn: () => fetchNewsById(newsId),
     staleTime: 0,
+    refetchInterval: query => ['queued', 'analyzing'].includes(query.state.data?.factor_analysis?.status ?? '') ||
+      synthesisNeedsPolling(query.state.data?.synthesis_analysis?.status) ? 3000 : false,
   })
 
   const { data: yieldData } = useQuery({
@@ -55,6 +69,11 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
   })
 
   const visibleYieldData = (yieldData?.data ?? []).slice(0, 10)
+
+  if (selectedFactor) return <ResearchFactorDetailPanel
+    factorId={selectedFactor} onClose={() => setSelectedFactor(null)}
+    onNavigateContext={(pathname, context) => window.location.assign(buildResearchUrl(pathname, context))}
+  />
 
   return (
     <div className="absolute inset-0 z-30 bg-[#0f131c] overflow-y-auto">
@@ -84,16 +103,33 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
             </div>
 
             <NewsAssetImpactSummary news={detail} onSelect={setSelectedAsset} />
+            <section className="rounded-xl border border-[#28344c] p-4" aria-label="新闻重要性">
+              <span className="mr-3 text-sm text-[#8b949e]">综合重要性</span>
+              <ImportanceBadge score={detail.importance_score} mode="static" scoreVersion={detail.score_version} scoreStatus={detail.score_status} />
+              <p className="mt-2 text-xs text-[#8b949e]">静态重要性分，推荐列表另按发布时间衰减；不表示预测概率。</p>
+              {detail.score_details && <details className="mt-3 text-xs text-[#8b949e]">
+                <summary>查看各资产组依据</summary>
+                {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && <p key={scope} className="mt-2">
+                  {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
+                </p>)}
+                <p className="mt-2">综合分取最高完整资产组，多模型一致性和旧回测先验不参与本版评分。</p>
+              </details>}
+            </section>
             {selectedAsset && <EventImpactDetail news={detail} asset={selectedAsset} onClose={() => setSelectedAsset(null)} />}
+            <NewsResearchFactors items={detail.research_factors} analysis={detail.factor_analysis}
+              onSelect={setSelectedFactor} />
 
-            <NewsAnalysisProcessPanel
+            {usesMultiAssetPipeline(detail.publish_time) ? <NewsSynthesisPanel
+              result={detail.multi_asset_synthesis} analysis={detail.synthesis_analysis}
+              factors={detail.research_factors} onSelectAsset={setSelectedAsset} onSelectFactor={setSelectedFactor}
+            /> : <NewsAnalysisProcessPanel
               reason={detail.reason}
               horizon={detail.horizon}
               process={detail.analysis_process}
-            />
+            />}
 
             {/* 关联因子与传导明细 */}
-            {detail.factors && detail.factors.length > 0 && (
+            {!usesMultiAssetPipeline(detail.publish_time) && detail.factors && detail.factors.length > 0 && (
               <div className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
                 <div className="mb-3 text-[11px] font-medium uppercase tracking-wide text-[#6b7280]">因子传导明细</div>
                 <p className="mb-4 text-[12px] leading-relaxed text-[#777]">以下因子展示这条新闻从政策或事件触发，经由经济变量变化，最终影响国债收益率的具体路径。</p>

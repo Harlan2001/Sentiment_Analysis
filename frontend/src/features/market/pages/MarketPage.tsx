@@ -9,10 +9,12 @@ import MarketSidePanel from '../components/MarketSidePanel'
 import NewsDetailPanel from '../components/NewsDetailPanel'
 import YieldDetailPanel from '../components/YieldDetailPanel'
 import FactorDetailPanel from '../components/FactorDetailPanel'
+import ResearchFactorDetailPanel from '../components/ResearchFactorDetailPanel'
+import { buildResearchUrl } from '../utils/researchContext'
 import '../components/market-research-view.css'
 
 type DetailView =
-  { type: 'news'; newsId: number } | { type: 'yield'; period: string } | { type: 'factor'; factorId: number } | null
+  { type: 'news'; newsId: number } | { type: 'yield'; period: string } | { type: 'factor'; factorId: number } | { type: 'researchFactor'; factorId: string } | null
 
 const REDIRECT_ASSETS = new Set(['cgb', 'credit', 'futures', 'ust'])
 
@@ -81,12 +83,14 @@ const MarketPage: React.FC = () => {
       <div className="market-workspace-body">
         <div className="market-discover-panel">
           <DiscoverNewsPanel
+            onResearchFactorClick={(factorId) => openDetail({ type: 'researchFactor', factorId })}
             onNewsClick={(newsId) => openDetail({ type: 'news', newsId })}
             onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
           />
         </div>
         <div className="market-side-panel">
           <MarketSidePanel
+            onResearchFactorClick={(factorId) => openDetail({ type: 'researchFactor', factorId })}
             onYieldClick={(period) => openDetail({ type: 'yield', period })}
             onFactorClick={(factorId) => openDetail({ type: 'factor', factorId })}
             onSummaryClick={() => navigate('/forecast')}
@@ -96,6 +100,10 @@ const MarketPage: React.FC = () => {
 
       {detailView && (
         <div className="tv-detail-layer">
+          {detailView.type === 'researchFactor' && <ResearchFactorDetailPanel
+            factorId={detailView.factorId} onClose={handleCloseDetail}
+            onNavigateContext={(path, context) => navigate(buildResearchUrl(path, context))}
+          />}
           {detailView.type === 'news' && (
             <NewsDetailPanel
               key={detailView.newsId}

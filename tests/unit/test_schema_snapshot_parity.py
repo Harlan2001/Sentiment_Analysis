@@ -62,3 +62,28 @@ def test_snapshot_removed_unused_legacy_tables():
 
     for table in ("news_vectors", "checkpoints", "workbench_users", "workbench_workspaces"):
         assert f"CREATE TABLE `{table}`" not in schema
+
+
+def test_p3_task_schema_and_impact_version_key_match_incremental_migration():
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    migration = (ROOT / "sql/043_p3_pipeline_tasks.sql").read_text(encoding="utf-8")
+    task = _table_ddl(schema, "research_factor_analysis_task")
+    assert task in migration.replace("CREATE TABLE IF NOT EXISTS", "CREATE TABLE")
+    for field in ("task_key", "p2_run_id", "context_sha256", "owner_username", "queued_at",
+                  "lease_token", "lease_expires_at", "active_run_id", "retry_count"):
+        assert f"`{field}`" in task
+    event = _table_ddl(schema, "research_factor_event")
+    index = next(line for line in event.splitlines() if "uk_research_factor_event_dedup" in line)
+    assert "`impact_assessment_id`" in index
+    assert "DROP TABLE" not in migration
+
+
+def test_synthesis_task_and_result_schema_matches_migration():
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    migration = (ROOT / "sql/044_event_synthesis_tasks.sql").read_text(encoding="utf-8")
+    ddl = _table_ddl(schema, "research_event_synthesis_task")
+    assert ddl in migration.replace("CREATE TABLE IF NOT EXISTS", "CREATE TABLE")
+    for field in ("p2_run_id", "p3_task_id", "result_json", "data_cutoff_at", "task_key",
+                  "lease_token", "lease_expires_at", "active_run_id", "retry_count"):
+        assert f"`{field}`" in ddl
+    assert "DROP TABLE" not in migration

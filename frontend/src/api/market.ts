@@ -236,6 +236,8 @@ export function fetchDiscoverNews(params: {
   days?: number;
   sort?: 'latest' | 'recommend';
   asset_scope?: 'cgb' | 'credit' | 'futures' | 'ust';
+  instrument_id?: string;
+  horizon?: string;
 }): Promise<DiscoverNewsResponse> {
   const sp = new URLSearchParams();
   if (params.page) sp.set('page', String(params.page));
@@ -245,12 +247,22 @@ export function fetchDiscoverNews(params: {
   if (params.days) sp.set('days', String(params.days));
   if (params.sort) sp.set('sort', params.sort);
   if (params.asset_scope) sp.set('asset_scope', params.asset_scope);
+  if (params.instrument_id) sp.set('instrument_id', params.instrument_id);
+  if (params.horizon) sp.set('horizon', params.horizon);
   return request<DiscoverNewsResponse>(`${BASE}/discover/news?${sp}`);
 }
 
 /** 推荐排行榜四榜合一（后端进程内 TTL 120s）。 */
-export function fetchRecommendRankings(days = 7): Promise<RecommendRankingsResponse> {
-  return request<RecommendRankingsResponse>(`${BASE}/discover/recommend-rankings?days=${days}`)
+export interface RankingOptions {
+  asset_scope?: 'cgb' | 'credit' | 'futures' | 'ust'
+  instrument_id?: string
+  horizon?: string
+}
+
+export function fetchRecommendRankings(days = 7, options: RankingOptions = {}): Promise<RecommendRankingsResponse> {
+  const params = new URLSearchParams({ days: String(days) })
+  for (const [key, value] of Object.entries(options)) if (value) params.set(key, value)
+  return request<RecommendRankingsResponse>(`${BASE}/discover/recommend-rankings?${params}`)
 }
 
 export function fetchMarketPanel(): Promise<MarketPanelResponse> {

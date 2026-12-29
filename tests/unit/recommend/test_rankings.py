@@ -1,116 +1,59 @@
-"""排行榜编排单测（S3-3）：假 repository 注入，守塑形/脱敏/方向归一/空榜。"""
+"""Ranking aggregation on one validated window, not legacy best-model rows."""
 
-from __future__ import annotations
-
-from datetime import datetime
-from decimal import Decimal
+from copy import deepcopy
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 from backend.recommend.rankings import build_rankings
 
 
-class FakeImportanceRepository:
-    """按入参记录调用并返回预置行，行结构对齐 DictCursor。"""
-
-    def __init__(self, *, top=None, positive=None, negative=None, factors=None, categories=None):
-        self._top = top or []
-        self._positive = positive or []
-        self._negative = negative or []
-        self._factors = factors or []
-        self._categories = categories or []
-        self.calls: list[tuple] = []
-
-    def top_news(self, days, limit=10, direction=None):
-        self.calls.append(("top_news", days, limit, direction))
-        if direction == "positive":
-            return self._positive
-        if direction == "negative":
-            return self._negative
-        return self._top
-
-    def hot_factors(self, days, limit=10):
-        self.calls.append(("hot_factors", days, limit))
-        return self._factors
-
-    def category_distribution(self, days):
-        self.calls.append(("category_distribution", days))
-        return self._categories
+def news(nid=1, score=80, direction="positive"):
+    return {"id": nid, "title": "测试政策", "pub_time": "2026-12-20 10:00:00", "source": "wallstreetcn",
+            "importance_score": score, "final_score": score, "top_category": "POLICY",
+            "score_status": "completed" if score is not None else "pending", "score_version": "multi_asset_v2",
+            "asset_directions": {s: {"direction": direction, "state": "identified"}
+                                 for s in ("cgb", "credit", "futures", "ust")},
+            "related_assets": ["cgb", "ust"], "research_factors": [{"factor_id": 9, "factor_ref": "r-9",
+              "name": "测试因子", "category": "POLICY", "asset_scope": "cgb"}]}
 
 
-def _news_row(**overrides):
-    row = {
-        "id": 1,
-        "title": "央行降准释放长期流动性",
-        "pub_time": datetime(2026, 11, 6, 9, 30, 0),
-        "source": "wallstreetcn",
-        "importance_score": Decimal("81.2500"),
-        "final_score": Decimal("70.1234"),
-        "best_direction": "利多",
-        "top_category": "POLICY",
-    }
-    row.update(overrides)
-    return row
+def test_four_boards_mask_sources_and_do_not_invent_global_direction():
+    reader = SimpleNamespace(news_window=Mock(return_value=[news(1), news(2, 70, "negative")]))
+    data = build_rankings(7, repository=reader)
+    assert reader.news_window.call_count == 1
+    assert data["top_news"][0]["source_name"] == "数据源1"
+    assert data["top_news"][0]["direction"] is None
+    assert "wallstreetcn" not in str(data["top_news"])
+    assert data["direction_board_asset_scope"] == "cgb"
+    assert data["direction_boards"]["ust"]["negative"][0]["id"] == 2
+    factor = data["hot_factors"][0]
+    assert factor["factor_ref"] == "r-9" and factor["news_count"] == 2 and factor["hit_rate"] is None
+    assert data["category_distribution"] == [{"category": "POLICY", "news_count": 2, "share": 1.0}]
 
 
-class TestBuildRankings:
-    def test_full_payload_shapes_and_masks_source(self):
-        repo = FakeImportanceRepository(
-            top=[_news_row()],
-            positive=[_news_row(id=2, best_direction="bullish")],
-            negative=[_news_row(id=3, source="yicai", best_direction="利空", final_score=Decimal("60.0000"))],
-            factors=[{
-                "id": 9, "name": "降准因子", "category": "POLICY",
-                "news_count": 7, "hit_rate": Decimal("0.6200"),
-            }],
-            categories=[{"category": "POLICY", "news_count": 12, "share": 0.6}],
-        )
+def test_limits_are_display_limits_and_pending_scores_do_not_occupy_top_news():
+    items = [news(i, 100 - i) for i in range(1, 22)] + [news(99, None)]
+    data = build_rankings(30, repository=SimpleNamespace(news_window=lambda **kwargs: items))
+    assert len(data["top_news"]) == 10
+    assert len(data["direction_board"]["positive"]) == 5
+    assert data["hot_factors"][0]["news_count"] == 22
 
-        payload = build_rankings(7, repository=repo)
 
-        assert payload["days"] == 7
-        top = payload["top_news"][0]
-        assert top["source_name"] == "数据源1"  # 脱敏，不得出现 wallstreetcn
-        assert "wallstreetcn" not in str(top)
-        assert top["direction"] == "positive"  # 中文方向词归一
-        assert top["importance_score"] == 81.25
-        assert top["final_score"] == 70.1234
-        assert top["pub_time"] == "2026-11-06 09:30:00"
-        assert top["top_category"] == "POLICY"
+def test_mixed_is_not_neutral_or_a_directional_vote_and_asset_filter_is_explicit():
+    item = news()
+    item["asset_directions"]["ust"] = {"direction": None, "state": "mixed"}
+    reader = SimpleNamespace(news_window=Mock(return_value=[item]))
+    data = build_rankings(7, repository=reader, asset_scope="ust", instrument_id="10Y", horizon="short")
+    assert not data["direction_board"]["positive"] and not data["direction_board"]["negative"]
+    assert data["top_news"][0]["direction_asset_scope"] == "ust"
+    assert data["hot_factors"] == []
+    assert reader.news_window.call_args.kwargs["instrument_id"] == "10Y"
 
-        assert payload["direction_board"]["positive"][0]["direction"] == "positive"
-        neg = payload["direction_board"]["negative"][0]
-        assert neg["direction"] == "negative"
-        assert neg["source_name"] == "数据源2"
 
-        factor = payload["hot_factors"][0]
-        assert factor == {"id": 9, "name": "降准因子", "category": "POLICY",
-                          "news_count": 7, "hit_rate": 0.62}
-        assert payload["category_distribution"][0]["category"] == "POLICY"
-
-    def test_direction_board_queries_each_side_with_limit_five(self):
-        repo = FakeImportanceRepository()
-        build_rankings(7, repository=repo)
-        directional = [c for c in repo.calls if c[0] == "top_news" and c[3] is not None]
-        assert ("top_news", 7, 5, "positive") in directional
-        assert ("top_news", 7, 5, "negative") in directional
-
-    def test_empty_boards_are_lists_not_errors(self):
-        payload = build_rankings(7, repository=FakeImportanceRepository())
-        assert payload == {
-            "days": 7,
-            "top_news": [],
-            "hot_factors": [],
-            "direction_board": {"positive": [], "negative": []},
-            "category_distribution": [],
-        }
-
-    def test_unknown_direction_and_missing_hits_become_none(self):
-        repo = FakeImportanceRepository(top=[
-            _news_row(id=4, best_direction="看不懂", final_score=None),
-        ], factors=[{
-            "id": 10, "name": "无回测因子", "category": "SENTIMENT",
-            "news_count": 1, "hit_rate": None,
-        }])
-        payload = build_rankings(30, repository=repo)
-        assert payload["top_news"][0]["direction"] is None
-        assert payload["top_news"][0]["final_score"] is None
-        assert payload["hot_factors"][0]["hit_rate"] is None
+def test_empty_boards_are_lists_and_each_factor_counts_once_per_news():
+    empty = build_rankings(7, repository=SimpleNamespace(news_window=lambda **kwargs: []))
+    assert empty["top_news"] == empty["hot_factors"] == []
+    item = news()
+    item["research_factors"].append(deepcopy(item["research_factors"][0]))
+    data = build_rankings(7, repository=SimpleNamespace(news_window=lambda **kwargs: [item]))
+    assert data["hot_factors"][0]["news_count"] == 1

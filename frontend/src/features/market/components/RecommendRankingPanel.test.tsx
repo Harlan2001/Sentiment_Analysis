@@ -35,6 +35,24 @@ beforeEach(() => {
 })
 
 describe('RecommendRankingPanel', () => {
+  it('按资产查询，新因子引用打开研究详情而不是同号旧因子', async () => {
+    let receivedScope: string | null = null
+    server.use(http.get(`${API_PREFIX}/discover/recommend-rankings`, ({ request }) => {
+      receivedScope = new URL(request.url).searchParams.get('asset_scope')
+      return HttpResponse.json({ data: { ...emptyRankings(), hot_factors: [
+        { id: 55, factor_ref: 'r-55', origin: 'research', name: '研究因子', category: 'POLICY', news_count: 2, hit_rate: null },
+      ] } })
+    }))
+    const oldClick = vi.fn()
+    const researchClick = vi.fn()
+    renderWithProviders(<RecommendRankingPanel days={7} assetScope="ust" onNewsClick={noop} onFactorClick={oldClick} onResearchFactorClick={researchClick} />)
+    await userEvent.click(screen.getByRole('button', { name: '因子榜' }))
+    await userEvent.click(await screen.findByRole('button', { name: /研究因子/ }))
+    expect(receivedScope).toBe('ust')
+    expect(researchClick).toHaveBeenCalledWith('r-55')
+    expect(oldClick).not.toHaveBeenCalled()
+  })
+
   it('渲染新闻榜并把点击透传给 onNewsClick', async () => {
     mockRankings({
       ...emptyRankings(),

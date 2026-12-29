@@ -14,6 +14,7 @@ from backend.common.llm_call import llm_chat
 from backend.common.llm_json import extract_json
 from backend.config.config import get_analysis_model_info, get_default_analysis_model_name
 from backend.event_analysis.contracts import ASSET_SCOPES, AssetImpact, NormalizedEvent
+from backend.event_analysis.policy import NEWS_START, local_datetime, local_now, news_eligible
 from backend.event_analysis.prompts import (
     ASSET_PROMPT_VERSIONS,
     PROMPT_BATCH_VERSION,
@@ -126,6 +127,9 @@ def run_event_analysis(
     news = repo.get_news(int(task["news_id"]))
     if not news:
         raise RuntimeError("待分析新闻不存在")
+    if not news_eligible(news) or not str(news.get("content") or "").strip():
+        repo.skip_task(task_id, lease_token, run_id, "不在2026-11-22起的分析范围或正文为空")
+        return
     model_name = str(task.get("requested_model") or get_default_analysis_model_name())
     provider_model = _provider_model(model_name)
 
@@ -254,6 +258,9 @@ def run_event_analysis(
         run_id=run_id,
         **({"task_status": "failed"} if failure else {}),
     )
+    from backend.task_execution.dispatcher import wake_dispatcher
+
+    wake_dispatcher()
     if failure:
         raise EventAnalysisFailed("资产分析失败；已保留成功资产与失败状态，批次停止")
 
@@ -263,30 +270,149 @@ def enqueue_news_analysis(
     owner_username: str,
     *,
     model_name: str | None = None,
+    force: bool = False,
+    repository: EventAnalysisRepository | None = None,
+    submission_run_id: int | None = None,
 ) -> dict[str, Any]:
     """幂等创建领域任务并进入统一持久化队列。"""
     from backend.task_execution.dispatcher import wake_dispatcher
-    from backend.task_execution.queue import AITaskQueue
-
-    repo = EventAnalysisRepository.from_environment()
-    if not repo.get_news(news_id):
+    repo = repository or EventAnalysisRepository.from_environment()
+    news = repo.get_news(news_id)
+    if not news:
         raise LookupError("新闻不存在")
-    task = repo.ensure_task(
-        news_id,
-        owner_username,
-        requested_model=model_name or get_default_analysis_model_name(),
-        prompt_version=PROMPT_BATCH_VERSION,
+    if not news_eligible(news) or not str(news.get("content") or "").strip():
+        return {"news_id": news_id, "status": "skipped", "enqueued": False,
+                "reason": "不在2026-11-22起的分析范围或正文为空"}
+    model = model_name or get_default_analysis_model_name()
+    _require_model(model)
+    task = repo.enqueue_news_task(
+        news_id, owner_username, model, PROMPT_BATCH_VERSION,
+        force=force, submission_run_id=submission_run_id,
     )
-    status = str(task.get("status"))
-    if status in {"queued", "analyzing"}:
-        return task
-    queued = AITaskQueue.from_environment().enqueue(
-        "event_analysis",
-        int(task["id"]),
-        allowed_statuses=("draft", "failed", "completed"),
-        requested_model=model_name or get_default_analysis_model_name(),
-    )
-    if queued:
+    if task["enqueued"]:
         wake_dispatcher()
-        task["status"] = "queued"
     return task
+
+
+def _require_model(model: str) -> None:
+    from backend.config.config import ANALYSIS_MODEL_REGISTRY
+
+    if not ANALYSIS_MODEL_REGISTRY.get(model, {}).get("enabled"):
+        raise ValueError("请选择已启用的登记模型")
+
+
+def submit_news_analysis_pipeline(
+    *, idempotency_key: str, owner_username: str, mode: str = "model_missing",
+    model_name: str | None = None, news_ids: list[int] | None = None,
+    start_time: str | None = None, end_time: str | None = None,
+    batch_size: int = 20, dry_run: bool = False, resume: bool = False,
+    repository: EventAnalysisRepository | None = None,
+) -> dict[str, Any]:
+    """Page through all eligible news and submit P2; no total-count or cost limit."""
+    from backend.task_execution.queue import TaskConflictError
+
+    repo = repository or EventAnalysisRepository.from_environment()
+    model = model_name or get_default_analysis_model_name()
+    _require_model(model)
+    if mode not in {"model_missing", "force_rerun"} or batch_size <= 0:
+        raise ValueError("mode 无效或 batch_size 不是正数")
+    if not idempotency_key.strip() or len(idempotency_key) > 200:
+        raise ValueError("须提供1..200字符的幂等键")
+    start = max(local_datetime(start_time), NEWS_START) if start_time else NEWS_START
+    requested = {
+        "owner_username": owner_username, "model_name": model, "mode": mode,
+        "news_ids": sorted(set(news_ids)) if news_ids is not None else None,
+        "start_time": start.isoformat(),
+        "end_time": local_datetime(end_time).isoformat() if end_time else None,
+    }
+
+    def process(policy, state, conn=None, run_id=None):
+        while rows := repo.pipeline_news(policy, state["cursor"], batch_size):
+            for row in rows:
+                if row.get("status") == "completed" and mode != "force_rerun":
+                    p3 = repo.submit_factors_for_news(row["news_id"], dry_run=dry_run)
+                    state["p3_queued_count"] += int(p3["enqueued"])
+                    state["p3_eligible_count"] += int(p3.get("would_enqueue", False))
+                    synthesis = p3.get("synthesis", {})
+                    state["synthesis_queued_count"] += int(synthesis.get("enqueued", False))
+                    state["synthesis_eligible_count"] += int(synthesis.get("would_enqueue", False))
+                    if synthesis.get("status") == "completed":
+                        from backend.recommend.scoring import score_completed_synthesis
+
+                        scores = score_completed_synthesis(synthesis["id"], dry_run=dry_run)
+                        for name in ("written", "unchanged", "pending", "failed", "eligible"):
+                            state["score_" + name] += scores[name]
+                can_submit = bool(str(row.get("title") or "").strip()) and bool(
+                    str(row.get("content") or "").strip()
+                )
+                if mode != "force_rerun" and row.get("status") not in {None, "draft"}:
+                    can_submit = False
+                if dry_run:
+                    state["selected"].append({
+                        "news_id": row["news_id"], "pub_time": row["pub_time"],
+                        "decision": "enqueue" if can_submit else "skip",
+                    })
+                    state["eligible_count"] += int(can_submit)
+                elif can_submit:
+                    try:
+                        task = enqueue_news_analysis(
+                            row["news_id"], owner_username, model_name=model,
+                            force=mode == "force_rerun", repository=repo,
+                            submission_run_id=run_id,
+                        )
+                        state["queued_count"] += int(task["enqueued"])
+                        state["skipped_count"] += int(not task["enqueued"])
+                    except LookupError:
+                        state["skipped_count"] += 1
+                else:
+                    state["skipped_count"] += 1
+                state["selected_count"] += 1
+                state["cursor"] = {"pub_time": row["pub_time"], "news_id": row["news_id"]}
+                if not dry_run:
+                    repo.save_submission(conn, run_id, state)
+        return state
+
+    state = {"selected_count": 0, "queued_count": 0, "skipped_count": 0, "cursor": None,
+             "p3_queued_count": 0, "p3_eligible_count": 0,
+             "synthesis_queued_count": 0, "synthesis_eligible_count": 0}
+    state.update({"score_" + name: 0 for name in ("written", "unchanged", "pending", "failed", "eligible")})
+    if dry_run:
+        policy = {**requested, "end_time": requested["end_time"] or local_now().isoformat()}
+        if local_datetime(policy["end_time"]) < start:
+            raise ValueError("截止时间早于分析起点")
+        state.update(selected=[], eligible_count=0)
+        return {**process(policy, state), "status": "dry_run", "dry_run": True,
+                "policy": policy, "writes": 0, "llm_requests": 0}
+    with repo.pipeline_submission(idempotency_key) as (conn, previous):
+        if previous:
+            policy = previous["payload_json"]
+            if policy["request"] != requested:
+                raise TaskConflictError("同一幂等键的模型、范围或模式不同")
+            state = previous["result_json"] or state
+            state.setdefault("p3_queued_count", 0)
+            state.setdefault("p3_eligible_count", 0)
+            state.setdefault("synthesis_queued_count", 0)
+            state.setdefault("synthesis_eligible_count", 0)
+            for name in ("written", "unchanged", "pending", "failed", "eligible"):
+                state.setdefault("score_" + name, 0)
+            run_id = previous["id"]
+            if previous["status"] == "completed":
+                return {**state, "status": "submitted", "dry_run": False,
+                        "run_id": run_id, "replayed": True}
+            if not resume:
+                raise TaskConflictError("已有提交断点，请使用原幂等键并设置 resume=true")
+        else:
+            if resume:
+                raise ValueError("恢复键不存在")
+            policy = {**requested, "end_time": requested["end_time"] or local_now().isoformat(),
+                      "request": requested}
+            if local_datetime(policy["end_time"]) < start:
+                raise ValueError("截止时间早于分析起点")
+            run_id = repo.start_submission(conn, idempotency_key, policy)
+        try:
+            process(policy, state, conn, run_id)
+        except Exception:
+            repo.save_submission(conn, run_id, state, status="paused")
+            raise
+        repo.save_submission(conn, run_id, state, status="completed")
+        return {**state, "status": "submitted", "dry_run": False, "run_id": run_id}

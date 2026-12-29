@@ -6,7 +6,7 @@
 
 行为:
     - POST /v1/chat/completions (OpenAI 兼容):
-        * stream=false  返回固定「利多分析」JSON(OpenAI chat.completion 形状)
+        * stream=false  按真实 P2/P3/综合契约返回标记的确定性测试 JSON
         * stream=true   返回 SSE 增量(逐 delta 完成一次对话回复)
     - GET  /health  存活探针
 
@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -67,6 +68,53 @@ def _analysis_payload(messages: list[dict]) -> dict:
         for message in messages
         if message.get("role") == "user"
     )
+    system = "\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "system")
+    if "规范化为一个公共事件" in prompt:
+        title = re.search(r"^标题：(.*)$", prompt, re.MULTILINE).group(1)
+        return {"canonical_title": title, "family_title": title, "event_type": "policy",
+                "fact_state": "fact", "summary": "明确标记的模拟政策证据，不是真实研判",
+                "event_time": None, "event_time_precision": "unknown", "is_material_update": False}
+    if '输出 {"impacts": [...]}' in prompt:
+        evidence = "E" + re.search(r"证据：E(\d+)", prompt).group(1)
+        scope = next(scope for scope, marker in {
+            "cgb": "独立分析中国国债收益率", "credit": "独立分析证据支持的中国信用债",
+            "futures": "独立分析中国国债期货价格", "ust": "独立分析美债收益率",
+        }.items() if marker in system)
+        instruments = {"cgb": ["10Y"], "credit": ["ALL"], "futures": ["T"],
+                       "ust": ["2Y", "5Y", "10Y", "30Y"]}[scope]
+        return {"impacts": [{
+            "instrument_id": instrument, "target_metric": {"cgb": "yield", "credit": "credit_spread",
+                "futures": "futures_price", "ust": "yield"}[scope],
+            "target_direction": "up" if scope == "futures" else "down", "market_effect": "bullish",
+            "analysis_state": "impact_identified", "horizon": "short", "strength": 0.6,
+            "confidence": 0.7, "reason": "模拟证据支持政策传导（仅供测试）",
+            "transmission_path": ["模拟政策", "模拟流动性传导"], "invalidations": ["模拟前提失效"],
+            "decomposition": {}, "evidence_refs": [evidence],
+        } for instrument in instruments]}
+    if "你是固定收益研究因子分析器" in system or "P2" in system:
+        try:
+            data = json.loads(prompt)
+        except json.JSONDecodeError:
+            data = {}
+        if "approved_applications" in data:
+            return {"overall_summary": "模拟事件的多资产政策传导，不是真实投资判断",
+                    "assessments": [{"impact_id": i["id"], "reason": "根据模拟证据归纳传导逻辑",
+                        "dominant_logic": "模拟政策传导", "information_gaps": [],
+                        "evidence_ids": i["evidence_ids"], "application_ids": [a["application_id"]
+                            for a in data["approved_applications"] if a["impact_id"] == i["id"]]}
+                        for i in data["impacts"]], "cross_asset_notes": []}
+        if "proposals" in data:
+            return {"reviews": [{"candidate_key": f["key"], "impact_id": a["impact_id"],
+                "outcome": "approved", "reason": "独立核对模拟证据", "evidence_ids": a["evidence_ids"]}
+                for f in data["proposals"] for a in f["applications"]]}
+        if {"event", "evidence", "impacts"} <= data.keys():
+            applications = [{k: i[k] for k in ("asset_scope", "instrument_id", "target_metric",
+                "horizon", "target_direction", "evidence_ids")} | {"impact_id": i["id"]}
+                for i in data["impacts"] if i["analysis_state"] == "impact_identified"
+                and i["target_direction"] in {"up", "down"}]
+            return {"factors": [{"key": "F1", "namespace": "public", "category": "POLICY",
+                "raw_factor_label": data["event"]["canonical_title"][:70] + "政策传导",
+                "applications": applications}] if applications else []}
     if "【阶段2：因子匹配与传导】" in prompt:
         return FIXED_FACTOR_LINKING
     if "【阶段3：方向与冲突汇总】" in prompt:

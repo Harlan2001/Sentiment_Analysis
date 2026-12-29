@@ -87,7 +87,7 @@ const NewsFeedCardInner: React.FC<CardInnerProps> = ({ item, variant = 'latest',
         {item.source_name && (
           <span className="news-card-source"><SourceIcon />{item.source_name}</span>
         )}
-        <DirectionBadge direction={item.direction} />
+        <DirectionBadge direction={item.direction} state={item.direction_state} scope={item.direction_asset_scope} />
       </div>
 
       <div className="news-card-body">
@@ -120,7 +120,7 @@ const NewsFeedCardInner: React.FC<CardInnerProps> = ({ item, variant = 'latest',
       </div>
 
       <div className="news-card-footer">
-        <FactorChips factors={item.factors ?? []} />
+        <FactorChips factors={item.research_factors?.map(f => ({ id: f.factor_id, name: f.name, factor_ref: f.factor_ref })) ?? item.factors ?? []} />
         <div className="news-card-aside">
           <button
             type="button"
@@ -130,9 +130,9 @@ const NewsFeedCardInner: React.FC<CardInnerProps> = ({ item, variant = 'latest',
           >
             问 AI
           </button>
-          {variant === 'recommend' && item.final_score != null && (
+          {variant === 'recommend' && (
             <span className="news-card-score">
-              <span>推荐</span><ImportanceBadge score={item.final_score} mode="decayed" />
+              <span>推荐</span><ImportanceBadge score={item.final_score} mode="decayed" scoreStatus={item.score_status} />
             </span>
           )}
           {item.pub_time && <time className="news-card-time" dateTime={item.pub_time}>{fmtTime(item.pub_time)}</time>}

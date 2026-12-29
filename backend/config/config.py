@@ -212,6 +212,13 @@ def mask_news_source(source_key: str) -> str:
 # 设计说明：静态重要性分 I_news（0-100）预计算落 news_importance_score，
 # 读时再叠加时间衰减 final = I * EXP(-lambda * age_days)。调参只改本处。
 RECOMMEND_SCORE_VERSION = "v1"
+MULTI_ASSET_SCORE_VERSION = "multi_asset_v2"
+MULTI_ASSET_IMPORTANCE_WEIGHTS = {
+    name: weight / 0.74 for name, weight in {
+        "direction": 0.18, "horizon": 0.08, "category": 0.20,
+        "nfactor": 0.10, "rich": 0.08, "policy": 0.07, "source": 0.03,
+    }.items()
+}
 RECOMMEND_DECAY_LAMBDA = 0.08  # 半衰期约 8.7 天，适配 7-30 天推荐窗口
 RECOMMEND_WINDOW_DAYS = 7  # 推荐流默认窗口
 RECOMMEND_MAX_WINDOW_DAYS = 30  # 推荐流窗口硬上限

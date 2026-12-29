@@ -27,11 +27,13 @@ export function ReturnsCalendarPane({
   onDateChange,
   onOpenNews,
   onOpenFactor,
+  onOpenResearchFactor,
 }: {
   initialDate?: string
   onDateChange?: (date: string) => void
   onOpenNews: (newsId: number) => void
   onOpenFactor?: (factorId: number) => void
+  onOpenResearchFactor?: (factorRef: string) => void
 }) {
   const today = useMemo(() => dateKey(new Date()), [])
   const [cursor, setCursor] = useState(() => monthStartFromDate(initialDate))
@@ -97,7 +99,7 @@ export function ReturnsCalendarPane({
         return dir !== 'positive' && dir !== 'negative'
       })
 
-  const groupLabels: [string, string, string] = aligned ? ['同向', '反向', '中性'] : ['利多', '利空', '中性']
+  const groupLabels: [string, string, string] = aligned ? ['同向', '反向', '中性/未对齐'] : ['利多', '利空', '中性/未形成方向']
   const visibleNews =
     alignFilter === 'group1'
       ? group1
@@ -266,10 +268,10 @@ export function ReturnsCalendarPane({
                     <span>当日活跃因子：</span>
                     {activeDaySummary!.active_factors.slice(0, 5).map((f) => (
                       <button
-                        key={f.id}
+                        key={f.factor_ref ?? f.id}
                         type="button"
                         className="tv-cal-factor-tag"
-                        onClick={() => onOpenFactor?.(f.id)}
+                        onClick={() => f.factor_ref ? onOpenResearchFactor?.(f.factor_ref) : onOpenFactor?.(f.id)}
                       >
                         {f.name} ({f.news_count})
                       </button>
@@ -319,12 +321,12 @@ export function ReturnsCalendarPane({
                             ? '同向'
                             : item.market_alignment === 'opposing'
                               ? '反向'
-                              : '中性'
+                              : item.market_alignment === 'neutral' ? '中性' : '未对齐'
                           : normalizeCalendarDirection(item.direction) === 'positive'
                             ? '利多'
                             : normalizeCalendarDirection(item.direction) === 'negative'
                               ? '利空'
-                              : '中性'
+                              : normalizeCalendarDirection(item.direction) === 'neutral' ? '中性' : '未形成方向'
                         return (
                           <li key={item.id}>
                             <button type="button" onClick={() => onOpenNews(item.id)} title={item.reason || item.title}>

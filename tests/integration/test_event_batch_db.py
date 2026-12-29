@@ -190,6 +190,12 @@ def p2_fixture(mysql_conn, test_db_name, monkeypatch):
             )
             events = [r[0] for r in cur.fetchall()]
             cur.execute(
+                f"DELETE FROM research_event_synthesis_task WHERE news_id IN ({slots})", tuple(ids)
+            )
+            cur.execute(
+                f"DELETE FROM research_factor_analysis_task WHERE news_id IN ({slots})", tuple(ids)
+            )
+            cur.execute(
                 f"DELETE FROM research_event_analysis_task WHERE news_id IN ({slots})", tuple(ids)
             )
             for event in events:

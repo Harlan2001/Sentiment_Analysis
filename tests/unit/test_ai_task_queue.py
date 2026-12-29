@@ -119,7 +119,7 @@ def test_recovery_only_selects_running_with_proven_expired_lease():
     queue = FakeQueue(FakeConnection(cursor))
     assert queue.recover_interrupted() == 0
     selects = [sql for sql, _ in cursor.calls if sql.startswith("SELECT id, active_run_id")]
-    assert len(selects) == 5
+    assert len(selects) == 7
     assert all("lease_token IS NOT NULL AND lease_expires_at <= NOW(6)" in sql for sql in selects)
     assert all("LIMIT %s FOR UPDATE" in sql for sql in selects)
     assert not any("SET status = 'queued'" in sql for sql, _ in cursor.calls)

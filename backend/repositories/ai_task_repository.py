@@ -10,6 +10,8 @@ from backend.repositories.base import BaseRepository, serialize_row
 from backend.task_execution.queue import AITaskQueue
 
 TASK_TYPES = (
+    "event_synthesis",
+    "factor_analysis",
     "event_analysis",
     "research_report",
     "policy_document",
@@ -29,11 +31,45 @@ SELECT CONVERT(CAST(t.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS d
        CONVERT('新闻事件分析' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source,
        CONVERT(t.status USING utf8mb4) COLLATE utf8mb4_unicode_ci AS domain_status,
        CONVERT(CASE WHEN t.status='queued' THEN 'queued' WHEN t.status='analyzing' THEN 'running'
-            WHEN t.status='completed' THEN 'succeeded' WHEN t.status='failed' THEN 'failed' ELSE 'pending' END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS status,
+            WHEN t.status IN ('completed','skipped') THEN 'succeeded' WHEN t.status='failed' THEN 'failed' ELSE 'pending' END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS status,
        CONVERT(t.stage USING utf8mb4) COLLATE utf8mb4_unicode_ci AS stage,
        CONVERT(t.error_message USING utf8mb4) COLLATE utf8mb4_unicode_ci AS error_message,
-       t.retry_count, DATE(COALESCE(n.pub_time,t.created_at)), t.created_at, t.updated_at
+       t.retry_count, DATE(COALESCE(n.pub_time,t.created_at)) AS task_date, t.created_at, t.updated_at
   FROM research_event_analysis_task t JOIN news n ON n.id=t.news_id
+ WHERE t.owner_username = %s
+UNION ALL
+SELECT CONVERT(CAST(t.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('factor_analysis' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.owner_username USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(n.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('多资产因子提取、独立审核及关联发布' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('因子研究' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('P2事件影响' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.status USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(CASE WHEN t.status='queued' THEN 'queued' WHEN t.status='analyzing' THEN 'running'
+            WHEN t.status IN ('completed','skipped') THEN 'succeeded'
+            WHEN t.status='failed' THEN 'failed' ELSE 'pending' END USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.stage USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.error_message USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       t.retry_count, DATE(n.pub_time), t.created_at, t.updated_at
+  FROM research_factor_analysis_task t JOIN news n ON n.id=t.news_id
+ WHERE t.owner_username = %s
+UNION ALL
+SELECT CONVERT(CAST(t.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('event_synthesis' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.owner_username USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(n.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('归纳 P2 影响及已审核 P3 因子的主导逻辑、证据和分歧' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('综合研判' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT('P2/P3 当前结果' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.status USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(CASE WHEN t.status='queued' THEN 'queued' WHEN t.status='analyzing' THEN 'running'
+            WHEN t.status IN ('completed','skipped') THEN 'succeeded'
+            WHEN t.status='failed' THEN 'failed' ELSE 'pending' END USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.stage USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       CONVERT(t.error_message USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+       t.retry_count, DATE(n.pub_time), t.created_at, t.updated_at
+  FROM research_event_synthesis_task t JOIN news n ON n.id=t.news_id
  WHERE t.owner_username = %s
 UNION ALL
 SELECT CONVERT(CAST(id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS domain_id,
@@ -126,10 +162,15 @@ _STATUS_LABELS = {
     "pending_confirmation": "待确认",
 }
 _STAGE_LABELS = {
+    "skipped": "已跳过",
     "queued": "排队等待",
     "loading": "读取输入",
     "analyzing": "AI 分析中",
     "normalizing": "规范化公共事件",
+    "factor_extract": "提取驱动因子",
+    "factor_review": "独立审核应用",
+    "factor_publish": "发布因子关联",
+    "synthesizing": "归纳综合研判",
     "analyzing_cgb": "分析中国国债影响",
     "analyzing_credit": "分析信用债影响",
     "analyzing_futures": "分析国债期货影响",
@@ -145,7 +186,7 @@ _STAGE_LABELS = {
 
 
 def _result_url(task_type: str, domain_id: str) -> str:
-    if task_type == "event_analysis":
+    if task_type in {"event_analysis", "factor_analysis", "event_synthesis"}:
         return "/market"
     if task_type == "research_report":
         return f"/computer/reports/library?reportId={domain_id}"
@@ -172,7 +213,9 @@ def _normalize(row: dict[str, Any]) -> dict[str, Any]:
         "title": row["title"] or "未命名任务",
         "description": str(row.get("description") or "")[:500],
         "source": row["source"],
-        "result": "查看结果" if status in {"succeeded", "empty"} else "—",
+        "result": "已跳过" if row["domain_status"] == "skipped" else (
+            "查看结果" if status in {"succeeded", "empty"} else "—"
+        ),
         "status": status,
         "domain_status": row["domain_status"],
         "status_label": _STATUS_LABELS.get(status, status),
@@ -183,7 +226,7 @@ def _normalize(row: dict[str, Any]) -> dict[str, Any]:
         "date": row.get("task_date"),
         "updated_at": row.get("updated_at") or row.get("created_at"),
         "needs_action": status in {"failed", "pending_confirmation"},
-        "result_url": result_url,
+        "result_url": None if row["domain_status"] == "skipped" else result_url,
     }
 
 
@@ -199,7 +242,7 @@ class AITaskRepository(BaseRepository):
         page_size: int = 20,
     ) -> dict[str, Any]:
         base = f"FROM ({_UNION_SQL}) task_items"
-        base_params: list[Any] = [owner_username] * 6
+        base_params: list[Any] = [owner_username] * len(TASK_TYPES)
         conditions: list[str] = []
         params = list(base_params)
         if task_type:
@@ -254,7 +297,7 @@ class AITaskRepository(BaseRepository):
             with conn.cursor() as cursor:
                 cursor.execute(
                     f"SELECT * FROM ({_UNION_SQL}) task_items WHERE task_type=%s AND domain_id=%s",
-                    (*([owner_username] * 6), task_type, str(domain_id)),
+                    (*([owner_username] * len(TASK_TYPES)), task_type, str(domain_id)),
                 )
                 row = serialize_row(cursor.fetchone())
         if not row:

@@ -136,7 +136,16 @@ class AITaskDispatcher:
                 lease_token=handle.lease_token,
                 run_id=handle.run_id,
                 stage_callback=callback,
+                strict_coverage=True,
             )
+        elif handle.task_type == "event_synthesis":
+            from backend.analysis.synthesis import run_event_synthesis
+
+            run_event_synthesis(handle, stage_callback=callback)
+        elif handle.task_type == "factor_analysis":
+            from backend.factor.service import run_factor_analysis
+
+            run_factor_analysis(handle, stage_callback=callback)
         elif handle.task_type == "research_report":
             from backend.research_report.llm import resolve_provider_model
             from backend.research_report.service import _analyze_report_sync

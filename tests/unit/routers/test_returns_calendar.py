@@ -90,6 +90,37 @@ def _news_row(news_id, direction, pub_time):
     )
 
 
+def test_new_calendar_keeps_unscored_news_and_matches_only_exact_10y(route_fixture, monkeypatch):
+    from backend.repositories.news_research_repository import NewsResearchRepository
+
+    cursor, _ = route_fixture(
+        previous_yields={"10Y": (date(2026, 12, 9), Decimal("1.800"))},
+        yield_rows={"10Y": [(date(2026, 12, 10), Decimal("1.790"))]},
+    )
+    rows = {i: {
+        "id": i, "pub_time": "2026-12-10T10:00:00", "title": str(i), "direction": direction,
+        "source_name": "数据源1", "importance_score": score, "final_score": 1,
+        "asset_impacts": [{"id": i, "asset_scope": "cgb", "instrument_id": instrument,
+                           "target_metric": "yield", "analysis_state": "impact_identified",
+                           "market_effect": "bullish", "target_direction": "down", "horizon": "short"}],
+        "research_factors": [{"factor_id": 1, "factor_ref": "r-1", "name": "研究因子", "category": "POLICY"}],
+    } for i, direction, score, instrument in [(1, "positive", 80, "10Y"), (2, None, None, "ALL")]}
+    reader = MagicMock()
+    reader.candidate_ids.return_value = iter([[1, 2]])
+    reader.project_news_many.return_value = rows
+    monkeypatch.setattr(NewsResearchRepository, "from_environment", classmethod(lambda cls: reader))
+    result = returns.returns_calendar(start="2026-12-10", end="2026-12-10")["data"]
+    items = result["news_by_date"]["2026-12-10"]
+    assert [n["id"] for n in items] == [1, 2]
+    assert items[0]["market_alignment"] == "supporting"
+    assert items[1]["market_alignment"] == "unavailable" and items[1]["importance_score"] is None
+    assert result["days"][0]["neutral_count"] == 0 and result["days"][0]["unavailable_count"] == 1
+    assert result["days"][0]["active_factors"][0]["factor_ref"] == "r-1"
+    assert result["days"][0]["active_factors"][0]["news_count"] == 2
+    assert all(params[1] <= date(2026, 11, 22) for sql, params in cursor.calls
+               if sql.startswith("SELECT DATE(n.pub_time)"))
+
+
 def test_calendar_enriches_static_scores_aligns_and_sorts_without_dropping_news(route_fixture):
     cursor, repository = route_fixture(
         direction_counts=[

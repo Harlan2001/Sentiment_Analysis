@@ -116,13 +116,29 @@ def _legacy_cgb_impact(item: Dict[str, Any]) -> Dict[str, Any] | None:
     }
 
 
-def _attach_asset_impacts(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _attach_asset_impacts(items: List[Dict[str, Any]], *, model=None) -> List[Dict[str, Any]]:
     """批量附加真实 P2 记录；迁移未执行时旧新闻接口仍保持可用。"""
     if not items:
         return items
+    from backend.event_analysis.policy import news_eligible
+    from backend.repositories.news_research_repository import NewsResearchRepository
+
+    new_ids = [int(item["id"]) for item in items if news_eligible({
+        "pub_time": item.get("publish_time") or item.get("pub_time"),
+    })]
+    if new_ids:
+        current = NewsResearchRepository.from_environment().project_news_many(new_ids, asset_scope="cgb", model=model)
+        for item in items:
+            if int(item["id"]) in current:
+                item.update(current[int(item["id"])], analysis_process=None, analyses=[],
+                            selected_model=current[int(item["id"])]["model"])
+                item["source"] = current[int(item["id"])]["source_name"]
+    historical = [item for item in items if int(item["id"]) not in new_ids]
+    if not historical:
+        return items
     try:
         impact_map = EventAnalysisRepository.from_environment().list_impacts_by_news_ids(
-            [int(item["id"]) for item in items]
+            [int(item["id"]) for item in historical]
         )
     except Exception as exc:
         if _is_missing_table_error(exc):
@@ -130,7 +146,7 @@ def _attach_asset_impacts(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         else:
             logger.warning("P2 事件影响读取失败，新闻接口降级为旧分析视图", exc_info=True)
         impact_map = {}
-    for item in items:
+    for item in historical:
         impacts = list(impact_map.get(int(item["id"]), []))
         if not any(impact.get("asset_scope") == "cgb" for impact in impacts):
             legacy = _legacy_cgb_impact(item)
@@ -288,6 +304,9 @@ def query_news(
     include_content: bool = False,
     limit: Optional[int] = None,
     offset: int = 0,
+    asset_scope: Optional[str] = None,
+    instrument_id: Optional[str] = None,
+    horizon: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Spec: 纯 Python 新闻列表查询（供 HTTP 路由与后台服务层共用）
@@ -299,6 +318,21 @@ def query_news(
     4. 边界条件: 非法 view 回退为 "best"；single 视图未传 model 时回退默认分析模型；无匹配返回 []。
     5. 不变量: 只读查询，不修改任何数据库状态；同一查询口径与 /sapi/news 路由保持一致。
     """
+    if asset_scope is not None:
+        from backend.repositories.news_research_repository import NewsResearchRepository
+
+        if asset_scope not in {"cgb", "credit", "futures", "ust"}:
+            raise ValueError("无效资产范围")
+        first = date or start_date
+        last = date or end_date
+        end_value = datetime.fromisoformat(last) + timedelta(days=1) - timedelta(microseconds=1) if last else None
+        current = NewsResearchRepository.from_environment().news_window(
+            start=first, end=end_value, days=None if first else 7, source=source, keyword=keyword,
+            asset_scope=asset_scope, instrument_id=instrument_id, horizon=horizon,
+            include_content=include_content, model=model,
+        )
+        current.sort(key=lambda n: (str(n["pub_time"]), n["id"]), reverse=True)
+        return current[offset:offset + limit] if limit is not None else current[offset:]
     params: List[Any] = []
     date_filter = ""
 
@@ -362,7 +396,7 @@ def query_news(
             )
             rows = cur.fetchall()
             return _attach_asset_impacts(
-                [_serialize_news_item(r, include_content=include_content) for r in rows]
+                [_serialize_news_item(r, include_content=include_content) for r in rows], model=model,
             )
 
         if effective_view == "best":
@@ -486,6 +520,9 @@ def get_news(
         description="可选：返回条数上限，缺省返回全部匹配项；配合 offset 分页",
     ),
     offset: int = Query(0, ge=0, description="可选：配合 limit 使用的跳过条数"),
+    asset_scope: str | None = None,
+    instrument_id: str | None = None,
+    horizon: str | None = None,
 ):
     return ok(
         query_news(
@@ -499,6 +536,7 @@ def get_news(
             include_content=include_content,
             limit=limit,
             offset=offset,
+            asset_scope=asset_scope, instrument_id=instrument_id, horizon=horizon,
         )
     )
 
@@ -716,6 +754,7 @@ def search_news(
             item[extra] = x.get(extra)
         items.append(item)
 
+    items = _attach_asset_impacts(items, model=model)
     return ok({
         "query": {"q": q, "keywords": keywords},
         "total": len(items),
@@ -740,6 +779,65 @@ def get_news_detail(
     )
     if not news_row:
         raise HTTPException(status_code=404, detail="新闻不存在")
+
+    content_block_rows = execute_query(
+        """
+        SELECT id, news_id, block_type, block_order, content,
+               heading_level, image_url, image_alt, image_width,
+               table_caption, table_unit, table_headers, table_rows, created_at
+        FROM news_content_blocks
+        WHERE news_id = %s
+        ORDER BY block_order ASC
+        """,
+        (news_id,),
+        one=False,
+    )
+
+    content_blocks = []
+    for block_row in content_block_rows:
+        block = {
+            "id": block_row[0],
+            "news_id": block_row[1],
+            "block_type": block_row[2],
+            "block_order": block_row[3],
+            "content": block_row[4],
+            "heading_level": block_row[5],
+            "image_url": block_row[6],
+            "image_alt": block_row[7],
+            "image_width": block_row[8],
+            "table_caption": block_row[9],
+            "table_unit": block_row[10],
+            "table_headers": None,
+            "table_rows": None,
+            "created_at": block_row[13],
+        }
+        if block_row[11]:
+            try:
+                block["table_headers"] = json.loads(block_row[11])
+            except (json.JSONDecodeError, ValueError):
+                pass
+        if block_row[12]:
+            try:
+                block["table_rows"] = json.loads(block_row[12])
+            except (json.JSONDecodeError, ValueError):
+                pass
+        content_blocks.append(block)
+
+    from backend.event_analysis.policy import news_eligible
+
+    if news_eligible({"pub_time": news_row[2]}):
+        from backend.repositories.news_research_repository import NewsResearchRepository
+
+        projected = NewsResearchRepository.from_environment().project_news_many(
+            [news_id], asset_scope="cgb", model=model, include_content=True, include_all_factors=True,
+        ).get(news_id, {})
+        payload = {"id": news_row[0], "title": news_row[1],
+                   "publish_time": str(news_row[2]), "content": news_row[3],
+                   "source_url": news_row[5], "global_uid": news_row[6], "content_blocks": content_blocks,
+                   "author": news_row[7], "source_news_id": news_row[8], **projected}
+        payload.update(source=mask_news_source(news_row[4]), selected_model=payload.get("model"),
+                       analysis_process=None, analyses=[], factors=[])
+        return ok(payload)
 
     all_analysis_rows = execute_query(
         """
@@ -786,49 +884,6 @@ def get_news_detail(
                 {**analysis_data, "factors": _query_factors_for_model(model_name)}
             )
 
-    content_block_rows = execute_query(
-        """
-        SELECT id, news_id, block_type, block_order, content,
-               heading_level, image_url, image_alt, image_width,
-               table_caption, table_unit, table_headers, table_rows, created_at
-        FROM news_content_blocks
-        WHERE news_id = %s
-        ORDER BY block_order ASC
-        """,
-        (news_id,),
-        one=False,
-    )
-
-    content_blocks = []
-    for block_row in content_block_rows:
-        block = {
-            "id": block_row[0],
-            "news_id": block_row[1],
-            "block_type": block_row[2],
-            "block_order": block_row[3],
-            "content": block_row[4],
-            "heading_level": block_row[5],
-            "image_url": block_row[6],
-            "image_alt": block_row[7],
-            "image_width": block_row[8],
-            "table_caption": block_row[9],
-            "table_unit": block_row[10],
-            "table_headers": None,
-            "table_rows": None,
-            "created_at": block_row[13],
-        }
-        if block_row[11]:
-            try:
-                block["table_headers"] = json.loads(block_row[11])
-            except (json.JSONDecodeError, ValueError):
-                pass
-        if block_row[12]:
-            try:
-                block["table_rows"] = json.loads(block_row[12])
-            except (json.JSONDecodeError, ValueError):
-                pass
-        content_blocks.append(block)
-
     source_key = news_row[4] if news_row[4] else ""
     source_display = mask_news_source(source_key)
     payload = {
@@ -852,20 +907,18 @@ def get_news_detail(
         "factors": selected_factors,
         "analyses": analyses_payload,
     }
-    try:
-        event_detail = EventAnalysisRepository.from_environment().get_news_event_detail(news_id)
-    except Exception as exc:
-        if _is_missing_table_error(exc):
-            logger.info("P2 事件详情表尚未部署，新闻详情降级为旧分析视图")
-        else:
-            logger.warning("P2 事件详情读取失败，新闻详情降级", exc_info=True)
-        event_detail = None
-    payload["public_event"] = event_detail
-    payload["asset_impacts"] = list((event_detail or {}).get("asset_impacts") or [])
-    if not any(impact.get("asset_scope") == "cgb" for impact in payload["asset_impacts"]):
-        legacy = _legacy_cgb_impact(payload)
-        if legacy:
-            payload["asset_impacts"].insert(0, legacy)
+    payload.update(public_event=None, asset_impacts=[], research_factors=[],
+                   factor_analysis={"status": "not_started"}, multi_asset_synthesis=None,
+                   synthesis_analysis={"status": "not_started"})
+    legacy = _legacy_cgb_impact(payload)
+    if legacy:
+        payload["asset_impacts"].append(legacy)
+    from backend.repositories.news_research_repository import score_payload
+
+    saved = execute_query("SELECT importance_score,signals_json,top_category,score_version FROM news_importance_score WHERE news_id=%s AND score_version='v1'", (news_id,), one=True)
+    row = dict(zip(("importance_score", "signals_json", "top_category", "score_version"), saved)) if saved else None
+    payload.update(score_payload({"pub_time": news_row[2]}, row))
+
     return ok(payload)
 
 

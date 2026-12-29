@@ -1,4 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+const repository = fileURLToPath(new URL('../../', import.meta.url))
+const frontend = fileURLToPath(new URL('../', import.meta.url))
+const command = (value: string) => process.platform === 'win32'
+  ? value
+  : `bash -c "source ~/.bashrc 2>/dev/null; ${value}"`
 
 /**
  * E2E 配置。运行拓扑（三条服务由 webServer 自动拉起，CI/本地共用）：
@@ -23,29 +30,28 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL } }],
   webServer: [
     {
       // bash -c 先 source ~/.bashrc: 本机 WSL 的 uv/nvm 等常在用户 shell 配置里,
       // Playwright 用 /bin/sh 起命令默认 PATH 找不到; CI runner 无此问题(source 失败被忽略)。
-      // 注意: Playwright webServer 默认 cwd = config 文件所在目录(frontend/e2e),
-      // 而 uvicorn 需在仓库根(main.py / scripts/ 在根), 故先 cd ../.. 回到仓库根。
-      command:
-        'bash -c "source ~/.bashrc 2>/dev/null; cd ../.. && uv run uvicorn scripts.mock_llm_server:app --host 127.0.0.1 --port 8080"',
+      // 显式指定仓库根目录；Windows 使用原生命令，Linux/WSL 保留 shell 配置中的 PATH。
+      cwd: repository,
+      command: command('uv run --no-sync uvicorn scripts.mock_llm_server:app --host 127.0.0.1 --port 8080'),
       url: 'http://127.0.0.1:8080/health',
       reuseExistingServer: true,
       timeout: 30_000,
     },
     {
-      command:
-        'bash -c "source ~/.bashrc 2>/dev/null; cd ../.. && uv run python scripts/run_e2e_backend.py"',
+      cwd: repository,
+      command: command('uv run --no-sync python scripts/run_e2e_backend.py'),
       url: 'http://127.0.0.1:8000/health',
       reuseExistingServer: true,
       timeout: 60_000,
     },
     {
-      command:
-        'bash -c "source ~/.bashrc 2>/dev/null; npm run dev -- --host 127.0.0.1 --port 5173 --strictPort"',
+      cwd: frontend,
+      command: command('npm run dev -- --host 127.0.0.1 --port 5173 --strictPort'),
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: true,
       timeout: 60_000,

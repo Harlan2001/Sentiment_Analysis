@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
 from backend.business_mcp import service
@@ -87,9 +87,12 @@ async def ask_sentiment(body: AskSentimentRequest):
 
 
 @router.post("/analyze-bond-sentiment")
-async def analyze_bond_sentiment(body: SentimentRequest):
+async def analyze_bond_sentiment(body: SentimentRequest, request: Request):
     try:
-        return ok(await service.analyze_bond_sentiment(body.news_id, body.force_refresh))
+        return ok(await service.analyze_bond_sentiment(
+            body.news_id, body.force_refresh,
+            owner_username=str(getattr(request.state, "username", None) or "admin"),
+        ))
     except Exception as exc:
         _raise_failure(exc)
 

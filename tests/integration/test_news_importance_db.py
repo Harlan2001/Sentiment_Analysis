@@ -17,11 +17,18 @@ from datetime import datetime, timedelta
 import pytest
 
 from backend.config.config import RECOMMEND_HOLDING_DAYS
-from backend.recommend.scoring import score_news_ids
+from backend.recommend.importance import compute_static_score
 from backend.repositories.news_importance_repository import NewsImportanceRepository
 from tests.integration.helpers import insert_factor, insert_news
 
 pytestmark = pytest.mark.integration
+
+
+def score_news_ids(news_ids):
+    """仅验证历史 v1 仓储兼容；线上新服务不会回写 v1。"""
+    repo = NewsImportanceRepository.from_environment()
+    inputs = repo.fetch_signal_inputs(news_ids)
+    return repo.upsert_many([compute_static_score(i) for i in inputs.values()], version="v1")
 
 _CLEAN_TABLES = (
     "news_importance_score",

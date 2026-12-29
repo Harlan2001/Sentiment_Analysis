@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 from typing import Any, Iterator, Optional
 
 from backend.common.database import build_in_placeholders
@@ -180,7 +181,7 @@ class NewsImportanceRepository(BaseRepository):
 
     # ── 结果写入 ─────────────────────────────────────────────────────
 
-    def upsert_many(self, results: list, version: str = RECOMMEND_SCORE_VERSION) -> int:
+    def upsert_many(self, results: list, version: str = RECOMMEND_SCORE_VERSION, *, connection=None) -> int:
         """批量幂等写入打分结果（按 news_id + score_version），返回写入条数。"""
         if not results:
             return 0
@@ -203,7 +204,7 @@ class NewsImportanceRepository(BaseRepository):
 
         rows = []
         for result in results:
-            signals = result.signals
+            signals = result.signals.get("components", result.signals)
             rows.append((
                 result.news_id,
                 version,
@@ -219,13 +220,14 @@ class NewsImportanceRepository(BaseRepository):
                 signals["s_source"],
                 result.factor_count,
                 result.top_category,
-                json.dumps(signals, ensure_ascii=False),
+                json.dumps(result.signals, ensure_ascii=False),
             ))
 
-        with self._connection() as conn:
+        with nullcontext(connection) if connection is not None else self._connection() as conn:
             with conn.cursor() as cur:
                 cur.executemany(sql, rows)
-            conn.commit()
+            if connection is None:
+                conn.commit()
         return len(rows)
 
     def get_by_news_ids(

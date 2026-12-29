@@ -18,6 +18,7 @@ import '../news-feed-cards.css'
 interface Props {
   onNewsClick: (newsId: number) => void
   onFactorClick: (factorId: number) => void
+  onResearchFactorClick?: (factorRef: string) => void
 }
 const PAGE_SIZE = 20
 
@@ -69,7 +70,7 @@ const NewsListSkeleton: React.FC = () => (
   </div>
 )
 
-const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
+const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick, onResearchFactorClick }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const sort = readSort(searchParams.get('sort'))
 
@@ -146,6 +147,7 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
 
       {sort !== 'recommend' && (
         <MarketMustReadStrip
+          assetScope={assetScope === 'ALL' ? undefined : assetScope as 'cgb' | 'credit' | 'futures' | 'ust'}
           onNewsClick={onNewsClick}
           isRecommendMode={false}
           onSwitchToRecommend={switchToRecommend}
@@ -155,7 +157,7 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
       <div className="news-toolbar">
         <NewsSortSegmented />
         <div className="news-toolbar-filters">
-          <FilterDropdown label="方向" value={direction} options={DIRECTION_OPTIONS} onChange={setDirection} />
+          <FilterDropdown label={assetScope === 'ALL' ? '国债方向' : '方向'} value={direction} options={DIRECTION_OPTIONS} onChange={setDirection} />
           <FilterDropdown label="资产" value={assetScope} options={ASSET_OPTIONS} onChange={handleAssetScopeChange} />
           <FilterDropdown label="来源" value={source} options={SOURCE_OPTIONS} onChange={setSource} />
           <FilterDropdown label="时间" value={days} options={DAYS_OPTIONS} onChange={setDays} />
@@ -163,7 +165,8 @@ const DiscoverNewsPanel: React.FC<Props> = ({ onNewsClick, onFactorClick }) => {
       </div>
 
       {sort === 'recommend' && (
-        <RecommendRankingPanel days={effectiveDays ?? 7} onNewsClick={onNewsClick} onFactorClick={onFactorClick} />
+        <RecommendRankingPanel days={effectiveDays ?? 7} onNewsClick={onNewsClick} onFactorClick={onFactorClick}
+          onResearchFactorClick={onResearchFactorClick} assetScope={assetScope === 'ALL' ? undefined : assetScope as 'cgb' | 'credit' | 'futures' | 'ust'} />
       )}
 
       {isLoading ? (

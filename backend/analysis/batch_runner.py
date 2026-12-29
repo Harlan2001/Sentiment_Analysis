@@ -199,7 +199,7 @@ class BatchExecutionMixin:
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(description="有界新闻分析；默认 dry-run，执行仅限 *_test")
+    parser = argparse.ArgumentParser(description="四资产新闻提交；默认 dry-run，不限制处理总数")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--execute", action="store_true")
     action.add_argument("--dry-run", action="store_true")
@@ -209,7 +209,7 @@ def build_parser():
     parser.add_argument("--mode", choices=["model_missing", "force_rerun"], default="model_missing")
     parser.add_argument("--batch-size", type=int, default=20)
     parser.add_argument("--limit", type=int, default=100)
-    parser.add_argument("--start-time", default="2026-09-14 00:00:00")
+    parser.add_argument("--start-time", default="2026-11-22 00:00:00")
     parser.add_argument("--end-time")
     parser.add_argument("--news-ids")
     parser.add_argument("--idempotency-key")
@@ -230,28 +230,21 @@ def build_parser():
 
 async def main():
     args = build_parser().parse_args()
-    from backend.analysis.analyzer_runner import NewsAnalyzerRunner
     from backend.common.database import DatabaseConfig, init_database
     from backend.config.config import MYSQL_CONFIG
+    from backend.event_analysis.service import submit_news_analysis_pipeline
 
+    if args.stop_key or args.recover_run_id or args.cursor_time or args.cursor_id:
+        raise ValueError("旧批次控制已退出；P2 提交恢复请使用 --idempotency-key 和 --resume")
     init_database(DatabaseConfig(**MYSQL_CONFIG))
-    runner = NewsAnalyzerRunner(model_name=args.model, max_concurrent=args.max_concurrent)
-    if args.stop_key:
-        if not args.execute:
-            raise ValueError("写入人工停止标记需要 --execute")
-        result = {"stop_requested": runner.repository.request_stop(args.stop_key)}
-    elif args.recover_run_id:
-        result = runner.repository.recover(args.recover_run_id, dry_run=not args.execute,
-                                           inactive_evidence=args.inactive_evidence)
-    else:
-        if bool(args.cursor_time) != bool(args.cursor_id):
-            raise ValueError("cursor-time 和 cursor-id 必须一起提供")
-        result = await runner.run(
-            mode=args.mode, limit=args.limit, batch_size=args.batch_size, start_time=args.start_time,
-            end_time=args.end_time, news_ids=[int(n) for n in args.news_ids.split(",")] if args.news_ids else None,
-            cursor=NewsCursor(args.cursor_time, args.cursor_id) if args.cursor_time else None,
-            dry_run=not args.execute, idempotency_key=args.idempotency_key, resume=args.resume,
-            max_cost_cny=args.max_cost_cny, input_cny_per_million=args.input_cny_per_million,
-            output_cny_per_million=args.output_cny_per_million, max_failure_rate=args.max_failure_rate,
-            min_attempts=args.min_attempts, stop_file=args.stop_file)
+    result = await asyncio.to_thread(
+        submit_news_analysis_pipeline,
+        owner_username="admin", model_name=args.model,
+        mode=args.mode, batch_size=args.batch_size, start_time=args.start_time,
+        end_time=args.end_time,
+        news_ids=[int(n) for n in args.news_ids.split(",")] if args.news_ids else None,
+        dry_run=not args.execute,
+        idempotency_key=args.idempotency_key or ("cli-preview" if not args.execute else ""),
+        resume=args.resume,
+    )
     print(json.dumps(result, ensure_ascii=False, default=str, indent=2))

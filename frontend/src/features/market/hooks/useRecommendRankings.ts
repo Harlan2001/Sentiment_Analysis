@@ -1,14 +1,14 @@
 /**
  * 推荐排行榜数据 hook（S3-3）
- * 后端已有 120s TTL，前端 staleTime 60s 避免切换标签时重复请求
+ * 查询键包含资产及评分版本；每次后端请求重新校验当前研究与评分。
  */
 import { useQuery } from '@tanstack/react-query'
-import { fetchRecommendRankings } from '@/api/market'
+import { fetchRecommendRankings, type RankingOptions } from '@/api/market'
 
-export function useRecommendRankings(days: number) {
+export function useRecommendRankings(days: number, options: RankingOptions = {}) {
   return useQuery({
-    queryKey: ['discover', 'rankings', days],
-    queryFn: () => fetchRecommendRankings(days),
+    queryKey: ['discover', 'rankings', days, options.asset_scope, options.instrument_id, options.horizon, 'multi_asset_v2'],
+    queryFn: () => fetchRecommendRankings(days, options),
     staleTime: 60 * 1000,
   })
 }

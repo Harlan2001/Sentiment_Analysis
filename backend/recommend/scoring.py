@@ -1,50 +1,131 @@
-"""打分编排（S3-2）：采集原料 → 纯函数计算 → 幂等落库。
-
-被两处复用：
-- scripts/deploy/recompute_news_importance.py：全量/窗口回算；
-- analyzer_runner：单新闻分析事务提交后的增量打分。
-"""
-
-from __future__ import annotations
+"""Deterministic seven-signal scoring and post-synthesis backfill on the original table."""
 
 import logging
-from typing import Optional
+from datetime import timedelta
+from uuid import uuid4
 
-from backend.config.config import RECOMMEND_SCORE_VERSION
-from backend.recommend.importance import ImportanceInput, compute_static_score
+from backend.common.task_logging import finish_task_run, start_task_run
+from backend.config.config import MULTI_ASSET_SCORE_VERSION
+from backend.event_analysis.policy import NEWS_START, local_datetime, local_now, news_eligible
+from backend.recommend.importance import compute_multi_asset_score, score_input_digest
 from backend.repositories.news_importance_repository import NewsImportanceRepository
+from backend.repositories.news_research_repository import NewsResearchRepository
 
 logger = logging.getLogger(__name__)
 
 
-def score_news_ids(
-    news_ids: list[int],
-    *,
-    version: str = RECOMMEND_SCORE_VERSION,
-    repository: Optional[NewsImportanceRepository] = None,
-) -> int:
-    """对给定新闻打分并 upsert，返回写入条数。空输入直接返回 0。"""
-    if not news_ids:
-        return 0
-    repo = repository or NewsImportanceRepository.from_environment()
-    inputs: dict[int, ImportanceInput] = repo.fetch_signal_inputs(list(news_ids))
-    results = [compute_static_score(inp) for inp in inputs.values()]
-    written = repo.upsert_many(results, version=version)
-    logger.info("新闻重要性打分完成: 请求 %d 条, 写入 %d 条 (version=%s)",
-                len(news_ids), written, version)
-    return written
+def record_score_failure(repo, nid, data, exc):
+    with repo._connection() as conn:
+        run = start_task_run(conn, "news_importance_scoring", "deterministic",
+                             "news-score:" + str(uuid4()), payload={
+                                 "news_id": nid, "version": MULTI_ASSET_SCORE_VERSION,
+                                 "input_sha256": score_input_digest(data) if data else None,
+                             })
+        finish_task_run(conn, run, "failed", error_message=str(exc))
+        conn.commit()
 
 
-def score_all(
-    *,
-    window_days: Optional[int] = None,
-    batch_size: int = 500,
-    version: str = RECOMMEND_SCORE_VERSION,
-) -> int:
-    """全量或近 N 天窗口分批回算，返回累计写入条数。"""
-    repo = NewsImportanceRepository.from_environment()
-    total = 0
-    for batch in repo.iter_news_ids(window_days=window_days, batch_size=batch_size):
-        total += score_news_ids(batch, version=version, repository=repo)
-    logger.info("新闻重要性回算结束: 累计写入 %d 条 (window_days=%s)", total, window_days)
-    return total
+def score_many(news_ids, *, dry_run=False, research_repository=None, repository=None):
+    reader = research_repository or NewsResearchRepository.from_environment()
+    writer = repository or NewsImportanceRepository.from_environment()
+    report = {"written": 0, "unchanged": 0, "pending": 0, "failed": 0, "eligible": 0}
+    ids = list(dict.fromkeys(int(n) for n in news_ids))
+    for offset in range(0, len(ids), 500):
+        initial = reader.load_current_many(ids[offset:offset + 500])
+        groups = {}
+        for nid, item in initial.items():
+            if not news_eligible(item["news"]) or item["score_input"] is None:
+                report["pending"] += 1
+            elif item["score"]["score_status"] == "completed":
+                report["unchanged"] += 1
+            else:
+                event = item["source"]["context"]["event"]["id"]
+                groups.setdefault(event, []).append(nid)
+        for event, group in sorted(groups.items()):
+            report["eligible"] += len(group)
+            if dry_run:
+                continue
+            try:
+                with reader._connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT id FROM research_public_event WHERE id=%s FOR UPDATE", (event,))
+                    current = reader.load_current_many(group, connection=conn, lock=True)
+                    results = []
+                    for nid in group:
+                        data = current[nid]["score_input"]
+                        if data is None or score_input_digest(data) != score_input_digest(initial[nid]["score_input"]):
+                            report["pending"] += 1
+                        elif current[nid]["score"]["score_status"] == "completed":
+                            report["unchanged"] += 1
+                        else:
+                            value = compute_multi_asset_score(data)
+                            if value is not None:
+                                results.append(value)
+                            else:
+                                report["pending"] += 1
+                    written = writer.upsert_many(results, version=MULTI_ASSET_SCORE_VERSION, connection=conn)
+                    conn.commit()
+                    report["written"] += written
+            except Exception as exc:
+                report["failed"] += len(group)
+                logger.exception("重要性评分失败，其他事件继续：%s", group)
+                for nid in group:
+                    try:
+                        record_score_failure(reader, nid, initial[nid]["score_input"], exc)
+                    except Exception:
+                        logger.exception("评分失败日志未能保存：%s", nid)
+    return report
+
+
+def score_news_ids(news_ids, *, version=MULTI_ASSET_SCORE_VERSION, repository=None,
+                   research_repository=None) -> int:
+    if version != MULTI_ASSET_SCORE_VERSION:
+        raise ValueError("旧评分版本只读；新版评分请使用 " + MULTI_ASSET_SCORE_VERSION)
+    result = score_many(news_ids, repository=repository, research_repository=research_repository)
+    if result["failed"]:
+        raise RuntimeError(f"部分新闻评分失败，已继续其余新闻：{result}")
+    return result["written"]
+
+
+def score_synthesis_news(task_id, *, dry_run=False, research_repository=None, repository=None):
+    reader = research_repository or NewsResearchRepository.from_environment()
+    with reader._connection() as conn:
+        tasks = reader._rows(conn, "SELECT * FROM research_event_synthesis_task WHERE id=%s AND status='completed'", (task_id,))
+        if not tasks:
+            return {"written": 0, "unchanged": 0, "pending": 1, "failed": 0, "eligible": 0}
+        task = tasks[0]
+        ids = reader._rows(conn, """SELECT n.id FROM news n JOIN research_event_analysis_task t ON t.news_id=n.id
+            WHERE t.event_id=%s AND t.requested_model=%s AND t.status='completed' AND n.pub_time>=%s
+            ORDER BY n.id""", (task["event_id"], task["requested_model"], NEWS_START))
+    return score_many([n["id"] for n in ids], dry_run=dry_run, research_repository=reader, repository=repository)
+
+
+def score_completed_synthesis(task_id, *, dry_run=False):
+    """A score failure cannot undo committed synthesis or force another model call."""
+    try:
+        return score_synthesis_news(task_id, dry_run=dry_run)
+    except Exception:
+        logger.exception("综合已完成，重要性评分等待下次补接：%s", task_id)
+        return {"written": 0, "unchanged": 0, "pending": 1, "failed": 1, "eligible": 0}
+
+
+def score_all(*, window_days=None, batch_size=500, version=MULTI_ASSET_SCORE_VERSION,
+              start_time=None, end_time=None, dry_run=False, research_repository=None):
+    if version != MULTI_ASSET_SCORE_VERSION or batch_size <= 0:
+        raise ValueError("请选择新版评分和正数批次大小")
+    reader = research_repository or NewsResearchRepository.from_environment()
+    end = local_datetime(end_time) if end_time else local_now()
+    start = max(local_datetime(start_time), NEWS_START) if start_time else NEWS_START
+    if window_days is not None:
+        if window_days <= 0:
+            raise ValueError("窗口天数必须为正数")
+        start = max(start, end - timedelta(days=window_days))
+    if end < start:
+        raise ValueError("截止时间早于分析起点")
+    totals = {"written": 0, "unchanged": 0, "pending": 0, "failed": 0, "eligible": 0}
+    for ids in reader.candidate_ids(start=start, end=end):
+        for offset in range(0, len(ids), batch_size):
+            result = score_many(ids[offset:offset + batch_size], dry_run=dry_run, research_repository=reader)
+            for key in totals:
+                totals[key] += result[key]
+    return totals
