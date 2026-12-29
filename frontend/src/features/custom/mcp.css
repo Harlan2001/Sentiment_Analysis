@@ -8,31 +8,31 @@
   min-height: 0 !important;
   height: 166px;
   padding: 13px !important;
-  border: 1px solid #32415d;
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: #171e2d;
+  background: var(--bg-surface);
 }
 
-.mcp-page .mcp-mock-card:hover { border-color: #43577a; }
+.mcp-page .mcp-mock-card:hover { border-color: var(--border-strong); }
 .mcp-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mcp-card-top > button {
   position: static !important;
   min-height: 30px;
   padding: 5px 12px !important;
-  border: 1px solid #43577a !important;
+  border: 1px solid var(--border-strong) !important;
   border-radius: 7px !important;
-  background: #1f283b !important;
-  color: #c8c8c8 !important;
-  font-size: 12px !important;
+  background: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  font-size: calc(12.5px * var(--ui-font-scale, 1)) !important;
   cursor: pointer;
 }
-.mcp-card-top > button.primary { border-color: #747474 !important; background: #28344c !important; color: #f1f1f1 !important; }
+.mcp-card-top > button.primary { border-color: var(--border-strong) !important; background: var(--bg-hover) !important; color: var(--text-primary) !important; }
 .mcp-page .mcp-card-body { margin-top: 8px; }
-.mcp-page .mcp-card-body h2 { margin: 0; font-size: 15px; line-height: 1.25; }
-.mcp-page .mcp-card-body h2 small { padding: 2px 5px; border-color: #32415d; background: #1f283b; }
-.mcp-page .mcp-card-body p { margin-top: 5px; color: #969696; -webkit-line-clamp: 1; }
+.mcp-page .mcp-card-body h2 { margin: 0; font-size: calc(15px * var(--ui-font-scale, 1)); line-height: 1.25; }
+.mcp-page .mcp-card-body h2 small { padding: 2px 5px; border-color: var(--border-strong); background: var(--bg-elevated); }
+.mcp-page .mcp-card-body p { margin-top: 5px; color: var(--text-secondary); -webkit-line-clamp: 1; }
 .mcp-page .mcp-capability-list { margin-top: 9px; flex-wrap: nowrap; overflow: hidden; }
-.mcp-page .mcp-capability-list em { padding: 3px 6px; border-radius: 5px; background: #1f283b; color: #aaa; }
+.mcp-page .mcp-capability-list em { padding: 3px 6px; border-radius: 5px; background: var(--bg-elevated); color: var(--text-secondary); }
 .mcp-connection-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -40,37 +40,37 @@
   gap: 8px;
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px solid #28344c;
-  color: #aaa;
-  font-size: 12px;
+  border-top: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 .mcp-connection-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mcp-connection-row > small { color: #777; font-size: 12px; }
-.mcp-connection-row > button { padding: 4px 6px; border: 0; background: none; color: #b98b8b; font-size: 12px; cursor: pointer; }
+.mcp-connection-row > small { color: var(--text-muted); font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+.mcp-connection-row > button { padding: 4px 6px; border: 0; background: none; color: var(--sem-up); font-size: calc(12.5px * var(--ui-font-scale, 1)); cursor: pointer; }
 
-.mcp-auth-modal { border: 1px solid #43577a !important; background: #131824 !important; box-shadow: 0 24px 80px rgb(0 0 0 / 55%) !important; }
-.mcp-auth-modal > div:first-child { padding: 17px 20px !important; border-color: #28344c !important; background: #171e2d !important; }
-.mcp-auth-content { padding: 18px 20px 20px !important; background: #131824 !important; }
-.mcp-auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; padding: 11px; border: 1px solid #32415d; border-radius: 10px; background: #171e2d; }
-.mcp-auth-brand > b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #28344c; color: #f0f0f0; font-size: 15px; }
+.mcp-auth-modal { border: 1px solid var(--border-strong) !important; background: var(--bg-recessed) !important; box-shadow: var(--shadow-popover) !important; }
+.mcp-auth-modal > div:first-child { padding: 17px 20px !important; border-color: var(--border-default) !important; background: var(--bg-surface) !important; }
+.mcp-auth-content { padding: 18px 20px 20px !important; background: var(--bg-recessed) !important; }
+.mcp-auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; padding: 11px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-surface); }
+.mcp-auth-brand > b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--bg-hover); color: var(--text-primary); font-size: calc(15px * var(--ui-font-scale, 1)); }
 .mcp-auth-brand > span { display: grid; gap: 3px; }
-.mcp-auth-brand strong { color: #eee; font-size: 13px; }
-.mcp-auth-brand small { color: #818181; font-size: 12px; }
-.mcp-auth-form > p { margin-bottom: 13px; font-size: 12px; line-height: 1.55; }
+.mcp-auth-brand strong { color: var(--text-primary); font-size: calc(13px * var(--ui-font-scale, 1)); }
+.mcp-auth-brand small { color: var(--text-secondary); font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+.mcp-auth-form > p { margin-bottom: 13px; font-size: calc(12.5px * var(--ui-font-scale, 1)); line-height: 1.55; }
 .mcp-auth-form > label, .mcp-auth-form fieldset { margin-bottom: 12px; }
-.mcp-auth-form select { height: 36px; background: #1f283b; }
+.mcp-auth-form select { height: 36px; background: var(--bg-elevated); }
 .mcp-auth-form legend { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.mcp-auth-form legend small { color: #747474; font-size: 12px; }
+.mcp-auth-form legend small { color: var(--text-muted); font-size: calc(12.5px * var(--ui-font-scale, 1)); }
 .mcp-auth-form { text-align: left; }
-.mcp-scope { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 7px; background: #171e2d; text-align: left; }
-.mcp-scope:has(input:checked) { border-color: #43577a; background: #1f283b; }
+.mcp-scope { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 7px; background: var(--bg-surface); text-align: left; }
+.mcp-scope:has(input:checked) { border-color: var(--border-strong); background: var(--bg-elevated); }
 .mcp-scope input { width: 14px; height: 14px; margin: 0; justify-self: center; }
 .mcp-scope span { display: grid; min-width: 0; gap: 2px; text-align: left; }
-.mcp-scope strong { font-size: 12px; }
-.mcp-scope small { font-size: 12px; }
-.mcp-auth-capabilities { padding: 9px 10px; background: #171e2d; }
-.mcp-auth-capabilities p { font-size: 12px; }
-.mcp-auth-actions { margin-top: 15px; padding-top: 13px; border-top: 1px solid #28344c; }
+.mcp-scope strong { font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+.mcp-scope small { font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+.mcp-auth-capabilities { padding: 9px 10px; background: var(--bg-surface); }
+.mcp-auth-capabilities p { font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+.mcp-auth-actions { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--border-default); }
 .mcp-auth-actions button { height: 33px; border-radius: 7px; }
 
 @media (max-width: 1000px) {

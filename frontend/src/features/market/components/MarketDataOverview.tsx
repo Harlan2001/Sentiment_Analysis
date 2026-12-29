@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import { fetchResearchMarket } from '@/api/researchMarket'
 import { Skeleton } from '@/components/ui'
 import './market-alpha.css'
@@ -17,13 +18,6 @@ interface Props {
   description?: string
 }
 
-const COLORS: Record<MarketDataAsset, string> = {
-  cgb: '#7aa2f7',
-  credit: '#c792ea',
-  futures: '#e7b66f',
-  ust: '#65c9b2',
-}
-
 function lineOption(dates: string[], values: Array<number | null>, color: string, unit: string) {
   return {
     animationDuration: 350,
@@ -31,27 +25,27 @@ function lineOption(dates: string[], values: Array<number | null>, color: string
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       valueFormatter: (value: number) => `${value.toFixed(unit === 'bp' ? 1 : 3)}${unit}`,
     },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: dates,
-      axisLabel: { color: '#7a7a84', fontSize: 12, hideOverlap: true },
+      axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#32415d' } },
+      axisLine: { lineStyle: { color: 'var(--border-strong)' } },
     },
     yAxis: {
       type: 'value',
       scale: true,
       splitNumber: 3,
-      axisLabel: { color: '#7a7a84', fontSize: 12 },
+      axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
       axisTick: { show: false },
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     series: [{
       type: 'line',
@@ -125,6 +119,15 @@ function OverviewCard({
   children?: ReactNode
   onOpen: () => void
 }) {
+  const chartTheme = useChartTheme()
+  const assetColor =
+    asset === 'cgb'
+      ? chartTheme.series[0]
+      : asset === 'credit'
+        ? chartTheme.series[3]
+        : asset === 'futures'
+          ? chartTheme.series[2]
+          : chartTheme.series[1]
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -180,7 +183,7 @@ function OverviewCard({
           <ReactECharts
             opts={{ renderer: 'svg' }}
             notMerge
-            option={lineOption(dates, values, COLORS[asset], chartUnit)}
+            option={lineOption(dates, values, assetColor, chartUnit)}
             style={{ height: 158, width: '100%' }}
           />
         </>

@@ -190,30 +190,30 @@ export function ForecastGaugeCard({ reports, diagnosis, onOpenFullReport }: Fore
           <path
             d="M 16 68 A 54 54 0 0 1 52 17"
             fill="none"
-            stroke="#c95b6e"
+            stroke="var(--sem-up)"
             strokeWidth="6"
             strokeLinecap="round"
-            opacity="0.7"
+            opacity="0.72"
           />
           <path
             d="M 56 16 A 54 54 0 0 1 84 16"
             fill="none"
-            stroke="#5a5c68"
+            stroke="var(--border-strong)"
             strokeWidth="6"
             strokeLinecap="round"
-            opacity="0.8"
+            opacity="0.85"
           />
           <path
             d="M 88 17 A 54 54 0 0 1 124 68"
             fill="none"
-            stroke="#55b59f"
+            stroke="var(--sem-down)"
             strokeWidth="6"
             strokeLinecap="round"
             opacity="0.8"
           />
           <g transform={`translate(70, 68) rotate(${dir.angle})`}>
-            <line x1="0" y1="0" x2="0" y2="-42" stroke="#f0f0f2" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx="0" cy="0" r="4" fill="#f0f0f2" />
+            <line x1="0" y1="0" x2="0" y2="-42" stroke="var(--text-primary)" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="4" fill="var(--text-primary)" />
           </g>
         </svg>
         <div className="tv-gauge-labels">

@@ -1,23 +1,50 @@
 /**
- * 新闻详情 — Perplexity 风格，absolute 覆盖新闻+收益率区域
+ * 新闻详情 — 固定三栏一页纸阅读视图
+ * 左栏（固定）：核心结论 + 四资产影响 + 近期收益率走势
+ * 中栏（固定加宽）：标题 + 带中文首行缩进的新闻正文
+ * 右栏（固定）：因子传导明细 + AI 推导过程 + 相似历史新闻
+ * 外层一屏定高不下滑，三栏各守其位、各自顺滑独立滚动，所有关键信息同时展露。
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { fetchNewsById, fetchNewsYieldData, fetchSimilarNews } from '@/api/market'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import NewsContentBlocks from './NewsContentBlocks'
 import { Loading } from '@/components/ui'
 import { WatchlistAction } from './WatchlistAction'
 import NewsAssetImpactSummary from './NewsAssetImpactSummary'
 import EventImpactDetail from './EventImpactDetail'
-import type { AssetScope } from '@/types'
 import NewsAnalysisProcessPanel from './NewsAnalysisProcess'
 import NewsResearchFactors from './NewsResearchFactors'
 import NewsSynthesisPanel, { synthesisNeedsPolling, usesMultiAssetPipeline } from './NewsSynthesisPanel'
 import ImportanceBadge from './ImportanceBadge'
 import ResearchFactorDetailPanel from './ResearchFactorDetailPanel'
 import { buildResearchUrl } from '../utils/researchContext'
+import type { AssetScope, SimilarNews, YieldPoint } from '@/types'
+import './news-detail-onepage.css'
 
-interface Props { newsId: number; onClose: () => void; onNewsClick: (newsId: number) => void; closeLabel?: string }
+interface Props {
+  newsId: number
+  onClose: () => void
+  onNewsClick: (newsId: number) => void
+  closeLabel?: string
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  POLICY: '政策',
+  LIQUIDITY: '资金',
+  MACRO: '宏观',
+  SUPPLY: '供给',
+  SENTIMENT: '情绪',
+  CREDIT: '信用',
+  MARKET: '市场',
+  OVERSEAS: '海外',
+  INFLATION: '通胀',
+  INDUSTRY: '行业',
+  REGULATION: '监管',
+  GLOBAL: '海外',
+}
 
 function formatDateTime(value?: string) {
   if (!value) return '时间未知'
@@ -25,17 +52,250 @@ function formatDateTime(value?: string) {
   if (Number.isNaN(parsed.getTime())) return value
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   }).format(parsed)
 }
 
+function usableReason(value?: string | null): string | undefined {
+  const trimmed = value?.trim()
+  return trimmed && trimmed !== '待分析' ? trimmed : undefined
+}
+
+function shortDate(value?: string): string {
+  if (!value) return ''
+  const match = value.match(/(\d{4})-(\d{2})-(\d{2})/)
+  return match ? `${match[2]}-${match[3]}` : value.slice(0, 10)
+}
+
+function categoryName(cat?: string | null): string {
+  if (!cat) return '其他'
+  return CATEGORY_LABELS[cat.toUpperCase()] ?? cat
+}
+
+function directionMeta(value?: string | null): { label: string; tone: 'is-pos' | 'is-neg' | 'is-neu' } | null {
+  const normalized = (value ?? '').toLowerCase()
+  if (['positive', 'bullish', '利多'].includes(normalized)) return { label: '利多债市', tone: 'is-pos' }
+  if (['negative', 'bearish', '利空'].includes(normalized)) return { label: '利空债市', tone: 'is-neg' }
+  if (['neutral', '中性'].includes(normalized)) return { label: '影响中性', tone: 'is-neu' }
+  return null
+}
+
+function MiniYieldSection({
+  points,
+  publishDate,
+  periodLabel,
+}: {
+  points: YieldPoint[]
+  publishDate?: string
+  periodLabel?: string
+}) {
+  const gradId = useId()
+  const chartTheme = useChartTheme()
+  const [showAllDates, setShowAllDates] = useState(false)
+
+  const parsed = useMemo(() => {
+    return points
+      .map((pt) => {
+        const numeric = Number(pt.value)
+        return Number.isFinite(numeric)
+          ? { date: pt.date, rawValue: String(pt.value), value: numeric }
+          : null
+      })
+      .filter((item): item is { date: string; rawValue: string; value: number } => item !== null)
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }, [points])
+
+  if (!parsed.length) {
+    return <div className="news-rail-empty">暂无近期收益率数据</div>
+  }
+
+  const values = parsed.map((p) => p.value)
+  const minVal = Math.min(...values)
+  const maxVal = Math.max(...values)
+  const range = maxVal - minVal || 0.01
+  const first = parsed[0]
+  const last = parsed[parsed.length - 1]
+  const deltaBp = parsed.length >= 2 ? (last.value - first.value) * 100 : null
+  const deltaTone = deltaBp == null || Math.abs(deltaBp) < 0.05 ? 'is-neu' : deltaBp > 0 ? 'is-pos' : 'is-neg'
+
+  const pubKey = publishDate?.slice(0, 10)
+  const pubIndex = pubKey ? parsed.findIndex((p) => p.date.slice(0, 10) === pubKey) : -1
+
+  const svgW = 280
+  const svgH = 96
+  const padL = 6
+  const padR = 6
+  const padT = 12
+  const padB = 22
+  const plotW = svgW - padL - padR
+  const plotH = svgH - padT - padB
+  const toX = (i: number) => padL + (parsed.length === 1 ? plotW / 2 : (i / (parsed.length - 1)) * plotW)
+  const toY = (v: number) => padT + plotH - ((v - minVal) / range) * plotH
+
+  const linePoints = parsed.map((p, i) => `${toX(i).toFixed(1)},${toY(p.value).toFixed(1)}`).join(' ')
+  const areaPoints = `${toX(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${linePoints} ${toX(parsed.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`
+
+  const reversed = [...parsed].reverse()
+  const visibleRows = showAllDates ? reversed : reversed.slice(0, 6)
+
+  return (
+    <div className="news-yield-panel">
+      <div className="news-yield-kpi">
+        <div className="news-yield-kpi-main">
+          <span className="news-yield-kpi-label">中债 {periodLabel || '10年'}</span>
+          <strong>{last.rawValue}%</strong>
+          {deltaBp != null && (
+            <em className={deltaTone}>
+              {deltaBp > 0 ? '+' : ''}
+              {deltaBp.toFixed(1)}bp
+            </em>
+          )}
+        </div>
+        <div className="news-yield-kpi-range">
+          区间 {minVal.toFixed(3)}% ~ {maxVal.toFixed(3)}%
+        </div>
+      </div>
+
+      {parsed.length >= 2 && (
+        <div className="news-yield-chart-wrap">
+          <svg
+            className="news-yield-svg"
+            viewBox={`0 0 ${svgW} ${svgH}`}
+            role="img"
+            aria-label={`近${parsed.length}日收益率走势`}
+          >
+            <defs>
+              <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={chartTheme.accent} stopOpacity="0.24" />
+                <stop offset="100%" stopColor={chartTheme.accent} stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            {[0, 0.5, 1].map((ratio) => {
+              const y = padT + plotH * ratio
+              return (
+                <line
+                  key={ratio}
+                  x1={padL}
+                  x2={svgW - padR}
+                  y1={y}
+                  y2={y}
+                  stroke={chartTheme.splitLine}
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
+              )
+            })}
+            <polygon points={areaPoints} fill={`url(#${gradId})`} />
+            <polyline
+              points={linePoints}
+              fill="none"
+              stroke={chartTheme.accent}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {pubIndex >= 0 && (
+              <g>
+                <line
+                  x1={toX(pubIndex)}
+                  x2={toX(pubIndex)}
+                  y1={padT - 4}
+                  y2={padT + plotH}
+                  stroke={chartTheme.secondary}
+                  strokeWidth="1.2"
+                  strokeDasharray="3 2"
+                />
+                <circle
+                  cx={toX(pubIndex)}
+                  cy={toY(parsed[pubIndex].value)}
+                  r="3.8"
+                  fill={chartTheme.surfaceBg}
+                  stroke={chartTheme.secondary}
+                  strokeWidth="2"
+                />
+              </g>
+            )}
+            <circle cx={toX(parsed.length - 1)} cy={toY(last.value)} r="3" fill={chartTheme.accent} />
+            <text
+              x={padL}
+              y={svgH - 4}
+              fill={chartTheme.axisLabel}
+              fontSize={chartTheme.axisFontSize}
+              textAnchor="start"
+            >
+              {shortDate(first.date)}
+            </text>
+            {pubIndex > 0 && pubIndex < parsed.length - 1 && (
+              <text
+                x={toX(pubIndex)}
+                y={svgH - 4}
+                fill={chartTheme.secondary}
+                fontSize={chartTheme.axisFontSize}
+                textAnchor="middle"
+              >
+                发布日
+              </text>
+            )}
+            <text
+              x={svgW - padR}
+              y={svgH - 4}
+              fill={chartTheme.axisLabel}
+              fontSize={chartTheme.axisFontSize}
+              textAnchor="end"
+            >
+              {shortDate(last.date)}
+            </text>
+          </svg>
+        </div>
+      )}
+
+      <div className="news-yield-table">
+        {visibleRows.map((pt) => {
+          const isPub = Boolean(pubKey && pt.date.slice(0, 10) === pubKey)
+          return (
+            <div key={pt.date} className={`news-yield-row${isPub ? ' is-pub' : ''}`} title={`${pt.date}${isPub ? '（发布日）' : ''} · ${pt.rawValue}%`}>
+              <span className="news-yield-row-date">
+                {shortDate(pt.date)}
+                {isPub && <span className="news-yield-pub-dot" aria-label="发布日" />}
+              </span>
+              <strong>{pt.rawValue}%</strong>
+            </div>
+          )
+        })}
+      </div>
+
+      {reversed.length > 6 && (
+        <button
+          type="button"
+          className="news-inline-expand-btn"
+          onClick={() => setShowAllDates((prev) => !prev)}
+        >
+          {showAllDates ? '收起历史日期 ▴' : `展开全部 ${reversed.length} 个交易日 ▾`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeLabel = '返回发现页' }) => {
   const [selectedAsset, setSelectedAsset] = useState<AssetScope | null>(null)
   const [selectedFactor, setSelectedFactor] = useState<string | null>(null)
+  const [conclusionExpanded, setConclusionExpanded] = useState(false)
+  const [showAllFactors, setShowAllFactors] = useState(false)
+  const [expandedFactors, setExpandedFactors] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    setSelectedFactor(null)
+    setSelectedAsset(null)
+    setConclusionExpanded(false)
+    setShowAllFactors(false)
+    setExpandedFactors({})
+  }, [newsId])
+
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -46,14 +306,16 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
     document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
   }, [onClose, selectedFactor])
-  useEffect(() => { setSelectedFactor(null) }, [newsId])
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ['news', 'detail', newsId],
     queryFn: () => fetchNewsById(newsId),
     staleTime: 0,
-    refetchInterval: query => ['queued', 'analyzing'].includes(query.state.data?.factor_analysis?.status ?? '') ||
-      synthesisNeedsPolling(query.state.data?.synthesis_analysis?.status) ? 3000 : false,
+    refetchInterval: (query) => {
+      const news = query.state.data
+      const pending = ['queued', 'analyzing'].includes(news?.factor_analysis?.status ?? '')
+      return pending || synthesisNeedsPolling(news?.synthesis_analysis?.status) ? 3000 : false
+    },
   })
 
   const { data: yieldData } = useQuery({
@@ -68,141 +330,311 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
     staleTime: 0,
   })
 
-  const visibleYieldData = (yieldData?.data ?? []).slice(0, 10)
+  const visibleYieldData = (yieldData?.data ?? []).slice(0, 12)
+  const multiAsset = usesMultiAssetPipeline(detail?.publish_time)
+  const blocks = detail?.content_blocks ?? []
+  const factors = detail?.factors ?? []
+  const stagesCount = Array.isArray(detail?.analysis_process?.stages) ? detail.analysis_process.stages.length : 0
+  const similarList: SimilarNews[] = (similar ?? []).slice(0, 5)
+  const conclusion = usableReason(detail?.reason)
+  const isLongConclusion = Boolean(conclusion && conclusion.length > 108)
+  const dirInfo = !multiAsset && directionMeta(detail?.direction)
 
-  if (selectedFactor) return <ResearchFactorDetailPanel
-    factorId={selectedFactor} onClose={() => setSelectedFactor(null)}
-    onNavigateContext={(pathname, context) => window.location.assign(buildResearchUrl(pathname, context))}
-  />
+  const factorSummaryBadge = useMemo(() => {
+    if (!factors.length) return ''
+    const pos = factors.filter((f: any) => f.direction === 'positive').length
+    const neg = factors.filter((f: any) => f.direction === 'negative').length
+    if (pos || neg) return `${factors.length} · ${pos}多${neg}空`
+    return `${factors.length}个`
+  }, [factors])
+
+  const displayedFactors = showAllFactors ? factors : factors.slice(0, 3)
+
+  const handleSelectAsset = (asset: AssetScope) => {
+    setSelectedAsset((prev) => (prev === asset ? null : asset))
+  }
+
+  if (selectedFactor) {
+    return (
+      <ResearchFactorDetailPanel
+        factorId={selectedFactor}
+        onClose={() => setSelectedFactor(null)}
+        onNavigateContext={(pathname, context) => window.location.assign(buildResearchUrl(pathname, context))}
+      />
+    )
+  }
+
+  const askPrompt = detail
+    ? `请帮我深度解读新闻《${detail.title}》对利率债、信用债及国债期货的影响逻辑与关键风险点。`
+    : ''
 
   return (
-    <div className="absolute inset-0 z-30 bg-[#0f131c] overflow-y-auto">
-      {/* 顶部栏 */}
-      <div className="sticky top-0 z-10 flex items-center px-4 py-3 bg-[#0f131c]/95 backdrop-blur-sm border-b border-[#1f283b]">
-        <button onClick={onClose}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#28344c] text-[13px] text-[#8b949e] hover:text-white hover:border-[#32415d] hover:bg-[#171e2d] transition-colors">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg>
+    <div className="news-onepage" data-testid="news-onepage-panel">
+      {/* 极简顶部导航条 */}
+      <header className="news-onepage-topbar">
+        <button type="button" onClick={onClose} className="news-onepage-back">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m0 0l7 7m-7-7l7-7" />
+          </svg>
           {closeLabel}
         </button>
-      </div>
 
-      <div className="mx-auto w-full px-4 md:px-6 pb-16" style={{ maxWidth: '1060px' }}>
+        {detail && (
+          <div className="news-onepage-topbar-actions">
+            <WatchlistAction
+              objectType="news"
+              objectId={String(detail.id)}
+              title={detail.title}
+              sourceUrl={`/news/${detail.id}`}
+            />
+            <Link to={`/chat?q=${encodeURIComponent(askPrompt)}`} className="news-onepage-action-btn is-accent">
+              ✦ 问 AI 解读
+            </Link>
+          </div>
+        )}
+      </header>
+
+      {/* 固定三栏主体：左定调行情 · 中加宽正文 · 右归因参照 */}
+      <div className="news-onepage-body">
         {isLoading ? (
-          <div className="py-20"><Loading text="加载中..." /></div>
+          <div className="news-onepage-loading">
+            <Loading text="加载中..." />
+          </div>
         ) : detail ? (
-          <div className="space-y-6 pt-4">
-            {/* 标题 */}
-            <h1 className="font-serif text-[2rem] md:text-[2.5rem] leading-[1.3] font-semibold text-white">{detail.title}</h1>
-
-            {/* 元信息 */}
-            <div className="flex items-center gap-3 text-[13px] text-[#8b949e]">
-              <span>{detail.source}</span>
-              <span>·</span>
-              <span>{formatDateTime(detail.publish_time)}</span>
-              <div className="ml-auto flex items-center gap-2"><WatchlistAction objectType="news" objectId={String(detail.id)} title={detail.title} sourceUrl={`/news/${detail.id}`} /></div>
-            </div>
-
-            <NewsAssetImpactSummary news={detail} onSelect={setSelectedAsset} />
-            <section className="rounded-xl border border-[#28344c] p-4" aria-label="新闻重要性">
-              <span className="mr-3 text-sm text-[#8b949e]">综合重要性</span>
-              <ImportanceBadge score={detail.importance_score} mode="static" scoreVersion={detail.score_version} scoreStatus={detail.score_status} />
-              <p className="mt-2 text-xs text-[#8b949e]">静态重要性分，推荐列表另按发布时间衰减；不表示预测概率。</p>
-              {detail.score_details && <details className="mt-3 text-xs text-[#8b949e]">
-                <summary>查看各资产组依据</summary>
-                {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && <p key={scope} className="mt-2">
-                  {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
-                </p>)}
-                <p className="mt-2">综合分取最高完整资产组，多模型一致性和旧回测先验不参与本版评分。</p>
-              </details>}
-            </section>
-            {selectedAsset && <EventImpactDetail news={detail} asset={selectedAsset} onClose={() => setSelectedAsset(null)} />}
-            <NewsResearchFactors items={detail.research_factors} analysis={detail.factor_analysis}
-              onSelect={setSelectedFactor} />
-
-            {usesMultiAssetPipeline(detail.publish_time) ? <NewsSynthesisPanel
-              result={detail.multi_asset_synthesis} analysis={detail.synthesis_analysis}
-              factors={detail.research_factors} onSelectAsset={setSelectedAsset} onSelectFactor={setSelectedFactor}
-            /> : <NewsAnalysisProcessPanel
-              reason={detail.reason}
-              horizon={detail.horizon}
-              process={detail.analysis_process}
-            />}
-
-            {/* 关联因子与传导明细 */}
-            {!usesMultiAssetPipeline(detail.publish_time) && detail.factors && detail.factors.length > 0 && (
-              <div className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
-                <div className="mb-3 text-[11px] font-medium uppercase tracking-wide text-[#6b7280]">因子传导明细</div>
-                <p className="mb-4 text-[12px] leading-relaxed text-[#777]">以下因子展示这条新闻从政策或事件触发，经由经济变量变化，最终影响国债收益率的具体路径。</p>
-                <div className="grid gap-2">
-                  {detail.factors.map((f: any) => {
-                    const factorDirection = f.direction === 'positive' ? '利多' : f.direction === 'negative' ? '利空' : '中性'
-                    const factorColor = f.direction === 'positive' ? 'text-[#ef4444]' : f.direction === 'negative' ? 'text-[#22c55e]' : 'text-[#8b949e]'
-                    return (
-                      <div key={f.code} className="rounded-lg border border-[#1f283b] bg-[#171e2d] px-3.5 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <strong className="text-[12px] font-medium text-[#d6d6d6]">{f.name || f.code}</strong>
-                          <span className="rounded border border-[#32415d] px-1.5 py-0.5 text-[9px] text-[#777]">{f.category || 'OTHER'}</span>
-                          <span className={`ml-auto text-[10px] ${factorColor}`}>{factorDirection}</span>
-                        </div>
-                        {f.driver && <p className="mt-2 text-[11px] leading-relaxed text-[#858585]">{f.driver}</p>}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* 新闻正文（含图片，不单独渲染封面图避免重复） */}
-            {detail.content_blocks && detail.content_blocks.length > 0 && (
-              <div className="py-2">
-                <NewsContentBlocks blocks={detail.content_blocks!} />
-              </div>
-            )}
-
-            {/* 收益率 */}
-            {visibleYieldData.length > 0 && (
-              <div className="rounded-xl bg-[#171e2d] border border-[#28344c] p-5">
-                <div className="text-[11px] font-medium text-[#6b7280] uppercase tracking-wide mb-3">近期收益率</div>
-                <div className="flex flex-wrap gap-2">
-                  {visibleYieldData.map((pt: any) => (
-                    <div key={pt.date} className="px-3 py-1.5 rounded-lg bg-[#171e2d] text-[12px] border border-[#1f283b]">
-                      <span className="text-[#6b7280]">{pt.date}</span>
-                      <span className="font-mono text-white ml-2">{pt.value}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 发现更多 — 始终显示区域 */}
-            <div className="pt-6 border-t border-[#1f283b]">
-              <div className="text-lg font-bold text-white mb-4">发现更多</div>
-              {similar && similar.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {(similar ?? []).slice(0, 4).map((s: any) => {
-                    const domain = s.title?.match(/^[\w.]+/)?.[0] || ''
-                    return (
-                      <div key={s.news_id}
-                        onClick={() => onNewsClick(s.news_id)}
-                        className="rounded-xl bg-[#171e2d] border border-[#28344c] p-4 hover:bg-[#171e2d] transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <div className="relative shrink-0 overflow-hidden rounded-full w-5 h-5 bg-white">
-                            <img src={`https://www.google.com/s2/favicons?sz=32&domain=${domain}.com`} alt="" className="w-5 h-5 block" />
-                          </div>
-                          <span className="text-xs text-[#8b949e] truncate">{domain}</span>
-                        </div>
-                        <div className="text-sm text-[#e0e0e0] line-clamp-3 leading-snug">{s.title}</div>
-                      </div>
-                    )
-                  })}
-                </div>
+          <div className="news-fixed-grid">
+            {/* 左栏（固定）：核心结论 · 四资产影响 · 近期收益率走势 */}
+            <aside className="news-col news-col-left" aria-label="核心结论与行情定调">
+              {multiAsset ? (
+                <NewsSynthesisPanel
+                  result={detail.multi_asset_synthesis}
+                  analysis={detail.synthesis_analysis}
+                  factors={detail.research_factors}
+                  onSelectAsset={setSelectedAsset}
+                  onSelectFactor={setSelectedFactor}
+                />
               ) : (
-                <div className="text-center text-[11px] text-[#6b7280] py-4">相似新闻加载中或暂无数据（需 FAISS 向量库支持）</div>
+                <section className="news-rail-block" aria-label="核心分析结论">
+                  <div className="news-rail-head">
+                    <h2>核心结论</h2>
+                    {detail.horizon && <span className="news-rail-tag">{detail.horizon}</span>}
+                  </div>
+                  {conclusion ? (
+                    <>
+                      <div className={`news-conclusion-box${!conclusionExpanded && isLongConclusion ? ' is-clamped' : ''}`}>
+                        <p>{conclusion}</p>
+                      </div>
+                      {isLongConclusion && (
+                        <button
+                          type="button"
+                          className="news-inline-expand-btn"
+                          onClick={() => setConclusionExpanded((prev) => !prev)}
+                        >
+                          {conclusionExpanded ? '收起结论 ▴' : '展开完整结论 ▾'}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <p className="news-rail-empty">暂无 AI 综合结论摘要</p>
+                  )}
+                </section>
               )}
-            </div>
+
+              <section className="news-rail-block" aria-label="四资产影响">
+                <div className="news-rail-head">
+                  <h2>四资产影响</h2>
+                  {selectedAsset ? (
+                    <button
+                      type="button"
+                      className="news-rail-link-btn"
+                      onClick={() => setSelectedAsset(null)}
+                    >
+                      ← 返回总览
+                    </button>
+                  ) : (
+                    <span className="news-rail-hint">点击查看明细</span>
+                  )}
+                </div>
+                <NewsAssetImpactSummary
+                  news={detail}
+                  compact
+                  selectedAsset={selectedAsset}
+                  onSelect={handleSelectAsset}
+                />
+                {selectedAsset && (
+                  <div className="news-asset-detail-inline">
+                    <EventImpactDetail news={detail} asset={selectedAsset} onClose={() => setSelectedAsset(null)} />
+                  </div>
+                )}
+              </section>
+
+              <section className="news-rail-block" aria-label="新闻重要性">
+                <div className="news-rail-head">
+                  <h2>综合重要性</h2>
+                  <ImportanceBadge score={detail.importance_score} mode="static" scoreVersion={detail.score_version} scoreStatus={detail.score_status} />
+                </div>
+                <p className="mt-2 news-rail-hint">静态重要性分，推荐列表另按发布时间衰减；不表示预测概率。</p>
+                {detail.score_details && <details className="mt-3 news-rail-hint">
+                  <summary>查看各资产组依据</summary>
+                  {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && <p key={scope} className="mt-2">
+                    {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
+                  </p>)}
+                  <p className="mt-2">综合分取最高完整资产组，多模型一致性和旧回测先验不参与本版评分。</p>
+                </details>}
+              </section>
+
+              <section className="news-rail-block" aria-label="近期收益率走势">
+                <div className="news-rail-head">
+                  <h2>近期收益率走势</h2>
+                  {visibleYieldData.length > 0 && (
+                    <span className="news-rail-tag">近{visibleYieldData.length}日</span>
+                  )}
+                </div>
+                <MiniYieldSection
+                  points={visibleYieldData}
+                  publishDate={yieldData?.publish_date || detail.publish_time}
+                  periodLabel={yieldData?.period || '10年'}
+                />
+              </section>
+            </aside>
+
+            {/* 中栏（固定加宽）：标题与新闻正文（首行缩进） */}
+            <article className="news-col news-col-center" aria-label="新闻正文">
+              <div className="news-article-inner">
+                <header className="news-article-header">
+                  <h1 className="news-article-title">{detail.title}</h1>
+                  <div className="news-article-meta">
+                    {dirInfo && <span className={`news-article-dir ${dirInfo.tone}`}>{dirInfo.label}</span>}
+                    {!multiAsset && detail.horizon && <span className="news-article-chip">{detail.horizon}视角</span>}
+                    <span>{detail.source}</span>
+                    <span aria-hidden="true">·</span>
+                    <time>{formatDateTime(detail.publish_time)}</time>
+                  </div>
+                </header>
+
+                <div className="news-article-content">
+                  {blocks.length > 0 ? (
+                    <NewsContentBlocks blocks={blocks} indent />
+                  ) : (
+                    <div className="news-rail-empty">暂无正文内容</div>
+                  )}
+                </div>
+              </div>
+            </article>
+
+            {/* 右栏（固定）：因子传导明细 · AI 推导过程 · 相似历史新闻 */}
+            <aside className="news-col news-col-right" aria-label="深度归因与历史参照">
+              <NewsResearchFactors
+                items={detail.research_factors}
+                analysis={detail.factor_analysis}
+                onSelect={setSelectedFactor}
+              />
+              {!multiAsset && (
+                <section className="news-rail-block" aria-label="因子传导明细">
+                  <div className="news-rail-head">
+                    <h2>因子传导明细</h2>
+                    {factorSummaryBadge && <span className="news-rail-tag">{factorSummaryBadge}</span>}
+                  </div>
+                  {factors.length > 0 ? (
+                    <>
+                      <div className="news-factor-list">
+                        {displayedFactors.map((f: any) => {
+                          const factorKey = String(f.code || f.name)
+                          const isExpanded = Boolean(expandedFactors[factorKey])
+                          const factorDirection =
+                            f.direction === 'positive' ? '利多' : f.direction === 'negative' ? '利空' : '中性'
+                          const tone =
+                            f.direction === 'positive' ? 'is-pos' : f.direction === 'negative' ? 'is-neg' : 'is-neu'
+                          return (
+                            <div
+                              key={factorKey}
+                              className={`news-factor-card${f.driver ? ' is-clickable' : ''}`}
+                              onClick={
+                                f.driver
+                                  ? () => setExpandedFactors((prev) => ({ ...prev, [factorKey]: !prev[factorKey] }))
+                                  : undefined
+                              }
+                              title={f.driver ? (isExpanded ? '点击收起传导说明' : '点击展开完整传导说明') : undefined}
+                            >
+                              <div className="news-factor-card-head">
+                                <strong>{f.name || f.code}</strong>
+                                <span className="news-factor-cat">{categoryName(f.category)}</span>
+                                <span className={`news-factor-dir ${tone}`}>{factorDirection}</span>
+                              </div>
+                              {f.driver && (
+                                <p className={`news-factor-driver${isExpanded ? ' is-expanded' : ''}`}>{f.driver}</p>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                      {factors.length > 3 && (
+                        <button
+                          type="button"
+                          className="news-inline-expand-btn"
+                          onClick={() => setShowAllFactors((prev) => !prev)}
+                        >
+                          {showAllFactors ? '收起部分因子 ▴' : `展开其余 ${factors.length - 3} 个因子 ▾`}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <p className="news-rail-empty">暂无关联因子传导明细</p>
+                  )}
+                </section>
+              )}
+
+              {!multiAsset && (
+                <section className="news-rail-block" aria-label="AI 推导过程">
+                  <div className="news-rail-head">
+                    <h2>AI 推导过程</h2>
+                    {stagesCount > 0 && <span className="news-rail-tag">{stagesCount} 步</span>}
+                  </div>
+                  {stagesCount > 0 ? (
+                    <NewsAnalysisProcessPanel
+                      reason={detail.reason}
+                      horizon={detail.horizon}
+                      process={detail.analysis_process}
+                      hideConclusion
+                      bare
+                    />
+                  ) : (
+                    <p className="news-rail-empty">暂无 AI 推导过程明细</p>
+                  )}
+                </section>
+              )}
+
+              <section className="news-rail-block" aria-label="相似历史新闻">
+                <div className="news-rail-head">
+                  <h2>相似历史新闻</h2>
+                  {similarList.length > 0 && <span className="news-rail-tag">{similarList.length} 条</span>}
+                </div>
+                {similarList.length > 0 ? (
+                  <div className="news-similar-list">
+                    {similarList.map((s) => (
+                      <button
+                        type="button"
+                        key={s.news_id}
+                        onClick={() => onNewsClick(s.news_id)}
+                        className="news-similar-item"
+                      >
+                        <span className="news-similar-item-title">{s.title}</span>
+                        {typeof s.score === 'number' && Number.isFinite(s.score) && s.score > 0 && (
+                          <span className="news-similar-item-meta">
+                            <span>相似度 {s.score <= 1 ? `${Math.round(s.score * 100)}%` : s.score.toFixed(2)}</span>
+                            <span>查看 →</span>
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="news-rail-empty">暂无相似历史新闻</p>
+                )}
+              </section>
+            </aside>
           </div>
         ) : (
-          <div className="text-center text-[#8b949e] text-sm py-20">新闻数据不可用</div>
+          <div className="news-rail-empty">新闻数据不可用</div>
         )}
       </div>
     </div>

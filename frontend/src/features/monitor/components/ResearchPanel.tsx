@@ -14,9 +14,9 @@ export const ResearchPanel: React.FC<Props> = ({ data }) => {
 
   const pieOption = {
     tooltip: {
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: '{b}: {c} 份 ({d}%)',
     },
     series: [
@@ -25,22 +25,22 @@ export const ResearchPanel: React.FC<Props> = ({ data }) => {
         radius: ['55%', '80%'],
         center: ['50%', '50%'],
         avoidLabelOverlap: false,
-        itemStyle: { borderColor: '#1f2937', borderWidth: 2 },
+        itemStyle: { borderColor: 'var(--border-subtle)', borderWidth: 2 },
         label: { show: false },
         emphasis: {
           label: { show: true, fontSize: 14, fontWeight: 'bold' },
         },
         data: [
-          { value: data.bullish, name: '看多', itemStyle: { color: '#ef4444' } },
-          { value: data.bearish, name: '看空', itemStyle: { color: '#22c55e' } },
-          { value: data.neutral, name: '中性', itemStyle: { color: '#6b7280' } },
+          { value: data.bullish, name: '看多', itemStyle: { color: 'var(--sem-up)' } },
+          { value: data.bearish, name: '看空', itemStyle: { color: 'var(--sem-down)' } },
+          { value: data.neutral, name: '中性', itemStyle: { color: 'var(--text-muted)' } },
         ],
       },
     ],
   }
 
   return (
-    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
+    <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
       <PanelTitle title="研报分析" icon="📊" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">

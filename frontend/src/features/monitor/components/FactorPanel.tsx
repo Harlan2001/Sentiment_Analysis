@@ -18,9 +18,9 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const roseOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
     series: [
       {
@@ -29,17 +29,17 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
         radius: ['25%', '72%'],
         center: ['50%', '50%'],
         label: {
-          color: '#9ca3af',
-          fontSize: 9,
+          color: 'var(--text-primary)',
+          fontSize: 12,
           formatter: '{b}\n{d}%',
-          lineHeight: 12,
+          lineHeight: 14,
         },
-        labelLine: { lineStyle: { color: '#4b5563' } },
+        labelLine: { lineStyle: { color: 'var(--border-strong)' } },
         data:
           data.category_distribution?.map((d) => ({
             name: d.display_name || CATEGORY_NAME_MAP[d.category] || d.category,
             value: d.count,
-            itemStyle: { color: CATEGORY_COLORS[d.category] || '#6b7280' },
+            itemStyle: { color: CATEGORY_COLORS[d.category] || 'var(--text-muted)' },
           })) || [],
       },
     ],
@@ -49,21 +49,21 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const typePieOption = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
     series: [
       {
         type: 'pie',
         radius: ['40%', '65%'],
         center: ['50%', '50%'],
-        label: { color: '#9ca3af', fontSize: 10 },
+        label: { color: 'var(--text-primary)', fontSize: 12 },
         data:
           data.type_distribution?.map((d) => ({
             name: d.factor_type === 'quantitative' ? '量化' : '概念',
             value: d.count,
-            itemStyle: { color: d.factor_type === 'quantitative' ? '#3b82f6' : '#f59e0b' },
+            itemStyle: { color: d.factor_type === 'quantitative' ? 'var(--chart-1)' : 'var(--chart-3)' },
           })) || [],
       },
     ],
@@ -73,36 +73,36 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
   const lineOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
     grid: { left: 40, right: 10, top: 10, bottom: 25 },
     xAxis: {
       type: 'category',
       data: data.new_factors_trend_7d?.map((t) => t.date) || [],
-      axisLabel: { color: '#9ca3af', fontSize: 9, rotate: 45 },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12, rotate: 45 },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: '#9ca3af', fontSize: 10 },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
       minInterval: 1,
-      splitLine: { lineStyle: { color: '#1f2937' } },
+      splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
     },
     series: [
       {
         type: 'line',
         data: data.new_factors_trend_7d?.map((t) => t.count) || [],
         smooth: true,
-        lineStyle: { color: '#8b5cf6', width: 2 },
-        itemStyle: { color: '#8b5cf6' },
-        areaStyle: { color: 'rgba(139,92,246,0.15)' },
+        lineStyle: { color: 'var(--chart-4)', width: 2 },
+        itemStyle: { color: 'var(--chart-4)' },
+        areaStyle: { color: 'var(--chart-4)/15' },
       },
     ],
   }
 
   return (
-    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
+    <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
       <PanelTitle title="因子体系" icon="📊" />
 
       <div className="grid grid-cols-2 gap-2 mb-3">
@@ -112,31 +112,31 @@ export const FactorPanel: React.FC<Props> = ({ data }) => {
 
       {/* C2: 南丁格尔玫瑰图 */}
       <div className="mb-3">
-        <div className="text-xs text-gray-400 mb-1">因子分类分布</div>
+        <div className="text-xs text-ink-2 mb-1">因子分类分布</div>
         {data.category_distribution?.length > 0 ? (
           <ReactECharts option={roseOption} style={{ height: 180 }} opts={{ renderer: 'svg' }} />
         ) : (
-          <div className="text-gray-500 text-xs py-3 text-center">暂无数据</div>
+          <div className="text-ink-3 text-xs py-3 text-center">暂无数据</div>
         )}
       </div>
 
       {/* C3: 因子类型饼图 */}
       <div className="mb-3">
-        <div className="text-xs text-gray-400 mb-1">因子类型分布</div>
+        <div className="text-xs text-ink-2 mb-1">因子类型分布</div>
         {data.type_distribution?.length > 0 ? (
           <ReactECharts option={typePieOption} style={{ height: 120 }} opts={{ renderer: 'svg' }} />
         ) : (
-          <div className="text-gray-500 text-xs py-3 text-center">暂无数据</div>
+          <div className="text-ink-3 text-xs py-3 text-center">暂无数据</div>
         )}
       </div>
 
       {/* C4: 新因子7日趋势 */}
       <div className="mb-3">
-        <div className="text-xs text-gray-400 mb-1">新因子7日趋势</div>
+        <div className="text-xs text-ink-2 mb-1">新因子7日趋势</div>
         {data.new_factors_trend_7d?.length > 0 ? (
           <ReactECharts option={lineOption} style={{ height: 120 }} opts={{ renderer: 'svg' }} />
         ) : (
-          <div className="text-gray-500 text-xs py-3 text-center">暂无新因子</div>
+          <div className="text-ink-3 text-xs py-3 text-center">暂无新因子</div>
         )}
       </div>
 

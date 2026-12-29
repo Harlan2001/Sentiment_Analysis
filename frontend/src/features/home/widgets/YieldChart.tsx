@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import { useHomeMarket } from './MarketSnapshotWidget'
 import { Card, SummaryState, Switch } from './SummaryState'
 
@@ -20,6 +21,7 @@ function sameDaySpread(
 
 export function YieldChart() {
   const [trend, setTrend] = useState(false)
+  const chartTheme = useChartTheme()
   const query = useHomeMarket('cn_gov_bond')
   const rows = query.data?.instruments ?? []
   const tenYear = rows.find((row) => row.selector === '10Y')
@@ -44,15 +46,18 @@ export function YieldChart() {
       ? `区间 ${Math.min(...finiteTrend).toFixed(3)}%–${Math.max(...finiteTrend).toFixed(3)}%`
       : null
 
+  const primaryLine = chartTheme.accent
+  const priorLine = chartTheme.secondary
+
   const option = {
     animation: false,
-    grid: { left: 46, right: 19, top: 14, bottom: 28 },
+    grid: { left: 50, right: 18, top: 12, bottom: 26 },
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      textStyle: { color: chartTheme.tooltipText, fontSize: chartTheme.tooltipFontSize },
       valueFormatter: (value: number | null) => (value == null ? '—' : value.toFixed(3) + '%'),
     },
     xAxis: {
@@ -61,14 +66,14 @@ export function YieldChart() {
       boundaryGap: false,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#90909b', fontSize: 12, hideOverlap: true, margin: 10 },
+      axisLabel: { color: chartTheme.axisLabel, fontSize: chartTheme.axisFontSize, hideOverlap: true, margin: 9 },
     },
     yAxis: {
       type: 'value',
       scale: true,
       splitNumber: 4,
-      axisLabel: { color: '#90909b', fontSize: 12, formatter: '{value}%' },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      axisLabel: { color: chartTheme.axisLabel, fontSize: chartTheme.axisFontSize, formatter: '{value}%' },
+      splitLine: { lineStyle: { color: chartTheme.splitLine, type: 'dashed' } },
     },
     series: [
       {
@@ -78,8 +83,8 @@ export function YieldChart() {
         symbol: 'circle',
         showSymbol: !trend || values.length === 1,
         symbolSize: 5,
-        itemStyle: { color: '#7aa2f7' },
-        lineStyle: { width: 2 },
+        itemStyle: { color: primaryLine },
+        lineStyle: { width: 2.2 },
         areaStyle: {
           color: {
             type: 'linear',
@@ -88,8 +93,8 @@ export function YieldChart() {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: '#7aa2f735' },
-              { offset: 1, color: '#7aa2f700' },
+              { offset: 0, color: `${primaryLine}30` },
+              { offset: 1, color: `${primaryLine}00` },
             ],
           },
         },
@@ -101,8 +106,8 @@ export function YieldChart() {
               name: past,
               data: previous,
               symbol: previous.filter((n) => n != null).length === 1 ? 'circle' : 'none',
-              itemStyle: { color: '#e7b66f' },
-              lineStyle: { type: 'dashed', width: 1.6 },
+              itemStyle: { color: priorLine },
+              lineStyle: { type: 'dashed', width: 1.7 },
             },
           ]
         : []),

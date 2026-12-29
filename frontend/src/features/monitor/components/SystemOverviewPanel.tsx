@@ -54,14 +54,14 @@ function DataBoard() {
     : '—'
 
   if (isLoading) {
-    return <div className="text-center text-gray-500 text-sm py-16">加载看板数据...</div>
+    return <div className="text-center text-ink-3 text-sm py-16">加载看板数据...</div>
   }
   if (isError) {
     return (
-      <div className="text-center text-red-400 text-sm py-16">
+      <div className="text-center text-up text-sm py-16">
         ⚠️ 数据加载失败: {(error as Error)?.message || '未知错误'}
         <br />
-        <button onClick={() => setRefreshKey((k) => k + 1)} className="mt-3 text-sm text-blue-400 hover:text-blue-300">
+        <button onClick={() => setRefreshKey((k) => k + 1)} className="mt-3 text-sm text-accent-link hover:text-accent-link">
           点击重试
         </button>
       </div>
@@ -72,10 +72,10 @@ function DataBoard() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">30s刷新 · {lastUpdated}</span>
+        <span className="text-xs text-ink-2">30s刷新 · {lastUpdated}</span>
         <button
           onClick={() => setRefreshKey((k) => k + 1)}
-          className="px-3 py-1 rounded bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-700/30 transition-colors text-xs"
+          className="px-3 py-1 rounded bg-accent/30 hover:bg-accent/50 text-accent-link border border-accent/35 transition-colors text-xs"
         >
           🔄 刷新
         </button>

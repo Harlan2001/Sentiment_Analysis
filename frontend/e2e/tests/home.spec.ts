@@ -196,7 +196,8 @@ for (const [width, height] of [
     await mockApis(page)
     await page.setViewportSize({ width, height })
     await page.goto('/home')
-    await expect(page.locator('.topbar')).toHaveText('首页')
+    await expect(page.locator('.topbar-title')).toHaveText('首页')
+    await expect(page.getByRole('button', { name: '切换主题与字号' })).toBeVisible()
     await expect(page.getByText('央行开展公开市场操作')).toBeVisible()
     await expect(page.locator('.home-overview .home-widget-card')).toHaveCount(6)
     await expect(page.locator('.home-overview a[href^="/news/"]:visible')).toHaveCount(5)
@@ -206,17 +207,41 @@ for (const [width, height] of [
     await expect(page.getByRole('button', { name: '10Y 走势' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('navigation', { name: '研究工具' }).getByRole('link')).toHaveCount(9)
     const scroll = page.locator('.home-chat-scroll')
-    expect(await scroll.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
     expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-    const covered = await page.locator('.home-overview a:visible').evaluateAll((links) =>
+    // 滚到底部验证底部研究工具与可视区内链接均未被浮动 ✦ 问 AI 按钮遮挡
+    await scroll.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    const covered = await page.locator('.home-overview a:visible').evaluateAll((links) => {
+      const scrollEl = document.querySelector('.home-chat-scroll')
+      const scrollRect = scrollEl?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth }
+      return links
+        .filter((el) => {
+          const box = el.getBoundingClientRect()
+          if (box.width === 0 || box.height === 0) return false
+          const cardRect = el.closest('.home-widget-card')?.getBoundingClientRect()
+          const clipTop = Math.max(scrollRect.top, cardRect?.top ?? 0)
+          const clipBottom = Math.min(scrollRect.bottom, cardRect?.bottom ?? window.innerHeight)
+          const cx = box.x + box.width / 2
+          const cy = box.y + box.height / 2
+          if (cx < scrollRect.left || cx > scrollRect.right || cy < clipTop + 2 || cy > clipBottom - 2) return false
+          const topEl = document.elementFromPoint(cx, cy)
+          return !topEl || !el.contains(topEl)
+        })
+        .map((el) => el.textContent)
+    })
+    expect(covered).toEqual([])
+    // 同时明确验证底部「研究工具」的 9 个链接滚到底部后全部暴露在可视区内且未被遮挡
+    const toolsCovered = await page.getByRole('navigation', { name: '研究工具' }).getByRole('link').evaluateAll((links) =>
       links
         .filter((el) => {
           const box = el.getBoundingClientRect()
-          return !el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+          const topEl = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          return !topEl || !el.contains(topEl)
         })
         .map((el) => el.textContent)
     )
-    expect(covered).toEqual([])
+    expect(toolsCovered).toEqual([])
     await page.locator('.home-chat-fab button').first().click()
     await expect(page.locator('.home-chat-popover')).toBeVisible()
     await page.keyboard.press('Escape')

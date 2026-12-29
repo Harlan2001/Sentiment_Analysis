@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Route, Routes } from 'react-router-dom'
 import { WorkbenchShell, formatConversationTitle } from './WorkbenchShell'
 import { renderWithProviders } from '@/test/render'
 import { useAuth } from '@/contexts/AuthContext'
+import { getConversations, getSidebar } from '@/api/chat'
+import { deleteConversation, getProjectConversations } from '@/api/projects'
 
 vi.mock('@/api/chat', () => ({
   getConversations: vi.fn(),
@@ -41,7 +44,10 @@ const adminAuth = {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   vi.mocked(useAuth).mockReturnValue(adminAuth)
+  vi.mocked(getSidebar).mockResolvedValue({ projects: [], recent_conversations: [] })
+  vi.mocked(deleteConversation).mockResolvedValue({ deleted: true })
 })
 
 describe('WorkbenchShell monitor entry', () => {
@@ -170,5 +176,103 @@ describe('WorkbenchShell consolidated menu and inline topbar tabs', () => {
     expect(formatConversationTitle('[研究上下文 | 资产：信用债 · 10Y | 指标：信用利差')).toBe('信用债 · 10Y · 投研追问')
     expect(formatConversationTitle('近期央行公开市场操作解读')).toBe('近期央行公开市场操作解读')
     expect(formatConversationTitle('')).toBe('新建对话')
+  })
+})
+
+describe('WorkbenchShell immediate conversation deletion refresh', () => {
+  it('immediately removes deleted conversation from expanded "查看更多" list and redirects away from deleted active chat', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const convA = {
+      id: 'conv-a',
+      owner_username: 'tester',
+      title: '10Y 国债收益率复盘',
+      project_id: null,
+      status: 'active',
+      created_at: '2026-12-28T09:00:00Z',
+      updated_at: '2026-12-28T09:00:00Z',
+      last_message_at: '2026-12-28T09:00:00Z',
+    }
+    const convB = {
+      id: 'conv-b',
+      owner_username: 'tester',
+      title: '信用利差周度跟踪',
+      project_id: null,
+      status: 'active',
+      created_at: '2026-12-27T09:00:00Z',
+      updated_at: '2026-12-27T09:00:00Z',
+      last_message_at: '2026-12-27T09:00:00Z',
+    }
+    vi.mocked(getSidebar)
+      .mockResolvedValueOnce({ projects: [], recent_conversations: [convA] })
+      .mockResolvedValue({ projects: [], recent_conversations: [convB] })
+    vi.mocked(getConversations)
+      .mockResolvedValueOnce({ items: [convA, convB] })
+      .mockResolvedValue({ items: [convB] })
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<WorkbenchShell />}>
+          <Route path="chat" element={<div data-testid="new-chat-view">NEW_CHAT</div>} />
+          <Route path="chat/:id" element={<div data-testid="active-chat-view">ACTIVE_CHAT</div>} />
+        </Route>
+      </Routes>,
+      { route: '/chat/conv-a', withAuth: false },
+    )
+
+    await waitFor(() => expect(screen.getByText('10Y 国债收益率复盘')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: '查看更多' }))
+    await waitFor(() => expect(screen.getByText('信用利差周度跟踪')).toBeInTheDocument())
+
+    const deleteButtons = screen.getAllByRole('button', { name: '删除会话' })
+    fireEvent.click(deleteButtons[0])
+
+    await waitFor(() => expect(deleteConversation).toHaveBeenCalledWith('conv-a'))
+    await waitFor(() => expect(screen.queryByText('10Y 国债收益率复盘')).not.toBeInTheDocument())
+    expect(screen.getByText('信用利差周度跟踪')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('new-chat-view')).toBeInTheDocument())
+    expect(getConversations).toHaveBeenCalledTimes(2)
+    confirmSpy.mockRestore()
+  })
+
+  it('immediately removes deleted conversation from expanded project conversation list', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const projConv = {
+      id: 'proj-conv-1',
+      owner_username: 'tester',
+      title: '西南证券信用债跟踪',
+      project_id: 'proj-1',
+      status: 'active',
+      created_at: '2026-12-28T09:00:00Z',
+      updated_at: '2026-12-28T09:00:00Z',
+      last_message_at: '2026-12-28T09:00:00Z',
+    }
+    const project = {
+      id: 'proj-1',
+      name: '西南证券信用债',
+      description: '',
+      role: 'owner' as const,
+      created_at: '2026-12-20T09:00:00Z',
+      updated_at: '2026-12-28T09:00:00Z',
+      recent_conversations: [projConv],
+    }
+    vi.mocked(getSidebar)
+      .mockResolvedValueOnce({ projects: [project], recent_conversations: [] })
+      .mockResolvedValue({ projects: [{ ...project, recent_conversations: [] }], recent_conversations: [] })
+    vi.mocked(getProjectConversations)
+      .mockResolvedValueOnce({ items: [projConv] })
+      .mockResolvedValue({ items: [] })
+
+    renderWithProviders(<WorkbenchShell />, { route: '/factors', withAuth: false })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '展开项目会话' })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: '展开项目会话' }))
+    await waitFor(() => expect(screen.getByText('西南证券信用债跟踪')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: '删除会话' }))
+
+    await waitFor(() => expect(deleteConversation).toHaveBeenCalledWith('proj-conv-1'))
+    await waitFor(() => expect(screen.queryByText('西南证券信用债跟踪')).not.toBeInTheDocument())
+    expect(getProjectConversations).toHaveBeenCalledTimes(2)
+    confirmSpy.mockRestore()
   })
 })

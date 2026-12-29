@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactECharts from '@/components/ECharts'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import { fetchYieldCurveComparison } from '@/api/market'
 import { DatePickerInput, Skeleton } from '@/components/ui'
 import '../pages/market-data.css'
 
-const CURVE_COLORS = ['#65c9b2', '#7aa2f7', '#e0af68', '#bb9af7']
 const CURVE_LINE_TYPES: Array<'solid' | 'dashed' | 'dotted'> = ['solid', 'dashed', 'dotted', 'dashed']
 
 function shiftDate(isoDate: string, days: number): string {
@@ -15,11 +15,12 @@ function shiftDate(isoDate: string, days: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
-function diffCellStyle(diffBp: number | null) {
+function diffCellStyle(diffBp: number | null, upHex: string, downHex: string) {
   if (diffBp === null || diffBp === 0) return undefined
-  const intensity = Math.min(Math.abs(diffBp) / 25, 1) * 0.28 + 0.06
-  const rgb = diffBp > 0 ? '247, 118, 142' : '101, 201, 178'
-  return { backgroundColor: `rgba(${rgb}, ${intensity.toFixed(2)})` }
+  const alphaHex = Math.round((Math.min(Math.abs(diffBp) / 25, 1) * 0.24 + 0.08) * 255)
+    .toString(16)
+    .padStart(2, '0')
+  return { backgroundColor: `${diffBp > 0 ? upHex : downHex}${alphaHex}` }
 }
 
 interface YieldCurveComparisonPanelProps {
@@ -33,6 +34,8 @@ export function YieldCurveComparisonPanel({
   selectedTerm,
   onSelectTerm,
 }: YieldCurveComparisonPanelProps) {
+  const chartTheme = useChartTheme()
+  const curveColors = chartTheme.series
   const [customDates, setCustomDates] = useState<string[] | undefined>(undefined)
   const [dateInput, setDateInput] = useState('')
 
@@ -77,14 +80,14 @@ export function YieldCurveComparisonPanel({
       animationDuration: 300,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#1f283b',
-        borderColor: '#444',
-        textStyle: { color: '#eee', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         valueFormatter: (value: number | null) => (value == null ? '—' : `${value.toFixed(3)}%`),
       },
       legend: {
         top: 2,
-        textStyle: { color: '#b4b8c4', fontSize: 11 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
         itemWidth: 16,
         itemHeight: 8,
       },
@@ -92,18 +95,18 @@ export function YieldCurveComparisonPanel({
       xAxis: {
         type: 'category',
         data: data.periods,
-        axisLabel: { color: '#888', fontSize: 10 },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#32415d' } },
+        axisLine: { lineStyle: { color: 'var(--border-strong)' } },
       },
       yAxis: {
         type: 'value',
         scale: true,
         splitNumber: 4,
-        axisLabel: { color: '#888', fontSize: 10, formatter: '{value}%' },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#32415d' } },
-        splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+        axisLine: { lineStyle: { color: 'var(--border-strong)' } },
+        splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
       },
       series: data.curves.map((curve, idx) => ({
         name: curve.effective_date ? `${curve.label} (${curve.effective_date})` : `${curve.label} (无数据)`,
@@ -113,14 +116,14 @@ export function YieldCurveComparisonPanel({
         connectNulls: true,
         data: data.periods.map((period) => curve.values[period] ?? null),
         lineStyle: {
-          color: CURVE_COLORS[idx % CURVE_COLORS.length],
+          color: curveColors[idx % curveColors.length],
           width: idx === 0 ? 2.4 : 1.8,
           type: CURVE_LINE_TYPES[idx % CURVE_LINE_TYPES.length],
         },
-        itemStyle: { color: CURVE_COLORS[idx % CURVE_COLORS.length] },
+        itemStyle: { color: curveColors[idx % curveColors.length] },
       })),
     }
-  }, [data])
+  }, [data, curveColors])
 
   const substitutedCurves = (data?.curves ?? []).filter((c) => c.substituted || c.missing)
 
@@ -162,7 +165,7 @@ export function YieldCurveComparisonPanel({
             <div className="curve-compare-chips">
               {data.curves.map((curve, idx) => (
                 <span key={`${curve.requested_date}-${idx}`} className="curve-compare-chip">
-                  <i style={{ backgroundColor: CURVE_COLORS[idx % CURVE_COLORS.length] }} />
+                  <i style={{ backgroundColor: curveColors[idx % curveColors.length] }} />
                   <b>{curve.label}</b>
                   <span>{curve.effective_date ?? '无可用数据'}</span>
                   {data.curves.length > 1 && idx > 0 && (
@@ -226,7 +229,7 @@ export function YieldCurveComparisonPanel({
                     {row.diffs_bp.slice(1).map((diff, idx) => (
                       <td
                         key={`diff-${row.period}-${idx}`}
-                        style={diffCellStyle(diff)}
+                        style={diffCellStyle(diff, chartTheme.up, chartTheme.down)}
                         className={diff !== null && diff > 0 ? 'is-up' : diff !== null && diff < 0 ? 'is-down' : ''}
                       >
                         {diff === null ? '—' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}bp`}

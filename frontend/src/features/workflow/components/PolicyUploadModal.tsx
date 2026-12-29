@@ -138,10 +138,10 @@ export default function PolicyUploadModal({
               }}
               className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-10 transition-all duration-200 ${
                 dragOver
-                  ? 'border-blue-400 bg-blue-500/10'
+                  ? 'border-accent bg-accent/10'
                   : selectedFile
-                    ? 'border-blue-500/50 bg-blue-500/5'
-                    : 'border-[#32415d] bg-[#131824]/60 hover:border-[#43577a] hover:bg-[#1f283b]/60'
+                    ? 'border-accent/50 bg-accent/5'
+                    : 'border-line-strong bg-recessed/60 hover:border-line-strong hover:bg-elevated/60'
               } ${busy ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
             >
               <input
@@ -155,7 +155,7 @@ export default function PolicyUploadModal({
                 }}
               />
               <svg
-                className="mb-3 h-12 w-12 text-blue-400"
+                className="mb-3 h-12 w-12 text-accent-link"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -169,21 +169,21 @@ export default function PolicyUploadModal({
               </svg>
               {selectedFile ? (
                 <>
-                  <p className="text-sm text-gray-200">{selectedFile.name}</p>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="text-sm text-ink">{selectedFile.name}</p>
+                  <p className="mt-1 text-xs text-ink-3">
                     {(selectedFile.size / 1024).toFixed(0)} KB · 点击可重新选择
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-gray-300">拖拽 PDF 到此处，或点击选择</p>
-                  <p className="mt-1 text-xs text-gray-500">仅支持文本型 PDF，单文件 ≤ 20MB</p>
+                  <p className="text-sm text-ink">拖拽 PDF 到此处，或点击选择</p>
+                  <p className="mt-1 text-xs text-ink-3">仅支持文本型 PDF，单文件 ≤ 20MB</p>
                 </>
               )}
             </div>
 
             {errorMsg && (
-              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              <p className="rounded-lg border border-up/30 bg-up/10 px-3 py-2 text-xs text-up">
                 {errorMsg}
               </p>
             )}
@@ -191,14 +191,14 @@ export default function PolicyUploadModal({
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleClose}
-                className="rounded-lg border border-[#32415d] px-3 py-2 text-xs text-gray-300 hover:bg-[#1f283b]"
+                className="rounded-lg border border-line-strong px-3 py-2 text-xs text-ink hover:bg-elevated"
               >
                 取消
               </button>
               <button
                 onClick={handleUpload}
                 disabled={!selectedFile || busy}
-                className="rounded-lg bg-[#60a5fa] px-3 py-2 text-xs font-semibold text-[#071326] hover:bg-[#93c5fd] disabled:opacity-40"
+                className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:bg-accent-link disabled:opacity-40"
               >
                 {step === 'uploading' ? '上传解析中…' : '上传并解读'}
               </button>
@@ -208,43 +208,43 @@ export default function PolicyUploadModal({
 
         {step === 'submitted' && result && (
           <>
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-              <p className="text-sm font-medium text-emerald-300">
+            <div className="rounded-xl border border-down/30 bg-down/10 p-4">
+              <p className="text-sm font-medium text-down">
                 {result.is_duplicate ? '文件已存在' : '已加入队列'}
               </p>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-ink-3">
                 {result.is_duplicate
                   ? result.message || '文件已存在，未自动重新分析；可在已有文件中确认重新解读。'
                   : '后台将按真实进度解读，关闭后可在文件列表中查看排队与分析状态。'}
               </p>
               <dl className="mt-3 space-y-1.5 text-xs">
                 <div className="flex gap-2">
-                  <dt className="w-16 shrink-0 text-gray-500">标题</dt>
-                  <dd className="text-gray-300">{result.title}</dd>
+                  <dt className="w-16 shrink-0 text-ink-3">标题</dt>
+                  <dd className="text-ink">{result.title}</dd>
                 </div>
                 {result.issuer && (
                   <div className="flex gap-2">
-                    <dt className="w-16 shrink-0 text-gray-500">发文机关</dt>
-                    <dd className="text-gray-300">{result.issuer}</dd>
+                    <dt className="w-16 shrink-0 text-ink-3">发文机关</dt>
+                    <dd className="text-ink">{result.issuer}</dd>
                   </div>
                 )}
                 {result.document_no && (
                   <div className="flex gap-2">
-                    <dt className="w-16 shrink-0 text-gray-500">文号</dt>
-                    <dd className="text-gray-300">{result.document_no}</dd>
+                    <dt className="w-16 shrink-0 text-ink-3">文号</dt>
+                    <dd className="text-ink">{result.document_no}</dd>
                   </div>
                 )}
                 {result.page_count ? (
                   <div className="flex gap-2">
-                    <dt className="w-16 shrink-0 text-gray-500">页数</dt>
-                    <dd className="text-gray-300">{result.page_count}</dd>
+                    <dt className="w-16 shrink-0 text-ink-3">页数</dt>
+                    <dd className="text-ink">{result.page_count}</dd>
                   </div>
                 ) : null}
               </dl>
             </div>
 
             {result.warnings?.length ? (
-              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
                 {result.warnings.join('；')}
               </p>
             ) : null}
@@ -252,7 +252,7 @@ export default function PolicyUploadModal({
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleDone}
-                className="rounded-lg bg-[#60a5fa] px-3 py-2 text-xs font-semibold text-[#071326] hover:bg-[#93c5fd]"
+                className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:bg-accent-link"
               >
                 查看任务状态
               </button>

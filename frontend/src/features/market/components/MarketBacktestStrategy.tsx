@@ -94,22 +94,22 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       },
       grid: { left: 36, right: 16, top: 18, bottom: 24 },
       xAxis: {
         type: 'category',
         data: entries.map((e) => e[0]),
-        axisLabel: { color: '#787a86', fontSize: 10 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
-        axisLabel: { color: '#787a86', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -117,15 +117,15 @@ export function TerminalBacktestPane({
           type: 'bar',
           barMaxWidth: 32,
           data: entries.map((e) => e[1]),
-          itemStyle: { color: '#6f8cff', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: 'var(--chart-1)', borderRadius: [3, 3, 0, 0] },
           markLine:
             base !== null
               ? {
                   silent: true,
                   symbol: 'none',
                   data: [{ xAxis: `${((Math.floor(base * 20) / 20) * 100).toFixed(0)}%` }],
-                  lineStyle: { color: '#f0a0a0', type: 'dashed', width: 1.5 },
-                  label: { show: true, formatter: '平均基准', color: '#f0a0a0', fontSize: 10 },
+                  lineStyle: { color: 'var(--sem-up)', type: 'dashed', width: 1.5 },
+                  label: { show: true, formatter: '平均基准', color: 'var(--sem-up)', fontSize: 12 },
                 }
               : undefined,
         },
@@ -145,9 +145,9 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'item',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         formatter: '{b}: {c} 个 ({d}%)',
       },
       legend: {
@@ -155,7 +155,7 @@ export function TerminalBacktestPane({
         icon: 'roundRect',
         itemWidth: 9,
         itemHeight: 6,
-        textStyle: { color: '#8f929f', fontSize: 10 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
       },
       series: [
         {
@@ -164,8 +164,8 @@ export function TerminalBacktestPane({
           center: ['50%', '42%'],
           label: { show: false },
           data: [
-            { value: above, name: '高于基准', itemStyle: { color: '#e06c75' } },
-            { value: below, name: '低于基准', itemStyle: { color: '#65c9b2' } },
+            { value: above, name: '高于基准', itemStyle: { color: 'var(--sem-up)' } },
+            { value: below, name: '低于基准', itemStyle: { color: 'var(--chart-2)' } },
           ],
         },
       ],
@@ -182,22 +182,22 @@ export function TerminalBacktestPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       },
       grid: { left: 78, right: 28, top: 6, bottom: 10 },
       xAxis: {
         type: 'value',
-        axisLabel: { color: '#70727c', fontSize: 9 },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       yAxis: {
         type: 'category',
         inverse: true,
         data: top.map((i) => (i.factor_name || i.factor_code).slice(0, 7)),
-        axisLabel: { color: '#a8aab6', fontSize: 9 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       series: [
         {
@@ -205,8 +205,8 @@ export function TerminalBacktestPane({
           type: 'bar',
           barMaxWidth: 10,
           data: top.map((i) => i.sample_size),
-          itemStyle: { color: '#6f8cff', borderRadius: [0, 3, 3, 0] },
-          label: { show: true, position: 'right', color: '#8f929f', fontSize: 9 },
+          itemStyle: { color: 'var(--chart-1)', borderRadius: [0, 3, 3, 0] },
+          label: { show: true, position: 'right', color: 'var(--text-secondary)', fontSize: 12 },
         },
       ],
     }
@@ -219,9 +219,9 @@ export function TerminalBacktestPane({
     return {
       total,
       rows: [
-        { label: '< 50%', count: rates.filter((r) => r < 0.5).length, color: '#65c9b2' },
-        { label: '50–60%', count: rates.filter((r) => r >= 0.5 && r < 0.6).length, color: '#848692' },
-        { label: '≥ 60%', count: rates.filter((r) => r >= 0.6).length, color: '#e06c75' },
+        { label: '< 50%', count: rates.filter((r) => r < 0.5).length, color: 'var(--chart-2)' },
+        { label: '50–60%', count: rates.filter((r) => r >= 0.5 && r < 0.6).length, color: 'var(--text-muted)' },
+        { label: '≥ 60%', count: rates.filter((r) => r >= 0.6).length, color: 'var(--sem-up)' },
       ],
     }
   }, [data?.items])
@@ -425,7 +425,7 @@ export function TerminalBacktestPane({
                     <tr key={item.factor_code} onClick={() => item.factor_id && onOpenFactor(item.factor_id)}>
                       <td>
                         <b>{item.factor_name || item.factor_code}</b>
-                        <small style={{ display: 'block', fontSize: 10 }}>{item.factor_code}</small>
+                        <small style={{ display: 'block', fontSize: 12.5, opacity: 0.8 }}>{item.factor_code}</small>
                       </td>
                       <td>
                         {item.sample_size}

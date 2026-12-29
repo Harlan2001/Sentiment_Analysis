@@ -23,8 +23,8 @@ const QUALITY_META: Record<ForecastQuality, { label: string; className: string }
   risk: { label: '风险', className: 'diag-badge risk' },
 }
 
-const UP = '#f87171'
-const DOWN = '#4ade80'
+const UP = 'var(--sem-up)'
+const DOWN = 'var(--sem-down)'
 const HORIZON_ORDER = ['日', '周', '月']
 
 function formatPercent(value: number | null | undefined, digits = 1): string {
@@ -201,14 +201,14 @@ export function ForecastDiagnosisAside() {
 
   if (isLoading) {
     return (
-      <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-4">
+      <section className="rounded-xl border border-line bg-surface p-4">
         <Skeleton height="160px" variant="rectangular" />
       </section>
     )
   }
   if (isError || !data) {
     return (
-      <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-4">
+      <section className="rounded-xl border border-line bg-surface p-4">
         <p className="diag-caption">诊断数据加载失败</p>
       </section>
     )
@@ -312,9 +312,9 @@ function CalibrationChart({
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: (params: any[]) =>
         [
           `${params[0]?.axisValue ?? ''}　样本 ${points[params[0]?.dataIndex]?.sample_size ?? '—'}`,
@@ -329,22 +329,22 @@ function CalibrationChart({
       icon: 'roundRect',
       itemWidth: 10,
       itemHeight: 6,
-      textStyle: { color: '#a4b3cb', fontSize: 11 },
+      textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
     },
     grid: { left: 52, right: 20, top: 34, bottom: 26 },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: points.map((p) => p.month),
-      axisLabel: { color: '#8c9cb8', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#28344c' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      axisLine: { lineStyle: { color: 'var(--border-default)' } },
     },
     yAxis: {
       type: 'value',
       min: 0,
       max: 1,
-      axisLabel: { color: '#8c9cb8', fontSize: 10, formatter: (v: number) => `${v * 100}%` },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12, formatter: (v: number) => `${v * 100}%` },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     series: [
       {
@@ -388,8 +388,8 @@ function ConfidenceTable({ horizons }: { horizons: ForecastHorizonDiagnosis[] })
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[460px] text-left text-xs">
-        <thead className="text-xs text-gray-500">
-          <tr className="border-b border-[#28344c]">
+        <thead className="text-xs text-ink-3">
+          <tr className="border-b border-line">
             {['置信度区间', '样本', '命中率', '多数类基准', '平均误差'].map((label) => (
               <th key={label} className="px-3 py-2.5 font-medium">
                 {label}
@@ -397,18 +397,18 @@ function ConfidenceTable({ horizons }: { horizons: ForecastHorizonDiagnosis[] })
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#1f283b]">
+        <tbody className="divide-y divide-line">
           {rows.map((row) => (
             <tr key={`${row.horizon}-${row.label}`}>
-              <td className="px-3 py-2.5 text-gray-400">{row.label}</td>
-              <td className="px-3 py-2.5 font-mono text-gray-400">{row.sample_size}</td>
-              <td className="px-3 py-2.5 font-mono text-gray-200">
+              <td className="px-3 py-2.5 text-ink-2">{row.label}</td>
+              <td className="px-3 py-2.5 font-mono text-ink-2">{row.sample_size}</td>
+              <td className="px-3 py-2.5 font-mono text-ink">
                 {formatPercent(row.hit_rate)}
               </td>
-              <td className="px-3 py-2.5 font-mono text-gray-400">
+              <td className="px-3 py-2.5 font-mono text-ink-2">
                 {formatPercent(row.majority_base)}
               </td>
-              <td className="px-3 py-2.5 font-mono text-gray-400">
+              <td className="px-3 py-2.5 font-mono text-ink-2">
                 {formatBp(row.avg_abs_error_bp)}
               </td>
             </tr>
@@ -421,8 +421,8 @@ function ConfidenceTable({ horizons }: { horizons: ForecastHorizonDiagnosis[] })
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
-      <h2 className="mb-3 text-sm font-medium text-gray-400">{title}</h2>
+    <section className="rounded-xl border border-line bg-surface p-5">
+      <h2 className="mb-3 text-sm font-medium text-ink-2">{title}</h2>
       {children}
     </section>
   )
@@ -430,7 +430,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-[#28344c] bg-[#171e2d] p-6 text-center text-sm text-gray-500">
+    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-line bg-surface p-6 text-center text-sm text-ink-3">
       {text}
     </div>
   )

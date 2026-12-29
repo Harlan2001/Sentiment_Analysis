@@ -113,7 +113,7 @@ const MACRO_DOMAINS: Array<[string, string]> = [
   ['industry', '产业'],
 ]
 
-const MACRO_LINE_COLORS = ['#65c9b2', '#7da6f6', '#e7b66f', '#c792ea']
+const MACRO_LINE_COLORS = ['var(--chart-2)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)']
 
 const MACRO_CHART_OPTS = { renderer: 'svg' as const }
 const MACRO_CHART_STYLE = { height: 248 }
@@ -355,9 +355,9 @@ export function MacroCompareDockPane({ onPinMacroSubPane }: { onPinMacroSubPane?
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
       legend: {
         top: 2,
@@ -366,30 +366,30 @@ export function MacroCompareDockPane({ onPinMacroSubPane }: { onPinMacroSubPane?
         type: 'scroll',
         itemWidth: 10,
         itemHeight: 6,
-        textStyle: { color: '#9a9ca8', fontSize: 11 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
       },
       grid: { left: hasLeft ? 50 : 20, right: hasRight ? 54 : 20, top: 34, bottom: 26 },
       xAxis: {
         type: 'category',
         data: dates,
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: [
         {
           type: 'value',
           show: hasLeft,
           scale: true,
-          splitLine: { lineStyle: { color: '#1f283b' } },
-          axisLabel: { color: '#6e707a', fontSize: 10 },
+          splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
+          axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
         },
         {
           type: 'value',
           show: hasRight,
           position: 'right',
           scale: true,
-          splitLine: { show: !hasLeft, lineStyle: { color: '#1f283b' } },
-          axisLabel: { color: '#6e707a', fontSize: 10, formatter: '{value}%' },
+          splitLine: { show: !hasLeft, lineStyle: { color: 'var(--bg-elevated)' } },
+          axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
         },
       ],
       series,

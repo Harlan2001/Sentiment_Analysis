@@ -41,37 +41,37 @@ export default function NewsSynthesisPanel({ result, analysis, factors = [], onS
 }) {
   const current = analysis?.status === 'completed' ? result : null
   return (
-    <section className="rounded-xl border border-[#2a2a2a] bg-[#111111] p-5" aria-label="多资产综合研判">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-[#d6d6d6]">多资产综合研判</h2>
-        <span role="status" className="text-xs text-[#8b949e]">{STATUS[analysis?.status ?? 'not_started']}</span>
+    <section className="news-rail-block" aria-label="多资产综合研判">
+      <div className="news-rail-head flex-wrap">
+        <h2>多资产综合研判</h2>
+        <span role="status" className="news-rail-hint">{STATUS[analysis?.status ?? 'not_started']}</span>
       </div>
-      {analysis?.reason && <p className="mt-3 text-sm text-[#8b949e]">{analysis.reason}</p>}
+      {analysis?.reason && <p className="mt-3 text-sm text-[color:var(--text-muted)]">{analysis.reason}</p>}
       {current && <>
-        <p className="mt-4 text-sm leading-relaxed text-[#d6d6d6]">{current.overall_summary}</p>
+        <p className="mt-4 text-sm leading-relaxed text-[color:var(--text-primary)]">{current.overall_summary}</p>
         {current.approved_factor_count === 0 && (
-          <p className="mt-2 text-xs text-[#8b949e]">本轮没有已通过的因子，说明依据已保存的资产影响。</p>
+          <p className="mt-2 news-rail-hint">本轮没有已通过的因子，说明依据已保存的资产影响。</p>
         )}
-        <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#8b949e]">
+        <div className="mt-3 flex flex-wrap gap-3 news-rail-hint">
           {current.coverage.filter(row => row.status !== 'available').map(row => (
             <span key={row.asset_scope}>{ASSETS[row.asset_scope]}：{IMPACT_STATUS[row.status]}</span>
           ))}
         </div>
         <div className="mt-4 grid gap-3">
           {current.assessments.map(item => (
-            <article key={item.impact_id} className="rounded-lg border border-[#252525] bg-[#161616] p-4">
-              <h3 className="text-sm text-[#d6d6d6]">
+            <article key={item.impact_id} className="news-factor-card">
+              <h3 className="text-sm text-[color:var(--text-primary)]">
                 {ASSETS[item.asset_scope]} · {item.instrument_id} · {item.horizon ?? '期限未明确'}
-                <span className="ml-2 text-xs text-[#8b949e]">{IMPACT_STATUS[item.synthesis_state]}</span>
+                <span className="ml-2 news-rail-hint">{IMPACT_STATUS[item.synthesis_state]}</span>
               </h3>
-              <p className="mt-2 text-xs text-[#9aadd5]">
+              <p className="mt-2 text-xs text-[color:var(--accent-link)]">
                 {METRICS[item.target_metric] ?? item.target_metric}：{item.target_direction ? DIRECTIONS[item.target_direction] : '未形成方向'}
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#aab1bb]">{item.reason}</p>
-              <p className="mt-2 text-xs text-[#8b949e]">主导逻辑：{item.dominant_logic}</p>
-              {item.information_gaps.map((gap, index) => <p key={index} className="mt-2 text-xs text-[#8b949e]">信息缺口：{gap}</p>)}
-              {item.invalidations.map((condition, index) => <p key={index} className="mt-2 text-xs text-[#8b949e]">失效条件：{condition}</p>)}
-              <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#9aadd5]">
+              <p className="mt-2 text-sm leading-relaxed text-[color:var(--text-secondary)]">{item.reason}</p>
+              <p className="mt-2 news-rail-hint">主导逻辑：{item.dominant_logic}</p>
+              {item.information_gaps.map((gap, index) => <p key={index} className="mt-2 news-rail-hint">信息缺口：{gap}</p>)}
+              {item.invalidations.map((condition, index) => <p key={index} className="mt-2 news-rail-hint">失效条件：{condition}</p>)}
+              <div className="mt-3 flex flex-wrap gap-3 text-xs text-[color:var(--accent-link)]">
                 <button type="button" onClick={() => onSelectAsset(item.asset_scope)}>查看资产影响及证据</button>
                 {factors.filter(f => item.application_ids.includes(f.application_id)).map(f => (
                   <button type="button" key={f.application_id} onClick={() => onSelectFactor(f.factor_ref)}>{f.name}</button>
@@ -81,7 +81,7 @@ export default function NewsSynthesisPanel({ result, analysis, factors = [], onS
           ))}
         </div>
         {current.cross_asset_notes.map((note, index) => (
-          <p key={index} className="mt-3 text-sm leading-relaxed text-[#aab1bb]">{note.note}</p>
+          <p key={index} className="mt-3 text-sm leading-relaxed text-[color:var(--text-secondary)]">{note.note}</p>
         ))}
       </>}
     </section>

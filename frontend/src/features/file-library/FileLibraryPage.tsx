@@ -7,10 +7,10 @@ import { getResearchCard, type ResearchCard } from '@/api/chat'
 import { fetchFileLibrary } from '@/api/fileLibrary'
 import type { FileLibraryItem, FileLibraryResponse } from '@/api/fileLibrary'
 import { DatePickerInput } from '@/components/ui'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import './file-library.css'
 
 const PAGE_SIZE = 50
-const FORMAT_COLORS = ['#ff9f43', '#f15b63', '#7c8dff', '#4bc9b2', '#bd86ff', '#f2d45c']
 
 function formatDate(value: string | null): string {
   if (!value) return '时间未知'
@@ -58,6 +58,8 @@ async function downloadFile(item: FileLibraryItem): Promise<void> {
 export function FileLibraryPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const chartTheme = useChartTheme()
+  const formatColors = chartTheme.series
   const activeCardId = searchParams.get('cardId')
   const [data, setData] = useState<FileLibraryResponse | null>(null)
   const [filters, setFilters] = useState({ source: '', format: '', date_start: '', date_end: '' })
@@ -148,12 +150,12 @@ export function FileLibraryPage() {
   const chartStops = chartFormats.map((item, index) => {
     const start = chartOffset
     chartOffset += summary.total > 0 ? item.count / summary.total * 100 : 0
-    return `${FORMAT_COLORS[index % FORMAT_COLORS.length]} ${start}% ${chartOffset}%`
+    return `${formatColors[index % formatColors.length]} ${start}% ${chartOffset}%`
   })
   const chartStyle = {
     background: summary.total > 0
       ? `conic-gradient(${chartStops.join(', ')})`
-      : 'conic-gradient(#28344c 0% 100%)',
+      : 'conic-gradient(var(--border-default) 0% 100%)',
   }
 
   return (
@@ -181,9 +183,9 @@ export function FileLibraryPage() {
           <div className="file-library-format-legend">
             {chartFormats.length > 0 ? chartFormats.map((item, index) => (
               <div key={item.format}>
-                <i style={{ backgroundColor: FORMAT_COLORS[index % FORMAT_COLORS.length] }} />
-                <span style={{ color: FORMAT_COLORS[index % FORMAT_COLORS.length] }}>{item.format}</span>
-                <strong style={{ color: FORMAT_COLORS[index % FORMAT_COLORS.length] }}>{item.count}</strong>
+                <i style={{ backgroundColor: formatColors[index % formatColors.length] }} />
+                <span style={{ color: formatColors[index % formatColors.length] }}>{item.format}</span>
+                <strong style={{ color: formatColors[index % formatColors.length] }}>{item.count}</strong>
               </div>
             )) : <span className="file-library-chart-empty">{data ? '暂无格式数据' : '统计数据暂不可用'}</span>}
           </div>

@@ -7,10 +7,10 @@
 =================================================================== */
 
 :root {
-  --news-divider: #1f283b;
-  --news-dir-up: #ef4444;
-  --news-dir-down: #22c55e;
-  --news-dir-neutral: #6b7280;
+  --news-divider: var(--border-subtle);
+  --news-dir-up: var(--sem-up);
+  --news-dir-down: var(--sem-down);
+  --news-dir-neutral: var(--text-muted);
 }
 
 .news-list {
@@ -72,7 +72,7 @@
 }
 
 .news-row:hover .news-row-title {
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .news-row-summary {
@@ -115,7 +115,7 @@
   max-width: 9em;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.5;
   color: var(--sw-color-text-tertiary);
   background: var(--sw-color-neutral-bg);
@@ -145,7 +145,7 @@
 
 .importance-badge--empty {
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 400;
   white-space: nowrap;
 }
@@ -175,7 +175,7 @@
 .news-dir-badge {
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
@@ -183,17 +183,17 @@
 
 .news-dir-badge.news-dir--up {
   color: var(--news-dir-up);
-  background: rgba(239, 68, 68, 0.15);
+  background: var(--sem-up-bg);
 }
 
 .news-dir-badge.news-dir--down {
   color: var(--news-dir-down);
-  background: rgba(34, 197, 94, 0.15);
+  background: var(--sem-down-bg);
 }
 
 .news-dir-badge.news-dir--neutral {
   color: var(--news-dir-neutral);
-  background: rgba(107, 114, 128, 0.15);
+  background: var(--accent-soft);
 }
 
 /* ── 骨架屏 / 状态 / 哨兵 ────────────────────────────────────────── */
@@ -286,7 +286,7 @@
   border-radius: var(--sw-radius-sm);
   background: transparent;
   color: var(--sw-color-text-tertiary);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--sw-duration-fast) ease,
@@ -306,9 +306,9 @@
 /* ── 推荐排行榜折叠面板（S3-3） ───────────────────────────────────── */
 
 .news-ranking-panel {
-  --news-divider: #1f283b;
-  --news-ranking-accent: #f97316;
-  --news-ranking-gradient: linear-gradient(90deg, #f59e0b 0%, #f97316 48%, #ef4444 100%);
+  --news-divider: var(--border-subtle);
+  --news-ranking-accent: var(--sem-warn);
+  --news-ranking-gradient: linear-gradient(90deg, var(--sem-warn) 0%, var(--sem-warn) 48%, var(--sem-up) 100%);
 
   margin: var(--sw-space-2) var(--sw-space-4) 0;
   border: 1px solid var(--sw-color-border);
@@ -388,7 +388,7 @@
   border-radius: var(--sw-radius-sm);
   background: var(--sw-color-surface-2);
   color: var(--sw-color-text);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   cursor: pointer;
 }
 
@@ -404,7 +404,7 @@
   border-radius: var(--sw-radius-sm);
   background: transparent;
   color: var(--sw-color-text-tertiary);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   cursor: pointer;
   white-space: nowrap;
 }
@@ -439,7 +439,7 @@
 }
 
 .news-ranking-item:hover .news-ranking-copy b {
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .news-ranking-copy {
@@ -500,7 +500,7 @@
   align-items: center;
   gap: var(--sw-space-2);
   margin-left: 26px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   color: var(--sw-color-text-tertiary);
 }
 
@@ -541,7 +541,7 @@
   gap: 4px;
   padding: 1px var(--sw-space-2);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   color: var(--sw-color-text-secondary);
   background: var(--sw-color-neutral-bg);
 }

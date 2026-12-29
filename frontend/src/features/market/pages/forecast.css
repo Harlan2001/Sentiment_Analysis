@@ -4,8 +4,8 @@
 }
 
 .forecast-page {
-  --forecast-up: #ef4444;
-  --forecast-down: #0d9488;
+  --forecast-up: var(--sem-up);
+  --forecast-down: var(--sem-down);
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -48,7 +48,7 @@
 
 .forecast-title-row h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: calc(22px * var(--ui-font-scale, 1));
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -58,7 +58,7 @@
   border: 1px solid var(--sw-color-border-strong);
   border-radius: 5px;
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   white-space: nowrap;
 }
 
@@ -83,7 +83,7 @@
   border-radius: var(--sw-radius-sm);
   background: var(--sw-color-surface);
   color: var(--sw-color-text-secondary);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
   cursor: pointer;
 }
 
@@ -108,7 +108,7 @@
   display: grid;
   gap: 6px;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-target-controls select {
@@ -116,7 +116,7 @@
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--sw-color-border-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
   border-radius: var(--sw-radius-sm);
   background: var(--sw-color-surface-2);
   color: var(--sw-color-text);
@@ -126,14 +126,14 @@
 .forecast-capability-state {
   padding: 26px;
   border: 1px solid var(--sw-color-border-strong);
-  border-left: 3px solid #a78152;
+  border-left: 3px solid var(--sem-warn);
   border-radius: var(--sw-radius-lg);
   background: var(--sw-color-surface-2);
 }
 
 .forecast-capability-state h2 {
   margin: 8px 0;
-  font-size: 22px;
+  font-size: calc(22px * var(--ui-font-scale, 1));
   font-weight: 600;
 }
 
@@ -158,7 +158,7 @@
 
 .forecast-capability-state dt {
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-capability-state dd {
@@ -189,7 +189,7 @@
   border-top: 1px solid var(--sw-color-border);
   border-bottom: 1px solid var(--sw-color-border);
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-report-meta b {
@@ -217,12 +217,12 @@
 
 .forecast-eyebrow {
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-hero h2 {
   margin: 7px 0 9px;
-  font-size: 26px;
+  font-size: calc(26px * var(--ui-font-scale, 1));
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -230,7 +230,7 @@
 .forecast-hero-copy > p {
   max-width: 850px;
   margin: 0;
-  color: #b9b9bf;
+  color: var(--text-secondary);
   font-size: var(--sw-font-sm);
   line-height: 1.75;
   white-space: pre-line;
@@ -247,12 +247,12 @@
 .forecast-hero-change > span,
 .forecast-hero-change small {
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-hero-change strong {
   margin: 7px 0 10px;
-  color: #d6d6da;
+  color: var(--text-primary);
   font-size: var(--sw-font-sm);
   font-weight: 500;
   line-height: 1.6;
@@ -290,9 +290,9 @@
 }
 
 .forecast-horizon-card.active {
-  border-color: #68686e;
+  border-color: var(--text-muted);
   background: var(--sw-color-overlay);
-  box-shadow: inset 0 0 0 1px #43577a;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 .forecast-horizon-head,
@@ -313,7 +313,7 @@
 .forecast-horizon-head > span,
 .forecast-horizon-foot {
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-direction {
@@ -321,7 +321,7 @@
   align-items: center;
   gap: 8px;
   margin: 15px 0 13px;
-  font-size: 20px;
+  font-size: calc(20px * var(--ui-font-scale, 1));
   font-weight: 600;
 }
 
@@ -351,7 +351,7 @@
   justify-content: flex-start;
   gap: 22px;
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-probabilities > span {
@@ -393,12 +393,12 @@
   margin-top: auto;
   padding-top: 4px;
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-primary-bp b {
   color: var(--sw-color-text);
-  font-size: 18px;
+  font-size: calc(18px * var(--ui-font-scale, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -410,7 +410,7 @@
 }
 
 .forecast-horizon-card.active .forecast-horizon-foot > span:last-child {
-  color: #d0d0d4;
+  color: var(--text-primary);
 }
 
 .forecast-decision-grid {
@@ -443,7 +443,7 @@
 .forecast-panel-heading p {
   margin: 5px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.5;
 }
 
@@ -469,30 +469,30 @@
   border-radius: 4px;
   background: var(--sw-color-neutral-bg);
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-driver-direction.up {
-  background: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
+  background: var(--sem-up-bg);
+  color: var(--sem-up);
 }
 
 .forecast-driver-direction.down {
-  background: rgba(13, 148, 136, 0.14);
-  color: #5eead4;
+  background: var(--sem-down-bg);
+  color: var(--sem-down);
 }
 
 .forecast-driver-topline small {
   margin-left: auto;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-driver-row > p,
 .forecast-legacy-reason > p,
 .forecast-active-reason > p {
   margin: 7px 0 0;
-  color: #b2b2b8;
+  color: var(--text-secondary);
   font-size: var(--sw-font-xs);
   line-height: 1.7;
 }
@@ -502,16 +502,16 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   margin-top: 9px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-evidence-links a {
-  color: #b9b9c2;
+  color: var(--text-secondary);
   text-decoration: none;
 }
 
 .forecast-evidence-links a:hover {
-  color: #ffffff;
+  color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -524,7 +524,7 @@
   display: inline-block;
   margin-bottom: 3px;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-active-reason {
@@ -536,7 +536,7 @@
 
 .forecast-active-reason > strong {
   color: var(--sw-color-text-secondary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
 }
 
@@ -558,7 +558,7 @@
   gap: 6px;
   margin: 0;
   padding-left: 17px;
-  color: #b5b5bb;
+  color: var(--text-secondary);
   font-size: var(--sw-font-xs);
   line-height: 1.65;
 }
@@ -566,26 +566,26 @@
 .forecast-condition-list > p {
   margin: 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.6;
 }
 
 .forecast-risk-block {
   margin-top: 4px;
   padding: 11px 12px;
-  border: 1px solid #453b25;
+  border: 1px solid color-mix(in srgb, var(--sem-warn) 38%, transparent);
   border-radius: var(--sw-radius-sm);
-  background: #171e2d;
+  background: var(--sem-warn-bg);
 }
 
 .forecast-risk-block > strong {
   display: block;
-  color: #d2bd83;
+  color: var(--sem-warn);
 }
 
 .forecast-risk-block p {
   margin: 0;
-  color: #bdb397;
+  color: var(--text-secondary);
   font-size: var(--sw-font-xs);
   line-height: 1.7;
   white-space: pre-line;
@@ -632,7 +632,7 @@
 
 .forecast-scenario-row > p {
   margin: 0;
-  color: #b2b2b8;
+  color: var(--text-secondary);
   font-size: var(--sw-font-xs);
   line-height: 1.65;
 }
@@ -647,13 +647,13 @@
 .forecast-scenario-row dt {
   margin-bottom: 4px;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-scenario-row dd {
   margin: 0;
-  color: #b2b2b8;
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -678,7 +678,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 13px 2px;
-  color: #d0d0d4;
+  color: var(--text-primary);
   font-size: var(--sw-font-sm);
   cursor: pointer;
   list-style: none;
@@ -700,7 +700,7 @@
 .forecast-full-analysis details > p {
   margin: 0;
   padding: 0 2px 16px;
-  color: #b5b5bb;
+  color: var(--text-secondary);
   font-size: var(--sw-font-sm);
   line-height: 1.85;
   white-space: pre-line;
@@ -708,7 +708,7 @@
 
 .forecast-footnote {
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.7;
 }
 
@@ -737,7 +737,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.68);
+  background: var(--bg-scrim);
 }
 
 .forecast-history-dialog {
@@ -747,7 +747,7 @@
   overflow-y: auto;
   border: 1px solid var(--sw-color-border-strong);
   border-radius: 14px;
-  background: #171e2d;
+  background: var(--bg-surface);
   box-shadow: var(--sw-shadow-overlay);
 }
 
@@ -767,7 +767,7 @@
 .forecast-history-dialog > header p {
   margin: 5px 0 0;
   color: var(--sw-color-text-tertiary);
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .forecast-history-dialog > header button {
@@ -779,7 +779,7 @@
   border-radius: var(--sw-radius-sm);
   background: transparent;
   color: var(--sw-color-text-secondary);
-  font-size: 20px;
+  font-size: calc(20px * var(--ui-font-scale, 1));
   cursor: pointer;
 }
 
@@ -863,7 +863,7 @@
   }
 
   .forecast-title-row h1 {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-font-scale, 1));
   }
 
   .forecast-hero,
@@ -873,7 +873,7 @@
   }
 
   .forecast-hero h2 {
-    font-size: 23px;
+    font-size: calc(23px * var(--ui-font-scale, 1));
   }
 
   .forecast-scenario-row,

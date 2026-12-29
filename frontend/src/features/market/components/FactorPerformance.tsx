@@ -169,9 +169,9 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: (params: any[]) =>
         [
           `${params[0]?.axisValue ?? ''} 年`,
@@ -184,19 +184,19 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
       icon: 'roundRect',
       itemWidth: 10,
       itemHeight: 6,
-      textStyle: { color: '#a4b3cb', fontSize: 11 },
+      textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
     },
     grid: { left: 48, right: 16, top: 30, bottom: 24 },
     xAxis: {
       type: 'category',
       data: rows.map((row) => row.period_label),
-      axisLabel: { color: '#8c9cb8', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#28344c' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      axisLine: { lineStyle: { color: 'var(--border-default)' } },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: '#8c9cb8', fontSize: 10, formatter: (v: number) => `${v * 100}%` },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12, formatter: (v: number) => `${v * 100}%` },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     series: [
       {
@@ -205,8 +205,8 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
         smooth: true,
         symbolSize: 5,
         data: rows.map((row) => row.hit_rate),
-        lineStyle: { color: '#6f8cff', width: 2 },
-        itemStyle: { color: '#6f8cff' },
+        lineStyle: { color: 'var(--chart-1)', width: 2 },
+        itemStyle: { color: 'var(--chart-1)' },
       },
       {
         name: '多数类基准',
@@ -214,8 +214,8 @@ function YearlyChart({ rows }: { rows: FactorPerformanceYear[] }) {
         smooth: true,
         symbolSize: 4,
         data: rows.map((row) => row.majority_base),
-        lineStyle: { color: '#8b8b8b', width: 1.5, type: 'dashed' },
-        itemStyle: { color: '#8b8b8b' },
+        lineStyle: { color: 'var(--text-muted)', width: 1.5, type: 'dashed' },
+        itemStyle: { color: 'var(--text-muted)' },
       },
     ],
   }

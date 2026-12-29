@@ -11,9 +11,9 @@ interface Props {
 }
 
 const DIR_TAG: Record<string, { label: string; cls: string }> = {
-  bullish: { label: '看涨', cls: 'bg-[#ef4444]/15 text-[#ef4444]' },
-  bearish: { label: '看跌', cls: 'bg-[#22c55e]/15 text-[#22c55e]' },
-  neutral: { label: '中性', cls: 'bg-[#6b7280]/15 text-[#6b7280]' },
+  bullish: { label: '看涨', cls: 'bg-up/15 text-up' },
+  bearish: { label: '看跌', cls: 'bg-down/15 text-down' },
+  neutral: { label: '中性', cls: 'bg-elevated text-ink-2' },
 }
 
 const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
@@ -21,15 +21,15 @@ const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
   const tag = DIR_TAG[data.direction] || DIR_TAG.neutral
 
   return (
-    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden cursor-pointer hover:border-[#32415d] transition-colors"
+    <div className="rounded-xl bg-surface border border-line overflow-hidden cursor-pointer hover:border-line-strong transition-colors"
       onClick={onClick}>
-      <div className="px-3 py-2 border-b border-[#1f283b] flex items-center justify-between">
-        <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
+      <div className="px-3 py-2 border-b border-line-subtle flex items-center justify-between">
+        <span className="text-xs font-medium text-ink-3 uppercase tracking-wide">
           AI 市场摘要
         </span>
         <div className="flex items-center gap-1.5">
           {data.date && (
-            <span className="text-xs text-[#6b7280]">{data.date}</span>
+            <span className="text-xs text-ink-3">{data.date}</span>
           )}
           <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${tag.cls}`}>
             {tag.label}
@@ -38,14 +38,14 @@ const AIMarketSummary: React.FC<Props> = ({ data, onClick }) => {
       </div>
 
       <div className="px-3 py-2">
-        <div className="border-l-2 border-[#9ca3af] pl-3 bg-gradient-to-r from-[#9ca3af]/5 to-transparent rounded-r-md">
-          <p className={`text-[12px] text-white leading-relaxed whitespace-pre-line ${expanded ? '' : 'line-clamp-4'}`}>
+        <div className="border-l-2 border-line-strong pl-3 bg-recessed/70 rounded-r-md py-1.5">
+          <p className={`text-xs text-ink leading-relaxed whitespace-pre-line ${expanded ? '' : 'line-clamp-4'}`}>
             {data.text}
           </p>
           {data.text.length > 200 && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="text-xs text-[#9ca3af] hover:text-[#c0c0c0] mt-1 transition-colors"
+              className="text-xs text-accent-link hover:underline mt-1 transition-colors"
             >
               {expanded ? '收起' : '展开'}
             </button>

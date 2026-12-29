@@ -48,11 +48,11 @@ const STATUS_TEXT: Record<RowStatus, string> = {
 }
 
 function statusTone(status: RowStatus): string {
-  if (status === 'done' || status === 'parsed') return 'text-green-400'
-  if (status === 'duplicate') return 'text-gray-400'
-  if (status === 'failed' || status === 'analyze_failed') return 'text-red-400'
-  if (status === 'parsing' || status === 'analyzing') return 'text-blue-400'
-  return 'text-gray-500'
+  if (status === 'done' || status === 'parsed') return 'text-down'
+  if (status === 'duplicate') return 'text-ink-2'
+  if (status === 'failed' || status === 'analyze_failed') return 'text-up'
+  if (status === 'parsing' || status === 'analyzing') return 'text-accent-link'
+  return 'text-ink-3'
 }
 
 let rowSeq = 0
@@ -236,7 +236,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
             <div
               className={`upload-dropzone relative flex flex-col items-center justify-center py-8 px-4
                 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200
-                ${dragOver ? 'border-blue-400 bg-blue-500/10 scale-[1.02]' : 'border-[#32415d] bg-[#131824]/60 hover:border-gray-500 hover:bg-[#171e2d]/75'}
+                ${dragOver ? 'border-accent bg-accent/10 scale-[1.02]' : 'border-line-strong bg-recessed/60 hover:border-line-strong hover:bg-surface/75'}
                 ${busy ? 'pointer-events-none opacity-60' : ''}`}
               onClick={() => fileInputRef.current?.click()}
               onDrop={handleDrop}
@@ -254,29 +254,29 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                   e.target.value = ''
                 }}
               />
-              <div className="w-14 h-14 rounded-full bg-[#1f283b]/70 flex items-center justify-center mb-2">
-                <svg className="w-7 h-7 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-14 h-14 rounded-full bg-elevated/70 flex items-center justify-center mb-2">
+                <svg className="w-7 h-7 text-ink-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
               </div>
-              <p className="text-sm text-gray-300 mb-1">拖拽一个或多个 PDF 文件到此处</p>
-              <p className="text-xs text-gray-500">或点击此区域浏览多选</p>
+              <p className="text-sm text-ink mb-1">拖拽一个或多个 PDF 文件到此处</p>
+              <p className="text-xs text-ink-3">或点击此区域浏览多选</p>
             </div>
 
-            {rejectedNote && <p className="text-xs text-amber-400">{rejectedNote}</p>}
+            {rejectedNote && <p className="text-xs text-warn">{rejectedNote}</p>}
 
             {/* ===== 操作按钮 ===== */}
             {phase === 'select' && pendingCount > 0 && (
               <button
                 onClick={() => void handleUploadAll()}
-                className="w-full py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-500 transition-colors"
+                className="w-full py-2.5 rounded-lg bg-accent text-on-accent text-sm font-medium hover:bg-accent transition-colors"
               >
                 上传并解析（{pendingCount} 份）
               </button>
             )}
 
             {phase === 'parsing' && (
-              <div className="flex items-center justify-center gap-2 py-2 text-sm text-blue-400">
+              <div className="flex items-center justify-center gap-2 py-2 text-sm text-accent-link">
                 <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -290,18 +290,18 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                 <button
                   onClick={() => void handleAnalyzeAll()}
                   disabled={analyzableCount === 0}
-                  className="w-full py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium
-                             hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="w-full py-2.5 rounded-lg bg-accent text-on-accent text-sm font-medium
+                             hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   开始 AI 分析（{analyzableCount} 份新增）
                 </button>
                 <button
                   onClick={() => setPhase('select')}
-                  className="w-full py-2 rounded-lg bg-[#1f283b]/70 text-gray-300 text-sm hover:bg-[#1f283b] transition-colors"
+                  className="w-full py-2 rounded-lg bg-elevated/70 text-ink text-sm hover:bg-elevated transition-colors"
                 >
                   继续添加文件
                 </button>
-                <p className="text-xs text-gray-600 text-center">
+                <p className="text-xs text-ink-3 text-center">
                   AI 分析在后台执行，每份约 30-120 秒，可在研报库中查看进度；重复文件不会重复分析。
                 </p>
               </div>
@@ -313,14 +313,14 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
         {rows.length > 0 && (
           <ul className="upload-row-list space-y-2 max-h-64 overflow-y-auto pr-1">
             {rows.map((row) => (
-              <li key={row.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-[#171e2d]/65 border border-[#28344c]/80">
-                <svg className="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <li key={row.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-surface/65 border border-line/80">
+                <svg className="w-5 h-5 text-up flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-gray-200 truncate">{row.title || row.file.name}</p>
-                  <p className="text-xs text-gray-500">{formatSize(Math.round(row.file.size / 1024))}</p>
-                  {row.error && <p className="text-xs text-red-400/80 truncate">{row.error}</p>}
+                  <p className="text-sm text-ink truncate">{row.title || row.file.name}</p>
+                  <p className="text-xs text-ink-3">{formatSize(Math.round(row.file.size / 1024))}</p>
+                  {row.error && <p className="text-xs text-up/80 truncate">{row.error}</p>}
                 </div>
                 <span className={`text-xs flex-shrink-0 ${statusTone(row.status)}`}>
                   {(row.status === 'parsing' || row.status === 'analyzing') && (
@@ -332,19 +332,19 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
                   {STATUS_TEXT[row.status]}
                 </span>
                 {row.status === 'failed' && (phase === 'review' || phase === 'finished') && (
-                  <button type="button" className="text-xs text-blue-400 hover:text-blue-300 flex-shrink-0" onClick={() => void handleUploadAll([row.id])}>
+                  <button type="button" className="text-xs text-accent-link hover:text-accent-link flex-shrink-0" onClick={() => void handleUploadAll([row.id])}>
                     重试
                   </button>
                 )}
                 {row.status === 'analyze_failed' && (
-                  <button type="button" className="text-xs text-blue-400 hover:text-blue-300 flex-shrink-0" onClick={() => void handleRetryAnalyze(row)}>
+                  <button type="button" className="text-xs text-accent-link hover:text-accent-link flex-shrink-0" onClick={() => void handleRetryAnalyze(row)}>
                     重试
                   </button>
                 )}
                 {row.status === 'pending' && phase === 'select' && (
                   <button
                     type="button"
-                    className="text-xs text-gray-500 hover:text-gray-300 flex-shrink-0"
+                    className="text-xs text-ink-3 hover:text-ink flex-shrink-0"
                     onClick={() => removeRow(row.id)}
                   >
                     移除
@@ -356,7 +356,7 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
         )}
 
         {phase === 'analyzing' && (
-          <div className="flex items-center justify-center gap-2 py-4 text-sm text-blue-400">
+          <div className="flex items-center justify-center gap-2 py-4 text-sm text-accent-link">
             <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -368,23 +368,23 @@ export default function ResearchUploadModal({ isOpen, onClose, onSubmitted, vari
         {/* ===== 最终汇总 ===== */}
         {phase === 'finished' && (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
-              <svg className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="flex items-start gap-3 p-4 rounded-lg bg-accent/10 border border-accent/20">
+              <svg className="w-5 h-5 text-accent-link flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
               <div>
-                <p className="text-sm font-medium text-blue-400 mb-1">批量入库完成</p>
-                <p className="text-xs text-gray-400">
+                <p className="text-sm font-medium text-accent-link mb-1">批量入库完成</p>
+                <p className="text-xs text-ink-2">
                   {[doneCount > 0 && `成功 ${doneCount} 份`, duplicateCount > 0 && `已在库 ${duplicateCount} 份`, failedFinalCount > 0 && `失败 ${failedFinalCount} 份`]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">分析在后台继续执行，完成后结果会出现在研报库中。</p>
+                <p className="text-xs text-ink-3 mt-1">分析在后台继续执行，完成后结果会出现在研报库中。</p>
               </div>
             </div>
             <button
               onClick={handleDone}
-              className="w-full py-2.5 rounded-lg bg-[#1f283b] text-gray-300 text-sm hover:bg-[#28344c] transition-colors"
+              className="w-full py-2.5 rounded-lg bg-elevated text-ink text-sm hover:bg-hover transition-colors"
             >
               完成
             </button>
