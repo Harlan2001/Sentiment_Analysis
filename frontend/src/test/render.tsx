@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { render, type RenderOptions } from '@testing-library/react'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { AppearanceProvider } from '@/contexts/AppearanceContext'
 
 /** 每个用例独立 QueryClient（retry:false + 立即 GC, 避免并发/幽灵重试拖慢或污染断言）。 */
 export function createTestQueryClient() {
@@ -33,11 +34,13 @@ export function renderWithProviders(
 ) {
   const queryClient = createTestQueryClient()
   const Wrapper = ({ children }: { children?: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        {withAuth ? <AuthProvider>{children}</AuthProvider> : children}
-      </MemoryRouter>
-    </QueryClientProvider>
+    <AppearanceProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[route]}>
+          {withAuth ? <AuthProvider>{children}</AuthProvider> : children}
+        </MemoryRouter>
+      </QueryClientProvider>
+    </AppearanceProvider>
   )
   return { ...render(ui, { wrapper: Wrapper, ...renderOpts }), queryClient }
 }

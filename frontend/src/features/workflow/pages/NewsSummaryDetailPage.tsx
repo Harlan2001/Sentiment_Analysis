@@ -7,9 +7,9 @@ import { DailyNewsSummaryTask, getDailyNewsSummary, retryDailyNewsSummary } from
 const STATUS: Record<DailyNewsSummaryTask['status'], string> = { pending: '等待生成', running: '正在生成', succeeded: '生成成功', failed: '生成失败', empty: '范围内无新闻' }
 const range = (task: DailyNewsSummaryTask) => task.start_date === task.end_date ? task.start_date : `${task.start_date} 至 ${task.end_date}`
 const DIRECTION_META: Record<'positive' | 'negative' | 'neutral', { label: string; color: string }> = {
-  positive: { label: '利多', color: '#ef4444' },
-  negative: { label: '利空', color: '#22c55e' },
-  neutral: { label: '中性', color: '#8b8b8b' },
+  positive: { label: '利多', color: 'var(--sem-up)' },
+  negative: { label: '利空', color: 'var(--sem-down)' },
+  neutral: { label: '中性', color: 'var(--text-muted)' },
 }
 const normalizeDirection = (direction?: string): 'positive' | 'negative' | 'neutral' =>
   direction === 'positive' ? 'positive' : direction === 'negative' ? 'negative' : 'neutral'

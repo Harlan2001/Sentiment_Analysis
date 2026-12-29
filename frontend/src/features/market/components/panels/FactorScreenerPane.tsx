@@ -321,7 +321,7 @@ export function FactorScreenerPane({
                     >
                       <td>
                         <b>{f.name}</b>
-                        <small style={{ display: 'block', fontSize: 10 }}>{f.code}</small>
+                        <small style={{ display: 'block', fontSize: 12.5, opacity: 0.8 }}>{f.code}</small>
                       </td>
                       <td
                         className={dirClass}

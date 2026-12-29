@@ -4,17 +4,23 @@
 
 /* 继承现有的CSS变量和样式 */
 :root {
-  /* 紧凑工作台：rem 间距与 Tailwind 字号随根字号一起收敛。 */
-  font-size: 13px;
-  --color-up: #52c41a;
-  --color-down: #ff4d4f;
-  --color-neutral: #faad14;
-  --color-primary: #60a5fa;
-  --color-bg: #131824;
-  --color-bg-card: #171e2d;
-  --color-border: #28344c;
-  --color-text: #f5f8ff;
-  --color-text-secondary: #a4b3cb;
+  /* 全站清晰字号基准（标准档 14px，大字档通过 --ui-font-scale 联动抬升） */
+  --ui-font-scale: 1;
+  font-size: 14px;
+  --color-up: var(--theme-up);
+  --color-down: var(--theme-down);
+  --color-neutral: var(--sem-warn);
+  --color-primary: var(--theme-accent);
+  --color-bg: var(--theme-sidebar);
+  --color-bg-card: var(--theme-surface);
+  --color-border: var(--theme-border);
+  --color-text: var(--theme-text);
+  --color-text-secondary: var(--theme-text-muted);
+}
+
+:root[data-font-scale='large'] {
+  --ui-font-scale: 1.12;
+  font-size: 15.5px;
 }
 
 /* 全局样式 */
@@ -25,49 +31,48 @@
 }
 
 body {
-  font-family:
-    'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  background: #0f131c;
-  color: #f5f8ff;
+  font-family:'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--theme-bg);
+  color: var(--theme-text);
   min-height: 100vh;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: calc(14px * var(--ui-font-scale, 1));
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 /* 自定义组件样式 */
 @layer components {
   .btn-primary {
-    @apply bg-[#3b82f6] text-white px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-[#60a5fa] hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-200;
+    @apply bg-accent-strong text-on-accent px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-accent hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-accent/25 transition-all duration-200;
   }
 
   .btn-secondary {
-    @apply bg-[#1f283b] border border-[#32415d] text-[#e2ecff] px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-[#273249] hover:border-[#43577a] transition-colors duration-200;
+    @apply bg-elevated border border-line-strong text-ink px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-hover hover:border-line-strong transition-colors duration-200;
   }
 
   .panel {
-    @apply bg-[#171e2d]/90 border border-[#28344c] rounded-xl p-5 mb-5 backdrop-blur-sm;
+    @apply bg-surface/90 border border-line rounded-xl p-5 mb-5 backdrop-blur-sm;
   }
 
   /* 详情页更紧凑的卡片样式，增加信息密度 */
   .detail-card {
-    @apply bg-[#171e2d] border border-[#28344c] rounded-lg p-3 mb-3;
+    @apply bg-surface border border-line rounded-lg p-3 mb-3;
   }
 
   .detail-title {
-    @apply text-[13px] font-semibold text-[#f5f8ff] leading-tight;
+    @apply text-sm font-semibold text-ink leading-tight;
   }
 
   .input-field {
-    @apply px-3.5 py-2.5 border border-[#32415d] rounded-lg text-sm bg-[#131824] text-[#f5f8ff] outline-none transition-colors duration-200 focus:border-[#60a5fa] focus:shadow-sm focus:shadow-blue-500/20;
+    @apply px-3.5 py-2.5 border border-line-strong rounded-lg text-sm bg-recessed text-ink outline-none transition-colors duration-200 focus:border-accent focus:shadow-sm focus:shadow-accent/20;
   }
 
   .loading {
-    @apply text-center py-10 text-[#a4b3cb];
+    @apply text-center py-10 text-ink-2;
   }
 
   .error {
-    @apply text-center py-10 text-red-400 bg-red-400/10 rounded-xl my-5;
+    @apply text-center py-10 text-up bg-up/10 rounded-xl my-5;
   }
 }
 

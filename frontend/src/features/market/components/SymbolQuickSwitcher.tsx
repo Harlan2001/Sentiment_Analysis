@@ -186,7 +186,7 @@ export const SymbolQuickSwitcher: React.FC<Props> = ({ open, onClose, onSelect }
 
       <div className="quick-switcher-list" role="listbox" aria-label="匹配品种列表">
         {filtered.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#7c879c]">
+          <div className="p-6 text-center text-xs text-ink-3">
             未找到匹配品种，试试输入 10Y、30Y、T、TL、信用或美债
           </div>
         ) : (

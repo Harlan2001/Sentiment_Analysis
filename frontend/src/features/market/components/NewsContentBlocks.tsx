@@ -3,21 +3,40 @@ import type { NewsContentBlock } from '@/types'
 
 interface NewsContentBlocksProps {
   blocks: NewsContentBlock[]
+  indent?: boolean
 }
 
-const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
+const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks, indent = false }) => {
   // 按 block_order 排序
   const sortedBlocks = [...blocks].sort((a, b) => a.block_order - b.block_order)
 
-  const renderTextBlock = (block: NewsContentBlock) => (
-    <div key={block.id} className="mb-4">
-      <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{block.content}</p>
-    </div>
-  )
+  const renderTextBlock = (block: NewsContentBlock) => {
+    if (indent) {
+      const paragraphs = (block.content || '')
+        .split(/\r?\n+/)
+        .map((line) => line.replace(/^[\s\u3000]+/, '').trimEnd())
+        .filter((line) => line.length > 0)
+      if (!paragraphs.length) return null
+      return (
+        <div key={block.id} className="news-prose-block">
+          {paragraphs.map((paragraph, idx) => (
+            <p key={idx} className="news-prose-p">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      )
+    }
+    return (
+      <div key={block.id} className="mb-4">
+        <p className="text-base text-ink leading-7 whitespace-pre-wrap">{block.content}</p>
+      </div>
+    )
+  }
 
   const renderQuoteBlock = (block: NewsContentBlock) => (
     <div key={block.id} className="mb-4">
-      <blockquote className="border-l-4 border-[#32415d] pl-4 italic text-gray-400">{block.content}</blockquote>
+      <blockquote className="border-l-4 border-line-strong pl-4 italic text-sm leading-7 text-ink">{block.content}</blockquote>
     </div>
   )
 
@@ -31,7 +50,7 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
             className="max-w-full h-auto rounded-lg mx-auto"
             style={block.image_width ? { width: block.image_width } : {}}
           />
-          {block.image_alt && <figcaption className="text-sm text-gray-500 mt-2">{block.image_alt}</figcaption>}
+          {block.image_alt && <figcaption className="text-sm text-ink-3 mt-2">{block.image_alt}</figcaption>}
         </figure>
       )}
     </div>
@@ -40,12 +59,12 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
   const renderHeadingBlock = (block: NewsContentBlock) => {
     const HeadingTag = block.heading_level || 'h2'
     const headingClasses = {
-      h1: 'text-3xl font-bold text-white mt-6 mb-4',
-      h2: 'text-2xl font-semibold text-white mt-5 mb-3',
-      h3: 'text-xl font-medium text-white mt-4 mb-2',
-      h4: 'text-lg font-medium text-gray-200 mt-3 mb-2',
-      h5: 'text-base font-medium text-gray-300 mt-2 mb-1',
-      h6: 'text-sm font-medium text-gray-400 mt-2 mb-1',
+      h1: 'text-3xl font-bold text-ink mt-6 mb-4',
+      h2: 'text-2xl font-semibold text-ink mt-5 mb-3',
+      h3: 'text-xl font-medium text-ink mt-4 mb-2',
+      h4: 'text-lg font-medium text-ink mt-3 mb-2',
+      h5: 'text-base font-medium text-ink mt-2 mb-1',
+      h6: 'text-sm font-medium text-ink-2 mt-2 mb-1',
     }
 
     return (
@@ -58,9 +77,9 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
   const renderTableBlock = (block: NewsContentBlock) => (
     <div key={block.id} className="mb-4">
       {block.table_caption && (
-        <p className="text-sm text-gray-400 mb-2">
+        <p className="text-sm text-ink-2 mb-2">
           {block.table_caption}
-          {block.table_unit && <span className="text-gray-500"> ({block.table_unit})</span>}
+          {block.table_unit && <span className="text-ink-3"> ({block.table_unit})</span>}
         </p>
       )}
 
@@ -72,7 +91,7 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
                 {block.table_headers.map((header, index) => (
                   <th
                     key={index}
-                    className="bg-[#171e2d] border border-[#28344c] px-4 py-2 text-left text-sm font-medium text-gray-300"
+                    className="bg-surface border border-line px-4 py-2 text-left text-sm font-medium text-ink"
                   >
                     {header}
                   </th>
@@ -81,9 +100,9 @@ const NewsContentBlocks: React.FC<NewsContentBlocksProps> = ({ blocks }) => {
             </thead>
             <tbody>
               {block.table_rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="hover:bg-[#171e2d]/75">
+                <tr key={rowIndex} className="hover:bg-surface/75">
                   {row.map((cell, cellIndex) => (
-                    <td key={cellIndex} className="border border-[#28344c] px-4 py-2 text-sm text-gray-400">
+                    <td key={cellIndex} className="border border-line px-4 py-2 text-sm text-ink-2">
                       {cell}
                     </td>
                   ))}

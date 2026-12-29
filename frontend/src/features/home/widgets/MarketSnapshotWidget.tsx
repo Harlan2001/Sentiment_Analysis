@@ -142,7 +142,11 @@ function Quote({ scope, label, asset }: (typeof assets)[number]) {
       <Link to={to}>
         <div className="overview-quote-head">
           <span>{label}</span>
-          {contextNote && <span className="overview-quote-sub">{contextNote}</span>}
+          {contextNote && (
+            <span className="overview-quote-sub" title={contextNote}>
+              {contextNote}
+            </span>
+          )}
         </div>
         <div className="overview-quote-main">
           <strong>{query.isPending ? '…' : value == null ? '—' : value.toFixed(unit === 'bp' ? 1 : 3) + unit}</strong>

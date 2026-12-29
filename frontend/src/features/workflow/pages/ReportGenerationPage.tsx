@@ -284,7 +284,7 @@ export function ReportGenerationPage() {
                       <small>{item.institution || '未知机构'} · {item.publish_date || '日期未知'} · {item.industry || item.report_type || '未分类'}</small>
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span className={`computer-badge ${status.css === 'done' ? 'file' : status.css === 'running' ? 'running' : status.css === 'failed' ? 'failed' : ''}`} style={{ fontSize: 10 }}>
+                      <span className={`computer-badge ${status.css === 'done' ? 'file' : status.css === 'running' ? 'running' : status.css === 'failed' ? 'failed' : ''}`} style={{ fontSize: 12.5 }}>
                         {status.label}
                       </span>
                       {item.ai_market_view && (

@@ -119,29 +119,29 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
       onClose={onClose}
       title="登录"
       size="sm"
-      panelClassName="max-w-[430px] !bg-[#171e2d] !border-[#32415d] shadow-black/60 text-left"
+      panelClassName="max-w-[430px] !bg-surface !border-line-strong shadow-2xl text-left"
       contentClassName="px-6 pb-6 pt-5 sm:px-7 sm:pb-7"
     >
       {/* 品牌行 */}
       <div className="flex items-center gap-3 mb-5">
-        <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#60a5fa] text-[15px] font-extrabold text-[#071326] shadow-[0_0_0_1px_rgba(96,165,250,.35),0_6px_20px_rgba(59,130,246,.32)]">
+        <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-accent text-base font-extrabold text-on-accent shadow-sm">
           B
         </span>
         <div>
-          <div className="text-[15px] font-semibold tracking-tight text-[#f5f8ff]">债券市场智能分析</div>
-          <div className="mt-0.5 text-xs text-[#94a6c2]">登录后即可使用个人工作台</div>
+          <div className="text-base font-semibold tracking-tight text-ink">债券市场智能分析</div>
+          <div className="mt-0.5 text-xs text-ink-2">登录后即可使用个人工作台</div>
         </div>
       </div>
 
       {/* 模式切换 Tab */}
-      <div className="grid grid-cols-2 mb-5 rounded-lg bg-[#131824] border border-[#28344c] p-1">
+      <div className="grid grid-cols-2 mb-5 rounded-lg bg-recessed border border-line p-1">
         <button
           type="button"
           onClick={() => handleSwitchMode('phone')}
           className={`min-h-9 px-2 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
             mode === 'phone'
-              ? 'bg-[#60a5fa] text-[#071326] font-semibold shadow-sm shadow-[#3b82f6]/25'
-              : 'text-[#94a6c2] hover:bg-[#1f283b] hover:text-[#f5f8ff]'
+              ? 'bg-accent text-on-accent font-semibold shadow-sm'
+              : 'text-ink-2 hover:bg-elevated hover:text-ink'
           }`}
         >
           手机号登录
@@ -151,8 +151,8 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
           onClick={() => handleSwitchMode('password')}
           className={`min-h-9 px-2 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
             mode === 'password'
-              ? 'bg-[#60a5fa] text-[#071326] font-semibold shadow-sm shadow-[#3b82f6]/25'
-              : 'text-[#94a6c2] hover:bg-[#1f283b] hover:text-[#f5f8ff]'
+              ? 'bg-accent text-on-accent font-semibold shadow-sm'
+              : 'text-ink-2 hover:bg-elevated hover:text-ink'
           }`}
         >
           账号密码登录
@@ -170,7 +170,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
             autoComplete="tel"
             autoFocus
             maxLength={11}
-            className="!border-[#32415d] !bg-[#131824] py-2.5 placeholder:text-[#7888a3] focus:!border-[#60a5fa]"
+            className="!border-line-strong !bg-recessed py-2.5 placeholder:text-ink-3 focus:!border-accent"
             icon={
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -192,7 +192,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               autoFocus
-              className="!border-[#32415d] !bg-[#131824] py-2.5 placeholder:text-[#7888a3] focus:!border-[#60a5fa]"
+              className="!border-line-strong !bg-recessed py-2.5 placeholder:text-ink-3 focus:!border-accent"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -212,7 +212,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              className="!border-[#32415d] !bg-[#131824] py-2.5 placeholder:text-[#7888a3] focus:!border-[#60a5fa]"
+              className="!border-line-strong !bg-recessed py-2.5 placeholder:text-ink-3 focus:!border-accent"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -254,7 +254,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
         </label>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-400/10 border border-red-400/30 text-red-400 text-sm">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-up/10 border border-up/30 text-up text-sm">
             <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -271,7 +271,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoggedIn }) 
           登 录
         </Button>
 
-        <p className="pt-0.5 text-center text-[#777] text-xs leading-5">
+        <p className="pt-0.5 text-center text-ink-3 text-xs leading-5">
           仅供机构/专业授权用户使用 · 协议版本 {latestAgreementVersion}
         </p>
       </form>

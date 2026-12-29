@@ -13,8 +13,8 @@ const MODEL_OPTIONS = [
 ]
 
 const fieldClass =
-  'w-full rounded-lg border border-[#32415d] bg-[#171e2d]/90 px-3 py-2 text-sm text-gray-200 ' +
-  'placeholder:text-gray-500 outline-none focus:border-blue-500 transition-colors'
+  'w-full rounded-lg border border-line-strong bg-surface/90 px-3 py-2 text-sm text-ink ' +
+  'placeholder:text-ink-3 outline-none focus:border-accent transition-colors'
 
 type Props = {
   open: boolean
@@ -92,10 +92,10 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
         {/* 第一步：选择来源 */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <strong className="text-sm text-gray-200">
+            <strong className="text-sm text-ink">
               1. 选择来源研报（{selectedIds.length}/{selectable.length} 可选）
             </strong>
-            <span className="report-create-count text-xs text-gray-500">已选 {selectedIds.length} 份来源</span>
+            <span className="report-create-count text-xs text-ink-3">已选 {selectedIds.length} 份来源</span>
           </div>
           <input
             className={fieldClass}
@@ -103,22 +103,22 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="输入机构或行业筛选来源"
           />
-          <div className="report-create-source-list max-h-60 overflow-y-auto rounded-lg border border-[#28344c]/60 divide-y divide-[#28344c]/60">
+          <div className="report-create-source-list max-h-60 overflow-y-auto rounded-lg border border-line/60 divide-y divide-line/60">
             {loading
-              ? <div className="px-3 py-6 text-center text-sm text-gray-500">正在读取研报库…</div>
+              ? <div className="px-3 py-6 text-center text-sm text-ink-3">正在读取研报库…</div>
               : visibleItems.length === 0
-                ? <div className="px-3 py-6 text-center text-sm text-gray-500">当前条件下没有已完成分析的研报。</div>
+                ? <div className="px-3 py-6 text-center text-sm text-ink-3">当前条件下没有已完成分析的研报。</div>
                 : visibleItems.map((item) => (
-                  <label key={item.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[#171e2d]/85">
+                  <label key={item.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-surface/85">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 flex-shrink-0 accent-[#60a5fa]"
+                      className="h-4 w-4 flex-shrink-0 accent-accent"
                       checked={selectedIds.includes(item.id)}
                       onChange={() => toggle(item.id)}
                     />
                     <span className="min-w-0">
-                      <strong className="block truncate text-sm text-gray-200">{item.title}</strong>
-                      <small className="block truncate text-xs text-gray-500">
+                      <strong className="block truncate text-sm text-ink">{item.title}</strong>
+                      <small className="block truncate text-xs text-ink-3">
                         {item.institution || '未知机构'} · {item.publish_date || '日期未知'} · {item.industry || item.report_type || '未分类'}
                       </small>
                     </span>
@@ -129,7 +129,7 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
 
         {/* 第二步：填写要求 */}
         <section className="space-y-2">
-          <strong className="block text-sm text-gray-200">2. 填写报告要求</strong>
+          <strong className="block text-sm text-ink">2. 填写报告要求</strong>
           <input
             className={fieldClass}
             value={title}
@@ -145,7 +145,7 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
             rows={4}
             placeholder="分析重点：希望比较的问题、目标读者、输出侧重…"
           />
-          <label className="flex items-center gap-3 text-sm text-gray-300">
+          <label className="flex items-center gap-3 text-sm text-ink">
             分析模型
             <select
               className={`${fieldClass} w-auto`}
@@ -157,19 +157,19 @@ export function ReportCreateModal({ open, items, loading, dateStart, dateEnd, on
           </label>
         </section>
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-up">{error}</p>}
 
-        <div className="report-create-actions flex justify-end gap-3 border-t border-[#28344c]/60 pt-4">
+        <div className="report-create-actions flex justify-end gap-3 border-t border-line/60 pt-4">
           <button
             type="button"
-            className="rounded-lg px-4 py-2 text-sm text-gray-300 bg-[#1f283b]/80 hover:bg-[#1f283b] transition-colors"
+            className="rounded-lg px-4 py-2 text-sm text-ink bg-elevated/80 hover:bg-elevated transition-colors"
             onClick={onClose}
           >
             取消
           </button>
           <button
             type="button"
-            className="rounded-lg px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500
+            className="rounded-lg px-5 py-2 text-sm font-medium text-on-accent bg-accent hover:bg-accent
                        disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             disabled={submitting}
             onClick={() => void submit()}

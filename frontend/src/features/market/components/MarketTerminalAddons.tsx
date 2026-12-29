@@ -247,9 +247,9 @@ export function ForecastReviewPane({
           tooltip: {
             trigger: 'axis',
             confine: true,
-            backgroundColor: '#171e2d',
-            borderColor: '#32415d',
-            textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+            textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
             formatter: (
               params: Array<{
                 axisValue?: string
@@ -272,22 +272,22 @@ export function ForecastReviewPane({
             icon: 'roundRect',
             itemWidth: 10,
             itemHeight: 6,
-            textStyle: { color: '#8f929f', fontSize: 10 },
+            textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
           },
           grid: { left: 42, right: 14, top: 26, bottom: 22 },
           xAxis: {
             type: 'category',
             boundaryGap: false,
             data: calibrationPoints.map((p) => p.month),
-            axisLabel: { color: '#6e707a', fontSize: 10 },
-            axisLine: { lineStyle: { color: '#28344c' } },
+            axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+            axisLine: { lineStyle: { color: 'var(--border-default)' } },
           },
           yAxis: {
             type: 'value',
             min: 0,
             max: 1,
-            axisLabel: { color: '#6e707a', fontSize: 10, formatter: (v: number) => `${Math.round(v * 100)}%` },
-            splitLine: { lineStyle: { color: '#1f283b' } },
+            axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: (v: number) => `${Math.round(v * 100)}%` },
+            splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
           },
           series: [
             {
@@ -297,8 +297,8 @@ export function ForecastReviewPane({
               showSymbol: true,
               symbolSize: 4,
               data: calibrationPoints.map((p) => p.predicted_up_share),
-              lineStyle: { color: '#f87171', width: 1.8 },
-              itemStyle: { color: '#f87171' },
+              lineStyle: { color: 'var(--sem-up)', width: 1.8 },
+              itemStyle: { color: 'var(--sem-up)' },
             },
             {
               name: '实际上涨占比',
@@ -307,8 +307,8 @@ export function ForecastReviewPane({
               showSymbol: true,
               symbolSize: 4,
               data: calibrationPoints.map((p) => p.actual_up_share),
-              lineStyle: { color: '#4ade80', width: 1.8 },
-              itemStyle: { color: '#4ade80' },
+              lineStyle: { color: 'var(--sem-down)', width: 1.8 },
+              itemStyle: { color: 'var(--sem-down)' },
             },
           ],
         }

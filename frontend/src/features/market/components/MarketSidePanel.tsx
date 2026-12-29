@@ -110,7 +110,7 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
   }
 
   if (isError || !data) {
-    return <div className="flex items-center justify-center h-64 text-[#8b949e] text-xs p-4">市场数据加载失败</div>
+    return <div className="flex items-center justify-center h-64 text-ink-2 text-xs p-4">市场数据加载失败</div>
   }
 
   const posCount = rankings.data?.direction_board?.positive?.length ?? 0
@@ -238,7 +238,7 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
       {data.ai_summary ? (
         <AIMarketSummary data={data.ai_summary} onClick={onSummaryClick} />
       ) : (
-        <div className="rounded-xl bg-[#171e2d] border border-[#28344c] p-3 text-center text-xs text-[#6b7280]">
+        <div className="rounded-xl bg-surface border border-line p-3 text-center text-xs text-ink-3">
           AI 市场摘要暂无数据
         </div>
       )}

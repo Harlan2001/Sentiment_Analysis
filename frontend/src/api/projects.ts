@@ -119,7 +119,9 @@ export function getProjectConversations(
   if (options.archived !== undefined) query.push(`archived=${options.archived}`)
   if (options.conversationOwner) query.push(`conversation_owner=${encodeURIComponent(options.conversationOwner)}`)
   if (options.includeAllMembers) query.push('include_all_members=true')
-  return request<ListData<Conversation>>(`/sapi/workbench/projects/${projectId}/conversations?${query.join('&')}`)
+  return request<ListData<Conversation>>(`/sapi/workbench/projects/${projectId}/conversations?${query.join('&')}`, {
+    cache: 'no-store',
+  })
 }
 
 export function updateConversation(conversationId: string, input: { archived: boolean }) {

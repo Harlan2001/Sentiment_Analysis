@@ -15,20 +15,28 @@ export interface ChartRangeContext {
   onClearRange: () => void
 }
 
-export const CHART_BRUSH_OPTION = {
-  toolbox: [],
-  xAxisIndex: 'all',
-  brushType: 'lineX',
-  brushMode: 'single',
-  transformable: true,
-  brushStyle: {
-    borderWidth: 1.5,
-    color: 'rgba(101, 201, 178, 0.13)',
-    borderColor: 'rgba(101, 201, 178, 0.78)',
-  },
-  throttleType: 'debounce',
-  throttleDelay: 50,
+function withAlpha(color: string, pct: number, hexAlpha: string): string {
+  return color.startsWith('var(--') ? `${color}/${pct}` : `${color}${hexAlpha}`
 }
+
+export function buildChartBrushOption(accent = 'var(--accent)') {
+  return {
+    toolbox: [],
+    xAxisIndex: 'all',
+    brushType: 'lineX',
+    brushMode: 'single',
+    transformable: true,
+    brushStyle: {
+      borderWidth: 1.5,
+      color: withAlpha(accent, 13, '21'),
+      borderColor: withAlpha(accent, 78, 'c7'),
+    },
+    throttleType: 'debounce',
+    throttleDelay: 50,
+  }
+}
+
+export const CHART_BRUSH_OPTION = buildChartBrushOption()
 
 export type BrushChartInstance = {
   dispatchAction?: (action: { type: string; [key: string]: unknown }) => void
@@ -84,13 +92,13 @@ export function parseBrushEndSelection(
   }
 }
 
-export function buildRangeMarkArea(start: string, end: string) {
+export function buildRangeMarkArea(start: string, end: string, accent = 'var(--accent)') {
   if (!start || !end) return undefined
   return {
     silent: true,
     itemStyle: {
-      color: 'rgba(101, 201, 178, 0.13)',
-      borderColor: 'rgba(101, 201, 178, 0.72)',
+      color: withAlpha(accent, 13, '21'),
+      borderColor: withAlpha(accent, 72, 'b8'),
       borderWidth: 1,
       borderType: 'dashed',
     },

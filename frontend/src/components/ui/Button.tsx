@@ -19,14 +19,14 @@ const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0f131c]'
+    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-canvas'
 
   const variantClasses = {
     primary:
-      'bg-[#60a5fa] text-[#071326] font-semibold hover:bg-[#93c5fd] hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-[#3b82f6]/30 focus:ring-[#60a5fa]',
-    secondary: 'bg-[#1f283b] border border-[#32415d] text-[#dbe7fa] hover:bg-[#273249] hover:border-[#43577a] focus:ring-[#60a5fa]',
-    outline: 'border border-[#60a5fa]/60 text-[#dbe7fa] hover:bg-[#60a5fa]/15 hover:border-[#60a5fa] hover:text-white focus:ring-[#60a5fa]',
-    ghost: 'text-[#a4b3cb] hover:text-[#f5f8ff] hover:bg-[#1f283b]/70 focus:ring-[#60a5fa]',
+      'bg-accent text-on-accent font-semibold hover:bg-accent-link hover:transform hover:translate-y-[-1px] hover:shadow-lg hover:shadow-accent/30 focus:ring-accent',
+    secondary: 'bg-elevated border border-line-strong text-ink hover:bg-hover hover:border-line-strong focus:ring-accent',
+    outline: 'border border-accent/60 text-ink hover:bg-accent/15 hover:border-accent hover:text-ink focus:ring-accent',
+    ghost: 'text-ink-2 hover:text-ink hover:bg-elevated/70 focus:ring-accent',
   }
 
   const sizeClasses = {

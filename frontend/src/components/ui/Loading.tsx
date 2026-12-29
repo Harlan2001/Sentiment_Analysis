@@ -31,7 +31,7 @@ interface LoadingProps {
 
 const Loading: React.FC<LoadingProps> = ({ text = '加载中...', size = 'md', className = '' }) => {
   return (
-    <div className={`flex flex-col items-center justify-center py-10 text-gray-400 ${className}`}>
+    <div className={`flex flex-col items-center justify-center py-10 text-ink-2 ${className}`}>
       <LoadingSpinner size={size} />
       {text && <p className="mt-3 text-sm">{text}</p>}
     </div>

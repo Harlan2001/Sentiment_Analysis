@@ -25,34 +25,34 @@ export function MarketCommentaryPanel({ collapsible = false }: { collapsible?: b
   if (query.isError) return <p role="alert">行情解读暂不可读取</p>
   const commentary = query.data?.commentary
   if (!commentary) return null
-  const content = <section aria-label="四资产行情解读" className={collapsible ? 'market-commentary-body' : 'my-4 rounded-xl border border-slate-700 bg-[#171e2d] p-5'}>
+  const content = <section aria-label="四资产行情解读" className={collapsible ? 'market-commentary-body' : 'my-4 rounded-xl border border-line-strong bg-surface p-5'}>
     {!collapsible && <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="text-lg font-semibold text-slate-100">四资产行情解读</h2>
-        <p className="mt-1 text-xs text-slate-400">{commentary.model} · 基于真实行情的定性研究 · 各资产日期分别列示</p></div>
-      <span className="text-xs text-slate-400">数据截止 {commentary.data_cutoff_at}</span>
+      <div><h2 className="text-lg font-semibold text-ink">四资产行情解读</h2>
+        <p className="mt-1 text-xs text-ink-2">{commentary.model} · 基于真实行情的定性研究 · 各资产日期分别列示</p></div>
+      <span className="text-xs text-ink-2">数据截止 {commentary.data_cutoff_at}</span>
     </header>}
     <div className="grid gap-4 xl:grid-cols-2">
-      {commentary.sections.map(section => <article key={section.asset_scope} className="rounded-lg border border-slate-700 p-4">
-        <p className="text-xs text-sky-300">{names[section.asset_scope]}</p>
-        <h3 className="my-2 font-semibold text-slate-100">{section.asset_scope === 'cn_treasury_futures'
+      {commentary.sections.map(section => <article key={section.asset_scope} className="rounded-lg border border-line-strong bg-recessed/50 p-4">
+        <p className="text-xs font-medium text-accent-link">{names[section.asset_scope]}</p>
+        <h3 className="my-2 font-semibold text-ink">{section.asset_scope === 'cn_treasury_futures'
           ? '具体合约收盘价格'
           : commentary.curve_checks?.[section.asset_scope]?.shape === 'non_monotone'
             ? '期限结构并非单调'
             : commentary.curve_checks?.[section.asset_scope]?.long_above_short
               ? '期限结构：长端高于短端'
               : '当前期限结构与研究关注'}</h3>
-        <p className="text-sm leading-6 text-slate-300">{section.explanation}</p>
-        <p className="mt-3 text-xs leading-5 text-slate-400">研究关注：{section.watch}</p>
-        <div className="mt-3 space-y-2 border-t border-slate-700 pt-3">
-          {commentary.facts.filter(fact => fact.asset_scope === section.asset_scope).map(fact => <details key={fact.ref} className="text-xs text-slate-400">
-            <summary className="cursor-pointer text-slate-200">{fact.ref} · {fact.instrument_id}{fact.contract ? ` / ${fact.contract}` : ''}：{fact.value}{fact.unit === 'percent' ? '%' : '（每百元面值价格）'} · {fact.observed_at.slice(0, 10)}</summary>
+        <p className="text-sm leading-6 text-ink">{section.explanation}</p>
+        <p className="mt-3 text-xs leading-5 text-ink-2">研究关注：{section.watch}</p>
+        <div className="mt-3 space-y-2 border-t border-line pt-3">
+          {commentary.facts.filter(fact => fact.asset_scope === section.asset_scope).map(fact => <details key={fact.ref} className="text-xs text-ink-2">
+            <summary className="cursor-pointer text-ink">{fact.ref} · {fact.instrument_id}{fact.contract ? ` / ${fact.contract}` : ''}：{fact.value}{fact.unit === 'percent' ? '%' : '（每百元面值价格）'} · {fact.observed_at.slice(0, 10)}</summary>
             <p className="mt-1 break-all">来源 {fact.source} · 版本 {fact.source_version}</p>
             <p>可获得于 {fact.available_at} · 实际引用 {section.evidence_refs.includes(fact.ref) ? '是' : '否'}</p>
           </details>)}
         </div>
       </article>)}
     </div>
-    <p className="mt-4 text-xs text-slate-500">解读与原始数值分别保存，标题与数值按行情证据校核。内容用于研究，不代表已通过正式预测、持仓或交易资格验证。</p>
+    <p className="mt-4 text-xs text-ink-3">解读与原始数值分别保存，标题与数值按行情证据校核。内容用于研究，不代表已通过正式预测、持仓或交易资格验证。</p>
   </section>
   if (!collapsible) return content
   return <details className="market-commentary-disclosure">

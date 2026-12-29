@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import ReactECharts from '@/components/ECharts'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import { fetchReturnsCalendar } from '@/api/market'
 import { syncCreditSpread } from '@/api/creditSpread'
 import { syncFuturesPositions } from '@/api/futures'
@@ -46,9 +47,9 @@ import {
   useCompareSeriesLoader,
 } from './MarketCompareSystem'
 import {
-  CHART_BRUSH_OPTION,
   ChartRangePopover,
   activateChartBrush,
+  buildChartBrushOption,
   buildRangeMarkArea,
   clearChartBrush,
   deactivateChartBrush,
@@ -67,54 +68,14 @@ export type LowerDockTab = 'table' | 'detail' | 'curves' | 'backtest' | 'screene
 
 const CHART_OPTS = { renderer: 'canvas' as const }
 const CHART_FULL_STYLE = { height: '100%', width: '100%' }
-const EVENT_MARKER_THEME: Record<
-  SingleAssetScope,
-  {
-    fill: string
-    border: string
-    text: string
-    hoverFill: string
-    hoverBorder: string
-    areaTop: string
-    areaBottom: string
-  }
-> = {
-  cgb: {
-    fill: '#171e2d',
-    border: '#4da894',
-    text: '#c1ece1',
-    hoverFill: '#1d2f2b',
-    hoverBorder: '#72d6c0',
-    areaTop: 'rgba(101, 201, 178, 0.13)',
-    areaBottom: 'rgba(101, 201, 178, 0.00)',
-  },
-  credit: {
-    fill: '#171e2d',
-    border: '#c9964c',
-    text: '#f2dbb4',
-    hoverFill: '#2e2517',
-    hoverBorder: '#e8b86b',
-    areaTop: 'rgba(214, 164, 91, 0.13)',
-    areaBottom: 'rgba(214, 164, 91, 0.00)',
-  },
-  futures: {
-    fill: '#171e2d',
-    border: '#b8a160',
-    text: '#ece2c2',
-    hoverFill: '#2c271a',
-    hoverBorder: '#ddc57d',
-    areaTop: 'rgba(200, 178, 115, 0.13)',
-    areaBottom: 'rgba(200, 178, 115, 0.00)',
-  },
-  ust: {
-    fill: '#1f283b',
-    border: '#7c9ee0',
-    text: '#d3e2fc',
-    hoverFill: '#1d273b',
-    hoverBorder: '#a3bff5',
-    areaTop: 'rgba(124, 158, 224, 0.14)',
-    areaBottom: 'rgba(124, 158, 224, 0.00)',
-  },
+interface EventMarkerTheme {
+  fill: string
+  border: string
+  text: string
+  hoverFill: string
+  hoverBorder: string
+  areaTop: string
+  areaBottom: string
 }
 const ASSET_SWITCH_ITEMS: Array<{ key: SingleAssetScope; label: string }> = [
   { key: 'cgb', label: '中国国债' },
@@ -240,6 +201,8 @@ export function MarketAssetResearchView({
   onOpenYield,
 }: MarketAssetResearchViewProps) {
   const queryClient = useQueryClient()
+  const chartTheme = useChartTheme()
+  const isLightTheme = chartTheme.mode === 'light'
   const [rangeStart, setRangeStart] = useState('')
   const [rangeEnd, setRangeEnd] = useState('')
   const [rangeAnchorX, setRangeAnchorX] = useState<number | null>(null)
@@ -463,7 +426,7 @@ export function MarketAssetResearchView({
         values: fullValues,
         fullDates,
         fullValues,
-        color: '#65c9b2',
+        color: chartTheme.accent,
       }
     }
     if (asset === 'credit') {
@@ -487,7 +450,7 @@ export function MarketAssetResearchView({
         values: fullValues,
         fullDates,
         fullValues,
-        color: '#d6a45b',
+        color: chartTheme.secondary,
       }
     }
     if (asset === 'futures') {
@@ -512,7 +475,7 @@ export function MarketAssetResearchView({
         values: fullValues,
         fullDates,
         fullValues,
-        color: '#c8b273',
+        color: chartTheme.series[2],
       }
     }
     const allSeries = ustQuery.data?.series ?? []
@@ -536,7 +499,7 @@ export function MarketAssetResearchView({
         values: fullValues,
         fullDates,
         fullValues,
-        color: '#9bb4f0',
+        color: chartTheme.accent,
       }
     }
     const diffBp = latest && prev ? (latest.us - prev.us) * 100 : null
@@ -556,7 +519,7 @@ export function MarketAssetResearchView({
       values: fullValues,
       fullDates,
       fullValues,
-      color: '#78a9e8',
+      color: chartTheme.series[1],
     }
   }, [
     asset,
@@ -570,6 +533,9 @@ export function MarketAssetResearchView({
     futuresTrendQuery.data,
     futuresOverviewQuery.data,
     ustQuery.data,
+    chartTheme.accent,
+    chartTheme.secondary,
+    chartTheme.series,
   ])
 
   const calendarBounds = useMemo(() => {
@@ -690,12 +656,23 @@ export function MarketAssetResearchView({
     return points.slice(-16)
   }, [asset, selectedFactor, primaryChart, factorDetailQuery.data])
 
-  const eventTheme = EVENT_MARKER_THEME[asset]
+  const eventTheme = useMemo<EventMarkerTheme>(() => {
+    const primaryHex = primaryChart?.color || chartTheme.accent
+    return {
+      fill: isLightTheme ? chartTheme.surfaceBg : chartTheme.tooltipBg,
+      border: primaryHex,
+      text: chartTheme.text,
+      hoverFill: `${primaryHex}${isLightTheme ? '18' : '2e'}`,
+      hoverBorder: primaryHex,
+      areaTop: `${primaryHex}24`,
+      areaBottom: `${primaryHex}00`,
+    }
+  }, [primaryChart?.color, chartTheme.accent, chartTheme.surfaceBg, chartTheme.text, chartTheme.tooltipBg, isLightTheme])
 
   const formatEventScatterData = (
     items: typeof allEventMarkers,
     compact: boolean,
-    theme: (typeof EVENT_MARKER_THEME)[SingleAssetScope]
+    theme: EventMarkerTheme
   ) =>
     items.map((pt) => ({
       name: pt.name,
@@ -705,12 +682,12 @@ export function MarketAssetResearchView({
       newsCount: pt.newsCount,
       title: pt.title,
       score: pt.score,
-      symbolSize: compact ? (pt.newsCount > 1 ? 15 : 14) : pt.newsCount > 1 ? 17 : 15,
+      symbolSize: compact ? (pt.newsCount > 1 ? 16 : 15) : pt.newsCount > 1 ? 18 : 16,
       label: {
         show: true,
         formatter: pt.newsCount > 1 ? String(pt.newsCount) : 'E',
         color: theme.text,
-        fontSize: compact ? (pt.newsCount > 9 ? 7.5 : 8) : pt.newsCount > 9 ? 8 : 8.5,
+        /* font-micro-badge */ fontSize: compact ? (pt.newsCount > 9 ? 8.5 : 9) : pt.newsCount > 9 ? 9 : 9.5,
         fontWeight: 600,
       },
     }))
@@ -776,15 +753,15 @@ export function MarketAssetResearchView({
     if (lastVal !== null) {
       markLines.push({
         yAxis: lastVal,
-        lineStyle: { color: '#43577a', type: 'dashed', width: 1 },
+        lineStyle: { color: chartTheme.axisLine, type: 'dashed', width: 1 },
         label: {
           show: true,
           position: 'end',
-          backgroundColor: '#28344c',
-          color: '#f0f0f2',
+          backgroundColor: chartTheme.accent,
+          color: chartTheme.onAccent,
           padding: [3, 6],
           borderRadius: 4,
-          fontSize: 12,
+          fontSize: chartTheme.axisFontSize,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: () => fmtPrimary(lastVal),
         },
@@ -793,12 +770,12 @@ export function MarketAssetResearchView({
     if (asset === 'futures') {
       markLines.push({
         yAxis: 1.0,
-        lineStyle: { color: '#52688f', type: 'dotted', width: 1 },
+        lineStyle: { color: chartTheme.axisLine, type: 'dotted', width: 1 },
         label: {
           show: true,
           position: 'insideStartTop',
-          color: '#888a96',
-          fontSize: 12,
+          color: chartTheme.muted,
+          fontSize: chartTheme.axisFontSize,
           formatter: '多空均衡 1.0',
         },
       })
@@ -807,9 +784,9 @@ export function MarketAssetResearchView({
       const pcts = computePercentiles(primaryChart.fullValues)
       if (pcts) {
         for (const [lbl, val, col] of [
-          ['P75', pcts.p75, '#7c5c64'],
-          ['P50', pcts.p50, '#6a6c78'],
-          ['P25', pcts.p25, '#4c756b'],
+          ['P75', pcts.p75, chartTheme.up],
+          ['P50', pcts.p50, chartTheme.muted],
+          ['P25', pcts.p25, chartTheme.down],
         ] as const) {
           markLines.push({
             yAxis: val,
@@ -834,8 +811,8 @@ export function MarketAssetResearchView({
         smooth: 0.12,
         showSymbol: false,
         data: computeMovingAverage(primaryChart.values, 5),
-        lineStyle: { color: '#e7b66f', width: 1.2 },
-        itemStyle: { color: '#e7b66f' },
+        lineStyle: { color: chartTheme.series[2], width: 1.2 },
+        itemStyle: { color: chartTheme.series[2] },
       })
     }
     if (activeIndicators.includes('ma20')) {
@@ -845,8 +822,8 @@ export function MarketAssetResearchView({
         smooth: 0.12,
         showSymbol: false,
         data: computeMovingAverage(primaryChart.values, 20),
-        lineStyle: { color: '#9bb4f0', width: 1.2 },
-        itemStyle: { color: '#9bb4f0' },
+        lineStyle: { color: chartTheme.series[5], width: 1.2 },
+        itemStyle: { color: chartTheme.series[5] },
       })
     }
     if (activeIndicators.includes('ma60')) {
@@ -856,8 +833,8 @@ export function MarketAssetResearchView({
         smooth: 0.12,
         showSymbol: false,
         data: computeMovingAverage(primaryChart.values, 60),
-        lineStyle: { color: '#c792ea', width: 1.2 },
-        itemStyle: { color: '#c792ea' },
+        lineStyle: { color: chartTheme.series[3], width: 1.2 },
+        itemStyle: { color: chartTheme.series[3] },
       })
     }
     alignedCompareList.forEach((comp) => {
@@ -893,8 +870,8 @@ export function MarketAssetResearchView({
         max: yDomainMax,
         splitNumber: 5,
         axisLabel: {
-          color: '#8a8c98',
-          fontSize: 12,
+          color: chartTheme.axisLabel,
+          fontSize: chartTheme.axisFontSize,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: (v: number) =>
             primaryChart.unit === '%'
@@ -904,8 +881,8 @@ export function MarketAssetResearchView({
                 : v.toFixed(3),
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#28344c' } },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLine: { show: true, lineStyle: { color: chartTheme.axisLine } },
+        splitLine: { lineStyle: { color: chartTheme.splitLine } },
       },
     ]
     if (secondaryAxisItem) {
@@ -916,13 +893,13 @@ export function MarketAssetResearchView({
         splitNumber: 5,
         axisLabel: {
           color: secondaryAxisItem.color,
-          fontSize: 12,
+          fontSize: chartTheme.axisFontSize,
           fontFamily: 'ui-monospace, Consolas, monospace',
           formatter: (v: number) =>
             secondaryAxisItem.unit === '%' ? `${v.toFixed(2)}%` : `${v}${secondaryAxisItem.unit}`,
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#28344c' } },
+        axisLine: { show: true, lineStyle: { color: chartTheme.axisLine } },
         splitLine: { show: false },
       })
     }
@@ -960,7 +937,7 @@ export function MarketAssetResearchView({
           itemStyle: {
             borderRadius: [2, 2, 0, 0],
             color:
-              d > 0 ? 'rgba(247, 118, 142, 0.50)' : d < 0 ? 'rgba(101, 201, 178, 0.50)' : 'rgba(140, 142, 153, 0.22)',
+              d > 0 ? `${chartTheme.up}80` : d < 0 ? `${chartTheme.down}80` : `${chartTheme.muted}38`,
           },
         })),
       })
@@ -1008,8 +985,12 @@ export function MarketAssetResearchView({
         animationDurationUpdate: 0,
         symbol: 'diamond',
         symbolSize: 18,
-        itemStyle: { color: '#2b2418', borderColor: '#e7b66f', borderWidth: 1.4 },
-        label: { show: true, formatter: 'F', color: '#e7b66f', fontSize: 11, fontWeight: 700 },
+        itemStyle: {
+          color: isLightTheme ? chartTheme.surfaceBg : chartTheme.tooltipBg,
+          borderColor: chartTheme.secondary,
+          borderWidth: 1.4,
+        },
+        label: { show: true, formatter: 'F', color: chartTheme.secondary, fontSize: 12, fontWeight: 700 },
         emphasis: { scale: 1.2 },
         encode: { x: 0, y: 1, tooltip: [2] },
         tooltip: {
@@ -1024,7 +1005,7 @@ export function MarketAssetResearchView({
       animationDuration: 0,
       animationDurationUpdate: 0,
       toolbox: { show: false },
-      brush: CHART_BRUSH_OPTION,
+      brush: buildChartBrushOption(chartTheme.accent),
       dataZoom: [
         {
           id: 'dz-x-inside',
@@ -1048,21 +1029,21 @@ export function MarketAssetResearchView({
           throttle: 0,
           height: 16,
           bottom: 4,
-          borderColor: 'transparent',
-          backgroundColor: '#131824',
-          fillerColor: 'rgba(180, 184, 196, 0.14)',
+          borderColor: isLightTheme ? chartTheme.splitLine : 'transparent',
+          backgroundColor: isLightTheme ? chartTheme.recessedBg : chartTheme.tooltipBg,
+          fillerColor: isLightTheme ? `${chartTheme.accent}1f` : `${chartTheme.accent}24`,
           handleSize: '76%',
-          handleStyle: { color: '#6b6f7c', borderColor: '#8d91a0' },
+          handleStyle: { color: isLightTheme ? chartTheme.surfaceBg : chartTheme.muted, borderColor: chartTheme.axisLine },
           moveHandleSize: 3,
           dataBackground: {
-            lineStyle: { color: '#32415d', width: 1 },
-            areaStyle: { color: 'rgba(130, 134, 148, 0.08)' },
+            lineStyle: { color: chartTheme.axisLine, width: 1 },
+            areaStyle: { color: `${chartTheme.muted}14` },
           },
           selectedDataBackground: {
-            lineStyle: { color: '#9ea3b2', width: 1 },
-            areaStyle: { color: 'rgba(180, 184, 196, 0.14)' },
+            lineStyle: { color: chartTheme.accent, width: 1 },
+            areaStyle: { color: `${chartTheme.accent}22` },
           },
-          textStyle: { color: '#7e818e', fontSize: 11 },
+          textStyle: { color: chartTheme.muted, fontSize: chartTheme.axisFontSize },
           brushSelect: false,
         },
         {
@@ -1083,13 +1064,17 @@ export function MarketAssetResearchView({
         trigger: 'axis',
         confine: true,
         extraCssText: 'z-index: 15 !important;',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: chartTheme.tooltipBg,
+        borderColor: chartTheme.tooltipBorder,
+        textStyle: {
+          color: chartTheme.tooltipText,
+          fontSize: chartTheme.tooltipFontSize,
+          fontFamily: 'ui-monospace, Consolas, monospace',
+        },
         axisPointer: {
           type: 'cross',
-          lineStyle: { color: '#43577a', type: 'dashed' },
-          crossStyle: { color: '#43577a' },
+          lineStyle: { color: chartTheme.axisLine, type: 'dashed' },
+          crossStyle: { color: chartTheme.axisLine },
         },
       },
       grid: { left: secondaryAxisItem ? 62 : 18, right: 86, top: 44, bottom: 46 },
@@ -1098,14 +1083,14 @@ export function MarketAssetResearchView({
         boundaryGap: false,
         data: primaryChart.dates,
         axisLabel: {
-          color: '#828592',
-          fontSize: 12,
+          color: chartTheme.axisLabel,
+          fontSize: chartTheme.axisFontSize,
           hideOverlap: true,
           fontFamily: 'ui-monospace, Consolas, monospace',
         },
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#28344c' } },
-        splitLine: { show: true, lineStyle: { color: '#1f283b' } },
+        axisLine: { lineStyle: { color: chartTheme.axisLine } },
+        splitLine: { show: true, lineStyle: { color: chartTheme.splitLine } },
       },
       yAxis: yAxes,
       series: [
@@ -1141,7 +1126,7 @@ export function MarketAssetResearchView({
                   data: markLines,
                 }
               : undefined,
-          markArea: buildRangeMarkArea(rangeStart, rangeEnd),
+          markArea: buildRangeMarkArea(rangeStart, rangeEnd, chartTheme.accent),
         },
         ...extraSeries,
         ...overlayMarkerSeries,
@@ -1158,6 +1143,8 @@ export function MarketAssetResearchView({
     rangeEnd,
     range,
     brushMode,
+    chartTheme,
+    isLightTheme,
   ])
 
   const syncEventMarkerLod = (startPct: number, endPct: number, instanceOverride?: ChartInstanceLike | null) => {
@@ -1649,7 +1636,7 @@ export function MarketAssetResearchView({
                 ))}
                 <label
                   className="tv-indicator-item"
-                  style={{ borderTop: '1px solid #28344c', paddingTop: 6, marginTop: 2 }}
+                  style={{ borderTop: '1px solid var(--border-default)', paddingTop: 6, marginTop: 2 }}
                 >
                   <input type="checkbox" checked={showEventMarkers} onChange={() => setShowEventMarkers((v) => !v)} />
                   <span>市场新闻事件打点 (E)</span>

@@ -302,7 +302,7 @@ export default function PolicyDocumentsPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span
                       className={`computer-badge ${STATUS_CSS[item.status] === 'done' ? 'file' : STATUS_CSS[item.status] === 'running' ? 'running' : STATUS_CSS[item.status] === 'failed' ? 'failed' : ''}`}
-                      style={{ fontSize: 10 }}
+                      style={{ fontSize: 12.5 }}
                     >
                       {STATUS_LABEL[item.status] ?? item.status}
                     </span>

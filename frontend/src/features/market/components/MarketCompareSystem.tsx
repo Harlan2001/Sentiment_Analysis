@@ -24,7 +24,7 @@ export interface LoadedCompareSeries {
   values: Array<number | null>
 }
 
-export const COMPARE_PALETTE = ['#9bb4f0', '#e7b66f', '#c792ea', '#f7768e', '#7dcfff', '#a6e3a1']
+export const COMPARE_PALETTE = ['var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--sem-up)', 'var(--chart-6)', 'var(--sem-down)']
 
 const STATIC_CATALOG: CompareCatalogItem[] = [
   ...(['3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y'] as const).map((t) => ({
@@ -362,18 +362,18 @@ export function DynamicSplitChartPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: 'rgba(19, 24, 36, 0.96)',
-        borderColor: '#32415d',
-        textStyle: { color: '#f5f8ff', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       },
       grid: { left: 10, right: 54, top: 14, bottom: 26 },
       xAxis: {
         type: 'category',
         data: dates,
         boundaryGap: false,
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
         axisTick: { show: false },
-        axisLabel: { color: '#7c7e88', fontSize: 10, hideOverlap: true },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
       },
       yAxis: {
         type: 'value',
@@ -381,13 +381,13 @@ export function DynamicSplitChartPane({
         scale: true,
         splitNumber: 4,
         axisLabel: {
-          color: '#7c7e88',
-          fontSize: 10,
+          color: 'var(--text-muted)',
+          fontSize: 12,
           formatter: (v: number) => (item.unit === '%' ? `${v.toFixed(2)}%` : `${v}${item.unit}`),
         },
         axisTick: { show: false },
-        axisLine: { show: true, lineStyle: { color: '#28344c' } },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLine: { show: true, lineStyle: { color: 'var(--border-default)' } },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -396,8 +396,8 @@ export function DynamicSplitChartPane({
           smooth: 0.12,
           showSymbol: false,
           data: values,
-          lineStyle: { color: '#7dcfff', width: 1.8 },
-          itemStyle: { color: '#7dcfff' },
+          lineStyle: { color: 'var(--chart-6)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-6)' },
         },
       ],
     }

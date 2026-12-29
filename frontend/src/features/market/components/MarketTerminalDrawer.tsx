@@ -555,7 +555,7 @@ export function TerminalDocDrawer({
                                       <b>{d.类型 || '市场驱动'}</b>
                                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                         {!!d.适用周期?.length && (
-                                          <small style={{ fontSize: 10, color: '#7c7e8a' }}>
+                                          <small style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                                             {d.适用周期
                                               .map((k) =>
                                                 k === '日' ? 'T+1' : k === '周' ? 'T+5' : k === '月' ? 'T+20' : k

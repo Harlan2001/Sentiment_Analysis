@@ -34,7 +34,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-[#070a12]/70 backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-canvas/70 backdrop-blur-sm" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -49,16 +49,16 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
               leaveTo="opacity-0 scale-95"
             >
               <Dialog.Panel
-                className={`w-full ${sizeClasses[size]} transform overflow-hidden rounded-2xl bg-[#171e2d] border border-[#28344c] shadow-2xl transition-all ${panelClassName}`}
+                className={`w-full ${sizeClasses[size]} transform overflow-hidden rounded-2xl bg-surface border border-line shadow-2xl transition-all ${panelClassName}`}
               >
                 {/* Header */}
                 {(title || showCloseButton) && (
-                  <div className="flex items-center justify-between px-6 py-4 border-b border-[#28344c]">
-                    {title && <Dialog.Title className="text-lg font-semibold text-[#f5f8ff]">{title}</Dialog.Title>}
+                  <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+                    {title && <Dialog.Title className="text-lg font-semibold text-ink">{title}</Dialog.Title>}
                     {showCloseButton && (
                       <button
                         onClick={onClose}
-                        className="text-[#a4b3cb] hover:text-[#f5f8ff] transition-colors p-1 rounded-lg hover:bg-[#1f283b]"
+                        className="text-ink-2 hover:text-ink transition-colors p-1 rounded-lg hover:bg-elevated"
                       >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

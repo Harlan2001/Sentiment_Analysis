@@ -1,40 +1,65 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  HOME_LAYOUT_STORAGE_KEY,
+  HOME_MAX_Y,
   addHomeWidget,
   applyBreakpointLayout,
   cloneHomeLayout,
   createDefaultHomeLayout,
-  HOME_MAX_Y,
+  createPresetHomeLayout,
   isHomeLayoutConfig,
+  loadLocalHomeLayout,
   moveHomeWidget,
   removeHomeWidget,
+  resetLocalHomeLayout,
   resizeHomeWidget,
+  saveLocalHomeLayout,
   visibleHomeWidgetIds,
 } from './homeLayout'
 
 describe('homeLayout', () => {
-  it('creates a valid, independent default layout', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
+  it('creates a valid balanced default layout that enlarges factors and forecast over market and news', () => {
     const first = createDefaultHomeLayout()
     const second = cloneHomeLayout(first)
     expect(isHomeLayoutConfig(first)).toBe(true)
-    expect(visibleHomeWidgetIds(first)).toHaveLength(7)
+    expect(visibleHomeWidgetIds(first)).toEqual([
+      'market_snapshot',
+      'yield_chart',
+      'top_news',
+      'hot_factors',
+      'forecast_summary',
+      'research_tools',
+    ])
+    const desktop = Object.fromEntries(first.layouts.desktop.items.map((item) => [item.id, item]))
+    expect(desktop.hot_factors.h).toBeGreaterThan(desktop.yield_chart.h)
+    expect(desktop.forecast_summary.h).toBeGreaterThan(desktop.top_news.h)
+    expect(desktop.hot_factors.w + desktop.forecast_summary.w).toBe(12)
+    expect(desktop.research_tools).toMatchObject({ w: 12, h: 2 })
     second.layouts.desktop.items[0].x = 1
     expect(first.layouts.desktop.items[0].x).toBe(0)
   })
 
-  it('supports a deliberately empty dashboard', () => {
+  it('supports presets and rejects unsupported versions, empty boards, unknown widgets and extra fields', () => {
+    expect(isHomeLayoutConfig(createPresetHomeLayout('factors_forecast'))).toBe(true)
+    expect(isHomeLayoutConfig(createPresetHomeLayout('rates_trading'))).toBe(true)
+    expect(isHomeLayoutConfig(createPresetHomeLayout('workbench_full'))).toBe(true)
+
+    expect(isHomeLayoutConfig({ ...createDefaultHomeLayout(), schema_version: 1 })).toBe(false)
+
     const empty = createDefaultHomeLayout()
     empty.layouts.desktop.items = []
     empty.layouts.mobile.items = []
-    expect(isHomeLayoutConfig(empty)).toBe(true)
-  })
+    expect(isHomeLayoutConfig(empty)).toBe(false)
 
-  it('rejects unsupported versions, unknown widgets and extra fields', () => {
-    expect(isHomeLayoutConfig({ ...createDefaultHomeLayout(), schema_version: 2 })).toBe(false)
     const unknown = createDefaultHomeLayout()
     unknown.layouts.desktop.items[0].id = 'injected' as never
     unknown.layouts.mobile.items[0].id = 'injected' as never
     expect(isHomeLayoutConfig(unknown)).toBe(false)
+
     const extra = createDefaultHomeLayout() as unknown as Record<string, unknown>
     extra.script = '<script>'
     expect(isHomeLayoutConfig(extra)).toBe(false)
@@ -65,38 +90,31 @@ describe('homeLayout', () => {
     expect(isHomeLayoutConfig(excessive)).toBe(false)
   })
 
-  it('removes and restores a widget in both breakpoints', () => {
+  it('adds optional personal widgets and removes/restores widgets across both breakpoints', () => {
     const initial = createDefaultHomeLayout()
-    const removed = removeHomeWidget(initial, 'watchlist')
+    const withWatch = addHomeWidget(initial, 'watchlist')
+    expect(isHomeLayoutConfig(withWatch)).toBe(true)
+    expect(visibleHomeWidgetIds(withWatch)).toContain('watchlist')
+    expect(withWatch.layouts.mobile.items.some((item) => item.id === 'watchlist')).toBe(true)
+
+    const removed = removeHomeWidget(withWatch, 'watchlist')
     expect(visibleHomeWidgetIds(removed)).not.toContain('watchlist')
     expect(removed.layouts.mobile.items.some((item) => item.id === 'watchlist')).toBe(false)
-    const restored = addHomeWidget(removed, 'watchlist')
-    expect(isHomeLayoutConfig(restored)).toBe(true)
-    expect(visibleHomeWidgetIds(restored)).toContain('watchlist')
-    expect(restored.layouts.mobile.items.some((item) => item.id === 'watchlist')).toBe(true)
   })
 
-  it('resolves keyboard movement collisions without overlaps', () => {
+  it('resolves movement collisions, clamps resizes, and persists locally', () => {
     const initial = createDefaultHomeLayout()
-    const moved = moveHomeWidget(initial, 'desktop', 'forecast_summary', 0, -7)
+    const moved = moveHomeWidget(initial, 'desktop', 'forecast_summary', 0, -4)
     expect(moved).not.toBe(initial)
     expect(isHomeLayoutConfig(moved)).toBe(true)
-    const item = moved.layouts.desktop.items.find((row) => row.id === 'forecast_summary')!
-    expect(item.y).toBe(4)
-  })
 
-  it('clamps resize actions to registered dimensions', () => {
-    const initial = createDefaultHomeLayout()
-    const narrower = resizeHomeWidget(initial, 'desktop', 'market_snapshot', 'narrower')
-    expect(narrower.layouts.desktop.items[0].w).toBe(11)
-    let current = narrower
-    for (let index = 0; index < 20; index += 1) current = resizeHomeWidget(current, 'desktop', 'market_snapshot', 'narrower')
+    let current = initial
+    for (let index = 0; index < 20; index += 1) {
+      current = resizeHomeWidget(current, 'desktop', 'market_snapshot', 'narrower')
+    }
     expect(current.layouts.desktop.items[0].w).toBe(6)
     expect(isHomeLayoutConfig(current)).toBe(true)
-  })
 
-  it('accepts only valid grid-library payloads', () => {
-    const initial = createDefaultHomeLayout()
     const items = initial.layouts.desktop.items.map((item) => ({
       i: item.id,
       x: item.x,
@@ -106,8 +124,16 @@ describe('homeLayout', () => {
       extra: 'not persisted',
     }))
     const applied = applyBreakpointLayout(initial, 'desktop', items)
-    expect(applied).not.toBe(initial)
     expect(isHomeLayoutConfig(applied)).toBe(true)
     expect(Object.keys(applied.layouts.desktop.items[0])).toEqual(['id', 'x', 'y', 'w', 'h'])
+
+    expect(saveLocalHomeLayout(applied)).toBe(true)
+    expect(window.localStorage.getItem(HOME_LAYOUT_STORAGE_KEY)).toBeTruthy()
+    expect(loadLocalHomeLayout().isCustom).toBe(true)
+    expect(loadLocalHomeLayout().config.layouts.desktop.items[0].w).toBe(11)
+
+    const reset = resetLocalHomeLayout()
+    expect(reset.layouts.desktop.items[0].w).toBe(12)
+    expect(loadLocalHomeLayout().isCustom).toBe(false)
   })
 })

@@ -14,17 +14,17 @@ interface StatusLightProps {
 export const StatusLight: React.FC<StatusLightProps> = ({ label, ok, detail }) => (
   <div
     className={`flex items-center space-x-2 px-3 py-2 rounded-lg border ${
-      ok ? 'bg-green-900/20 border-green-700/30' : 'bg-red-900/20 border-red-700/30'
+      ok ? 'bg-down/15 border-down/35' : 'bg-up/15 border-up/35'
     }`}
   >
     <span
       className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-        ok ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.5)]' : 'bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.5)]'
+        ok ? 'bg-down shadow-sm' : 'bg-up shadow-sm'
       }`}
     />
     <div>
-      <span className="text-xs font-medium text-gray-200">{label}</span>
-      {detail && <span className="text-xs text-gray-400 ml-2">{detail}</span>}
+      <span className="text-xs font-medium text-ink">{label}</span>
+      {detail && <span className="text-xs text-ink-2 ml-2">{detail}</span>}
     </div>
   </div>
 )
@@ -39,20 +39,20 @@ interface MetricCardProps {
 }
 
 const statusColors = {
-  normal: 'border-[#28344c]/80 bg-[#171e2d]/65',
-  warning: 'border-yellow-700/30 bg-yellow-900/20',
-  danger: 'border-red-700/30 bg-red-900/20',
+  normal: 'border-line/80 bg-surface/65',
+  warning: 'border-warn/35 bg-warn/15',
+  danger: 'border-up/35 bg-up/15',
 }
 
 const statusTextColors = {
-  normal: 'text-white',
-  warning: 'text-yellow-400',
-  danger: 'text-red-400',
+  normal: 'text-ink',
+  warning: 'text-warn',
+  danger: 'text-up',
 }
 
 export const MetricCard: React.FC<MetricCardProps> = ({ label, value, status = 'normal', className = '' }) => (
   <div className={`rounded-lg border ${statusColors[status]} px-4 py-3 ${className}`}>
-    <div className="text-xs text-gray-400 font-medium truncate">{label}</div>
+    <div className="text-xs text-ink-2 font-medium truncate">{label}</div>
     <div className={`text-xl font-bold mt-0.5 ${statusTextColors[status]}`}>{value}</div>
   </div>
 )
@@ -67,15 +67,15 @@ interface ProgressBarProps {
 }
 
 const barColors = {
-  normal: 'bg-gradient-to-r from-blue-500 to-cyan-500',
-  warning: 'bg-gradient-to-r from-yellow-500 to-orange-500',
-  danger: 'bg-gradient-to-r from-red-500 to-pink-500',
+  normal: 'bg-gradient-to-r from-accent to-accent',
+  warning: 'bg-gradient-to-r from-warn to-warn',
+  danger: 'bg-gradient-to-r from-up to-up',
 }
 
 const bgBarColors = {
-  normal: 'bg-[#171e2d]',
-  warning: 'bg-yellow-900/30',
-  danger: 'bg-red-900/30',
+  normal: 'bg-surface',
+  warning: 'bg-warn/15',
+  danger: 'bg-up/15',
 }
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({ label, value, max = 100, status = 'normal' }) => {
@@ -85,9 +85,9 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ label, value, max = 10
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
-        <span className="text-gray-400">{label}</span>
+        <span className="text-ink-2">{label}</span>
         <span
-          className={`font-medium ${status === 'danger' ? 'text-red-400' : status === 'warning' ? 'text-yellow-400' : 'text-cyan-400'}`}
+          className={`font-medium ${status === 'danger' ? 'text-up' : status === 'warning' ? 'text-warn' : 'text-accent-link'}`}
         >
           {display}%
         </span>
@@ -133,8 +133,8 @@ export const TimelinessLabel: React.FC<TimelinessLabelProps> = ({ label, diffHou
 
   return (
     <div className="flex items-center space-x-2">
-      <span className="text-xs text-gray-400">{label}:</span>
-      <span className={`text-xs font-medium ${status === 'warning' ? 'text-yellow-400' : 'text-gray-300'}`}>
+      <span className="text-xs text-ink-2">{label}:</span>
+      <span className={`text-xs font-medium ${status === 'warning' ? 'text-warn' : 'text-ink'}`}>
         {text}
       </span>
     </div>
@@ -151,12 +151,12 @@ interface PanelTitleProps {
 export const PanelTitle: React.FC<PanelTitleProps> = ({ title, icon }) => (
   <div className="flex items-center space-x-2 mb-4">
     <span className="text-lg">{icon}</span>
-    <h3 className="text-sm font-semibold text-gray-200">{title}</h3>
+    <h3 className="text-sm font-semibold text-ink">{title}</h3>
   </div>
 )
 
 // ========== 空状态 ==========
 
 export const EmptyState: React.FC<{ message?: string }> = ({ message = '暂无数据' }) => (
-  <div className="flex items-center justify-center h-24 text-gray-500 text-sm">{message}</div>
+  <div className="flex items-center justify-center h-24 text-ink-3 text-sm">{message}</div>
 )

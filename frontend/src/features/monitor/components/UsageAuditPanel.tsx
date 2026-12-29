@@ -33,9 +33,9 @@ export function UsageAuditPanel() {
     }
   }, [])
   return (
-    <section aria-label="用量与费用追溯" className="rounded border border-[#28344c] p-4">
+    <section aria-label="用量与费用追溯" className="rounded border border-line p-4">
       <h3>用量与费用追溯</h3>
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-ink-2">
         Token 含失败调用已返回的用量。估算按记录时价格版本保留，不能当作供应商账单；历史缺失项保持未知。
       </p>
       {error ? (

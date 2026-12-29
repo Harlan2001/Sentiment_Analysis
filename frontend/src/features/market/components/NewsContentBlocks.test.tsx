@@ -98,6 +98,19 @@ describe('NewsContentBlocks', () => {
     expect(within(table).getByText('1Y')).toBeInTheDocument()
   })
 
+  it('indent 模式拆分多行段落并移除前导全角空格', () => {
+    render(
+      <NewsContentBlocks
+        indent
+        blocks={[mk({ block_type: 'text', content: '　　第一段内容\n\n  第二段内容' })]}
+      />,
+    )
+    const p1 = screen.getByText('第一段内容')
+    const p2 = screen.getByText('第二段内容')
+    expect(p1).toHaveClass('news-prose-p')
+    expect(p2).toHaveClass('news-prose-p')
+  })
+
   it('未知块类型不渲染', () => {
     const { container } = render(
       <NewsContentBlocks blocks={[mk({ block_type: 'video', content: '不渲染' })]} />,

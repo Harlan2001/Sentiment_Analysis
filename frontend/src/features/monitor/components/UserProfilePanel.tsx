@@ -15,9 +15,9 @@ function RadarChart({ profile }: { profile: UserBehaviorProfile }) {
   const option = {
     tooltip: {
       trigger: 'item' as const,
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: (p: { name: string; value: number }) => {
         const dim = radarData.find((d) => d.dimension === p.name)
         if (!dim) return `${p.name}: <b>${p.value}分</b>`
@@ -30,10 +30,10 @@ function RadarChart({ profile }: { profile: UserBehaviorProfile }) {
       center: ['50%', '50%'],
       radius: '65%',
       indicator: radarData.map((d) => ({ name: d.dimension, max: 100 })),
-      axisName: { color: '#9ca3af', fontSize: 10 },
-      splitArea: { areaStyle: { color: ['rgba(59,130,246,0.05)', 'rgba(59,130,246,0.1)'] } },
-      splitLine: { lineStyle: { color: '#374151' } },
-      axisLine: { lineStyle: { color: '#4b5563' } },
+      axisName: { color: 'var(--text-secondary)', fontSize: 12 },
+      splitArea: { areaStyle: { color: ['var(--chart-1)/5', 'var(--chart-1)/10'] } },
+      splitLine: { lineStyle: { color: 'var(--border-default)' } },
+      axisLine: { lineStyle: { color: 'var(--border-strong)' } },
     },
     series: [
       {
@@ -44,26 +44,26 @@ function RadarChart({ profile }: { profile: UserBehaviorProfile }) {
           {
             value: radarData.map((d) => d.score),
             name: profile.username,
-            areaStyle: { color: 'rgba(59,130,246,0.2)' },
-            lineStyle: { color: '#3b82f6', width: 2 },
-            itemStyle: { color: '#60a5fa' },
+            areaStyle: { color: 'var(--chart-1)/20' },
+            lineStyle: { color: 'var(--chart-1)', width: 2 },
+            itemStyle: { color: 'var(--chart-1)' },
           },
         ],
         emphasis: {
           focus: 'self',
-          areaStyle: { color: 'rgba(59,130,246,0.3)' },
+          areaStyle: { color: 'var(--chart-1)/30' },
         },
       },
     ],
   }
 
   return (
-    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-      <div className="text-xs text-gray-400 font-medium mb-2">🎯 产品使用程度总览</div>
+    <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+      <div className="text-xs text-ink-2 font-medium mb-2">🎯 产品使用程度总览</div>
       {radarData.length > 0 ? (
         <ReactECharts option={option} style={{ height: 300 }} opts={{ renderer: 'svg' }} />
       ) : (
-        <div className="text-gray-500 text-sm py-10 text-center">暂无雷达图数据</div>
+        <div className="text-ink-3 text-sm py-10 text-center">暂无雷达图数据</div>
       )}
     </div>
   )
@@ -75,26 +75,26 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
   if (!prefs) return null
 
   const tagClass = (active: boolean) =>
-    `text-xs px-2 py-0.5 rounded-full ${active ? 'bg-blue-900/50 text-blue-300 border border-blue-700/30' : 'bg-[#1f283b]/70 text-gray-500 border border-[#32415d]/30'}`
+    `text-xs px-2 py-0.5 rounded-full ${active ? 'bg-accent/15 text-accent-link border border-accent/35' : 'bg-elevated/70 text-ink-3 border border-line-strong/30'}`
 
   return (
-    <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-      <div className="text-xs text-gray-400 font-medium mb-3">📋 偏好细节</div>
+    <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+      <div className="text-xs text-ink-2 font-medium mb-3">📋 偏好细节</div>
       <div className="grid grid-cols-2 gap-4">
         {/* 偏好时段 */}
         <div>
-          <div className="text-xs text-gray-500 mb-1">偏好时段</div>
-          <div className="text-sm text-white">
+          <div className="text-xs text-ink-3 mb-1">偏好时段</div>
+          <div className="text-sm text-ink">
             {prefs.peak_slot || '未知'}
             {prefs.peak_hour !== null && (
-              <span className="text-gray-500 text-xs ml-1">({prefs.peak_hour}:00 前后)</span>
+              <span className="text-ink-3 text-xs ml-1">({prefs.peak_hour}:00 前后)</span>
             )}
           </div>
         </div>
 
         {/* 用户标签 */}
         <div>
-          <div className="text-xs text-gray-500 mb-1">用户标签</div>
+          <div className="text-xs text-ink-3 mb-1">用户标签</div>
           <div className="flex flex-wrap gap-1.5">
             <span className={tagClass(!!prefs.power_user)}>💪 重度用户</span>
             <span className={tagClass(!!prefs.report_focused)}>📊 报告导向</span>
@@ -104,36 +104,36 @@ function PreferenceDetail({ profile }: { profile: UserBehaviorProfile }) {
 
         {/* 最常访问页面 */}
         <div className="col-span-2">
-          <div className="text-xs text-gray-500 mb-1">最常访问页面 TOP5</div>
+          <div className="text-xs text-ink-3 mb-1">最常访问页面 TOP5</div>
           <div className="space-y-1">
             {(prefs.top_pages || []).slice(0, 5).map((p, i) => (
               <div key={p.route} className="flex items-center text-xs">
-                <span className="text-gray-500 w-5">{i + 1}.</span>
-                <span className="text-gray-200 flex-1">{p.title || p.route}</span>
-                <span className="text-gray-500">{Math.round(p.affinity * 100)}%</span>
-                <div className="w-20 h-1.5 rounded bg-[#1f283b] ml-2 overflow-hidden">
-                  <div className="h-full rounded bg-blue-500/60" style={{ width: `${p.affinity * 100}%` }} />
+                <span className="text-ink-3 w-5">{i + 1}.</span>
+                <span className="text-ink flex-1">{p.title || p.route}</span>
+                <span className="text-ink-3">{Math.round(p.affinity * 100)}%</span>
+                <div className="w-20 h-1.5 rounded bg-elevated ml-2 overflow-hidden">
+                  <div className="h-full rounded bg-accent/60" style={{ width: `${p.affinity * 100}%` }} />
                 </div>
               </div>
             ))}
             {(!prefs.top_pages || prefs.top_pages.length === 0) && (
-              <div className="text-gray-600 text-xs">暂无数据</div>
+              <div className="text-ink-3 text-xs">暂无数据</div>
             )}
           </div>
         </div>
 
         {/* 流失风险 */}
         <div className="col-span-2">
-          <div className="text-xs text-gray-500 mb-1">流失风险</div>
+          <div className="text-xs text-ink-3 mb-1">流失风险</div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 rounded-full bg-[#1f283b] overflow-hidden">
+            <div className="flex-1 h-2 rounded-full bg-elevated overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${(prefs.churn_risk || 0) > 0.5 ? 'bg-red-500' : (prefs.churn_risk || 0) > 0.3 ? 'bg-yellow-500' : 'bg-green-500'}`}
+                className={`h-full rounded-full transition-all ${(prefs.churn_risk || 0) > 0.5 ? 'bg-up' : (prefs.churn_risk || 0) > 0.3 ? 'bg-warn' : 'bg-down'}`}
                 style={{ width: `${(prefs.churn_risk || 0) * 100}%` }}
               />
             </div>
             <span
-              className={`text-xs font-medium ${(prefs.churn_risk || 0) > 0.5 ? 'text-red-400' : (prefs.churn_risk || 0) > 0.3 ? 'text-yellow-400' : 'text-green-400'}`}
+              className={`text-xs font-medium ${(prefs.churn_risk || 0) > 0.5 ? 'text-up' : (prefs.churn_risk || 0) > 0.3 ? 'text-warn' : 'text-down'}`}
             >
               {Math.round((prefs.churn_risk || 0) * 100)}%
             </span>
@@ -156,7 +156,7 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
       type: 'bar' as const,
       data: data.comparison.map((d) => d.values[i]?.value || 0),
       itemStyle: {
-        color: ['#3b82f6', '#10b981', '#f59e0b'][i],
+        color: ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)'][i],
         borderRadius: [4, 4, 0, 0],
       },
       barMaxWidth: 40,
@@ -165,44 +165,44 @@ function ComparePanel({ userIds, onClose }: { userIds: number[]; onClose: () => 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(19, 24, 36,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-default)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       },
       legend: {
         data: data.profiles.map((p) => p.username),
-        textStyle: { color: '#9ca3af', fontSize: 11 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
         top: 0,
       },
       grid: { left: 100, right: 30, top: 35, bottom: 20 },
       xAxis: {
         type: 'value',
-        axisLabel: { color: '#9ca3af', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1f2937' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       yAxis: {
         type: 'category',
         data: dims,
-        axisLabel: { color: '#9ca3af', fontSize: 10 },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
       },
       series,
     }
   }, [data])
 
-  if (isLoading) return <div className="text-center text-gray-400 py-4">加载对比数据...</div>
-  if (!data?.profiles?.length) return <div className="text-center text-gray-500 py-4">对比数据不可用</div>
+  if (isLoading) return <div className="text-center text-ink-2 py-4">加载对比数据...</div>
+  if (!data?.profiles?.length) return <div className="text-center text-ink-3 py-4">对比数据不可用</div>
 
   return (
-    <div className="rounded-lg border border-[#28344c] bg-[#131824] p-4">
+    <div className="rounded-lg border border-line bg-recessed p-4">
       <div className="flex items-center justify-between mb-3">
-        <div className="text-xs text-blue-400 font-medium">📊 用户对比</div>
-        <button onClick={onClose} className="text-xs text-gray-500 hover:text-gray-300">
+        <div className="text-xs text-accent-link font-medium">📊 用户对比</div>
+        <button onClick={onClose} className="text-xs text-ink-3 hover:text-ink">
           ✕ 关闭
         </button>
       </div>
       <div className="flex gap-2 mb-3">
         {data.profiles.map((p) => (
-          <span key={p.user_id} className="text-xs px-2 py-0.5 rounded bg-[#1f283b]/70 text-gray-300">
+          <span key={p.user_id} className="text-xs px-2 py-0.5 rounded bg-elevated/70 text-ink">
             {p.username}
           </span>
         ))}
@@ -253,15 +253,15 @@ function UserSearchSelect({
     <div ref={containerRef} className="relative w-56">
       <div
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-[#32415d]/50 bg-[#1f283b]/60 cursor-pointer hover:border-gray-500 transition-colors"
+        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-line-strong/50 bg-elevated/60 cursor-pointer hover:border-line-strong transition-colors"
       >
         {selectedUser ? (
-          <span className="text-sm text-gray-200">{selectedUser.display_name}</span>
+          <span className="text-sm text-ink">{selectedUser.display_name}</span>
         ) : (
-          <span className="text-sm text-gray-500">选择用户...</span>
+          <span className="text-sm text-ink-3">选择用户...</span>
         )}
         <svg
-          className={`w-4 h-4 text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -271,11 +271,11 @@ function UserSearchSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-[#171e2d] border border-[#32415d]/50 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-[#28344c]">
+        <div className="absolute z-50 mt-1 w-full bg-surface border border-line-strong/50 rounded-lg shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-line">
             <div className="relative">
               <svg
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -293,7 +293,7 @@ function UserSearchSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholder}
                 autoFocus
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-[#1f283b]/70 border border-[#32415d]/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-elevated/70 border border-line-strong/30 rounded text-ink placeholder-gray-500 focus:outline-none focus:border-accent/50"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setOpen(false)
@@ -310,7 +310,7 @@ function UserSearchSelect({
           </div>
           <div className="max-h-48 overflow-y-auto">
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-gray-500 text-center">无匹配用户</div>
+              <div className="px-3 py-4 text-xs text-ink-3 text-center">无匹配用户</div>
             ) : (
               filtered.map((u) => (
                 <button
@@ -320,12 +320,12 @@ function UserSearchSelect({
                     setOpen(false)
                     setQuery('')
                   }}
-                  className={`w-full text-left px-3 py-2 text-sm transition-colors hover:bg-[#1f283b]/70 flex items-center justify-between ${
-                    u.id === selectedUserId ? 'bg-blue-600/20 text-blue-300' : 'text-gray-300'
+                  className={`w-full text-left px-3 py-2 text-sm transition-colors hover:bg-elevated/70 flex items-center justify-between ${
+                    u.id === selectedUserId ? 'bg-accent/20 text-accent-link' : 'text-ink'
                   }`}
                 >
                   <span>{u.display_name}</span>
-                  <span className="text-xs text-gray-500">{u.department || u.role}</span>
+                  <span className="text-xs text-ink-3">{u.department || u.role}</span>
                 </button>
               ))
             )}
@@ -377,24 +377,24 @@ function MultiUserSelect({
     <div ref={containerRef} className="relative w-56">
       <div
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-[#32415d]/50 bg-[#1f283b]/60 cursor-pointer hover:border-gray-500 transition-colors min-h-[32px]"
+        className="flex items-center justify-between px-3 py-1.5 rounded-lg border border-line-strong/50 bg-elevated/60 cursor-pointer hover:border-line-strong transition-colors min-h-[32px]"
       >
         {selectedUsers.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {selectedUsers.map((u) => (
               <span
                 key={u.id}
-                className="text-xs px-1.5 py-0.5 rounded bg-green-900/30 text-green-300 border border-green-700/30"
+                className="text-xs px-1.5 py-0.5 rounded bg-down/15 text-down border border-down/35"
               >
                 {u.display_name}
               </span>
             ))}
           </div>
         ) : (
-          <span className="text-sm text-gray-500">选择对比用户...</span>
+          <span className="text-sm text-ink-3">选择对比用户...</span>
         )}
         <svg
-          className={`w-4 h-4 text-gray-500 flex-shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-ink-3 flex-shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -404,11 +404,11 @@ function MultiUserSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-[#171e2d] border border-[#32415d]/50 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-[#28344c]">
+        <div className="absolute z-50 mt-1 w-full bg-surface border border-line-strong/50 rounded-lg shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-line">
             <div className="relative">
               <svg
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -426,7 +426,7 @@ function MultiUserSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜索用户..."
                 autoFocus
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-[#1f283b]/70 border border-[#32415d]/30 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-elevated/70 border border-line-strong/30 rounded text-ink placeholder-gray-500 focus:outline-none focus:border-accent/50"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setOpen(false)
@@ -438,7 +438,7 @@ function MultiUserSelect({
           </div>
           <div className="max-h-48 overflow-y-auto">
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-gray-500 text-center">无匹配用户</div>
+              <div className="px-3 py-4 text-xs text-ink-3 text-center">无匹配用户</div>
             ) : (
               filtered.map((u) => {
                 const isSelected = selectedIds.includes(u.id)
@@ -451,31 +451,31 @@ function MultiUserSelect({
                     }}
                     disabled={disabled}
                     className={`w-full text-left px-3 py-2 text-sm transition-colors flex items-center gap-2 ${
-                      disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#1f283b]/70 cursor-pointer'
-                    } ${isSelected ? 'bg-green-600/20 text-green-300' : 'text-gray-300'}`}
+                      disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-elevated/70 cursor-pointer'
+                    } ${isSelected ? 'bg-down/20 text-down' : 'text-ink'}`}
                   >
                     <span
                       className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 text-xs ${
-                        isSelected ? 'bg-green-600/40 border-green-500/50 text-green-300' : 'border-gray-500/50'
+                        isSelected ? 'bg-down/40 border-down/50 text-down' : 'border-line-strong/50'
                       }`}
                     >
                       {isSelected ? '✓' : ''}
                     </span>
                     <span>{u.display_name}</span>
-                    <span className="text-xs text-gray-500 ml-auto">{u.department || u.role}</span>
+                    <span className="text-xs text-ink-3 ml-auto">{u.department || u.role}</span>
                   </button>
                 )
               })
             )}
           </div>
           {selectedIds.length > 0 && (
-            <div className="border-t border-[#28344c] px-2 py-1.5 flex justify-between items-center">
-              <span className="text-xs text-gray-500">
+            <div className="border-t border-line px-2 py-1.5 flex justify-between items-center">
+              <span className="text-xs text-ink-3">
                 已选 {selectedIds.length}/{max}
               </span>
               <button
                 onClick={() => selectedIds.forEach((id) => onToggle(id))}
-                className="text-xs text-gray-400 hover:text-gray-200"
+                className="text-xs text-ink-2 hover:text-ink"
               >
                 清除
               </button>
@@ -558,24 +558,24 @@ export const UserProfilePanel: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* 用户选择区 — 搜索下拉 + 对比操作 */}
-      <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-3">
+      <div className="rounded-lg border border-line/80 bg-surface/85 p-3">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-gray-500 flex-shrink-0">用户</span>
+          <span className="text-xs text-ink-3 flex-shrink-0">用户</span>
           {usersLoading ? (
-            <span className="text-gray-600 text-xs">加载中...</span>
+            <span className="text-ink-3 text-xs">加载中...</span>
           ) : (
             <UserSearchSelect users={activeUsers} selectedUserId={selectedUserId} onSelect={handleSelectUser} />
           )}
 
           {/* 分隔 + 对比操作 */}
-          <span className="text-gray-700 mx-1">|</span>
-          <span className="text-xs text-gray-500 flex-shrink-0">对比</span>
+          <span className="text-ink-3 mx-1">|</span>
+          <span className="text-xs text-ink-3 flex-shrink-0">对比</span>
           <MultiUserSelect users={activeUsers} selectedIds={compareUserIds} onToggle={handleToggleCompare} max={3} />
           {compareUserIds.length >= 2 && (
             <>
               <button
                 onClick={handleCompare}
-                className="text-xs px-2 py-1 rounded bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-700/30 transition-colors"
+                className="text-xs px-2 py-1 rounded bg-accent/30 hover:bg-accent/50 text-accent-link border border-accent/35 transition-colors"
               >
                 📊 对比 ({compareUserIds.length})
               </button>
@@ -584,7 +584,7 @@ export const UserProfilePanel: React.FC = () => {
                   setCompareUserIds([])
                   setShowCompare(false)
                 }}
-                className="text-xs text-gray-500 hover:text-gray-300"
+                className="text-xs text-ink-3 hover:text-ink"
               >
                 ✕
               </button>
@@ -602,41 +602,41 @@ export const UserProfilePanel: React.FC = () => {
       {selectedUserId && (
         <>
           {profileLoading ? (
-            <div className="text-center text-gray-400 py-12">加载画像数据...</div>
+            <div className="text-center text-ink-2 py-12">加载画像数据...</div>
           ) : profile ? (
             <>
               {/* 用户概要行 */}
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-white">{profile.username}</span>
+                  <span className="text-lg font-semibold text-ink">{profile.username}</span>
                   {profile.is_power_user && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-yellow-900/30 text-yellow-400 border border-yellow-700/30">
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/35">
                       💪 重度
                     </span>
                   )}
                   {profile.is_report_focused && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-blue-900/30 text-blue-400 border border-blue-700/30">
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-accent/15 text-accent-link border border-accent/35">
                       📊 报告导向
                     </span>
                   )}
                   {profile.is_strategy_focused && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-purple-900/30 text-purple-400 border border-purple-700/30">
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-chart-4/15 text-chart-4 border border-chart-4/35">
                       🎯 策略导向
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-gray-500">
+                <div className="flex items-center gap-3 text-xs text-ink-3">
                   <span>首次: {profile.first_visit || '—'}</span>
                   <span>
                     最近: {profile.last_visit ? new Date(profile.last_visit).toLocaleDateString('zh-CN') : '—'}
                   </span>
                   {profile.computed_at && (
-                    <span className="text-gray-600">更新: {new Date(profile.computed_at).toLocaleString('zh-CN')}</span>
+                    <span className="text-ink-3">更新: {new Date(profile.computed_at).toLocaleString('zh-CN')}</span>
                   )}
                   <button
                     onClick={handleComputeProfile}
                     disabled={computing}
-                    className="px-2 py-0.5 rounded bg-[#1f283b] hover:bg-[#28344c] text-gray-400 disabled:opacity-50 transition-colors"
+                    className="px-2 py-0.5 rounded bg-elevated hover:bg-hover text-ink-2 disabled:opacity-50 transition-colors"
                   >
                     {computing ? '⏳' : '🔄'}
                   </button>
@@ -665,11 +665,11 @@ export const UserProfilePanel: React.FC = () => {
               </div>
             </>
           ) : (
-            <div className="text-center text-gray-500 py-12">
+            <div className="text-center text-ink-3 py-12">
               该用户暂无画像数据
               <button
                 onClick={handleComputeProfile}
-                className="ml-2 text-blue-400 hover:text-blue-300 underline text-sm"
+                className="ml-2 text-accent-link hover:text-accent-link underline text-sm"
               >
                 点击生成
               </button>
@@ -680,10 +680,10 @@ export const UserProfilePanel: React.FC = () => {
 
       {/* 未选择用户时的引导 */}
       {!selectedUserId && (
-        <div className="text-center text-gray-600 py-16">
+        <div className="text-center text-ink-3 py-16">
           <div className="text-4xl mb-3">👤</div>
           <div className="text-sm">请从上方下拉框搜索选择一个用户查看行为画像</div>
-          <div className="text-xs text-gray-700 mt-1">画像包含雷达图、活跃度、功能偏好和流失风险评估</div>
+          <div className="text-xs text-ink-3 mt-1">画像包含雷达图、活跃度、功能偏好和流失风险评估</div>
         </div>
       )}
     </div>

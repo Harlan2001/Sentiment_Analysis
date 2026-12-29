@@ -24,14 +24,14 @@ export const ALERT = {
   TIMELINESS_REPORT_YELLOW: 1, // 天
 }
 
-// 因子类别颜色
+// 因子类别颜色（统一指向语义主题变量，由 ECharts / DOM 动态解析）
 export const CATEGORY_COLORS: Record<string, string> = {
-  POLICY: '#3b82f6',
-  MACRO: '#f59e0b',
-  LIQUIDITY: '#10b981',
-  RISK: '#ef4444',
-  SENTIMENT: '#8b5cf6',
-  INDUSTRY: '#06b6d4',
+  POLICY: 'var(--chart-1)',
+  MACRO: 'var(--chart-3)',
+  LIQUIDITY: 'var(--chart-2)',
+  RISK: 'var(--sem-up)',
+  SENTIMENT: 'var(--chart-4)',
+  INDUSTRY: 'var(--chart-6)',
 }
 
 // 因子类别中文映射（与后端 config.py FACTOR_CATEGORY_MAP 保持一致）
@@ -44,15 +44,15 @@ export const CATEGORY_NAME_MAP: Record<string, string> = {
   INDUSTRY: '行业',
 }
 
-// 期限色阶（用于收益率sparkline）
+// 期限色阶（用于收益率sparkline，统一由主题色板解析）
 export const PERIOD_COLORS = [
-  '#60a5fa',
-  '#818cf8',
-  '#a78bfa',
-  '#c084fc',
-  '#e879f9',
-  '#fb923c',
-  '#fbbf24',
-  '#34d399',
-  '#f87171',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+  'var(--sem-warn)',
+  'var(--sem-down)',
+  'var(--sem-up)',
 ]

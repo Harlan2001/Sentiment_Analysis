@@ -37,26 +37,26 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number | null) => (v == null ? '—' : `${v.toFixed(3)}%`),
       },
-      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 12 } },
+      legend: { top: 4, right: 16, textStyle: { color: 'var(--text-secondary)', fontSize: 12 } },
       grid: { left: 16, right: 62, top: 32, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: series.map((s) => s.date),
-        axisLabel: { color: '#787a86', fontSize: 11, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         scale: true,
-        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -65,8 +65,8 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
           smooth: 0.15,
           showSymbol: false,
           data: series.map((s) => s.credit),
-          lineStyle: { color: '#d6a45b', width: 1.8 },
-          itemStyle: { color: '#d6a45b' },
+          lineStyle: { color: 'var(--chart-3)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-3)' },
         },
         {
           name: '同期限国债',
@@ -74,8 +74,8 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
           smooth: 0.15,
           showSymbol: false,
           data: series.map((s) => s.gov),
-          lineStyle: { color: '#65c9b2', width: 1.8 },
-          itemStyle: { color: '#65c9b2' },
+          lineStyle: { color: 'var(--chart-2)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-2)' },
         },
       ],
     }
@@ -87,31 +87,31 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         valueFormatter: (v: number) => `${v.toFixed(1)}bp`,
       },
       grid: { left: 42, right: 50, top: 8, bottom: 22 },
       xAxis: {
         type: 'value',
-        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}bp' },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}bp' },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       yAxis: {
         type: 'category',
         inverse: true,
         data: termStructure.map((item) => item.term),
-        axisLabel: { color: '#b4b6c0', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       series: [
         {
           type: 'bar',
           data: termStructure.map((item) => item.spread_bp),
           barMaxWidth: 14,
-          itemStyle: { color: '#9bb4f0', borderRadius: [0, 3, 3, 0] },
-          label: { show: true, position: 'right', color: '#9a9ca6', fontSize: 11, formatter: '{c}bp' },
+          itemStyle: { color: 'var(--chart-1)', borderRadius: [0, 3, 3, 0] },
+          label: { show: true, position: 'right', color: 'var(--text-secondary)', fontSize: 12, formatter: '{c}bp' },
         },
       ],
     }
@@ -123,26 +123,26 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         valueFormatter: (v: number) => `${v.toFixed(3)}%`,
       },
-      legend: { top: 0, right: 8, textStyle: { color: '#8e909b', fontSize: 11 } },
+      legend: { top: 0, right: 8, textStyle: { color: 'var(--text-secondary)', fontSize: 12 } },
       grid: { left: 16, right: 56, top: 26, bottom: 22 },
       xAxis: {
         type: 'category',
         data: termStructure.map((item) => item.term),
-        axisLabel: { color: '#848692', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         scale: true,
         splitNumber: 3,
-        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -151,8 +151,8 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
           smooth: 0.2,
           symbolSize: 5,
           data: termStructure.map((i) => i.credit),
-          lineStyle: { color: '#d6a45b', width: 1.8 },
-          itemStyle: { color: '#d6a45b' },
+          lineStyle: { color: 'var(--chart-3)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-3)' },
         },
         {
           name: '国债曲线',
@@ -160,8 +160,8 @@ export function CreditDualCurvePane({ data }: { data?: CreditSpreadOverview }) {
           smooth: 0.2,
           symbolSize: 5,
           data: termStructure.map((i) => i.gov),
-          lineStyle: { color: '#65c9b2', width: 1.8 },
-          itemStyle: { color: '#65c9b2' },
+          lineStyle: { color: 'var(--chart-2)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-2)' },
         },
       ],
     }
@@ -257,23 +257,23 @@ export function FuturesRankingPane({
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         valueFormatter: (v: number) => (v != null ? v.toFixed(3) : '—'),
       },
       grid: { left: 86, right: 50, top: 12, bottom: 22 },
       xAxis: {
         type: 'value',
         scale: true,
-        axisLabel: { color: '#848692', fontSize: 11 },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       yAxis: {
         type: 'category',
         data: items.map((c) => VARIETY_LABELS[c.variety] ?? c.variety),
-        axisLabel: { color: '#c4c6d0', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       series: [
         {
@@ -281,20 +281,20 @@ export function FuturesRankingPane({
           barMaxWidth: 16,
           data: items.map((c) => ({
             value: c.ratio,
-            itemStyle: { color: c.variety === variety ? '#e7b66f' : '#65c9b2', borderRadius: [0, 3, 3, 0] },
+            itemStyle: { color: c.variety === variety ? 'var(--chart-3)' : 'var(--chart-2)', borderRadius: [0, 3, 3, 0] },
           })),
           label: {
             show: true,
             position: 'right',
-            color: '#9ea0ac',
-            fontSize: 11,
+            color: 'var(--text-secondary)',
+            fontSize: 12,
             formatter: (p: { value?: number }) => (p.value != null ? p.value.toFixed(3) : '—'),
           },
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { color: '#555764', type: 'dashed', width: 1 },
-            label: { show: true, formatter: '1.0', color: '#848692', fontSize: 11 },
+            lineStyle: { color: 'var(--border-strong)', type: 'dashed', width: 1 },
+            label: { show: true, formatter: '1.0', color: 'var(--text-muted)', fontSize: 12 },
             data: [{ xAxis: 1 }],
           },
         },
@@ -504,32 +504,32 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
-      legend: { top: 4, right: 16, textStyle: { color: '#8e909b', fontSize: 12 } },
+      legend: { top: 4, right: 16, textStyle: { color: 'var(--text-secondary)', fontSize: 12 } },
       grid: { left: 56, right: 62, top: 32, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: series.map((s) => s.date),
-        axisLabel: { color: '#787a86', fontSize: 11, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: [
         {
           type: 'value',
           position: 'right',
           scale: true,
-          axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
-          splitLine: { lineStyle: { color: '#1f283b' } },
+          axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
+          splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
         },
         {
           type: 'value',
           position: 'left',
           scale: true,
-          axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}bp' },
+          axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}bp' },
           splitLine: { show: false },
         },
       ],
@@ -541,8 +541,8 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
           smooth: 0.15,
           showSymbol: false,
           data: series.map((s) => s.us),
-          lineStyle: { color: '#65c9b2', width: 1.8 },
-          itemStyle: { color: '#65c9b2' },
+          lineStyle: { color: 'var(--chart-2)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-2)' },
         },
         {
           name: '中债 (%)',
@@ -551,8 +551,8 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
           smooth: 0.15,
           showSymbol: false,
           data: series.map((s) => s.cn),
-          lineStyle: { color: '#d6a45b', width: 1.8 },
-          itemStyle: { color: '#d6a45b' },
+          lineStyle: { color: 'var(--chart-3)', width: 1.8 },
+          itemStyle: { color: 'var(--chart-3)' },
         },
         {
           name: '中美利差 (bp)',
@@ -561,8 +561,8 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
           smooth: 0.15,
           showSymbol: false,
           data: series.map((s) => s.spread_bp),
-          lineStyle: { color: '#9bb4f0', width: 1.5, type: 'dashed' },
-          itemStyle: { color: '#9bb4f0' },
+          lineStyle: { color: 'var(--chart-1)', width: 1.5, type: 'dashed' },
+          itemStyle: { color: 'var(--chart-1)' },
         },
       ],
     }
@@ -574,25 +574,25 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
       animationDuration: 240,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number) => `${v.toFixed(3)}%`,
       },
       grid: { left: 16, right: 58, top: 24, bottom: 26 },
       xAxis: {
         type: 'category',
         data: curve.map((c) => c.term),
-        axisLabel: { color: '#848692', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         scale: true,
         splitNumber: 3,
-        axisLabel: { color: '#848692', fontSize: 11, formatter: '{value}%' },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -601,9 +601,9 @@ export function UstSpreadComparePane({ data }: { data?: TreasurySpreadOverview }
           smooth: 0.2,
           symbolSize: 6,
           data: curve.map((c) => c.value),
-          lineStyle: { color: '#7dcfff', width: 1.9 },
-          itemStyle: { color: '#7dcfff' },
-          areaStyle: { color: 'rgba(125, 207, 255, 0.08)' },
+          lineStyle: { color: 'var(--chart-6)', width: 1.9 },
+          itemStyle: { color: 'var(--chart-6)' },
+          areaStyle: { color: 'var(--chart-1)/8' },
         },
       ],
     }
@@ -760,9 +760,9 @@ export function AssetPerformanceDockPane({
       animationDuration: 220,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
         valueFormatter: (v: number | null) =>
           v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(chgDigits)}${changeUnit}`,
       },
@@ -770,15 +770,15 @@ export function AssetPerformanceDockPane({
       xAxis: {
         type: 'category',
         data: visible.map((p) => p.date.slice(5)),
-        axisLabel: { color: '#848692', fontSize: 11, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         position: 'right',
         splitNumber: 3,
-        axisLabel: { color: '#848692', fontSize: 11, formatter: `{value}${changeUnit}` },
-        splitLine: { lineStyle: { color: '#1f283b' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, formatter: `{value}${changeUnit}` },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
       },
       series: [
         {
@@ -787,11 +787,11 @@ export function AssetPerformanceDockPane({
           data: visible.map((p) => ({
             value: p.change,
             itemStyle: {
-              color: p.change == null || p.change === 0 ? '#555764' : p.change > 0 ? '#f7768e' : '#65c9b2',
+              color: p.change == null || p.change === 0 ? 'var(--border-strong)' : p.change > 0 ? 'var(--sem-up)' : 'var(--sem-down)',
               borderRadius: [2, 2, 0, 0],
             },
           })),
-          markLine: { silent: true, symbol: 'none', lineStyle: { color: '#32415d', width: 1 }, data: [{ yAxis: 0 }] },
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: 'var(--border-strong)', width: 1 }, data: [{ yAxis: 0 }] },
         },
       ],
     }
@@ -802,7 +802,7 @@ export function AssetPerformanceDockPane({
   return (
     <div className="tv-depth-pane">
       <div className="tv-forecast-review-head" style={{ marginBottom: 8 }}>
-        <span style={{ fontSize: 12, color: '#9ea0ac' }}>区间多指标变动拆解</span>
+        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>区间多指标变动拆解</span>
         <div className="tv-mini-tabs">
           {(['1D', '5D', '20D'] as ResearchHorizon[]).map((h) => (
             <button key={h} type="button" className={horizon === h ? 'active' : ''} onClick={() => setHorizon(h)}>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import FactorPerformance from './FactorPerformance'
 import { Loading } from '@/components/ui'
 import { fetchFactorDetail } from '@/api/market'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import type { FactorDetailData } from '@/types'
 
 interface Props {
@@ -20,33 +21,36 @@ const CATEGORY_LABELS: Record<string, string> = {
   SENTIMENT: '市场情绪', CREDIT: '信用风险', LIQUIDITY: '资金流动性', GLOBAL: '海外市场',
 }
 const DIRECTION_META = {
-  positive: { label: '利多', color: '#e05a5a' },
-  negative: { label: '利空', color: '#1fa77a' },
-  neutral: { label: '中性', color: '#6b7280' },
+  positive: { label: '利多', color: 'var(--sem-up)' },
+  negative: { label: '利空', color: 'var(--sem-down)' },
+  neutral: { label: '中性', color: 'var(--text-muted)' },
 }
 
 function DirectionTrendChart({ points, period }: { points: TrendPoint[]; period: Period }) {
+  const chartTheme = useChartTheme()
   if (!points.length) return <div className="factor-detail-empty">暂无趋势数据</div>
   const width = 720
-  const height = 210
-  const padding = { left: 34, right: 12, top: 18, bottom: 30 }
+  const height = 216
+  const padding = { left: 40, right: 12, top: 18, bottom: 34 }
   const chartWidth = width - padding.left - padding.right
   const chartHeight = height - padding.top - padding.bottom
   const maxTotal = Math.max(...points.map(point => point.total), 1)
   const gap = chartWidth / points.length
   const barWidth = Math.min(period === '30d' ? 11 : 24, Math.max(4, gap * 0.62))
+  const axisFont = chartTheme.axisFontSize
 
   return (
     <svg className="factor-detail-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${PERIOD_LABELS[period]}因子活跃度与方向趋势`}>
       {[0, 0.5, 1].map(ratio => {
         const y = padding.top + chartHeight * (1 - ratio)
-        return <g key={ratio}><line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="#28344c" /><text x={padding.left - 7} y={y + 3} textAnchor="end" fill="#666" fontSize="9">{Math.round(maxTotal * ratio)}</text></g>
+        return <g key={ratio}><line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="var(--border-subtle)" /><text x={padding.left - 7} y={y + 4} textAnchor="end" fill="var(--text-muted)" fontSize={axisFont}>{Math.round(maxTotal * ratio)}</text></g>
       })}
       {points.map((point, index) => {
         const x = padding.left + index * gap + (gap - barWidth) / 2
         let cursorY = padding.top + chartHeight
         const month = point.date.slice(5, 7)
         const day = point.date.slice(-2)
+        const showLabel = period !== '30d' || index === 0 || index === points.length - 1 || day === '01' || index % 2 === 0
         const label = period === '365d'
           ? `${month}月`
           : period === '30d' && index !== 0 && index !== points.length - 1 && day !== '01'
@@ -61,7 +65,9 @@ function DirectionTrendChart({ points, period }: { points: TrendPoint[]; period:
               cursorY -= segmentHeight
               return <rect key={direction} x={x} y={cursorY} width={barWidth} height={segmentHeight} rx="2" fill={DIRECTION_META[direction].color} />
             })}
-            <text x={x + barWidth / 2} y={height - 9} textAnchor="middle" fill="#666" fontSize={period === '30d' ? '8' : '9'}>{label}</text>
+            {showLabel && (
+              <text x={x + barWidth / 2} y={height - 9} textAnchor="middle" fill="var(--text-muted)" fontSize={axisFont}>{label}</text>
+            )}
           </g>
         )
       })}
@@ -75,7 +81,7 @@ function DirectionDonut({ counts }: { counts: Record<'positive' | 'negative' | '
   const negative = total ? counts.negative / total * 100 : 0
   const background = total
     ? `conic-gradient(${DIRECTION_META.positive.color} 0 ${positive}%, ${DIRECTION_META.negative.color} ${positive}% ${positive + negative}%, ${DIRECTION_META.neutral.color} ${positive + negative}% 100%)`
-    : '#28344c'
+    : 'var(--border-default)'
   return (
     <div className="factor-direction-summary">
       <div className="factor-direction-donut" style={{ background }}><span><b>{total}</b><small>事件</small></span></div>
