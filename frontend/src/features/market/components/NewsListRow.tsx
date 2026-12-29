@@ -4,6 +4,7 @@
  */
 import React from 'react'
 import { fmtClockTime, fmtTime } from '../utils/format'
+import { formatNewsSummaryText } from '../utils/newsDisplay'
 import ImportanceBadge from './ImportanceBadge'
 import '../market-news.css'
 
@@ -73,6 +74,7 @@ const NewsListRow: React.FC<Props> = ({ item, variant = 'latest', onClick }) => 
     }
   }
   const showReason = variant === 'recommend' || variant === 'calendar'
+  const reasonText = showReason ? formatNewsSummaryText(item.reason) : ''
   const time = variant === 'calendar' ? fmtClockTime(item.pub_time) : fmtTime(item.pub_time)
 
   return (
@@ -88,7 +90,7 @@ const NewsListRow: React.FC<Props> = ({ item, variant = 'latest', onClick }) => 
       )}
       <div className="news-row-main">
         <h3 className="news-row-title">{item.title}</h3>
-        {showReason && item.reason && <p className="news-row-summary">{item.reason}</p>}
+        {reasonText && <p className="news-row-summary">{reasonText}</p>}
         <div className="news-row-meta">
           {time && <time className="news-row-time" dateTime={item.pub_time ?? undefined}>{time}</time>}
           {item.source_name && <span className="news-row-source">{item.source_name}</span>}

@@ -169,7 +169,6 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
             <strong>{ust.data?.latest ? `${ust.data.latest.spread_bp.toFixed(0)}bp` : '—'}</strong>
           </button>
         </div>
-        <p>各指标使用自身最近有效市场日期，点击进入对应资产详情。</p>
       </section>
 
       {activeScope && activeScope !== 'cgb' && (

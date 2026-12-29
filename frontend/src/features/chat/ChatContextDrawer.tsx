@@ -5,6 +5,7 @@ import { fetchCreditSpreadOverview } from '@/api/creditSpread'
 import { fetchFuturesOverview, fetchFuturesTrend } from '@/api/futures'
 import { fetchMarketPanel, fetchNewsById } from '@/api/market'
 import { fetchTreasurySpread } from '@/api/treasury'
+import { formatNewsSummaryText } from '@/features/market/utils/newsDisplay'
 import type {
   CreditSpreadOverview,
   FuturesOverviewResponse,
@@ -181,10 +182,10 @@ export function ChatContextDrawer({ target, onClose, onAskFollowUp }: ChatContex
               {payload.data.publish_time && <span>发布：{payload.data.publish_time}</span>}
               {payload.data.direction && <span className="chat-drawer-badge">{payload.data.direction}</span>}
             </div>
-            {(payload.data.reason || payload.data.summary) && (
+            {formatNewsSummaryText(payload.data.reason, payload.data.summary) && (
               <div className="chat-drawer-card">
                 <small>AI 分析摘要</small>
-                <p>{payload.data.reason || payload.data.summary}</p>
+                <p>{formatNewsSummaryText(payload.data.reason, payload.data.summary)}</p>
               </div>
             )}
             <div className="chat-drawer-article">

@@ -1554,6 +1554,7 @@ export interface DiscoverNewsAssetImpact {
   asset_scope: 'cgb' | 'credit' | 'futures' | 'ust';
   asset_label: string;
   instrument_id: string;
+  analysis_state?: string | null;
   market_effect: 'bullish' | 'bearish' | 'neutral' | null;
   direction_label: string;
   target_direction?: string | null;

@@ -21,6 +21,7 @@ import NewsSynthesisPanel, { synthesisNeedsPolling, usesMultiAssetPipeline } fro
 import ImportanceBadge from './ImportanceBadge'
 import ResearchFactorDetailPanel from './ResearchFactorDetailPanel'
 import { buildResearchUrl } from '../utils/researchContext'
+import { formatNewsSummaryText } from '../utils/newsDisplay'
 import type { AssetScope, SimilarNews, YieldPoint } from '@/types'
 import './news-detail-onepage.css'
 
@@ -61,8 +62,8 @@ function formatDateTime(value?: string) {
 }
 
 function usableReason(value?: string | null): string | undefined {
-  const trimmed = value?.trim()
-  return trimmed && trimmed !== '待分析' ? trimmed : undefined
+  const cleaned = formatNewsSummaryText(value)
+  return cleaned || undefined
 }
 
 function shortDate(value?: string): string {
@@ -284,6 +285,7 @@ function MiniYieldSection({
 const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeLabel = '返回发现页' }) => {
   const [selectedAsset, setSelectedAsset] = useState<AssetScope | null>(null)
   const [selectedFactor, setSelectedFactor] = useState<string | null>(null)
+  const [articleCollapsed, setArticleCollapsed] = useState(false)
   const [conclusionExpanded, setConclusionExpanded] = useState(false)
   const [showAllFactors, setShowAllFactors] = useState(false)
   const [expandedFactors, setExpandedFactors] = useState<Record<string, boolean>>({})
@@ -291,6 +293,7 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
   useEffect(() => {
     setSelectedFactor(null)
     setSelectedAsset(null)
+    setArticleCollapsed(false)
     setConclusionExpanded(false)
     setShowAllFactors(false)
     setExpandedFactors({})
@@ -379,8 +382,30 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
           {closeLabel}
         </button>
 
+        {detail && articleCollapsed && (
+          <h1 className="news-onepage-collapsed-title" title={detail.title}>
+            {detail.title}
+          </h1>
+        )}
+
         {detail && (
           <div className="news-onepage-topbar-actions">
+            <button
+              type="button"
+              className={`news-onepage-action-btn${articleCollapsed ? ' is-accent' : ''}`}
+              aria-expanded={!articleCollapsed}
+              onClick={() => setArticleCollapsed((prev) => !prev)}
+              title={articleCollapsed ? '恢复三栏正文阅读视图' : '收起正文，为左右研判与行情栏提供更大空间'}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                {articleCollapsed ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 3v18M15 3v18M4 12h2m12 0h2" />
+                )}
+              </svg>
+              {articleCollapsed ? '展开正文' : '收起正文'}
+            </button>
             <WatchlistAction
               objectType="news"
               objectId={String(detail.id)}
@@ -394,14 +419,14 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
         )}
       </header>
 
-      {/* 固定三栏主体：左定调行情 · 中加宽正文 · 右归因参照 */}
+      {/* 固定三栏主体：左定调行情 · 中加宽正文（可收起腾出空间） · 右归因参照 */}
       <div className="news-onepage-body">
         {isLoading ? (
           <div className="news-onepage-loading">
             <Loading text="加载中..." />
           </div>
         ) : detail ? (
-          <div className="news-fixed-grid">
+          <div className={`news-fixed-grid${articleCollapsed ? ' is-article-collapsed' : ''}`}>
             {/* 左栏（固定）：核心结论 · 四资产影响 · 近期收益率走势 */}
             <aside className="news-col news-col-left" aria-label="核心结论与行情定调">
               {multiAsset ? (
@@ -472,62 +497,88 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
                   <h2>综合重要性</h2>
                   <ImportanceBadge score={detail.importance_score} mode="static" scoreVersion={detail.score_version} scoreStatus={detail.score_status} />
                 </div>
-                <p className="mt-2 news-rail-hint">静态重要性分，推荐列表另按发布时间衰减；不表示预测概率。</p>
-                {detail.score_details && <details className="mt-3 news-rail-hint">
-                  <summary>查看各资产组依据</summary>
-                  {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && <p key={scope} className="mt-2">
-                    {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
-                  </p>)}
-                  <p className="mt-2">综合分取最高完整资产组，多模型一致性和旧回测先验不参与本版评分。</p>
-                </details>}
+                {detail.score_details && (
+                  <details className="news-process-step">
+                    <summary className="news-process-summary">
+                      <span className="news-process-step-title">查看各资产组依据</span>
+                      <span className="news-process-step-caret" aria-hidden="true">▸</span>
+                    </summary>
+                    <div className="news-process-step-body news-importance-details">
+                      {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && (
+                        <p key={scope}>
+                          {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
+                        </p>
+                      ))}
+                    </div>
+                  </details>
+                )}
               </section>
 
-              <section className="news-rail-block" aria-label="近期收益率走势">
-                <div className="news-rail-head">
-                  <h2>近期收益率走势</h2>
-                  {visibleYieldData.length > 0 && (
-                    <span className="news-rail-tag">近{visibleYieldData.length}日</span>
-                  )}
-                </div>
-                <MiniYieldSection
-                  points={visibleYieldData}
-                  publishDate={yieldData?.publish_date || detail.publish_time}
-                  periodLabel={yieldData?.period || '10年'}
-                />
-              </section>
+              {!multiAsset && (
+                <section className="news-rail-block" aria-label="近期收益率走势">
+                  <div className="news-rail-head">
+                    <h2>近期收益率走势</h2>
+                    {visibleYieldData.length > 0 && (
+                      <span className="news-rail-tag">近{visibleYieldData.length}日</span>
+                    )}
+                  </div>
+                  <MiniYieldSection
+                    points={visibleYieldData}
+                    publishDate={yieldData?.publish_date || detail.publish_time}
+                    periodLabel={yieldData?.period || '10年'}
+                  />
+                </section>
+              )}
             </aside>
 
-            {/* 中栏（固定加宽）：标题与新闻正文（首行缩进） */}
-            <article className="news-col news-col-center" aria-label="新闻正文">
-              <div className="news-article-inner">
-                <header className="news-article-header">
-                  <h1 className="news-article-title">{detail.title}</h1>
-                  <div className="news-article-meta">
-                    {dirInfo && <span className={`news-article-dir ${dirInfo.tone}`}>{dirInfo.label}</span>}
-                    {!multiAsset && detail.horizon && <span className="news-article-chip">{detail.horizon}视角</span>}
-                    <span>{detail.source}</span>
-                    <span aria-hidden="true">·</span>
-                    <time>{formatDateTime(detail.publish_time)}</time>
+            {/* 中栏（固定加宽）：标题与新闻正文（默认展开，可收起为按钮以扩展左右两栏空间） */}
+            {!articleCollapsed && (
+              <article className="news-col news-col-center" aria-label="新闻正文">
+                <div className="news-article-inner">
+                  <header className="news-article-header">
+                    <h1 className="news-article-title">{detail.title}</h1>
+                    <div className="news-article-meta">
+                      {dirInfo && <span className={`news-article-dir ${dirInfo.tone}`}>{dirInfo.label}</span>}
+                      {!multiAsset && detail.horizon && <span className="news-article-chip">{detail.horizon}视角</span>}
+                      <span>{detail.source}</span>
+                      <span aria-hidden="true">·</span>
+                      <time>{formatDateTime(detail.publish_time)}</time>
+                    </div>
+                  </header>
+
+                  <div className="news-article-content">
+                    {blocks.length > 0 ? (
+                      <NewsContentBlocks blocks={blocks} indent />
+                    ) : (
+                      <div className="news-rail-empty">暂无正文内容</div>
+                    )}
                   </div>
-                </header>
-
-                <div className="news-article-content">
-                  {blocks.length > 0 ? (
-                    <NewsContentBlocks blocks={blocks} indent />
-                  ) : (
-                    <div className="news-rail-empty">暂无正文内容</div>
-                  )}
                 </div>
-              </div>
-            </article>
+              </article>
+            )}
 
-            {/* 右栏（固定）：因子传导明细 · AI 推导过程 · 相似历史新闻 */}
+            {/* 右栏（固定）：多资产因子关联/因子传导 · 近期收益率/AI推导 · 相似历史新闻 */}
             <aside className="news-col news-col-right" aria-label="深度归因与历史参照">
               <NewsResearchFactors
                 items={detail.research_factors}
                 analysis={detail.factor_analysis}
                 onSelect={setSelectedFactor}
               />
+              {multiAsset && (
+                <section className="news-rail-block" aria-label="近期收益率走势">
+                  <div className="news-rail-head">
+                    <h2>近期收益率走势</h2>
+                    {visibleYieldData.length > 0 && (
+                      <span className="news-rail-tag">近{visibleYieldData.length}日</span>
+                    )}
+                  </div>
+                  <MiniYieldSection
+                    points={visibleYieldData}
+                    publishDate={yieldData?.publish_date || detail.publish_time}
+                    periodLabel={yieldData?.period || '10年'}
+                  />
+                </section>
+              )}
               {!multiAsset && (
                 <section className="news-rail-block" aria-label="因子传导明细">
                   <div className="news-rail-head">

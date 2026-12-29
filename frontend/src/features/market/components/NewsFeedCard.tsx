@@ -6,6 +6,7 @@ import React from 'react'
 import { useInRouterContext, useNavigate } from 'react-router-dom'
 import type { DiscoverNewsAssetImpact, DiscoverNewsItem } from '@/types'
 import { fmtTime } from '../utils/format'
+import { filterDisplayableAssetImpacts, formatNewsSummaryText } from '../utils/newsDisplay'
 import { DirectionBadge, FactorChips } from './NewsListRow'
 import ImportanceBadge from './ImportanceBadge'
 import './market-alpha.css'
@@ -66,8 +67,8 @@ const NewsFeedCardInner: React.FC<CardInnerProps> = ({ item, variant = 'latest',
       onClick()
     }
   }
-  const description = item.reason || item.summary
-  const impacts = item.asset_impacts ?? []
+  const description = formatNewsSummaryText(item.reason, item.summary)
+  const impacts = filterDisplayableAssetImpacts(item.asset_impacts)
 
   const handleAskAi = (event: React.MouseEvent) => {
     event.stopPropagation()
