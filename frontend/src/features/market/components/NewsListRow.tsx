@@ -13,23 +13,26 @@ const DIR_META: Record<string, { label: string; cls: string }> = {
   neutral: { label: '中性', cls: 'news-dir--neutral' },
 }
 
-export const DirectionBadge: React.FC<{ direction?: string | null }> = ({ direction }) => {
+export const DirectionBadge: React.FC<{ direction?: string | null; state?: string; scope?: string | null }> = ({ direction, state, scope }) => {
   const meta = DIR_META[direction || '']
-  if (!meta) return null
-  return <span className={`news-dir-badge ${meta.cls}`}>{meta.label}</span>
+  if (!meta) return state === 'mixed' || state === 'conflicted'
+    ? <span className="news-dir-badge news-dir--neutral">{state === 'mixed' ? '期限方向不同' : '方向有冲突'}</span> : null
+  const names: Record<string, string> = { cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' }
+  return <span className={`news-dir-badge ${meta.cls}`} title={scope ? `${names[scope]}：${meta.label}` : undefined}>{meta.label}</span>
 }
 
 export const FactorChips: React.FC<{
-  factors: { id: number; name: string }[]
+  factors: { id: number; name: string; factor_ref?: string }[]
   maxVisible?: number
 }> = ({ factors, maxVisible = 2 }) => {
   if (!factors?.length) return null
-  const visible = factors.slice(0, maxVisible)
-  const rest = factors.length - visible.length
+  const unique = [...new Map(factors.map(f => [f.factor_ref ?? f.id, f])).values()]
+  const visible = unique.slice(0, maxVisible)
+  const rest = unique.length - visible.length
   return (
     <span className="news-factor-chips">
       {visible.map((factor) => (
-        <span key={factor.id} className="news-factor-chip" title={factor.name}>{factor.name}</span>
+        <span key={factor.factor_ref ?? factor.id} className="news-factor-chip" title={factor.name}>{factor.name}</span>
       ))}
       {rest > 0 && <span className="news-factor-chip">+{rest}</span>}
     </span>
@@ -50,6 +53,10 @@ export interface NewsListRowItem {
   importance_score?: number | null
   final_score?: number | null
   score_version?: string | null
+  score_status?: string
+  direction_state?: string
+  direction_asset_scope?: string | null
+  research_factors?: { factor_id: number; name: string; factor_ref: string }[]
 }
 
 interface Props {
@@ -86,17 +93,17 @@ const NewsListRow: React.FC<Props> = ({ item, variant = 'latest', onClick }) => 
           {time && <time className="news-row-time" dateTime={item.pub_time ?? undefined}>{time}</time>}
           {item.source_name && <span className="news-row-source">{item.source_name}</span>}
           {variant === 'calendar' && item.horizon && <span className="news-row-horizon">{item.horizon}</span>}
-          <FactorChips factors={item.factors ?? []} maxVisible={variant === 'calendar' ? 3 : 2} />
+          <FactorChips factors={item.research_factors?.map(f => ({ id: f.factor_id, name: f.name, factor_ref: f.factor_ref })) ?? item.factors ?? []} maxVisible={variant === 'calendar' ? 3 : 2} />
         </div>
       </div>
       <div className="news-row-aside">
-        {variant === 'recommend' && item.final_score != null && (
-          <ImportanceBadge score={item.final_score} mode="decayed" />
+        {variant === 'recommend' && (
+          <ImportanceBadge score={item.final_score} mode="decayed" scoreStatus={item.score_status} />
         )}
         {variant === 'calendar' && (
-          <ImportanceBadge score={item.importance_score} mode="static" scoreVersion={item.score_version} />
+          <ImportanceBadge score={item.importance_score} mode="static" scoreVersion={item.score_version} scoreStatus={item.score_status} />
         )}
-        <DirectionBadge direction={item.direction} />
+        <DirectionBadge direction={item.direction} state={item.direction_state} scope={item.direction_asset_scope} />
       </div>
     </article>
   )

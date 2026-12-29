@@ -1,11 +1,11 @@
 {
   "api_prefix": "/sapi",
-  "baseline_commit": "1446d4bb95fb695c5c3d60d391fdd3f4ef17f490",
+  "baseline_commit": "72cfa6b00a952abe8d53d993786a6f0aa276f5a5",
   "input_hashes": {
-    "backend/app.py": "77d6525384acbf5eecc1d7fbfebc96d5c1efba65e7ae7ee0c538688328cd67a1",
+    "backend/app.py": "59e7b90e305606526fcac476f8c3582e2eb17846f21a5f975b9098debf35c73d",
     "backend/auth/dependencies.py": "a6598ea3f8a90cd0a7b93c0e56b894307bb803222340116049bad96eb0b95b31",
     "backend/common/api_response.py": "fca6f21152b7ac92e3c7cdc32ca7db4ab8716071a7ab3d7e53958d15e748f6e5",
-    "backend/config/config.py": "f2c2788f1d3a5832081032e5e67dc585f331385577fbc8f4ce3c8602fc8e81af",
+    "backend/config/config.py": "9da043abcc3649d3853002504fab1741f2bb3e233aa4a70e9cbdd432722a5fff",
     "backend/market_data/__init__.py": "d9b8b83c038a407e8dd11a508c6513e209080c1bbf490054284763370d37bc3b",
     "backend/market_data/adapters.py": "a9c0525b5ed891e3048be37e54275dc49f54e43463429c9bf45224aa4d296b42",
     "backend/market_data/commentary.py": "451124569d5e31a579692ac2ab17ef08f592fd64eba1f7b5547bb3ae6e2581b6",
@@ -49,7 +49,7 @@
     "backend/routers/forecast.py": "ab990824341c483aa49baf1210910880be5f226462266d6843c48bbe16d47a83",
     "backend/routers/market_data.py": "a763f42cf11c7642b74e8ff8203777f6861cc5070d65fdb419146b7bf118d523",
     "backend/routers/portfolio_research.py": "97500010d7cb647862d9ad24ed146add7194c25fe610f3a320452c4893cdd59d",
-    "backend/routers/research_events.py": "3ec078cff74ed32a8ec69af0c12b9104021947b0fe24918a1100b69cd4320f0e",
+    "backend/routers/research_events.py": "0fd53e8184ca5d2e399c5687194d95b27f0fe083163d82d8cadab669e1b854d4",
     "backend/routers/research_factors.py": "1e6be964e344725f67befca1c64e3017f1779a410d5dbe8294021f380c832d4f",
     "backend/routers/research_market.py": "3dcacb7def182a8712d30252cfdd28c89d444442c9f726504502d643d0fc4085",
     "backend/routers/research_summary.py": "647c7b718310e90dbd8209d8159040b53e5302a8e792aa805fe800992408f433",

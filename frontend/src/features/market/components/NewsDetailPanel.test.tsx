@@ -21,7 +21,7 @@ describe('NewsDetailPanel fixed three-column layout', () => {
             id: 42,
             title: '央行开展大规模逆回购操作呵护跨年流动性',
             source: '央行官网',
-            publish_time: '2026-12-28T09:00:00Z',
+            publish_time: '2026-11-20T09:00:00Z',
             direction: 'positive',
             horizon: '短期',
             reason: '流动性投放超预期，短端利率下行空间打开。',
@@ -56,10 +56,10 @@ describe('NewsDetailPanel fixed three-column layout', () => {
         HttpResponse.json({
           data: {
             period: '10年',
-            publish_date: '2026-12-28',
+            publish_date: '2026-11-20',
             data: [
-              { date: '2026-12-25', value: '1.530' },
-              { date: '2026-12-28', value: '1.510' },
+              { date: '2026-11-19', value: '1.530' },
+              { date: '2026-11-20', value: '1.510' },
             ],
           },
         }),
@@ -118,5 +118,41 @@ describe('NewsDetailPanel fixed three-column layout', () => {
     // 点击相似新闻跳转
     await user.click(screen.getByRole('button', { name: /历史上跨年逆回购投放后的债市走势复盘/ }))
     expect(onNewsClick).toHaveBeenCalledWith(99)
+  })
+})
+
+describe('NewsDetailPanel 综合研判与历史边界', () => {
+  it.each([
+    ['2026-11-22T00:00:00', false], ['2026-11-21T23:59:59', true],
+  ] as const)('%s 的旧国债说明显示规则', async (publishedAt, historical) => {
+    server.use(
+      http.get(`${api}/watchlist`, () => HttpResponse.json({ data: [] })),
+      http.get(`${api}/news/1/yield`, () => HttpResponse.json({ data: { data: [] } })),
+      http.get(`${api}/news/similar`, () => HttpResponse.json({ data: [] })),
+      http.get(`${api}/news/1`, () =>
+        HttpResponse.json({
+          data: {
+            id: 1, title: '测试新闻', publish_time: publishedAt, reason: '旧国债分析理由',
+            factors: [{ code: 'OLD', name: '旧因子' }], synthesis_analysis: { status: 'queued' },
+            factor_analysis: { status: 'queued' }, importance_score: 85,
+          },
+        }),
+      ),
+    )
+    renderWithProviders(<NewsDetailPanel newsId={1} onClose={vi.fn()} onNewsClick={vi.fn()} />)
+    await screen.findByRole('heading', { name: '测试新闻' })
+    if (historical) {
+      expect(screen.getByText('旧国债分析理由')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: '多资产综合研判' })).not.toBeInTheDocument()
+    } else {
+      expect(screen.queryByText('旧国债分析理由')).not.toBeInTheDocument()
+      expect(screen.queryByText('旧因子')).not.toBeInTheDocument()
+      const left = screen.getByLabelText('核心结论与行情定调')
+      const right = screen.getByLabelText('深度归因与历史参照')
+      expect(left).toContainElement(screen.getByRole('region', { name: '多资产综合研判' }))
+      expect(left).toContainElement(screen.getByLabelText('静态重要性 85 分'))
+      expect(right).toContainElement(screen.getByRole('region', { name: '多资产因子关联' }))
+      expect(screen.queryByLabelText('AI 推导过程')).not.toBeInTheDocument()
+    }
   })
 })

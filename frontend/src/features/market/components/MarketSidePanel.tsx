@@ -14,6 +14,7 @@ import FactorActivityBar from './FactorActivityBar'
 import AIMarketSummary from './AIMarketSummary'
 import { Skeleton } from '@/components/ui'
 import './market-alpha.css'
+import type { AssetScope } from '@/types'
 
 const SCOPE_LABELS: Record<string, string> = {
   cgb: '中国国债',
@@ -37,10 +38,11 @@ const THEME_CATEGORY_LABELS: Record<string, string> = {
 interface Props {
   onYieldClick: (period: string) => void
   onFactorClick: (factorId: number) => void
+  onResearchFactorClick?: (factorRef: string) => void
   onSummaryClick: () => void
 }
 
-const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSummaryClick }) => {
+const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSummaryClick, onResearchFactorClick }) => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [selectedTheme, setSelectedTheme] = useState<string>('ALL')
@@ -53,7 +55,7 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
     staleTime: 0,
     refetchOnMount: true,
   })
-  const rankings = useRecommendRankings(7)
+  const rankings = useRecommendRankings(7, { asset_scope: activeScope as AssetScope | undefined ?? undefined })
   const credit = useQuery({
     queryKey: ['market-side', 'credit', '10Y'],
     queryFn: () => fetchCreditSpreadOverview('10Y'),
@@ -212,7 +214,7 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
                 key={factor.id}
                 type="button"
                 className="market-hot-theme-row"
-                onClick={() => onFactorClick(factor.id)}
+                onClick={() => factor.factor_ref ? onResearchFactorClick?.(factor.factor_ref) : onFactorClick(factor.id)}
               >
                 <span>{factor.name}</span>
                 <span className="market-hot-theme-meta">
@@ -234,7 +236,10 @@ const MarketSidePanel: React.FC<Props> = ({ onYieldClick, onFactorClick, onSumma
         <strong>中国国债</strong>
       </div>
       <YieldCardGrid yields={data.yields} onYieldClick={onYieldClick} />
-      <FactorActivityBar factors={data.factors} onFactorClick={onFactorClick} />
+      {data.factors.length > 0 && <div>
+        <p className="text-xs text-[color:var(--text-muted)]">历史国债因子活跃度</p>
+        <FactorActivityBar factors={data.factors} onFactorClick={onFactorClick} />
+      </div>}
       {data.ai_summary ? (
         <AIMarketSummary data={data.ai_summary} onClick={onSummaryClick} />
       ) : (

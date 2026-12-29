@@ -6,6 +6,7 @@ import { useRecommendRankings } from '../hooks/useRecommendRankings'
 import { DirectionBadge } from './NewsListRow'
 import { fmtTime } from '../utils/format'
 import './market-alpha.css'
+import type { AssetScope } from '@/types'
 
 const STORAGE_KEY = 'market:must-read:collapsed'
 
@@ -24,6 +25,7 @@ interface Props {
   onNewsClick: (newsId: number) => void
   onSwitchToRecommend?: () => void
   isRecommendMode?: boolean
+  assetScope?: AssetScope
 }
 
 function readInitialCollapsed(): boolean {
@@ -43,10 +45,11 @@ export const MarketMustReadStrip: React.FC<Props> = ({
   onNewsClick,
   onSwitchToRecommend,
   isRecommendMode = false,
+  assetScope,
 }) => {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
-  const rankings = useRecommendRankings(7)
+  const rankings = useRecommendRankings(7, { asset_scope: assetScope })
   const panel = useQuery({
     queryKey: ['discover', 'market-panel'],
     queryFn: fetchMarketPanel,

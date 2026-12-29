@@ -18,7 +18,8 @@ from backend.task_execution.queue import AITaskQueue
 router = APIRouter(prefix=f"{API_PREFIX}/workbench/computer", tags=["workbench-computer"])
 
 TaskType = Literal[
-    "event_analysis", "research_report", "policy_document", "report_generation", "daily_news", "strategy"
+    "event_synthesis",
+    "event_analysis", "factor_analysis", "research_report", "policy_document", "report_generation", "daily_news", "strategy"
 ]
 TaskStatus = Literal[
     "queued", "running", "succeeded", "failed", "empty", "pending", "pending_confirmation"

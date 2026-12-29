@@ -4,7 +4,7 @@
  * 折叠状态记 localStorage；请求失败独立降级一行提示，不阻塞信息流。
  */
 import React, { useEffect, useState } from 'react'
-import type { RecommendRankingsResponse, RankingNewsItem } from '@/types'
+import type { AssetScope, RecommendRankingsResponse, RankingNewsItem } from '@/types'
 import { useRecommendRankings } from '../hooks/useRecommendRankings'
 import { DirectionBadge } from './NewsListRow'
 import { fmtTime } from '../utils/format'
@@ -41,9 +41,11 @@ interface Props {
   days: number
   onNewsClick: (newsId: number) => void
   onFactorClick: (factorId: number) => void
+  onResearchFactorClick?: (factorRef: string) => void
+  assetScope?: AssetScope
 }
 
-const RecommendRankingPanel: React.FC<Props> = ({ days, onNewsClick, onFactorClick }) => {
+const RecommendRankingPanel: React.FC<Props> = ({ days, onNewsClick, onFactorClick, onResearchFactorClick, assetScope }) => {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [tab, setTab] = useState<BoardTab>('news')
   const [activeDays, setActiveDays] = useState<number>(days)
@@ -52,7 +54,7 @@ const RecommendRankingPanel: React.FC<Props> = ({ days, onNewsClick, onFactorCli
     setActiveDays(days)
   }, [days])
 
-  const { data, isLoading, isError } = useRecommendRankings(activeDays)
+  const { data, isLoading, isError } = useRecommendRankings(activeDays, { asset_scope: assetScope })
 
   const toggleCollapsed = () => {
     const next = !collapsed
@@ -113,6 +115,7 @@ const RecommendRankingPanel: React.FC<Props> = ({ days, onNewsClick, onFactorCli
               onSwitchTo30Days={activeDays < 30 ? () => setActiveDays(30) : undefined}
               onNewsClick={onNewsClick}
               onFactorClick={onFactorClick}
+              onResearchFactorClick={onResearchFactorClick}
             />
           )}
         </div>
@@ -128,7 +131,8 @@ const BoardContent: React.FC<{
   onSwitchTo30Days?: () => void
   onNewsClick: (newsId: number) => void
   onFactorClick: (factorId: number) => void
-}> = ({ tab, data, onSwitchTo30Days, onNewsClick, onFactorClick }) => {
+  onResearchFactorClick?: (factorRef: string) => void
+}> = ({ tab, data, onSwitchTo30Days, onNewsClick, onFactorClick, onResearchFactorClick }) => {
   const renderEmpty = () => (
     <div className="news-ranking-hint news-ranking-hint--action">
       <span>暂无榜单数据</span>
@@ -159,7 +163,7 @@ const BoardContent: React.FC<{
         <ol className="news-ranking-list">
           {data.hot_factors.map((factor, index) => (
             <li key={factor.id}>
-              <button type="button" className="news-ranking-item" onClick={() => onFactorClick(factor.id)}>
+              <button type="button" className="news-ranking-item" onClick={() => factor.factor_ref ? onResearchFactorClick?.(factor.factor_ref) : onFactorClick(factor.id)}>
                 <span className="news-ranking-copy">
                   <em>{index + 1}</em>
                   <b title={factor.name}>{factor.name}</b>
@@ -190,11 +194,13 @@ const BoardContent: React.FC<{
   }
 
   const { positive, negative } = data.direction_board
+  const scopeNames: Record<string, string> = { cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' }
+  const scope = data.direction_board_asset_scope ? `${scopeNames[data.direction_board_asset_scope]} ` : ''
   if (!positive.length && !negative.length) return renderEmpty()
   return (
     <div className="news-ranking-direction">
-      <DirectionGroup title="利多 Top 5" items={positive} onNewsClick={onNewsClick} />
-      <DirectionGroup title="利空 Top 5" items={negative} onNewsClick={onNewsClick} />
+      <DirectionGroup title={`${scope}利多 Top 5`} items={positive} onNewsClick={onNewsClick} />
+      <DirectionGroup title={`${scope}利空 Top 5`} items={negative} onNewsClick={onNewsClick} />
     </div>
   )
 }

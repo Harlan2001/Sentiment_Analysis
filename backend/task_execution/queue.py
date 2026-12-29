@@ -1,4 +1,4 @@
-"""四类 AI 任务共用的 MySQL 队列、租约与执行日志。
+"""AI 任务共用的 MySQL 队列、租约与执行日志。
 
 领域表仍是唯一业务状态来源。本模块只统一排队、竞争、心跳、失败恢复和重试，
 成功终态由各领域仓储与业务结果在同一事务内写入。
@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import uuid
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any
 
@@ -47,6 +48,14 @@ class TaskHandle:
 
 
 SPECS = {
+    "event_synthesis": TaskSpec(
+        table="research_event_synthesis_task", queued="queued", running="analyzing",
+        clear_on_retry="completed_at = NULL, result_json = NULL",
+    ),
+    "factor_analysis": TaskSpec(
+        table="research_factor_analysis_task", queued="queued", running="analyzing",
+        clear_on_retry="completed_at = NULL",
+    ),
     "event_analysis": TaskSpec(
         table="research_event_analysis_task",
         queued="queued",
@@ -115,6 +124,7 @@ class AITaskQueue(BaseRepository):
         *,
         allowed_statuses: tuple[str, ...],
         requested_model: str | None = None,
+        connection: Any | None = None,
     ) -> bool:
         spec = _spec(task_type)
         placeholders = ",".join(["%s"] * len(allowed_statuses))
@@ -123,7 +133,7 @@ class AITaskQueue(BaseRepository):
         if requested_model is not None:
             params.append(requested_model)
         params.extend([domain_id, *allowed_statuses])
-        with self._connection() as conn:
+        with nullcontext(connection) if connection is not None else self._connection() as conn:
             with conn.cursor() as cursor:
                 affected = cursor.execute(
                     f"""UPDATE {spec.table}
@@ -133,7 +143,8 @@ class AITaskQueue(BaseRepository):
                            AND {spec.not_deleted}""",
                     tuple(params),
                 )
-            conn.commit()
+            if connection is None:
+                conn.commit()
         return affected == 1
 
     def list_queued(self, *, per_type_limit: int = 100) -> list[tuple[str, str]]:
@@ -190,7 +201,8 @@ class AITaskQueue(BaseRepository):
                     (run_id, domain_id, token),
                 )
                 requested_model = None
-                if task_type in {"event_analysis", "research_report", "report_generation"}:
+                if task_type in {"event_analysis", "factor_analysis", "event_synthesis",
+                                 "research_report", "report_generation"}:
                     cursor.execute(
                         f"SELECT requested_model FROM {spec.table} WHERE id = %s",
                         (domain_id,),

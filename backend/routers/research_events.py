@@ -21,11 +21,16 @@ def _owner(request: Request) -> str:
 
 
 @router.post("/news/{news_id}/analyze")
-def analyze_news(request: Request, news_id: int, model: str | None = Query(None, max_length=128)):
+def analyze_news(
+    request: Request, news_id: int, model: str | None = Query(None, max_length=128),
+    force: bool = Query(False),
+):
     try:
-        task = enqueue_news_analysis(news_id, _owner(request), model_name=model)
+        task = enqueue_news_analysis(news_id, _owner(request), model_name=model, force=force)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return ok(task)
 
 

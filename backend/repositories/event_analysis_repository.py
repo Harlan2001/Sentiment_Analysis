@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from typing import Any
 
 from backend.common.task_logging import add_task_event, finish_task_run
+from backend.event_analysis.policy import NEWS_START, local_datetime
 from backend.repositories.base import BaseRepository, ExecutionLeaseError, serialize_row
 
 
@@ -27,6 +30,11 @@ class EventAnalysisRepository(BaseRepository):
                 row = cursor.fetchone()
         return serialize_row(row)
 
+    def submit_factors_for_news(self, news_id, *, dry_run=False):
+        from backend.factor.service import enqueue_event_factors
+
+        return enqueue_event_factors(news_id, dry_run=dry_run)
+
     def ensure_task(
         self,
         news_id: int,
@@ -34,26 +42,164 @@ class EventAnalysisRepository(BaseRepository):
         *,
         requested_model: str,
         prompt_version: str,
+        connection: Any | None = None,
     ) -> dict[str, Any]:
-        with self._connection() as conn:
+        with nullcontext(connection) if connection is not None else self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
                     """INSERT INTO research_event_analysis_task
                            (news_id, owner_username, status, requested_model, prompt_version)
                        VALUES (%s, %s, 'draft', %s, %s)
                        ON DUPLICATE KEY UPDATE
-                           owner_username = VALUES(owner_username),
-                           requested_model = VALUES(requested_model),
-                           prompt_version = VALUES(prompt_version)""",
+                           id = LAST_INSERT_ID(id)""",
                     (news_id, owner_username, requested_model, prompt_version),
                 )
                 cursor.execute(
-                    "SELECT * FROM research_event_analysis_task WHERE news_id = %s",
+                    "SELECT * FROM research_event_analysis_task WHERE news_id = %s FOR UPDATE",
                     (news_id,),
                 )
                 row = cursor.fetchone()
-            conn.commit()
+            if connection is None:
+                conn.commit()
         return serialize_row(row) or {}
+
+    def enqueue_news_task(
+        self, news_id, owner, model, prompt_version, *, force=False, submission_run_id=None
+    ) -> dict:
+        from backend.task_execution.queue import AITaskQueue
+
+        with self._connection() as conn:
+            task = self.ensure_task(
+                news_id, owner, requested_model=model, prompt_version=prompt_version,
+                connection=conn,
+            )
+            with conn.cursor() as cursor:
+                if submission_run_id is not None:
+                    cursor.execute(
+                        """SELECT id FROM task_events WHERE task_run_id=%s
+                           AND news_id=%s AND event_type='p2_submitted' LIMIT 1""",
+                        (submission_run_id, news_id),
+                    )
+                    if cursor.fetchone():
+                        conn.commit()
+                        return {**task, "enqueued": False}
+                allowed = ("draft", "failed", "completed", "skipped") if force else ("draft",)
+                if task["status"] not in allowed:
+                    conn.commit()
+                    return {**task, "enqueued": False}
+                cursor.execute(
+                    """UPDATE research_event_analysis_task
+                       SET owner_username=%s, requested_model=%s, prompt_version=%s,
+                           completed_at=NULL WHERE id=%s""",
+                    (owner, model, prompt_version, task["id"]),
+                )
+                queued = AITaskQueue.from_environment().enqueue(
+                    "event_analysis", task["id"], allowed_statuses=allowed, connection=conn,
+                )
+                if queued and submission_run_id is not None:
+                    add_task_event(
+                        conn, submission_run_id, "p2_submitted", "已提交四资产分析",
+                        news_id=news_id, status="queued", payload={"task_id": task["id"]},
+                    )
+            conn.commit()
+        return {
+            **task, "status": "queued", "owner_username": owner, "requested_model": model,
+            "prompt_version": prompt_version, "enqueued": queued,
+        }
+
+    def pipeline_news(self, policy: dict, cursor: dict | None, batch_size: int) -> list[dict]:
+        if policy["news_ids"] == []:
+            return []
+        where = ["n.pub_time >= %s", "n.pub_time <= %s"]
+        params: list[Any] = [max(local_datetime(policy["start_time"]), NEWS_START),
+                             policy["end_time"]]
+        if policy["news_ids"] is not None:
+            where.append("n.id IN (" + ",".join(["%s"] * len(policy["news_ids"])) + ")")
+            params.extend(policy["news_ids"])
+        if cursor:
+            where.append("(n.pub_time < %s OR (n.pub_time=%s AND n.id<%s))")
+            params.extend([cursor["pub_time"], cursor["pub_time"], cursor["news_id"]])
+        params.append(batch_size)
+        with self._connection() as conn:
+            with conn.cursor() as query:
+                query.execute(
+                    f"""SELECT n.id AS news_id,n.pub_time,n.title,n.content,t.status
+                        FROM news n LEFT JOIN research_event_analysis_task t ON t.news_id=n.id
+                        WHERE {' AND '.join(where)} ORDER BY n.pub_time DESC,n.id DESC
+                        LIMIT %s""", tuple(params),
+                )
+                return [serialize_row(row) for row in query.fetchall()]
+
+    @contextmanager
+    def pipeline_submission(self, key: str):
+        """Connection-owned lock; a crashed submitter can resume the same cursor."""
+        from backend.task_execution.queue import TaskConflictError
+
+        with self._connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT DATABASE() AS db")
+                database = cursor.fetchone()["db"]
+                lock = "p2-submit:" + hashlib.sha256(f"{database}:{key}".encode()).hexdigest()[:48]
+                cursor.execute("SELECT GET_LOCK(%s,0) AS acquired", (lock,))
+                acquired = cursor.fetchone()["acquired"] == 1
+            conn.commit()
+            if not acquired:
+                raise TaskConflictError("相同触发正在提交，请稍后使用原幂等键重试")
+            try:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT * FROM task_runs WHERE idempotency_key=%s",
+                        ("p2-trigger:" + key,),
+                    )
+                    previous = serialize_row(cursor.fetchone())
+                conn.commit()
+                yield conn, previous
+            finally:
+                conn.rollback()
+                with conn.cursor() as cursor:
+                    cursor.execute("SELECT RELEASE_LOCK(%s)", (lock,))
+                conn.commit()
+
+    def start_submission(self, conn, key, policy) -> int:
+        """Store replay inputs exactly; diagnostic redaction must not alter request identity."""
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO task_runs
+                   (task_name,task_type,idempotency_key,status,payload_json,
+                    started_at,created_at,updated_at)
+                   VALUES (%s,%s,%s,'running',%s,NOW(),NOW(),NOW())""",
+                ("event_analysis_submission", "pipeline", "p2-trigger:" + key, _json(policy)),
+            )
+            run_id = cursor.lastrowid
+        conn.commit()
+        return run_id
+
+    def save_submission(self, conn, run_id, state, *, status="running") -> None:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """UPDATE task_runs SET result_json=%s,status=%s,total_count=%s,
+                   processed_count=%s,finished_at=IF(%s='running',NULL,NOW()) WHERE id=%s""",
+                (_json(state), status, state["selected_count"], state["selected_count"],
+                 status, run_id),
+            )
+        conn.commit()
+
+    def skip_task(self, task_id, lease_token, run_id, reason) -> None:
+        with self._connection() as conn:
+            with conn.cursor() as cursor:
+                changed = cursor.execute(
+                    """UPDATE research_event_analysis_task SET status='skipped',stage='skipped',
+                       error_message=%s,lease_token=NULL,lease_expires_at=NULL,
+                       active_run_id=NULL,completed_at=NOW(6)
+                       WHERE id=%s AND status='analyzing' AND lease_token=%s
+                       AND active_run_id=%s AND lease_expires_at>NOW(6)""",
+                    (reason, task_id, lease_token, run_id),
+                )
+                if changed != 1:
+                    raise ExecutionLeaseError("事件分析租约已失效")
+                finish_task_run(conn, run_id, "skipped", result={"reason": reason})
+                add_task_event(conn, run_id, "skipped", reason, status="skipped")
+            conn.commit()
 
     def get_task(self, task_id: int) -> dict[str, Any] | None:
         with self._connection() as conn:
@@ -212,9 +358,25 @@ class EventAnalysisRepository(BaseRepository):
     ) -> None:
         if task_status not in {"completed", "failed"}:
             raise ValueError("无效事件任务终态")
+        failed_scopes = sorted({
+            item["asset_scope"] for item in impacts if item["analysis_state"] == "analysis_failed"
+        })
         with self._connection() as conn:
             with conn.cursor() as cursor:
+                # Different news can normalize to the same event. Serialize current replacement.
+                cursor.execute("SELECT id FROM research_public_event WHERE id=%s FOR UPDATE",
+                               (event_id,))
+                cursor.execute(
+                    """SELECT DISTINCT asset_scope FROM research_event_impact
+                       WHERE event_id=%s AND model_name=%s AND is_current=1
+                       AND analysis_state IN
+                       ('impact_identified','insufficient_evidence','no_significant_impact')""",
+                    (event_id, model_name),
+                )
+                preserved = {row["asset_scope"] for row in cursor.fetchall()} & set(failed_scopes)
                 for asset_scope in {item["asset_scope"] for item in impacts}:
+                    if asset_scope in preserved:
+                        continue
                     cursor.execute(
                         """UPDATE research_event_impact SET is_current=0
                             WHERE event_id=%s AND asset_scope=%s AND model_name=%s
@@ -222,16 +384,9 @@ class EventAnalysisRepository(BaseRepository):
                         (event_id, asset_scope, model_name),
                     )
                 for impact in impacts:
-                    cursor.execute(
-                        """INSERT INTO research_event_impact
-                               (event_id, asset_scope, instrument_id, target_metric,
-                                target_direction, market_effect, analysis_state, horizon,
-                                strength, confidence, reason, transmission_path_json,
-                                decomposition_json, invalidations_json, evidence_ids_json,
-                                model_name, provider_model, prompt_version, task_run_id,
-                                data_cutoff_at, is_current)
-                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1)
-                           ON DUPLICATE KEY UPDATE
+                    if impact["asset_scope"] in preserved:
+                        continue
+                    updates = """
                                 target_direction=VALUES(target_direction),
                                 market_effect=VALUES(market_effect),
                                 analysis_state=VALUES(analysis_state), horizon=VALUES(horizon),
@@ -244,7 +399,20 @@ class EventAnalysisRepository(BaseRepository):
                                 provider_model=VALUES(provider_model),
                                 data_cutoff_at=VALUES(data_cutoff_at),
                                 task_run_id=VALUES(task_run_id), is_current=1,
-                                generated_at=CURRENT_TIMESTAMP(6)""",
+                                generated_at=CURRENT_TIMESTAMP(6)"""
+                    if impact["analysis_state"] == "analysis_failed":
+                        # A failed retry must not overwrite a valid row with the same version key.
+                        updates = "is_current=IF(analysis_state='analysis_failed',1,is_current)"
+                    cursor.execute(
+                        f"""INSERT INTO research_event_impact
+                               (event_id, asset_scope, instrument_id, target_metric,
+                                target_direction, market_effect, analysis_state, horizon,
+                                strength, confidence, reason, transmission_path_json,
+                                decomposition_json, invalidations_json, evidence_ids_json,
+                                model_name, provider_model, prompt_version, task_run_id,
+                                data_cutoff_at, is_current)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1)
+                           ON DUPLICATE KEY UPDATE {updates}""",
                         (
                             event_id,
                             impact["asset_scope"],
@@ -276,7 +444,7 @@ class EventAnalysisRepository(BaseRepository):
                         WHERE id=%s AND status='analyzing' AND lease_token=%s
                           AND active_run_id=%s AND lease_expires_at>NOW(6)""",
                     (event_id, task_status, "succeeded" if task_status == "completed" else "failed",
-                     None if task_status == "completed" else "部分或全部资产失败；已保留阶段结果",
+                     "部分或全部资产失败；已保留有效结果" if failed_scopes else None,
                      task_id, lease_token, run_id),
                 )
                 if affected != 1:
@@ -287,12 +455,23 @@ class EventAnalysisRepository(BaseRepository):
                     run_id,
                     "succeeded" if task_status == "completed" else "failed",
                     processed_count=len(impacts),
-                    result={"event_id": event_id, "impact_count": len(impacts)},
+                    result={"event_id": event_id, "impact_count": len(impacts),
+                            "failed_assets": failed_scopes, "preserved_assets": sorted(preserved)},
                 )
+                if failed_scopes:
+                    add_task_event(
+                        conn, run_id, "asset_failures", "部分资产失败，已有有效结果保留",
+                        payload={"failures": [i for i in impacts
+                                              if i["analysis_state"] == "analysis_failed"]},
+                    )
                 add_task_event(conn, run_id,
                     "succeeded" if task_status == "completed" else "failed",
                     "公共事件及资产状态已保存",
                     status="succeeded" if task_status == "completed" else "failed")
+            if task_status == "completed":
+                from backend.factor.service import enqueue_event_factors
+
+                enqueue_event_factors(p2_task_id=task_id, p2_run_id=run_id, connection=conn)
             conn.commit()
 
     def list_impacts_by_news_ids(self, news_ids: list[int]) -> dict[int, list[dict[str, Any]]]:
@@ -305,8 +484,8 @@ class EventAnalysisRepository(BaseRepository):
                     f"""SELECT t.news_id, i.*
                           FROM research_event_analysis_task t
                           JOIN research_event_impact i ON i.event_id=t.event_id
-                         WHERE t.news_id IN ({placeholders}) AND t.status='completed'
-                           AND i.is_current=1
+                         WHERE t.news_id IN ({placeholders}) AND i.is_current=1
+                           AND i.model_name=t.requested_model
                          ORDER BY i.asset_scope, i.instrument_id""",
                     tuple(news_ids),
                 )
@@ -318,7 +497,8 @@ class EventAnalysisRepository(BaseRepository):
         return result
 
     def get_event_detail(
-        self, event_id: int, *, include_internal_evidence: bool = False
+        self, event_id: int, *, include_internal_evidence: bool = False,
+        model_name: str | None = None,
     ) -> dict[str, Any] | None:
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -326,9 +506,11 @@ class EventAnalysisRepository(BaseRepository):
                 event = serialize_row(cursor.fetchone())
                 if not event:
                     return None
+                model_filter = " AND model_name=%s" if model_name else ""
                 cursor.execute(
-                    "SELECT * FROM research_event_impact WHERE event_id=%s AND is_current=1 ORDER BY asset_scope,instrument_id",
-                    (event_id,),
+                    f"""SELECT * FROM research_event_impact WHERE event_id=%s AND is_current=1
+                        {model_filter} ORDER BY asset_scope,instrument_id""",
+                    (event_id, model_name) if model_name else (event_id,),
                 )
                 impacts = [serialize_row(row) or {} for row in cursor.fetchall()]
                 scope_sql = "" if include_internal_evidence else " AND e.authorization_scope='public'"
@@ -364,12 +546,14 @@ class EventAnalysisRepository(BaseRepository):
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """SELECT event_id FROM research_event_analysis_task
+                    """SELECT event_id,requested_model FROM research_event_analysis_task
                         WHERE news_id=%s AND event_id IS NOT NULL LIMIT 1""",
                     (news_id,),
                 )
                 row = cursor.fetchone()
-        return self.get_event_detail(int(row["event_id"])) if row else None
+        return self.get_event_detail(
+            int(row["event_id"]), model_name=row["requested_model"],
+        ) if row else None
 
     def get_evidence(self, evidence_id: int) -> dict[str, Any] | None:
         with self._connection() as conn:

@@ -4,10 +4,12 @@
 # 部署后用法：./recompute_importance.sh
 # 或在 crontab 中：30 23 * * * /opt/sentiment/scripts/recompute_importance.sh
 #
-# 说明：新闻分析完成时 analyzer_runner 已增量打分，本任务是兜底——
-# 重算近 30 天（推荐流最大窗口）新闻，修复增量失败/公式调参后的分值漂移。
+# 说明：综合研判提交后已确定性增量打分，本任务是兜底——
+# 重算近 30 天新闻；首次存量使用 --all 从 2026-11-22 起补齐，修复增量失败/公式调参后的分值漂移。
 # 首次上线的存量全量回算请手动执行一次：
-#   docker compose exec -T backend /app/.venv/bin/python -m scripts.recompute_news_importance --all
+#   docker compose exec -T backend /app/.venv/bin/python -m scripts.recompute_news_importance --all --dry-run
+# 确认目标与范围后才执行：
+#   docker compose exec -T backend /app/.venv/bin/python -m scripts.recompute_news_importance --all --execute
 
 set -e
 
@@ -25,7 +27,7 @@ echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting news importance recompute (window=
 
 # 执行近 30 天窗口重算，upsert 幂等，重复执行不会产生重复行
 if docker compose exec -T backend /app/.venv/bin/python -m scripts.recompute_news_importance \
-  --window 30 \
+  --window 30 --execute \
   >> "$LOG_FILE" 2>&1; then
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] News importance recompute completed successfully." >> "$LOG_FILE"
 else

@@ -28,11 +28,11 @@
 | 名称 | 地址 | 用户 | 密码 | 路径 | 连接方式 |
 |------|------|------|------|------|----------|
 | **大前台** | `10.253.50.112` | `admin` | `Kingstar2022!` | `/opt/sentiment` | 直连 SSH |
-| **Saas** | `172.18.0.23` | `root` | `Kayak2020!` | `/data/sentiment` | 跳板机 → 见下文 |
+| **Saas** | `172.18.0.23` | `root` | `<SAAS_WINDOWS_JUMP_PASSWORD>` | `/data/sentiment` | 跳板机 → 见下文 |
 
 **Saas 跳板机**：
 - 地址：`114.67.114.200`，端口 `2222`
-- 用户：`root`，密码：`Kayak2020!`
+- 用户：`root`，密码：`<SAAS_WINDOWS_JUMP_PASSWORD>`
 - SSH 命令示例：`ssh -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p" root@172.18.0.23`
 
 ## 3. 运行要求

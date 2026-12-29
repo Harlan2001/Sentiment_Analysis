@@ -7,6 +7,60 @@ from typing import Any
 from backend.routers import news as news_router
 
 
+def test_current_projection_replaces_new_legacy_fields_and_masks_source(monkeypatch):
+    from backend.repositories.news_research_repository import NewsResearchRepository
+
+    new = {"id": 1, "publish_time": "2026-11-22T00:00:00", "direction": "negative", "reason": "旧理由"}
+    current = {"id": 1, "direction": None, "direction_state": "mixed", "model": "glm",
+               "source_name": "数据源1", "reason": "当前综合", "score_status": "outdated"}
+    monkeypatch.setattr(NewsResearchRepository, "project_news_many", lambda self, ids, **kw: {1: current})
+    result = news_router._attach_asset_impacts([new], model="glm")[0]
+    assert result["direction"] is None and result["reason"] == "当前综合"
+    assert result["source"] == "数据源1" and result["selected_model"] == "glm"
+    assert result["analysis_process"] is None and result["analyses"] == []
+
+
+def test_new_detail_keeps_content_blocks_and_all_asset_factors_without_legacy_queries(monkeypatch):
+    from unittest.mock import Mock
+
+    from backend.repositories.news_research_repository import NewsResearchRepository
+
+    def query(sql, *args, **kwargs):
+        if "FROM news_content_blocks" in sql:
+            return [(2, 1, "image", 1, "", None, "https://unit.invalid/image", "图片", 100,
+                     None, None, None, None, "2026-12-10")]
+        assert "FROM news" in sql and "analysis" not in sql and "news_factor" not in sql
+        return (1, "新闻", "2026-12-10", "正文", "wallstreetcn", "https://unit.invalid", "uid", None, None)
+
+    project = Mock(return_value={1: {"model": "glm", "research_factors": [{"factor_ref": "r-1"}],
+                                    "score_status": "completed", "importance_score": 88}})
+    monkeypatch.setattr(news_router, "execute_query", query)
+    monkeypatch.setattr(NewsResearchRepository, "project_news_many", project)
+    result = news_router.get_news_detail(1, model=None, include_all_models=True)["data"]
+    assert result["content_blocks"][0]["image_alt"] == "图片"
+    assert result["research_factors"] == [{"factor_ref": "r-1"}] and result["importance_score"] == 88
+    assert project.call_args.kwargs["include_all_factors"] is True
+    assert result["analyses"] == [] and result["selected_model"] == "glm"
+
+
+def test_asset_list_paginates_current_filtered_window_and_forwards_targets(monkeypatch):
+    from unittest.mock import Mock
+
+    from backend.repositories.news_research_repository import NewsResearchRepository
+
+    window = Mock(return_value=[{"id": 1, "pub_time": "2026-12-10"},
+                                {"id": 2, "pub_time": "2026-12-11"}])
+    monkeypatch.setattr(NewsResearchRepository, "news_window", window)
+    result = news_router.query_news(date="2026-12-10", start_date=None, end_date=None,
+                                   source="unit", keyword="政策", model="glm", view="best",
+                                   include_content=False, limit=1, offset=1,
+                                   asset_scope="ust", instrument_id="10Y", horizon="short")
+    assert result == [{"id": 1, "pub_time": "2026-12-10"}]
+    args = window.call_args.kwargs
+    assert args["asset_scope"] == "ust" and args["instrument_id"] == "10Y"
+    assert args["horizon"] == "short" and args["end"].day == 10
+
+
 class _FakeCursor:
     def __init__(self, responses: list[list[dict[str, Any]]]) -> None:
         self._responses = list(responses)
@@ -37,7 +91,7 @@ def _patch_db(monkeypatch, responses: list[list[dict[str, Any]]]) -> _FakeCursor
         yield _FakeConnection(cursor)
 
     monkeypatch.setattr(news_router, "get_db_connection", fake_get_db_connection)
-    monkeypatch.setattr(news_router, "_attach_asset_impacts", lambda items: items)
+    monkeypatch.setattr(news_router, "_attach_asset_impacts", lambda items, **kwargs: items)
     return cursor
 
 
@@ -140,4 +194,5 @@ def test_get_news_route_delegates_to_query_news_with_ok_envelope(monkeypatch) ->
         "include_content": False,
         "limit": 20,
         "offset": 0,
+        "asset_scope": None, "instrument_id": None, "horizon": None,
     }

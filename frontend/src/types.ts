@@ -156,6 +156,71 @@ export interface PublicResearchEvent {
   evidence: EventEvidence[]
 }
 
+export interface NewsResearchFactor {
+  factor_id: number
+  factor_ref: string
+  name: string
+  category: string
+  event_id: number
+  impact_id: number
+  application_id: number
+  review_id: number
+  asset_scope: AssetScope
+  instrument_id: string
+  target_metric: string
+  target_direction: string
+  market_effect: string | null
+  horizon: string
+  driver: string | null
+  publication_key: string
+}
+
+export interface NewsFactorAnalysis {
+  id?: number
+  status: 'not_started' | 'draft' | 'queued' | 'analyzing' | 'completed' | 'failed' | 'skipped' | 'outdated'
+  stage?: string | null
+  reason?: string | null
+  context_sha256?: string
+}
+
+export interface NewsSynthesisAssessment {
+  impact_id: number
+  asset_scope: AssetScope
+  instrument_id: string
+  target_metric: string
+  horizon: string | null
+  analysis_state: ImpactAnalysisState
+  synthesis_state: ImpactAnalysisState | 'conflicted'
+  target_direction: 'up' | 'down' | 'flat' | null
+  market_effect: 'bullish' | 'bearish' | 'neutral' | null
+  reason: string
+  dominant_logic: string
+  application_ids: number[]
+  evidence_ids: number[]
+  information_gaps: string[]
+  invalidations: string[]
+}
+
+export interface NewsSynthesis {
+  schema_version: string
+  event_id: number
+  p2_run_id: number
+  p3_task_id: number
+  context_sha256: string
+  model_name: string
+  data_cutoff_at: string
+  overall_summary: string
+  assessments: NewsSynthesisAssessment[]
+  cross_asset_notes: Array<{ note: string; impact_ids: number[]; evidence_ids: number[] }>
+  conflicts: Array<{ impact_ids: number[] }>
+  coverage: Array<{ asset_scope: AssetScope; status: 'available' | 'analysis_failed' | 'not_analyzed'; impact_ids: number[] }>
+  approved_factor_count: number
+}
+
+export interface NewsSynthesisAnalysis extends Omit<NewsFactorAnalysis, 'status'> {
+  status: NewsFactorAnalysis['status'] | 'waiting_p3' | 'upstream_failed'
+}
+
 export interface NewsItem {
   id: number
   title: string
@@ -171,6 +236,19 @@ export interface NewsItem {
   model?: string // 分析模型
   selected_model?: string // 当前选择模型
   factors?: Factor[] // 相关因子列表
+  research_factors?: NewsResearchFactor[]
+  factor_analysis?: NewsFactorAnalysis
+  multi_asset_synthesis?: NewsSynthesis | null
+  synthesis_analysis?: NewsSynthesisAnalysis
+  importance_score?: number | null
+  final_score?: number | null
+  score_version?: string | null
+  score_status?: 'pending' | 'completed' | 'failed' | 'outdated'
+  score_error?: string | null
+  score_signals?: Record<string, number | null> | null
+  score_details?: ScoreDetails | null
+  direction_state?: string
+  direction_asset_scope?: AssetScope | null
   analyses?: NewsAnalysisItem[] // 多模型结果
   asset_impacts?: EventAssetImpact[]
   public_event?: PublicResearchEvent | null
@@ -1476,7 +1554,7 @@ export interface DiscoverNewsAssetImpact {
   asset_scope: 'cgb' | 'credit' | 'futures' | 'ust';
   asset_label: string;
   instrument_id: string;
-  market_effect: 'bullish' | 'bearish' | 'neutral';
+  market_effect: 'bullish' | 'bearish' | 'neutral' | null;
   direction_label: string;
   target_direction?: string | null;
   horizon?: string | null;
@@ -1493,11 +1571,18 @@ export interface DiscoverNewsItem {
   direction: string | null;       // positive | negative | neutral
   reason: string;
   factors: { id: number; name: string }[];
+  research_factors?: NewsResearchFactor[];
+  direction_state?: string;
+  direction_asset_scope?: AssetScope | null;
+  asset_directions?: Partial<Record<AssetScope, { direction: NewsDirection | null; state: string }>>;
+  score_version?: string;
+  score_status?: 'pending' | 'completed' | 'failed' | 'outdated';
+  score_details?: ScoreDetails | null;
   asset_impacts?: DiscoverNewsAssetImpact[];
   // 推荐排序（sort=recommend）时由后端返回，时间排序模式下为 null
   importance_score: number | null;  // 静态重要性分 0-100
   final_score: number | null;       // 叠加时间衰减后的最终分
-  score_signals: Record<string, number> | null;
+  score_signals: Record<string, number | null> | null;
   top_category: string | null;
 }
 
@@ -1530,6 +1615,8 @@ export interface RankingFactorItem {
   category: string;
   news_count: number;
   hit_rate: number | null;
+  factor_ref?: string;
+  origin?: 'research' | 'legacy';
 }
 
 export interface CategoryShare {
@@ -1547,6 +1634,15 @@ export interface RecommendRankingsResponse {
     negative: RankingNewsItem[];
   };
   category_distribution: CategoryShare[];
+  score_version?: string;
+  direction_board_asset_scope?: AssetScope;
+  direction_boards?: Partial<Record<AssetScope, { positive: RankingNewsItem[]; negative: RankingNewsItem[] }>>;
+}
+
+export interface ScoreDetails {
+  raw: { selected_asset: AssetScope; asset_factor_count: number }
+  asset_components: Partial<Record<AssetScope, { score: number; asset_factor_count: number; components: Record<string, number> }>>
+  weights: Record<string, number>
 }
 
 export interface YieldRateItem {
@@ -1659,7 +1755,8 @@ export interface CalendarDayItem {
   bullish_count: number;
   bearish_count: number;
   neutral_count: number;
-  active_factors: { id: number; name: string; category: string; news_count: number }[];
+  active_factors: { id: number; name: string; category: string; news_count: number; factor_ref?: string; origin?: string }[];
+  unavailable_count?: number;
 }
 
 export interface YieldChangeItem {
@@ -1677,12 +1774,15 @@ export interface CalendarNewsItem {
   title: string;
   pub_time: string;
   source: string;
-  direction: string;
+  direction: string | null;
   reason: string;
-  horizon: string;
-  factors: { id: number; name: string; direction: string }[];
+  horizon: string | null;
+  factors: { id: number; name: string; direction?: string; factor_ref?: string }[];
   importance_score: number | null;
-  score_signals: Record<string, number> | null;
+  score_signals: Record<string, number | null> | null;
+  score_status?: string;
+  direction_state?: string;
+  direction_asset_scope?: string | null;
   top_category: string | null;
   score_version: string | null;
   market_alignment: CalendarMarketAlignment;

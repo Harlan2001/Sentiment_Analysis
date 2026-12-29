@@ -11,23 +11,17 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
-from backend.common.database import build_in_placeholders, get_db_connection
+from backend.common.database import get_db_connection
 from backend.common.db_analysis import AnalysisQueries
 from backend.common.pagination import paginated_payload
-from backend.common.ttl_cache import TTLCache
 from backend.config.config import (
     API_PREFIX,
-    NEWS_SOURCE_LABELS,
-    RECOMMEND_DECAY_LAMBDA,
     RECOMMEND_MAX_WINDOW_DAYS,
-    RECOMMEND_SCORE_VERSION,
     RECOMMEND_WINDOW_DAYS,
 )
 from backend.recommend.importance import (
     DIRECTION_WORDS,
-    FINAL_SCORE_EXPR,
     normalize_direction,
-    parse_score_signals,
 )
 from backend.recommend.rankings import build_rankings
 from backend.repositories.forecast_report_repository import ForecastReportRepository
@@ -59,8 +53,6 @@ def _map_direction(d, default=None):
 # 按新闻选最高优先级模型的 analysis 的关联子句（discover / returns 共用同一来源）
 _BEST_ANALYSIS_JOIN = AnalysisQueries.best_analysis_join()
 
-# 排行榜进程内缓存：TTL 120s，key=(days)，分页新闻流不缓存
-_rankings_cache: TTLCache[Dict[str, Any]] = TTLCache(ttl_seconds=120)
 
 _ASSET_SCOPE_LABELS: Dict[str, str] = {
     "cgb": "中国国债",
@@ -78,136 +70,6 @@ _MARKET_EFFECT_LABELS: Dict[str, str] = {
 # ── 1. 发现页新闻列表 ──────────────────────────────────────────────────
 
 
-def _enrich_news_items(news_rows: List[tuple]) -> List[Dict[str, Any]]:
-    """对分页主查询结果批量补缩略图/最佳模型分析/因子，并合并打分列。
-
-    两排序模式共用：latest 模式打分四列恒为 NULL，输出可空字段。
-    """
-    news_ids = [r[0] for r in news_rows]
-
-    # 批量取缩略图
-    with get_db_connection() as conn:
-        cur = conn.cursor()
-        ph = build_in_placeholders(news_ids)
-        cur.execute(f"""
-            SELECT news_id, image_url FROM news_content_blocks
-            WHERE news_id IN ({ph}) AND block_type='image'
-            ORDER BY news_id, block_order
-        """, news_ids)
-        thumb_rows = cur.fetchall()
-
-    thumbs: Dict[int, str] = {}
-    for nid, url in thumb_rows:
-        if nid not in thumbs:
-            thumbs[nid] = url
-
-    # 批量取 analysis
-    with get_db_connection() as conn:
-        cur = conn.cursor()
-        ph = build_in_placeholders(news_ids)
-        cur.execute(f"""
-            SELECT news_id, direction, reason
-            FROM analysis
-            WHERE news_id IN ({ph}) AND model IN ('doubao','glm','kimi')
-            ORDER BY news_id, CASE model WHEN 'glm' THEN 0 WHEN 'kimi' THEN 1 ELSE 2 END
-        """, news_ids)
-        analysis_rows = cur.fetchall()
-
-    # 按最佳模型取一条分析（glm 优先，其次 kimi，历史 doubao 兜底）
-    analysis_map: Dict[int, tuple] = {}
-    for nid, adir, areason in analysis_rows:
-        if nid not in analysis_map:
-            analysis_map[nid] = (adir, areason)
-
-    # 批量取因子
-    with get_db_connection() as conn:
-        cur = conn.cursor()
-        ph = build_in_placeholders(news_ids)
-        cur.execute(f"""
-            SELECT nf.news_id, f.id, f.name
-            FROM news_factor nf JOIN factor f ON nf.factor_id = f.id
-            WHERE nf.news_id IN ({ph})
-        """, news_ids)
-        factor_rows = cur.fetchall()
-
-    factors_map: Dict[int, List[Dict]] = {}
-    for nid, fid, fname in factor_rows:
-        factors_map.setdefault(nid, []).append({"id": fid, "name": fname})
-
-    # 批量取已通过分析的四资产事件影响（仅真实存在记录的资讯返回，无记录则为空数组）
-    asset_impacts_map: Dict[int, List[Dict[str, Any]]] = {}
-    try:
-        with get_db_connection() as conn:
-            cur = conn.cursor()
-            ph = build_in_placeholders(news_ids)
-            cur.execute(
-                f"""
-                SELECT t.news_id, i.asset_scope, i.instrument_id, i.market_effect,
-                       i.target_direction, i.horizon
-                FROM research_event_analysis_task t
-                JOIN research_event_impact i ON i.event_id = t.event_id
-                WHERE t.news_id IN ({ph})
-                  AND t.status = 'completed'
-                  AND i.is_current = 1
-                  AND i.analysis_state = 'impact_identified'
-                  AND i.market_effect IN ('bullish', 'bearish', 'neutral')
-                ORDER BY t.news_id, COALESCE(i.confidence, 0) DESC, i.generated_at DESC
-                """,
-                news_ids,
-            )
-            impact_rows = cur.fetchall()
-        seen_impacts: set[tuple[int, str, str]] = set()
-        for nid, scope, instrument_id, effect, target_dir, horizon in impact_rows:
-            if scope not in _ASSET_SCOPE_LABELS:
-                continue
-            inst = (instrument_id or "ALL").strip() or "ALL"
-            dedup_key = (nid, scope, inst)
-            if dedup_key in seen_impacts:
-                continue
-            bucket = asset_impacts_map.setdefault(nid, [])
-            if len(bucket) >= 4:
-                continue
-            seen_impacts.add(dedup_key)
-            bucket.append({
-                "asset_scope": scope,
-                "asset_label": _ASSET_SCOPE_LABELS[scope],
-                "instrument_id": inst,
-                "market_effect": effect,
-                "direction_label": _MARKET_EFFECT_LABELS.get(effect, "中性"),
-                "target_direction": target_dir,
-                "horizon": horizon,
-            })
-    except Exception as exc:
-        logger.warning("discover/news: 批量查询资产影响降级为空: %s", exc)
-
-    items = []
-    for r in news_rows:
-        nid, title, pub_time, src, url, gid = r[:6]
-        importance, final_score, signals, top_category = r[6:]
-        adir, areason = analysis_map.get(nid, (None, ""))
-        items.append({
-            "id": nid,
-            "title": title or "",
-            "summary": "",
-            "pub_time": pub_time.strftime("%Y-%m-%d %H:%M:%S") if pub_time else "",
-            "source": src or "",
-            "source_name": NEWS_SOURCE_LABELS.get(src, src or ""),
-            "source_url": url or "",
-            "global_uid": gid,
-            "thumbnail": thumbs.get(nid),
-            "direction": adir,
-            "reason": areason or "",
-            "factors": factors_map.get(nid, []),
-            "asset_impacts": asset_impacts_map.get(nid, []),
-            "importance_score": float(importance) if importance is not None else None,
-            "final_score": round(float(final_score), 4) if final_score is not None else None,
-            "score_signals": parse_score_signals(signals),
-            "top_category": top_category,
-        })
-
-    return items
-
-
 @router.get("/discover/news")
 def discover_news(
     page: int = Query(1, ge=1),
@@ -217,115 +79,50 @@ def discover_news(
     sort: Optional[str] = Query("latest"),
     days: Optional[int] = Query(None, ge=1, le=90),
     asset_scope: Optional[str] = Query(None, description="仅筛选已有真实影响记录的 cgb/credit/futures/ust"),
+    instrument_id: str | None = None,
+    horizon: str | None = None,
 ):
-    """新闻流。sort=latest 时间倒序（默认）；sort=recommend 按重要性分×时间衰减排序。"""
-    sort = sort if sort in ("latest", "recommend") else "latest"
-    offset = (page - 1) * page_size
+    """Validate current research before filtering, counting and paginating."""
+    from backend.config.config import MULTI_ASSET_SCORE_VERSION
+    from backend.repositories.news_research_repository import NewsResearchRepository
 
-    where_clauses = ["1=1"]
-    where_params: List[Any] = []
-
-    dir_join = ""
-    if direction in DIRECTION_WORDS:
-        # 按最佳模型（glm 优先，历史 doubao 兜底）取方向，SQL 内归一化兼容中英混存
-        dir_join = AnalysisQueries.best_analysis_join()
-        words = DIRECTION_WORDS[direction]
-        where_clauses.append(f"LOWER(a.direction) IN ({build_in_placeholders(words)})")
-        where_params.extend(words)
-    elif direction:
-        logger.info("discover/news: 未知 direction=%s，已忽略该筛选", direction)
-
-    if source:
-        where_clauses.append("n.source = %s")
-        where_params.append(source)
-
-    impact_join = ""
-    impact_params: List[Any] = []
-    if asset_scope in {"cgb", "credit", "futures", "ust"}:
-        impact_join = """JOIN (
-            SELECT DISTINCT t.news_id
-              FROM research_event_analysis_task t
-              JOIN research_event_impact i ON i.event_id=t.event_id
-             WHERE t.status='completed' AND i.asset_scope=%s
-        ) impact_filter ON impact_filter.news_id=n.id"""
-        impact_params.append(asset_scope)
-    elif asset_scope:
-        logger.info("discover/news: 未知 asset_scope=%s，已忽略该筛选", asset_scope)
-
-    # recommend 硬窗口：缺省 7 天、上限 30 天；latest 的 days 可选（前端早已在传）
-    effective_days = days
-    if sort == "recommend":
-        effective_days = min(days or RECOMMEND_WINDOW_DAYS, RECOMMEND_MAX_WINDOW_DAYS)
-    if effective_days:
-        where_clauses.append("n.pub_time >= DATE_SUB(NOW(), INTERVAL %s DAY)")
-        where_params.append(effective_days)
-
-    where_sql = " AND ".join(where_clauses)
-
-    if sort == "recommend":
-        # LEFT JOIN：未打分新闻 final 折算为 0 沉底，但不会从列表丢失
-        score_join = (
-            "LEFT JOIN news_importance_score s "
-            "ON s.news_id = n.id AND s.score_version = %s"
-        )
-        select_cols = (
-            "n.id, n.title, n.pub_time, n.source, n.url, n.global_uid, "
-            f"s.importance_score, {FINAL_SCORE_EXPR} AS final_score, "
-            "s.signals_json, s.top_category"
-        )
-        order_sql = "ORDER BY final_score DESC, n.pub_time DESC, n.id DESC"
-        # SELECT 衰减表达式的 %s 最先出现，其次 JOIN 的 version，再是 WHERE 参数
-        page_params: List[Any] = [-RECOMMEND_DECAY_LAMBDA, RECOMMEND_SCORE_VERSION, *impact_params, *where_params]
-        count_params: List[Any] = [RECOMMEND_SCORE_VERSION, *impact_params, *where_params]
-    else:
-        score_join = ""
-        select_cols = (
-            "n.id, n.title, n.pub_time, n.source, n.url, n.global_uid, "
-            "NULL AS importance_score, NULL AS final_score, "
-            "NULL AS signals_json, NULL AS top_category"
-        )
-        order_sql = "ORDER BY n.pub_time DESC"
-        page_params = [*impact_params, *where_params]
-        count_params = [*impact_params, *where_params]
-
-    with get_db_connection() as conn:
-        cur = conn.cursor()
-        cur.execute(f"""
-            SELECT {select_cols}
-            FROM news n {dir_join} {score_join} {impact_join}
-            WHERE {where_sql}
-            {order_sql}
-            LIMIT %s OFFSET %s
-        """, page_params + [page_size, offset])
-        news_rows = cur.fetchall()
-
-        cur.execute(f"""
-            SELECT COUNT(*) FROM news n {dir_join} {score_join} {impact_join}
-            WHERE {where_sql}
-        """, count_params)
-        total = (cur.fetchone() or [0])[0]
-
-    logger.info(
-        "discover/news: sort=%s days=%s page=%d returned %d rows (total=%d)",
-        sort, effective_days, page, len(news_rows), total,
+    order = sort if sort in {"latest", "recommend"} else "latest"
+    scope = asset_scope if asset_scope in _ASSET_SCOPE_LABELS else None
+    selected_direction = direction if direction in DIRECTION_WORDS else None
+    if selected_direction and scope is None:
+        scope = "cgb"
+    window = min(days or RECOMMEND_WINDOW_DAYS, RECOMMEND_MAX_WINDOW_DAYS) if order == "recommend" else days
+    items = NewsResearchRepository.from_environment().news_window(
+        days=window, source=source, asset_scope=scope, direction=selected_direction,
+        instrument_id=instrument_id, horizon=horizon,
     )
-
-    # 空页直接返回，避免 IN () 语法错误
-    if not news_rows:
-        return ok(paginated_payload([], total, page, page_size))
-
-    items = _enrich_news_items(news_rows)
-    return ok(paginated_payload(items, total, page, page_size))
+    items.sort(key=lambda n: (
+        n["final_score"] is not None if order == "recommend" else True,
+        n["final_score"] if order == "recommend" and n["final_score"] is not None else 0,
+        str(n["pub_time"]), n["id"],
+    ), reverse=True)
+    total = len(items)
+    visible = items[(page - 1) * page_size:page * page_size]
+    for item in visible:
+        item["pub_time"] = str(item["pub_time"]).replace("T", " ")
+        item.setdefault("summary", "")
+        item["asset_impacts"] = [{**i, "asset_label": _ASSET_SCOPE_LABELS[i["asset_scope"]],
+                                 "direction_label": _MARKET_EFFECT_LABELS.get(i["market_effect"], "未形成方向")}
+                                for i in item["asset_impacts"]]
+    payload = paginated_payload(visible, total, page, page_size)
+    payload.update(score_version=MULTI_ASSET_SCORE_VERSION, effective_direction_scope=scope)
+    return ok(payload)
 
 
 @router.get("/discover/recommend-rankings")
 def recommend_rankings(
     days: int = Query(RECOMMEND_WINDOW_DAYS, ge=1, le=RECOMMEND_MAX_WINDOW_DAYS),
+    asset_scope: str | None = None,
+    instrument_id: str | None = None,
+    horizon: str | None = None,
 ):
-    """推荐排行榜四榜合一（新闻/因子/多空/类别分布），进程内 TTL 120s。"""
-    payload = _rankings_cache.get_or_set(
-        ("recommend-rankings", days), lambda: build_rankings(days)
-    )
+    """按当前有效研究及评分生成新闻、因子、方向和类别榜单。"""
+    payload = build_rankings(days, asset_scope=asset_scope, instrument_id=instrument_id, horizon=horizon)
     return ok(payload)
 
 

@@ -16,7 +16,7 @@ import dotenv
 from dotenv import dotenv_values
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-TEST_DB = os.getenv("MYSQL_TEST_DATABASE", "Sentiment_analysis_test").strip()
+TEST_DB = os.getenv("MYSQL_TEST_DATABASE", "").strip()
 if not re.fullmatch(r"[A-Za-z0-9_]+", TEST_DB) or not TEST_DB.endswith("_test"):
     raise SystemExit(f"[E2E refused] MYSQL_TEST_DATABASE must end in _test: {TEST_DB!r}")
 
@@ -48,8 +48,13 @@ if __name__ == "__main__":
     sys.path.insert(0, str(BASE_DIR))
     import uvicorn
 
+    from backend.common import vector_store
     from backend.common.http_runtime import server_keepalive_seconds
     from backend.common.request_trace import DiagnosticH11Protocol
 
+    def no_embedding_model():
+        raise RuntimeError("E2E uses the local mock provider; embedding model execution is disabled")
+
+    vector_store.get_faiss_store = no_embedding_model
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False,
                 timeout_keep_alive=server_keepalive_seconds(), http=DiagnosticH11Protocol)

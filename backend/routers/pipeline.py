@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.common.vector_store import get_faiss_store
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 class AnalysisTriggerRequest(BaseModel):
     idempotency_key: str
     mode: str = "model_missing"
-    limit: int = 100
+    limit: Optional[int] = None  # Legacy input, ignored by the P2 submission path.
     model_name: Optional[str] = None
     news_ids: Optional[List[int]] = None
     start_time: Optional[str] = None
@@ -28,7 +29,7 @@ class AnalysisTriggerRequest(BaseModel):
     run_vector_index: bool = False
     vector_batch_size: int = 200
     vector_limit: Optional[int] = None
-    dry_run: bool = True
+    dry_run: bool = False
     resume: bool = False
     batch_size: int = 20
     max_cost_cny: str = "0"
@@ -82,25 +83,24 @@ def _run_vector_index_update(
 
 
 @router.post("/internal/pipeline/trigger")
-async def trigger_hourly_pipeline(payload: AnalysisTriggerRequest):
-    """同一有界执行器；默认只读，不恢复旧任务或启动向量/事件批处理。"""
-    from fastapi import HTTPException
-
-    from backend.analysis.analyzer_runner import NewsAnalyzerRunner
+async def trigger_hourly_pipeline(payload: AnalysisTriggerRequest, request: Request):
+    """爬虫触发四资产任务提交；显式 dry_run=true 只预览，不限制处理总数。"""
+    from backend.event_analysis.service import submit_news_analysis_pipeline
+    from backend.repositories.base import RepositoryError
 
     if payload.run_vector_index:
         raise HTTPException(status_code=422, detail="新闻分析批次不隐式执行向量批处理")
-    runner = NewsAnalyzerRunner(model_name=payload.model_name or get_default_analysis_model_name())
     try:
-        result = await runner.run(
-            mode=payload.mode, batch_size=payload.batch_size, limit=payload.limit,
+        result = await asyncio.to_thread(
+            submit_news_analysis_pipeline,
+            owner_username=str(getattr(request.state, "username", None) or "admin"),
+            mode=payload.mode, batch_size=payload.batch_size,
+            model_name=payload.model_name or get_default_analysis_model_name(),
             start_time=payload.start_time, end_time=payload.end_time, news_ids=payload.news_ids,
             dry_run=payload.dry_run, idempotency_key=payload.idempotency_key, resume=payload.resume,
-            max_cost_cny=payload.max_cost_cny,
-            input_cny_per_million=payload.input_cny_per_million,
-            output_cny_per_million=payload.output_cny_per_million,
-            max_failure_rate=payload.max_failure_rate, min_attempts=payload.min_attempts,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     return {"success": True, "idempotency_key": payload.idempotency_key, **result}

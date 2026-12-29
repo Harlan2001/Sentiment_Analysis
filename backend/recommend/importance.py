@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections import Counter
@@ -20,6 +21,8 @@ from typing import Any, Optional
 
 from backend.config.config import (
     FACTOR_CATEGORY_WEIGHTS,
+    MULTI_ASSET_IMPORTANCE_WEIGHTS,
+    MULTI_ASSET_SCORE_VERSION,
     NEWS_IMPORTANCE_WEIGHTS,
     NEWS_SOURCE_WEIGHTS,
     POLICY_TITLE_KEYWORDS,
@@ -296,3 +299,103 @@ def apply_decay(
     """静态分叠加时间衰减后的最终分（0-100）。"""
     final = float(importance_score) * time_decay_weight(pub_time, now, decay_lambda)
     return round(final, 4)
+
+
+@dataclass
+class MultiAssetImportanceInput:
+    news_id: int
+    title: str
+    source: str | None
+    impacts: list[dict]
+    factors: list[dict]
+    provenance: dict
+    has_image: bool = False
+    has_table: bool = False
+    heading_count: int = 0
+
+
+def multi_asset_horizon_score(value) -> float:
+    aliases = {"short": "短期", "short_term": "短期", "medium": "中期",
+               "medium_term": "中期", "long": "长期", "long_term": "长期"}
+    return horizon_score(aliases.get(str(value or "").lower(), value))
+
+
+def score_configuration() -> dict:
+    return {"version": MULTI_ASSET_SCORE_VERSION, "weights": MULTI_ASSET_IMPORTANCE_WEIGHTS,
+            "categories": FACTOR_CATEGORY_WEIGHTS, "sources": NEWS_SOURCE_WEIGHTS,
+            "policy_keywords": POLICY_TITLE_KEYWORDS}
+
+
+def score_input_digest(data: MultiAssetImportanceInput) -> str:
+    return hashlib.sha256(json.dumps({
+        "source": data.provenance, "title": data.title, "news_source": data.source,
+        "blocks": [data.has_image, data.has_table, data.heading_count],
+        "configuration": score_configuration(),
+    }, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def compute_multi_asset_score(data: MultiAssetImportanceInput) -> ImportanceResult | None:
+    """Seven existing signals, one complete winning asset group; no model voting or priors."""
+    from backend.event_analysis.contracts import ASSET_SCOPES
+
+    assets = {}
+    for scope in ASSET_SCOPES:
+        impacts = [i for i in data.impacts if i["asset_scope"] == scope and i["analysis_state"] in {
+            "impact_identified", "no_significant_impact", "insufficient_evidence",
+        }]
+        if not impacts:
+            continue
+        impact_ids = {i["id"] for i in impacts}
+        factors = {f["factor_id"]: f for f in data.factors if f["impact_id"] in impact_ids}
+        categories = sorted({f["category"].upper() for f in factors.values() if f.get("category")})
+        category = max(categories, key=category_weight) if categories else None
+        components = {
+            "s_direction": max(direction_score(i.get("market_effect") if
+                i["analysis_state"] != "insufficient_evidence" else None) for i in impacts),
+            "s_horizon": max(multi_asset_horizon_score(i.get("horizon")) for i in impacts),
+            "s_category": category_weight(category), "s_nfactor": nfactor_score(len(factors)),
+            "s_rich": richness_score(has_image=data.has_image, has_table=data.has_table,
+                                      heading_count=data.heading_count),
+            "s_policy": float(is_policy_news(title=data.title, factor_categories=categories)),
+            "s_source": source_score(data.source),
+        }
+        score = 100 * sum(weight * components["s_" + name]
+                          for name, weight in MULTI_ASSET_IMPORTANCE_WEIGHTS.items())
+        assets[scope] = {"score": round(score, 4), "components": components,
+                         "asset_factor_count": len(factors), "top_category": category,
+                         "impact_ids": sorted(impact_ids),
+                         "states": [i["analysis_state"] for i in impacts],
+                         "horizons": [i.get("horizon") for i in impacts]}
+    if not assets:
+        return None
+    winner = max(assets, key=lambda scope: assets[scope]["score"])
+    selected = assets[winner]
+    components = {name: round(value, 4) for name, value in selected["components"].items()}
+    components.update(s_agreement=None, s_hit=None)
+    return ImportanceResult(
+        data.news_id, selected["score"],
+        {"schema_version": MULTI_ASSET_SCORE_VERSION, "components": components,
+         "raw": {"selected_asset": winner, "asset_factor_count": selected["asset_factor_count"]},
+         "asset_components": assets, "weights": MULTI_ASSET_IMPORTANCE_WEIGHTS,
+         "source": {**data.provenance, "score_input_sha256": score_input_digest(data)}},
+        len({f["factor_id"] for f in data.factors}), selected["top_category"],
+    )
+
+
+def asset_direction(impacts: list[dict], *, instrument_id=None, horizon=None) -> tuple[str | None, str]:
+    from backend.factor.research_factor import find_direct_conflicts
+
+    rows = [i for i in impacts if (instrument_id is None or i["instrument_id"] == instrument_id)
+            and (horizon is None or i.get("horizon") == horizon)]
+    if find_direct_conflicts(rows):
+        return None, "conflicted"
+    effects = {i.get("market_effect") for i in rows if i["analysis_state"] == "impact_identified"}
+    if "bullish" in effects and "bearish" in effects:
+        return None, "mixed"
+    if "bullish" in effects:
+        return "positive", "identified"
+    if "bearish" in effects:
+        return "negative", "identified"
+    if any(i["analysis_state"] == "no_significant_impact" for i in rows):
+        return "neutral", "no_significant_impact"
+    return None, "unavailable"
