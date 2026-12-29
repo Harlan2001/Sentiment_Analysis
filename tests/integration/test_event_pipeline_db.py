@@ -88,7 +88,8 @@ def pipeline(mysql_conn, test_db_name, monkeypatch):
                 cursor.execute("DELETE FROM task_runs WHERE id=%s", (run_id,))
 
 
-def test_unlimited_submission_boundary_and_replay(pipeline):
+def test_unlimited_submission_boundary_and_replay(pipeline, monkeypatch):
+    monkeypatch.setenv("PIPELINE_REPLAY_TEST_API_KEY", "test")
     _, ids, add, submit, _ = pipeline
     old = add("2026-11-21 23:59:59")
     for _ in range(105):
@@ -100,6 +101,32 @@ def test_unlimited_submission_boundary_and_replay(pipeline):
     assert submit()["replayed"] is True
     assert submit("next")["queued_count"] == 0
     assert old in ids
+
+
+def test_resume_preserves_request_when_diagnostic_secret_matches(pipeline, monkeypatch):
+    monkeypatch.setenv("PIPELINE_REPLAY_TEST_API_KEY", "test")
+    _, _, add, submit, repo = pipeline
+    add()
+    add()
+    save = repo.save_submission
+    interrupted = False
+
+    def checkpoint(conn, run_id, state, *, status="running"):
+        nonlocal interrupted
+        save(conn, run_id, state, status=status)
+        if not interrupted and status == "running" and state["selected_count"] == 1:
+            interrupted = True
+            raise RuntimeError("explicit checkpoint interruption")
+
+    monkeypatch.setattr(repo, "save_submission", checkpoint)
+    with pytest.raises(RuntimeError, match="checkpoint interruption"):
+        submit(repository=repo, batch_size=1)
+    resumed = submit(repository=repo, batch_size=1, resume=True)
+    assert resumed["selected_count"] == resumed["queued_count"] == 2
+    replay = submit(repository=repo)
+    assert replay["replayed"] is True and replay["run_id"] == resumed["run_id"]
+    with pytest.raises(TaskConflictError, match="不同"):
+        submit(repository=repo, mode="force_rerun")
 
 
 def test_overlapping_triggers_share_one_task_per_news(pipeline, mysql_conn):

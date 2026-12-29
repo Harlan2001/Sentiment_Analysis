@@ -1,5 +1,6 @@
 """Automatic P2 submission: real orchestration, mocked persistence and model boundary."""
 
+import json
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
@@ -423,6 +424,25 @@ def test_submission_repository_lock_progress_and_skip_lease():
     repo.skip_task(1, "lease", 3, "before cutoff")
     with pytest.raises(ExecutionLeaseError):
         SQLRepository(Cursor(update_count=0)).skip_task(1, "lease", 3, "old")
+
+
+@pytest.mark.parametrize("log_secret", ["test", "model_missing", "2026-11-22"])
+def test_submission_keeps_exact_replay_policy_when_a_log_secret_matches(log_secret, monkeypatch):
+    from backend.common.redaction import redact_for_log
+
+    monkeypatch.setenv("PIPELINE_REPLAY_TEST_API_KEY", log_secret)
+    requested = {
+        "owner_username": "pipeline-tester", "model_name": "glm", "mode": "model_missing",
+        "news_ids": list(range(1, 107)), "start_time": "2026-11-22T00:00:00", "end_time": None,
+    }
+    policy = {**requested, "end_time": "2026-12-25T00:00:00", "request": requested}
+    assert redact_for_log(policy) != policy  # Diagnostic output should still redact matches.
+    repo = SQLRepository(Cursor())
+    run_id = repo.start_submission(repo.connection, "spider", policy)
+    payload = next(params[-1] for sql, params in repo.connection.query.calls
+                   if sql.startswith("INSERT INTO task_runs"))
+    assert json.loads(payload) == policy
+    assert run_id == 19 and repo.connection.commits == 1
 
 
 def test_read_current_results_during_retry():

@@ -8,7 +8,7 @@ from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from typing import Any
 
-from backend.common.task_logging import add_task_event, finish_task_run, start_task_run
+from backend.common.task_logging import add_task_event, finish_task_run
 from backend.event_analysis.policy import NEWS_START, local_datetime
 from backend.repositories.base import BaseRepository, ExecutionLeaseError, serialize_row
 
@@ -161,9 +161,16 @@ class EventAnalysisRepository(BaseRepository):
                 conn.commit()
 
     def start_submission(self, conn, key, policy) -> int:
-        run_id = start_task_run(
-            conn, "event_analysis_submission", "pipeline", "p2-trigger:" + key, policy,
-        )
+        """Store replay inputs exactly; diagnostic redaction must not alter request identity."""
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO task_runs
+                   (task_name,task_type,idempotency_key,status,payload_json,
+                    started_at,created_at,updated_at)
+                   VALUES (%s,%s,%s,'running',%s,NOW(),NOW(),NOW())""",
+                ("event_analysis_submission", "pipeline", "p2-trigger:" + key, _json(policy)),
+            )
+            run_id = cursor.lastrowid
         conn.commit()
         return run_id
 
