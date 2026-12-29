@@ -424,7 +424,7 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
 
     // Related news now carries the selected asset's actual P2 projection.
     await user.click(screen.getByRole('tab', { name: '相关动态' }))
-    expect(await screen.findByText('方向按当前资产展示，重要性仍为新闻综合分。')).toBeInTheDocument()
+    expect(await screen.findByText('央行开展逆回购维护流动性充裕')).toBeInTheDocument()
 
     // Switch right rail to "关键信号与预测复盘" -> credit-only signal, no CGB factor bar
     await user.click(screen.getByRole('tab', { name: '关键信号与预测复盘' }))

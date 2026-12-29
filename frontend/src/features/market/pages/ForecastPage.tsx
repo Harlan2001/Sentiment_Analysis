@@ -378,7 +378,7 @@ function CapabilityStatePanel({ target }: { target: ForecastCapabilityTarget }) 
       </dl>
       <h3>正式开放仍需满足</h3>
       <ul>{target.blockers.map((item) => <li key={item}>{item}</li>)}</ul>
-      <small>拒绝预测不代表市场中性；本页不会用测试模型、默认概率或虚构幅度填充结果。</small>
+      <small>拒绝预测不代表市场中性。</small>
     </section>
   )
 }
