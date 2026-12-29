@@ -48,9 +48,9 @@ function BehaviorOverview() {
     <div className="space-y-4">
       <div className="flex items-center justify-end">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">范围:</span>
+          <span className="text-xs text-ink-3">范围:</span>
           <select
-            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
+            className="rounded bg-elevated border border-line-strong text-ink text-xs px-2 py-1"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
           >

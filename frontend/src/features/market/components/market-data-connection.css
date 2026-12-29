@@ -1,10 +1,10 @@
 .market-data-connection {
   margin: 12px 0;
   padding: 16px;
-  border: 1px solid #32415d;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #1f283b;
-  color: #d8dee9;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 .market-data-connection-head {
   display: flex;
@@ -15,17 +15,17 @@
 }
 .market-data-connection p {
   margin: 8px 0;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   overflow-wrap: anywhere;
 }
 .market-data-connection small,
 .market-data-connection caption {
-  color: #a8b4c6;
+  color: var(--text-secondary);
 }
 .market-data-connection button {
   margin: 4px;
   padding: 8px 12px;
-  border: 1px solid #64748b;
+  border: 1px solid var(--accent-border);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -42,18 +42,18 @@
 .market-data-connection thead {
   position: sticky;
   top: 0;
-  background: #1f283b;
+  background: var(--bg-elevated);
 }
 .market-data-connection table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 .market-data-connection th,
 .market-data-connection td {
   padding: 10px;
   text-align: left;
-  border-bottom: 1px solid #32415d;
+  border-bottom: 1px solid var(--border-strong);
 }
 .market-data-connection caption {
   text-align: left;

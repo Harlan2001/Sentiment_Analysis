@@ -35,6 +35,6 @@ export function WatchlistAction({ objectType, objectId, title, sourceUrl, classN
     } catch { setState('failed') }
   }
 
-  if (state === 'saved') return <span className={`rounded border border-[#56705b] px-1.5 py-0.5 text-xs text-[#b9d9bf] ${className}`}>已关注</span>
-  return <button type="button" onClick={follow} className={`rounded border border-[#56705b] px-1.5 py-0.5 text-xs text-[#b9d9bf] hover:bg-[#1c3020] ${className}`}>{state === 'failed' ? '重试关注' : '+ 关注'}</button>
+  if (state === 'saved') return <span className={`rounded border border-down/40 bg-down/10 px-2 py-0.5 text-xs font-medium text-down ${className}`}>已关注</span>
+  return <button type="button" onClick={follow} className={`rounded border border-line-strong bg-surface px-2 py-0.5 text-xs font-medium text-ink-2 hover:bg-hover hover:text-ink transition-colors ${className}`}>{state === 'failed' ? '重试关注' : '+ 关注'}</button>
 }

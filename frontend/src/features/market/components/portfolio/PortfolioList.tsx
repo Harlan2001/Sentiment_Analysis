@@ -115,23 +115,23 @@ export function PortfolioList() {
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-lg font-bold text-white">研究组合</h1>
-          <p className="mt-1 text-xs text-gray-500">账号级债券持仓与指标快照，跨浏览器保存。</p>
+          <h1 className="text-lg font-bold text-ink">研究组合</h1>
+          <p className="mt-1 text-xs text-ink-3">账号级债券持仓与指标快照，跨浏览器保存。</p>
         </div>
         <button type="button" className={primaryButtonClass} onClick={() => setCreateOpen(true)}>新建组合</button>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-xs text-gray-400">
+        <label className="flex items-center gap-2 text-xs text-ink-2">
           <input
             type="checkbox"
             checked={includeArchived}
             onChange={(event) => { setIncludeArchived(event.target.checked); setPage(1); setNotice(''); setActionError('') }}
-            className="rounded border-[#32415d] bg-[#131824]"
+            className="rounded border-line-strong bg-recessed"
           />
           显示已归档
         </label>
-        {data && <span className="text-xs text-gray-600">共 {data.total} 个组合</span>}
+        {data && <span className="text-xs text-ink-3">共 {data.total} 个组合</span>}
       </div>
 
       {notice && <InlineAlert tone="success">{notice}</InlineAlert>}
@@ -158,30 +158,30 @@ export function PortfolioList() {
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {items.map((portfolio) => (
-            <article key={portfolio.id} className={`${panelClass} p-4 transition-colors hover:border-[#43577a]`}>
+            <article key={portfolio.id} className={`${panelClass} p-4 transition-colors hover:border-line-strong`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/portfolio/${portfolio.id}`} className="truncate text-sm font-medium text-white hover:text-[#9eb5ff]">{portfolio.name}</Link>
+                    <Link to={`/portfolio/${portfolio.id}`} className="truncate text-sm font-medium text-ink hover:text-accent-link">{portfolio.name}</Link>
                     <StatusBadge status={portfolio.status} />
                     <PortfolioModeBadge mode={portfolio.portfolio_mode} />
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">指标日期 {portfolio.as_of_date} · 版本 {portfolio.version}</p>
+                  <p className="mt-1 text-xs text-ink-3">指标日期 {portfolio.as_of_date} · 版本 {portfolio.version}</p>
                 </div>
-                <span className="shrink-0 font-mono text-sm text-gray-200">{formatAmount(portfolio.size_amount)}</span>
+                <span className="shrink-0 font-mono text-sm text-ink">{formatAmount(portfolio.size_amount)}</span>
               </div>
-              {portfolio.description && <p className="mt-3 line-clamp-2 text-xs leading-5 text-gray-500">{portfolio.description}</p>}
+              {portfolio.description && <p className="mt-3 line-clamp-2 text-xs leading-5 text-ink-3">{portfolio.description}</p>}
               <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                <div><dt className="text-xs text-gray-600">持仓数</dt><dd className="mt-1 font-mono text-gray-300">{portfolio.holdings_count}</dd></div>
-                <div><dt className="text-xs text-gray-600">已投资</dt><dd className="mt-1 font-mono text-[#9eb5ff]">{formatPercent(portfolio.invested_weight)}</dd></div>
-                <div><dt className="text-xs text-gray-600">现金</dt><dd className="mt-1 font-mono text-gray-300">{formatPercent(portfolio.cash_weight)}</dd></div>
+                <div><dt className="text-xs text-ink-3">持仓数</dt><dd className="mt-1 font-mono text-ink">{portfolio.holdings_count}</dd></div>
+                <div><dt className="text-xs text-ink-3">已投资</dt><dd className="mt-1 font-mono text-accent-link">{formatPercent(portfolio.invested_weight)}</dd></div>
+                <div><dt className="text-xs text-ink-3">现金</dt><dd className="mt-1 font-mono text-ink">{formatPercent(portfolio.cash_weight)}</dd></div>
               </dl>
-              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#28344c] pt-3">
-                <button type="button" className="rounded px-2.5 py-1.5 text-xs text-gray-400 hover:bg-[#1f283b] hover:text-white" onClick={() => openCopy(portfolio)}>复制</button>
+              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+                <button type="button" className="rounded px-2.5 py-1.5 text-xs text-ink-2 hover:bg-elevated hover:text-ink" onClick={() => openCopy(portfolio)}>复制</button>
                 <button
                   type="button"
                   aria-label={`${portfolio.status === 'archived' ? '恢复' : '归档'} ${portfolio.name}`}
-                  className={`rounded px-2.5 py-1.5 text-xs ${portfolio.status === 'archived' ? 'text-emerald-300 hover:bg-emerald-500/10' : 'text-amber-200 hover:bg-amber-500/10'}`}
+                  className={`rounded px-2.5 py-1.5 text-xs ${portfolio.status === 'archived' ? 'text-down hover:bg-down/10' : 'text-warn hover:bg-warn/10'}`}
                   disabled={archiveMutation.isPending}
                   onClick={() => { setNotice(''); setActionError(''); archiveMutation.mutate(portfolio) }}
                 >
@@ -194,7 +194,7 @@ export function PortfolioList() {
       )}
 
       {data && totalPages > 1 && (
-        <nav className="flex items-center justify-center gap-3 text-xs text-gray-400" aria-label="组合列表分页">
+        <nav className="flex items-center justify-center gap-3 text-xs text-ink-2" aria-label="组合列表分页">
           <button type="button" className={secondaryButtonClass} disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>上一页</button>
           <span>第 {data.page} / {totalPages} 页</span>
           <button type="button" className={secondaryButtonClass} disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>下一页</button>
@@ -211,9 +211,9 @@ export function PortfolioList() {
       <Modal isOpen={Boolean(copyTarget)} onClose={() => { if (!copyMutation.isPending) setCopyTarget(null) }} title="复制研究组合" size="sm">
         <form className="space-y-4 text-left" onSubmit={submitCopy}>
           <Input aria-label="副本名称" label="副本名称" value={copyName} onChange={(event) => setCopyName(event.target.value)} placeholder="留空则由后端生成名称" />
-          <p className="text-xs leading-5 text-gray-500">复制组合设置和当前持仓，生成独立的新组合。</p>
-          {copyMutation.isError && <p role="alert" className="text-xs text-red-300">{errorMessage(copyMutation.error, '复制组合失败')}</p>}
-          <div className="flex justify-end gap-2 border-t border-[#28344c] pt-4">
+          <p className="text-xs leading-5 text-ink-3">复制组合设置和当前持仓，生成独立的新组合。</p>
+          {copyMutation.isError && <p role="alert" className="text-xs text-up">{errorMessage(copyMutation.error, '复制组合失败')}</p>}
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button type="button" className={secondaryButtonClass} disabled={copyMutation.isPending} onClick={() => setCopyTarget(null)}>取消</button>
             <button type="submit" className={primaryButtonClass} disabled={copyMutation.isPending}>{copyMutation.isPending ? '复制中…' : '确认复制'}</button>
           </div>
@@ -225,8 +225,8 @@ export function PortfolioList() {
   const aside = (
     <>
       <section className={`${panelClass} p-4`}>
-        <h2 className="text-sm font-medium text-gray-200">组合口径</h2>
-        <ul className="mt-3 space-y-3 text-xs leading-5 text-gray-500">
+        <h2 className="text-sm font-medium text-ink">组合口径</h2>
+        <ul className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
           <li>配置金额以人民币元保存，页面按万元录入，仅用于研究规模估算。</li>
           <li>持仓权重基于配置金额；未投资部分自动计为现金。</li>
           <li>久期和收益率按有数据持仓加权，并同时展示覆盖率。</li>
@@ -234,8 +234,8 @@ export function PortfolioList() {
         </ul>
       </section>
       <section className={`${panelClass} p-4`}>
-        <h2 className="text-sm font-medium text-gray-200">研究工作流</h2>
-        <ol className="mt-3 space-y-2 text-xs leading-5 text-gray-500">
+        <h2 className="text-sm font-medium text-ink">研究工作流</h2>
+        <ol className="mt-3 space-y-2 text-xs leading-5 text-ink-3">
           <li>1. 新建组合并设置估算规模</li>
           <li>2. 手动添加或 CSV 导入持仓</li>
           <li>3. 查看资产分布与规则风险项</li>

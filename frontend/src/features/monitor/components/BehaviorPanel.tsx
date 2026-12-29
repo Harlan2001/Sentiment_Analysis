@@ -87,9 +87,9 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
   const sunburstOption = {
     tooltip: {
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: (p: { name: string; value?: number }) =>
         `${p.name}<br/>访问量: <b>${p.value ?? 0}</b>`,
     },
@@ -99,9 +99,9 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
         data: sunburstData,
         radius: ['15%', '90%'],
         emphasis: { focus: 'ancestor' },
-        itemStyle: { borderWidth: 1, borderColor: '#111827' },
-        label: { color: '#e5e7eb', fontSize: 11 },
-        color: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316'],
+        itemStyle: { borderWidth: 1, borderColor: 'var(--bg-canvas)' },
+        label: { color: 'var(--text-primary)', fontSize: 12 },
+        color: ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--sem-up)', 'var(--chart-4)', 'var(--chart-6)', 'var(--chart-3)'],
       },
     ],
   }
@@ -117,21 +117,21 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
   const durationBarOption = {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(19, 24, 36,0.95)',
-      borderColor: '#374151',
-      textStyle: { color: '#e5e7eb', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-default)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
     grid: { left: 100, right: 50, top: 5, bottom: 5 },
     xAxis: {
       type: 'value',
       name: '秒',
-      axisLabel: { color: '#9ca3af', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#1f2937' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
     },
     yAxis: {
       type: 'category',
       data: dwellData.map((d) => pageTitle(matchNewPage(d.page_route) || d.page_route)).reverse(),
-      axisLabel: { color: '#9ca3af', fontSize: 9 },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
     },
     series: [
       {
@@ -139,10 +139,10 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
         data: dwellData
           .map((d) => ({
             value: d.avg_sec,
-            itemStyle: { color: '#3b82f6', borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: 'var(--chart-1)', borderRadius: [0, 4, 4, 0] },
           }))
           .reverse(),
-        label: { show: true, position: 'right', color: '#9ca3af', fontSize: 10, formatter: '{c}s' },
+        label: { show: true, position: 'right', color: 'var(--text-secondary)', fontSize: 12, formatter: '{c}s' },
       },
     ],
   }
@@ -153,33 +153,33 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(19, 24, 36,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-default)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       },
       legend: {
         data: ['日活', '会话数'],
-        textStyle: { color: '#9ca3af', fontSize: 10 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
         top: 0,
       },
       grid: { left: 50, right: 50, top: 30, bottom: 25 },
       xAxis: {
         type: 'category',
         data: trend.map((t) => t.date.slice(5)),
-        axisLabel: { color: '#9ca3af', fontSize: 10 },
-        axisLine: { lineStyle: { color: '#374151' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: [
         {
           type: 'value',
           name: '日活',
-          axisLabel: { color: '#9ca3af', fontSize: 10 },
-          splitLine: { lineStyle: { color: '#1f2937' } },
+          axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+          splitLine: { lineStyle: { color: 'var(--border-subtle)' } },
         },
         {
           type: 'value',
           name: '会话数',
-          axisLabel: { color: '#9ca3af', fontSize: 10 },
+          axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
           splitLine: { show: false },
         },
       ],
@@ -191,8 +191,8 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           smooth: true,
           symbol: 'circle',
           symbolSize: 6,
-          lineStyle: { color: '#3b82f6', width: 2 },
-          itemStyle: { color: '#60a5fa' },
+          lineStyle: { color: 'var(--chart-1)', width: 2 },
+          itemStyle: { color: 'var(--chart-1)' },
           areaStyle: {
             color: {
               type: 'linear',
@@ -201,8 +201,8 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: 'rgba(59,130,246,0.3)' },
-                { offset: 1, color: 'rgba(59,130,246,0)' },
+                { offset: 0, color: 'var(--chart-1)/30' },
+                { offset: 1, color: 'var(--chart-1)/0' },
               ],
             },
           },
@@ -213,7 +213,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           yAxisIndex: 1,
           data: trend.map((t) => t.sessions),
           barMaxWidth: 24,
-          itemStyle: { color: 'rgba(16,185,129,0.5)', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: 'var(--sem-down)/50', borderRadius: [4, 4, 0, 0] },
         },
       ],
     }
@@ -236,9 +236,9 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
     return {
       tooltip: {
-        backgroundColor: 'rgba(19, 24, 36,0.95)',
-        borderColor: '#374151',
-        textStyle: { color: '#e5e7eb', fontSize: 12 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-default)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         formatter: (p: { value: number[] }) =>
           `周${DOW_LABELS[p.value[1]]} ${p.value[0]}:00-${p.value[0] + 1}:00<br/>访问量: <b>${p.value[2]}</b>`,
       },
@@ -246,13 +246,13 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
       xAxis: {
         type: 'category',
         data: HOUR_LABELS,
-        axisLabel: { color: '#9ca3af', fontSize: 9, interval: 2 },
-        splitArea: { show: true, areaStyle: { color: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.05)'] } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12, interval: 2 },
+        splitArea: { show: true, areaStyle: { color: ['transparent', 'var(--border-strong)/5'] } },
       },
       yAxis: {
         type: 'category',
         data: DOW_LABELS.map((d) => `周${d}`),
-        axisLabel: { color: '#9ca3af', fontSize: 10 },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
       },
       visualMap: {
         min: 0,
@@ -263,8 +263,8 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
         top: 'center',
         itemWidth: 12,
         itemHeight: 120,
-        textStyle: { color: '#9ca3af', fontSize: 9 },
-        inRange: { color: ['#111827', '#1e3a5f', '#2563eb', '#60a5fa', '#93c5fd'] },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
+        inRange: { color: ['var(--bg-canvas)', 'var(--accent)/25', 'var(--chart-1)', 'var(--chart-1)', 'var(--accent)/85'] },
       },
       series: [
         {
@@ -272,7 +272,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           data: matrix.flatMap((row, dow) => row.map((val, hour) => [hour, dow, val])),
           label: { show: false },
           emphasis: {
-            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' },
+            itemStyle: { shadowBlur: 10, shadowColor: 'var(--border-strong)/50' },
           },
         },
       ],
@@ -315,7 +315,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
   }
 
   if (statsLoading) {
-    return <div className="text-center text-gray-400 py-12">加载中...</div>
+    return <div className="text-center text-ink-2 py-12">加载中...</div>
   }
 
   return (
@@ -324,9 +324,9 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
         <MetricCard label="今日活跃用户" value={stats?.active_users_today || 0} />
         <MetricCard label="今日会话数" value={stats?.sessions_today || 0} />
-        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/65 px-4 py-3">
-          <div className="text-xs text-gray-400">7日平均停留</div>
-          <div className="text-xl font-bold text-white mt-0.5">
+        <div className="rounded-lg border border-line/80 bg-surface/65 px-4 py-3">
+          <div className="text-xs text-ink-2">7日平均停留</div>
+          <div className="text-xl font-bold text-ink mt-0.5">
             {stats?.avg_duration_7d ? `${Math.round(stats.avg_duration_7d / 60)}min` : '—'}
           </div>
         </div>
@@ -344,55 +344,55 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
       {/* L7: 7日活跃趋势 + L8: 时段热力图 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-          <div className="text-xs text-gray-400 font-medium mb-2">📈 用户活跃趋势 (7日)</div>
+        <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+          <div className="text-xs text-ink-2 font-medium mb-2">📈 用户活跃趋势 (7日)</div>
           {stats?.activity_trend?.length ? (
             <ReactECharts option={activityTrendOption} style={{ height: 240 }} opts={{ renderer: 'svg' }} />
           ) : (
-            <div className="text-gray-500 text-sm py-10 text-center">暂无数据</div>
+            <div className="text-ink-3 text-sm py-10 text-center">暂无数据</div>
           )}
         </div>
 
-        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-          <div className="text-xs text-gray-400 font-medium mb-2">🕐 时段热力分布</div>
+        <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+          <div className="text-xs text-ink-2 font-medium mb-2">🕐 时段热力分布</div>
           {heatmapOption ? (
             <ReactECharts option={heatmapOption} style={{ height: 240 }} opts={{ renderer: 'svg' }} />
           ) : (
-            <div className="text-gray-500 text-sm py-10 text-center">暂无数据</div>
+            <div className="text-ink-3 text-sm py-10 text-center">暂无数据</div>
           )}
         </div>
       </div>
 
       {/* L9 页面分布 + L12 停留排行 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-          <div className="text-xs text-gray-400 font-medium mb-2">📊 页面访问分布 ({days}日)</div>
+        <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+          <div className="text-xs text-ink-2 font-medium mb-2">📊 页面访问分布 ({days}日)</div>
           {sunburstData.length ? (
             <ReactECharts option={sunburstOption} style={{ height: 260 }} opts={{ renderer: 'svg' }} />
           ) : (
-            <div className="text-gray-500 text-sm py-6 text-center">暂无数据</div>
+            <div className="text-ink-3 text-sm py-6 text-center">暂无数据</div>
           )}
         </div>
 
-        <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
-          <div className="text-xs text-gray-400 font-medium mb-2">⏱️ 平均停留时长排行</div>
+        <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
+          <div className="text-xs text-ink-2 font-medium mb-2">⏱️ 平均停留时长排行</div>
           {dwellData.length ? (
             <ReactECharts option={durationBarOption} style={{ height: 220 }} opts={{ renderer: 'svg' }} />
           ) : (
-            <div className="text-gray-500 text-sm py-6 text-center">暂无数据</div>
+            <div className="text-ink-3 text-sm py-6 text-center">暂无数据</div>
           )}
         </div>
       </div>
 
       {/* L11: 审计日志表格 */}
-      <div className="rounded-lg border border-[#28344c]/80 bg-[#171e2d]/85 p-4">
+      <div className="rounded-lg border border-line/80 bg-surface/85 p-4">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div className="text-xs text-gray-400 font-medium">📋 行为审计日志</div>
+          <div className="text-xs text-ink-2 font-medium">📋 行为审计日志</div>
           <button
             onClick={handleExportCSV}
             data-track="export"
             data-target="audit_log"
-            className="text-xs text-blue-400 hover:text-blue-300 border border-blue-700/50 px-3 py-1 rounded"
+            className="text-xs text-accent-link hover:text-accent-link border border-accent/35 px-3 py-1 rounded"
           >
             导出CSV
           </button>
@@ -403,11 +403,11 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
           <input
             type="text"
             placeholder="用户ID"
-            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1 w-24"
+            className="rounded bg-elevated border border-line-strong text-ink text-xs px-2 py-1 w-24"
             onChange={(e) => handleFilterChange('user_id', e.target.value)}
           />
           <select
-            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
+            className="rounded bg-elevated border border-line-strong text-ink text-xs px-2 py-1"
             onChange={(e) => handleFilterChange('page_route', e.target.value)}
             defaultValue=""
           >
@@ -419,7 +419,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
             ))}
           </select>
           <select
-            className="rounded bg-[#1f283b] border border-[#32415d] text-gray-200 text-xs px-2 py-1"
+            className="rounded bg-elevated border border-line-strong text-ink text-xs px-2 py-1"
             onChange={(e) => handleFilterChange('action_type', e.target.value)}
             defaultValue=""
           >
@@ -437,8 +437,8 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
               onClick={() => setDateRangeOpen(!dateRangeOpen)}
               className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${
                 dateStart || dateEnd
-                  ? 'bg-blue-900/30 border-blue-700/50 text-blue-300'
-                  : 'bg-[#1f283b] border-[#32415d] text-gray-400 hover:text-gray-300'
+                  ? 'bg-accent/15 border-accent/35 text-accent-link'
+                  : 'bg-elevated border-line-strong text-ink-2 hover:text-ink'
               }`}
             >
               <span>📅</span>
@@ -449,7 +449,7 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                     e.stopPropagation()
                     clearDateRange()
                   }}
-                  className="ml-1 text-gray-500 hover:text-gray-300"
+                  className="ml-1 text-ink-3 hover:text-ink"
                 >
                   &times;
                 </span>
@@ -458,39 +458,39 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
             {/* 弹出并排双日历 */}
             {dateRangeOpen && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-[#171e2d] border border-[#32415d] rounded-lg p-3 shadow-xl">
+              <div className="absolute top-full left-0 mt-1 z-50 bg-surface border border-line-strong rounded-lg p-3 shadow-xl">
                 <div className="flex gap-3">
                   <div>
-                    <div className="text-xs text-gray-400 mb-1">开始日期</div>
+                    <div className="text-xs text-ink-2 mb-1">开始日期</div>
                     <DatePickerInput
                       aria-label="开始日期"
                       value={dateStart}
                       onChange={setDateStart}
                       className="w-36"
-                      inputClassName="!bg-[#1f283b] !text-xs !py-1.5"
+                      inputClassName="!bg-elevated !text-xs !py-1.5"
                     />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-400 mb-1">结束日期</div>
+                    <div className="text-xs text-ink-2 mb-1">结束日期</div>
                     <DatePickerInput
                       aria-label="结束日期"
                       value={dateEnd}
                       onChange={setDateEnd}
                       className="w-36"
-                      inputClassName="!bg-[#1f283b] !text-xs !py-1.5"
+                      inputClassName="!bg-elevated !text-xs !py-1.5"
                     />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 mt-3">
                   <button
                     onClick={() => setDateRangeOpen(false)}
-                    className="text-xs px-3 py-1 rounded bg-[#1f283b] text-gray-400 hover:text-gray-300"
+                    className="text-xs px-3 py-1 rounded bg-elevated text-ink-2 hover:text-ink"
                   >
                     取消
                   </button>
                   <button
                     onClick={applyDateRange}
-                    className="text-xs px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-500"
+                    className="text-xs px-3 py-1 rounded bg-accent text-on-accent hover:bg-accent"
                   >
                     应用
                   </button>
@@ -502,13 +502,13 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
 
         {/* 数据表格 */}
         {logLoading ? (
-          <div className="text-center text-gray-500 text-sm py-6">加载中...</div>
+          <div className="text-center text-ink-3 text-sm py-6">加载中...</div>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-gray-500 border-b border-[#28344c]">
+                  <tr className="text-ink-3 border-b border-line">
                     <th className="text-left py-2 px-2">日期</th>
                     <th className="text-left py-2 px-2">时间</th>
                     <th className="text-left py-2 px-2">用户</th>
@@ -521,11 +521,11 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                 </thead>
                 <tbody>
                   {logData?.items?.map((item: AuditLogEntry) => (
-                    <tr key={item.id} className="border-b border-[#28344c]/60 hover:bg-[#1f283b]/35">
-                      <td className="text-gray-400 py-1.5 px-2 whitespace-nowrap">
+                    <tr key={item.id} className="border-b border-line/60 hover:bg-elevated/35">
+                      <td className="text-ink-2 py-1.5 px-2 whitespace-nowrap">
                         {item.enter_time ? new Date(item.enter_time).toLocaleDateString('zh-CN') : '—'}
                       </td>
-                      <td className="text-gray-300 py-1.5 px-2 whitespace-nowrap">
+                      <td className="text-ink py-1.5 px-2 whitespace-nowrap">
                         {item.enter_time
                           ? new Date(item.enter_time).toLocaleTimeString('zh-CN', {
                               hour: '2-digit',
@@ -534,36 +534,36 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                             })
                           : '—'}
                       </td>
-                      <td className="text-gray-300 py-1.5 px-2">{item.username}</td>
-                      <td className="text-gray-400 py-1.5 px-2">{item.page_title || item.page_route}</td>
-                      <td className="text-gray-300 py-1.5 px-2">
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-[#1f283b]/70">
+                      <td className="text-ink py-1.5 px-2">{item.username}</td>
+                      <td className="text-ink-2 py-1.5 px-2">{item.page_title || item.page_route}</td>
+                      <td className="text-ink py-1.5 px-2">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-elevated/70">
                           {actionLabel(item.action_type || 'page_enter')}
                         </span>
                       </td>
-                      <td className="text-gray-400 py-1.5 px-2 max-w-[120px] truncate" title={item.action_target || ''}>
+                      <td className="text-ink-2 py-1.5 px-2 max-w-[120px] truncate" title={item.action_target || ''}>
                         {getActionTargetLabel(item.action_target || '') || '—'}
                       </td>
-                      <td className="text-right text-gray-400 py-1.5 px-2">
+                      <td className="text-right text-ink-2 py-1.5 px-2">
                         {item.duration_sec ? `${item.duration_sec}秒` : '—'}
                       </td>
-                      <td className="text-gray-500 py-1.5 px-2">{getExitTypeLabel(item.exit_type || '') || '—'}</td>
+                      <td className="text-ink-3 py-1.5 px-2">{getExitTypeLabel(item.exit_type || '') || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               {(!logData?.items || logData.items.length === 0) && (
-                <div className="text-center text-gray-500 text-sm py-6">暂无日志数据</div>
+                <div className="text-center text-ink-3 text-sm py-6">暂无日志数据</div>
               )}
             </div>
 
             {/* 分页 */}
-            <div className="flex items-center justify-between mt-3 text-xs text-gray-500">
+            <div className="flex items-center justify-between mt-3 text-xs text-ink-3">
               <div className="flex items-center space-x-2">
                 <span>
                   共 {logData?.total || 0} 条，每页 {logFilter.limit || 30} 条
                 </span>
-                <span className="text-gray-600">|</span>
+                <span className="text-ink-3">|</span>
                 <span>默认最近10天，日志保留 180 天</span>
               </div>
               {logData && logData.total > 0 && (
@@ -574,14 +574,14 @@ export const BehaviorPanel: React.FC<Props> = ({ stats, statsLoading, days }) =>
                   </span>
                   <div className="space-x-2">
                     <button
-                      className="px-2 py-1 rounded bg-[#1f283b] hover:bg-[#28344c] disabled:opacity-40"
+                      className="px-2 py-1 rounded bg-elevated hover:bg-hover disabled:opacity-40"
                       disabled={(logFilter.offset || 0) === 0}
                       onClick={() => handlePageChange('prev')}
                     >
                       上一页
                     </button>
                     <button
-                      className="px-2 py-1 rounded bg-[#1f283b] hover:bg-[#28344c] disabled:opacity-40"
+                      className="px-2 py-1 rounded bg-elevated hover:bg-hover disabled:opacity-40"
                       disabled={(logFilter.offset || 0) + (logFilter.limit || 30) >= (logData?.total || 0)}
                       onClick={() => handlePageChange('next')}
                     >

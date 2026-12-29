@@ -26,6 +26,8 @@ function mount() {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  window.localStorage.clear()
+  Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1440 })
   server.use(
     http.all(api + '/workbench/home/layout', () => {
       getLayout()
@@ -251,5 +253,46 @@ describe('一页式首页', () => {
 
     const askLink = await screen.findByRole('link', { name: /问 AI 解读/ })
     expect(askLink.getAttribute('href')).toContain('/chat?q=')
+  })
+
+  it('supports flexible board editing, preset switching, adding/removing modules, and local-only save', async () => {
+    const user = userEvent.setup()
+    mount()
+    await screen.findByText('央行开展公开市场操作')
+
+    // 默认锁定状态：不显示编辑句柄，且热门因子支持切换近 30 天
+    expect(screen.queryByRole('button', { name: '保存布局' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '近30天' }))
+
+    // 进入灵活屏编辑模式
+    await user.click(screen.getByRole('button', { name: /自定义布局/ }))
+    expect(screen.getByRole('button', { name: '保存布局' })).toBeInTheDocument()
+
+    // 移除「研究工具」，打开添加模块抽屉并将其重新添加
+    await user.click(screen.getByRole('button', { name: '移除研究工具' }))
+    expect(screen.queryByRole('navigation', { name: '研究工具' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /\+ 添加模块/ }))
+    const drawer = screen.getByLabelText('可添加模块列表')
+    expect(within(drawer).getByText('研究工具')).toBeInTheDocument()
+    expect(within(drawer).getByText('我的关注')).toBeInTheDocument()
+
+    await user.click(within(drawer).getAllByRole('button', { name: '+ 添加' })[0])
+    expect(screen.getByRole('navigation', { name: '研究工具' })).toBeInTheDocument()
+
+    // 切换预设并保存到当前浏览器本地（绝不请求后端布局接口）
+    await user.click(screen.getByRole('button', { name: /预设模板/ }))
+    await user.click(screen.getByRole('menuitem', { name: /因子预测聚焦版/ }))
+
+    // 测试工作台一键调整卡片宽度与高度（通栏 / 增加高度）
+    await user.click(screen.getByRole('button', { name: '将热门因子切换为通栏' }))
+    expect(screen.getByRole('button', { name: '将热门因子切换为半宽' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '增加热门因子高度' }))
+
+    await user.click(screen.getByRole('button', { name: '保存布局' }))
+
+    expect(await screen.findByText('已保存首页布局到当前浏览器')).toBeInTheDocument()
+    expect(window.localStorage.getItem('bondsense.home.layout.v2')).toBeTruthy()
+    expect(getLayout).not.toHaveBeenCalled()
   })
 })

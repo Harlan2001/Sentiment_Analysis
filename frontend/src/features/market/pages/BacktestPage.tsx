@@ -29,8 +29,8 @@ const RESEARCH_ASSETS = [
   { key: 'futures', label: '国债期货' },
   { key: 'ust', label: '美债' },
 ] as const
-const UP = '#f87171'
-const DOWN = '#4ade80'
+const UP = 'var(--sem-up)'
+const DOWN = 'var(--sem-down)'
 
 function pct(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined) return '—'
@@ -94,9 +94,9 @@ export default function BacktestPage() {
       ? '当前仅接入会员持仓结构日频数据，暂缺期货连续价格序列，无法计算事件后价格反应。'
       : '当前该资产暂无满足时间对齐与样本量要求的历史事件研究样本。'
     return <div className="home-section-page"><div className="home-section-grid"><main className="home-section-main space-y-4">
-      <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
+      <header className="pt-2"><h1 className="text-lg font-bold text-ink">事件研究</h1><p className="mt-1 text-xs text-ink-3">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
       <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
-      <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-6"><h2 className="text-sm font-medium text-gray-300">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-gray-500">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/info?asset=${asset}&lowerTab=performance`)}>查看多资产近期表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
+      <section className="rounded-xl border border-line bg-surface p-6"><h2 className="text-sm font-medium text-ink">{RESEARCH_ASSETS.find(item => item.key === asset)?.label} · 样本资格不足</h2><p className="mt-3 max-w-2xl text-xs leading-6 text-ink-3">{boundary}</p><div className="mt-4 flex gap-2"><button type="button" className="factor-filter-tab active" onClick={() => navigate(`/info?asset=${asset}&lowerTab=performance`)}>查看多资产近期表现</button><button type="button" className="factor-filter-tab" onClick={() => navigate(`/factors?asset=${asset}`)}>查看相关因子</button></div></section>
     </main></div></div>
   }
 
@@ -130,7 +130,7 @@ export default function BacktestPage() {
       <div className="home-section-page">
         <div className="home-section-grid">
           <main className="home-section-main space-y-4">
-            <header className="pt-2"><h1 className="text-lg font-bold text-white">事件研究</h1><p className="mt-1 text-xs text-gray-500">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
+            <header className="pt-2"><h1 className="text-lg font-bold text-ink">事件研究</h1><p className="mt-1 text-xs text-ink-3">按交易日对齐统计因子触发后的市场反应</p></header><ResearchContextBar />
             <div className="factor-view-tabs">{RESEARCH_ASSETS.map(item => <button type="button" key={item.key} onClick={() => setAsset(item.key)} className={`factor-view-tab${asset === item.key ? ' active' : ''}`}>{item.label}</button>)}</div>
             <Empty text="暂无回测结果，请先在服务端执行 scripts/run_factor_backtest.py" />
           </main>
@@ -145,8 +145,8 @@ export default function BacktestPage() {
         <main className="home-section-main space-y-4">
           <header className="flex flex-wrap items-start justify-between gap-3 pt-2">
             <div>
-              <h1 className="text-lg font-bold text-white">因子事件研究</h1>
-              <p className="mt-1 text-xs text-gray-500">
+              <h1 className="text-lg font-bold text-ink">因子事件研究</h1>
+              <p className="mt-1 text-xs text-ink-3">
                 按交易日对齐 · 信号日 t 仅使用当日及此前信息
               </p>
             </div>
@@ -181,8 +181,8 @@ export default function BacktestPage() {
           </section>
 
           {/* 命中率分布：直方图，看整体形态 */}
-          <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
-            <h2 className="mb-1 text-sm font-medium text-gray-400">
+          <section className="rounded-xl border border-line bg-surface p-5">
+            <h2 className="mb-1 text-sm font-medium text-ink-2">
               命中率分布（T+{holding}）
             </h2>
             <p className="diag-caption">
@@ -192,9 +192,9 @@ export default function BacktestPage() {
           </section>
 
           {/* 因子明细 */}
-          <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-5">
+          <section className="rounded-xl border border-line bg-surface p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-medium text-gray-400">
+              <h2 className="text-sm font-medium text-ink-2">
                 因子明细 · {filtered.length} 个
               </h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -205,7 +205,7 @@ export default function BacktestPage() {
                     setPage(1)
                   }}
                   placeholder="搜索因子"
-                  className="h-8 w-40 rounded border border-[#32415d] bg-[#0f131c] px-2 text-xs text-gray-200 outline-none"
+                  className="h-8 w-40 rounded border border-line-strong bg-canvas px-2 text-xs text-ink outline-none"
                 />
                 <button
                   onClick={() => {
@@ -390,21 +390,21 @@ function DistributionChart({
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
     grid: { left: 44, right: 18, top: 14, bottom: 26 },
     xAxis: {
       type: 'category',
       data: data.map((item) => item[0]),
-      axisLabel: { color: '#8c9cb8', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#28344c' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      axisLine: { lineStyle: { color: 'var(--border-default)' } },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: '#8c9cb8', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     series: [
       {
@@ -414,8 +414,8 @@ function DistributionChart({
           color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: '#6f8cff' },
-              { offset: 1, color: 'rgba(111,140,255,0.25)' },
+              { offset: 0, color: 'var(--chart-1)' },
+              { offset: 1, color: 'var(--chart-1)/25' },
             ],
           },
           borderRadius: [3, 3, 0, 0],
@@ -427,8 +427,8 @@ function DistributionChart({
               silent: true,
               symbol: 'none',
               data: [{ xAxis: `${(Math.floor(base * 20) / 20 * 100).toFixed(0)}%` }],
-              lineStyle: { color: '#f0a0a0', type: 'dashed', width: 1.5 },
-              label: { show: true, formatter: '平均基准', color: '#f0a0a0', fontSize: 10 },
+              lineStyle: { color: 'var(--sem-up)', type: 'dashed', width: 1.5 },
+              label: { show: true, position: 'insideEndTop', distance: 6, formatter: '平均基准', color: 'var(--sem-up)', fontSize: 12 },
             }
           : undefined,
       },
@@ -443,30 +443,31 @@ function TopSamplesChart({ items }: { items: BacktestOverviewItem[] }) {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
     },
-    grid: { left: 90, right: 22, top: 8, bottom: 8 },
+    grid: { left: 96, right: 44, top: 8, bottom: 24 },
     xAxis: {
       type: 'value',
-      axisLabel: { color: '#8c9cb8', fontSize: 9 },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      splitNumber: 3,
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12, hideOverlap: true },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     yAxis: {
       type: 'category',
       inverse: true,
       data: items.map((item) => (item.factor_name || item.factor_code).slice(0, 8)),
-      axisLabel: { color: '#a4b3cb', fontSize: 9 },
-      axisLine: { lineStyle: { color: '#28344c' } },
+      axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+      axisLine: { lineStyle: { color: 'var(--border-default)' } },
     },
     series: [
       {
         type: 'bar',
         data: items.map((item) => item.sample_size),
-        itemStyle: { color: '#6f8cff', borderRadius: [0, 3, 3, 0] },
+        itemStyle: { color: 'var(--chart-1)', borderRadius: [0, 3, 3, 0] },
         barMaxWidth: 12,
-        label: { show: true, position: 'right', color: '#8b8b8b', fontSize: 9 },
+        label: { show: true, position: 'right', color: 'var(--text-secondary)', fontSize: 12 },
         animationDuration: 600,
       },
     ],
@@ -490,9 +491,9 @@ function HoldingCompare({
   const strong = rates.filter((r) => r >= 0.6).length
   const total = rates.length
   const rows = [
-    { label: '< 50%', count: weak, color: '#4ade80' },
-    { label: '50–60%', count: mid, color: '#8b8b8b' },
-    { label: '≥ 60%', count: strong, color: '#f87171' },
+    { label: '< 50%', count: weak, color: 'var(--sem-down)' },
+    { label: '50–60%', count: mid, color: 'var(--text-muted)' },
+    { label: '≥ 60%', count: strong, color: 'var(--sem-up)' },
   ]
   return (
     <div className="bt-holding-compare">
@@ -525,14 +526,14 @@ function AboveBaseDonut({
     tooltip: {
       trigger: 'item',
       confine: true,
-      backgroundColor: 'rgba(19, 24, 36, 0.96)',
-      borderColor: '#32415d',
-      textStyle: { color: '#f5f8ff', fontSize: 12 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       formatter: '{b}: {c} 个 ({d}%)',
     },
     legend: {
       bottom: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 6,
-      textStyle: { color: '#858585', fontSize: 10 },
+      textStyle: { color: 'var(--text-muted)', fontSize: 12 },
     },
     series: [
       {
@@ -541,8 +542,8 @@ function AboveBaseDonut({
         center: ['50%', '42%'],
         label: { show: false },
         data: [
-          { value: above, name: '高于基准', itemStyle: { color: '#f87171' } },
-          { value: below, name: '低于基准', itemStyle: { color: '#4ade80' } },
+          { value: above, name: '高于基准', itemStyle: { color: 'var(--sem-up)' } },
+          { value: below, name: '低于基准', itemStyle: { color: 'var(--sem-down)' } },
         ],
         animationDuration: 700,
       },
@@ -560,8 +561,8 @@ function AboveBaseDonut({
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-[#28344c] bg-[#171e2d] p-4">
-      <h2 className="mb-2 text-sm font-medium text-gray-400">{title}</h2>
+    <section className="rounded-xl border border-line bg-surface p-4">
+      <h2 className="mb-2 text-sm font-medium text-ink-2">{title}</h2>
       {children}
     </section>
   )
@@ -569,7 +570,7 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-[#28344c] bg-[#171e2d] p-6 text-center text-sm text-gray-500">
+    <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-line bg-surface p-6 text-center text-sm text-ink-3">
       {text}
     </div>
   )

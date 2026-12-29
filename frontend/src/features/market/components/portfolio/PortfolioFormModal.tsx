@@ -82,16 +82,16 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
           <div className="sm:col-span-2">
             <Input aria-label="组合名称" label="组合名称" value={name} onChange={(event) => setName(event.target.value)} placeholder="例如：稳健利率债研究" required />
           </div>
-          <label className="grid gap-1 text-sm font-medium text-gray-300">
+          <label className="grid gap-1 text-sm font-medium text-ink">
             组合模式
-            <select aria-label="组合模式" value={portfolioMode} onChange={(event) => setPortfolioMode(event.target.value as typeof portfolioMode)} className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-[#60a5fa]">
+            <select aria-label="组合模式" value={portfolioMode} onChange={(event) => setPortfolioMode(event.target.value as typeof portfolioMode)} className="rounded-lg border border-line-strong bg-recessed px-3.5 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent">
               <option value="target_allocation">目标配置</option>
               <option value="simulated_position">模拟持仓</option>
             </select>
           </label>
-          <label className="grid gap-1 text-sm font-medium text-gray-300">
+          <label className="grid gap-1 text-sm font-medium text-ink">
             基准币种
-            <select aria-label="基准币种" value={baseCurrency} onChange={(event) => setBaseCurrency(event.target.value)} className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-[#60a5fa]">
+            <select aria-label="基准币种" value={baseCurrency} onChange={(event) => setBaseCurrency(event.target.value)} className="rounded-lg border border-line-strong bg-recessed px-3.5 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent">
               <option value="CNY">CNY 人民币</option>
               <option value="USD">USD 美元</option>
             </select>
@@ -118,23 +118,23 @@ export function PortfolioFormModal({ isOpen, onClose, portfolio, onSubmit, onSuc
             onChange={(event) => setTargetDuration(event.target.value)}
             placeholder="留空表示未设定"
           />
-          <label className="grid gap-1 text-sm font-medium text-gray-300 sm:col-span-2">
+          <label className="grid gap-1 text-sm font-medium text-ink sm:col-span-2">
             组合说明（可选）
             <textarea
               aria-label="组合说明"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               rows={3}
-              className="rounded-lg border border-[#32415d] bg-[#131824] px-3.5 py-2.5 text-sm font-normal text-white outline-none focus:border-[#60a5fa]"
+              className="rounded-lg border border-line-strong bg-recessed px-3.5 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent"
               placeholder="记录研究目标、约束或适用场景"
             />
           </label>
         </div>
-        <p className="rounded-lg border border-[#32415d] bg-[#0f131c] p-3 text-xs leading-5 text-gray-500">
+        <p className="rounded-lg border border-line-strong bg-canvas p-3 text-xs leading-5 text-ink-3">
           {portfolioMode === 'target_allocation' ? '目标配置表达研究权重，不代表已持有资产，也不会据此生成绝对风险金额。' : '模拟持仓必须逐笔记录具体标的、方向、币种及适用的数量、面值或合约手数，不代表真实账户。'}
         </p>
-        {error && <p role="alert" className="text-xs leading-5 text-red-300">{error}</p>}
-        <div className="flex justify-end gap-2 border-t border-[#28344c] pt-4">
+        {error && <p role="alert" className="text-xs leading-5 text-up">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
           <button type="button" className={secondaryButtonClass} onClick={onClose} disabled={pending}>取消</button>
           <button type="submit" className={primaryButtonClass} disabled={pending}>
             {pending ? '提交中…' : editing ? '保存设置' : '创建组合'}

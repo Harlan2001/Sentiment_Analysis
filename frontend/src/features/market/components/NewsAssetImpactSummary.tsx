@@ -49,12 +49,28 @@ function findImpacts(news: NewsItem, key: AssetKey) {
   })
 }
 
-export default function NewsAssetImpactSummary({ news, onSelect }: { news: NewsItem; onSelect?: (asset: AssetKey) => void }) {
+export default function NewsAssetImpactSummary({
+  news,
+  onSelect,
+  compact = false,
+  selectedAsset = null,
+}: {
+  news: NewsItem
+  onSelect?: (asset: AssetKey) => void
+  compact?: boolean
+  selectedAsset?: AssetKey | null
+}) {
   return (
-    <section className="news-asset-impact" aria-labelledby="news-asset-impact-title">
-      <header>
-        <div><span>ASSET IMPACT</span><h2 id="news-asset-impact-title">四资产影响</h2></div>
-      </header>
+    <section
+      className={`news-asset-impact${compact ? ' is-compact' : ''}`}
+      aria-labelledby={compact ? undefined : 'news-asset-impact-title'}
+      aria-label={compact ? '四资产影响' : undefined}
+    >
+      {!compact && (
+        <header>
+          <div><span>ASSET IMPACT</span><h2 id="news-asset-impact-title">四资产影响</h2></div>
+        </header>
+      )}
       <div className="news-asset-impact-grid">
         {ASSETS.map((asset) => {
           const matches = findImpacts(news, asset.key)
@@ -70,11 +86,20 @@ export default function NewsAssetImpactSummary({ news, onSelect }: { news: NewsI
               ? '证据不足'
               : mixed ? '期限分化' : direction?.label ?? (status === 'analyzed' ? '无显著影响' : '未分析')
           const tone = status === 'failed' ? 'failed' : status === 'insufficient' ? 'insufficient' : direction?.tone ?? 'pending'
+          const isSelected = selectedAsset === asset.key
           return (
-            <button type="button" key={asset.key} className={`is-${tone}`} onClick={() => onSelect?.(asset.key)} disabled={!onSelect} aria-label={`查看${asset.label}影响详情`}>
+            <button
+              type="button"
+              key={asset.key}
+              className={`is-${tone}${isSelected ? ' is-selected' : ''}`}
+              aria-pressed={onSelect ? isSelected : undefined}
+              onClick={() => onSelect?.(asset.key)}
+              disabled={!onSelect}
+              aria-label={`查看${asset.label}影响详情`}
+            >
               <span>{asset.label}</span>
               <strong>{label}</strong>
-              <small>{asset.metric}</small>
+              {!compact && <small>{asset.metric}</small>}
             </button>
           )
         })}

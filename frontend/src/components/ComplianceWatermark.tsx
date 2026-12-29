@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import '@/styles/compliance.css'
 
 function formatPhoneLastFour(value: string): string {
@@ -19,9 +20,9 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;')
 }
 
-function buildWatermarkDataUri(label: string): string {
+function buildWatermarkDataUri(label: string, primaryFill: string, subFill: string): string {
   const safe = escapeXml(label)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190" viewBox="0 0 320 190"><g transform="rotate(-22 160 95)"><text x="20" y="95" fill="rgba(220,230,248,0.032)" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="500" letter-spacing="0.6">${safe}</text><text x="64" y="138" fill="rgba(220,230,248,0.022)" font-family="system-ui,-apple-system,sans-serif" font-size="11">BondSense · 内部投研资料</text></g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190" viewBox="0 0 320 190"><g transform="rotate(-22 160 95)"><text x="20" y="95" fill="${primaryFill}" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="500" letter-spacing="0.6">${safe}</text><text x="64" y="138" fill="${subFill}" font-family="system-ui,-apple-system,sans-serif" font-size="12">BondSense · 内部投研资料</text></g></svg>`
   return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`
 }
 
@@ -33,6 +34,7 @@ function buildWatermarkDataUri(label: string): string {
  */
 export const ComplianceWatermark: React.FC = () => {
   const { authEnabled, isAuthenticated, watermarkEnabled, username, displayName } = useAuth()
+  const chartTheme = useChartTheme()
   const layerRef = useRef<HTMLDivElement>(null)
   const [reviveTick, setReviveTick] = useState(0)
 
@@ -50,8 +52,8 @@ export const ComplianceWatermark: React.FC = () => {
 
   const shouldRender = authEnabled && isAuthenticated && watermarkEnabled && Boolean(identityText)
   const backgroundImage = useMemo(
-    () => (shouldRender ? buildWatermarkDataUri(identityText) : ''),
-    [shouldRender, identityText],
+    () => (shouldRender ? buildWatermarkDataUri(identityText, chartTheme.watermarkPrimary, chartTheme.watermarkSecondary) : ''),
+    [shouldRender, identityText, chartTheme.watermarkPrimary, chartTheme.watermarkSecondary],
   )
 
   useEffect(() => {

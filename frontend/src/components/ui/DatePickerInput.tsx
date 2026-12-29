@@ -296,7 +296,7 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
 
   return (
     <div className="space-y-1">
-      <label className="block text-sm font-medium text-gray-300">{label}</label>
+      <label className="block text-sm font-medium text-ink">{label}</label>
       {control}
     </div>
   )

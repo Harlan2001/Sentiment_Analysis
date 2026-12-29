@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Conversation, Project, deleteConversation, deleteProject, getProjectConversations } from '@/api/projects'
 import { getConversations, getSidebar } from '@/api/chat'
@@ -20,6 +20,7 @@ import {
   type SidebarNavIconKey,
 } from '@/config/routes'
 import { HomeChatDock } from '@/features/market/components/HomeChatDock'
+import { AppearanceMenu } from './AppearanceMenu'
 import { WorkspaceFocusContext } from './WorkspaceFocusContext'
 import { buildResearchUrl, contextFromParams } from '@/features/market/utils/researchContext'
 
@@ -212,6 +213,12 @@ export function WorkbenchShell() {
   const [allRecent, setAllRecent] = useState<Conversation[] | null>(null)
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null)
   const [expandedConversations, setExpandedConversations] = useState<Conversation[]>([])
+  const [deletingIds, setDeletingIds] = useState<Record<string, boolean>>({})
+  const allRecentOpenRef = useRef(false)
+  const expandedProjectIdRef = useRef<string | null>(null)
+  const sidebarRequestSeqRef = useRef(0)
+  allRecentOpenRef.current = allRecent !== null
+  expandedProjectIdRef.current = expandedProjectId
   const [projectsOpen, setProjectsOpen] = useState(true)
   const [conversationsOpen, setConversationsOpen] = useState(true)
   const [conversationTopic, setConversationTopic] = useState('新建对话')
@@ -269,13 +276,40 @@ export function WorkbenchShell() {
   }, [isAdmin])
 
   const loadSidebar = useCallback(() => {
+    const seq = ++sidebarRequestSeqRef.current
+    const refreshAllRecent = allRecentOpenRef.current
+    const activeProjectId = expandedProjectIdRef.current
     getSidebar()
       .then((data) => {
+        if (seq !== sidebarRequestSeqRef.current) return
         setProjects(data.projects)
         setRecent(data.recent_conversations)
         setSidebarError('')
       })
-      .catch((error: Error) => setSidebarError(error.message))
+      .catch((error: Error) => {
+        if (seq !== sidebarRequestSeqRef.current) return
+        setSidebarError(error.message)
+      })
+    if (refreshAllRecent) {
+      getConversations()
+        .then((data) => {
+          if (seq !== sidebarRequestSeqRef.current || !allRecentOpenRef.current) return
+          setAllRecent(data.items)
+        })
+        .catch(() => {
+          // 保持当前列表，不覆盖已有数据
+        })
+    }
+    if (activeProjectId) {
+      getProjectConversations(activeProjectId)
+        .then((data) => {
+          if (seq !== sidebarRequestSeqRef.current || expandedProjectIdRef.current !== activeProjectId) return
+          setExpandedConversations(data.items)
+        })
+        .catch(() => {
+          // 项目可能已被删除，以侧边栏主列表为准
+        })
+    }
   }, [])
 
   useEffect(() => {
@@ -301,15 +335,19 @@ export function WorkbenchShell() {
 
   async function toggleProject(projectId: string) {
     if (expandedProjectId === projectId) {
+      expandedProjectIdRef.current = null
       setExpandedProjectId(null)
       return
     }
+    expandedProjectIdRef.current = projectId
     setExpandedProjectId(projectId)
     const project = projects.find((item) => item.id === projectId)
     setExpandedConversations(project?.recent_conversations || [])
     try {
       const data = await getProjectConversations(projectId)
-      setExpandedConversations(data.items)
+      if (expandedProjectIdRef.current === projectId) {
+        setExpandedConversations(data.items)
+      }
     } catch (error) {
       setSidebarError(error instanceof Error ? error.message : '读取项目会话失败')
     }
@@ -317,11 +355,13 @@ export function WorkbenchShell() {
 
   async function toggleRecent() {
     if (allRecent) {
+      allRecentOpenRef.current = false
       setAllRecent(null)
       return
     }
     try {
       const data = await getConversations()
+      allRecentOpenRef.current = true
       setAllRecent(data.items)
     } catch (error) {
       setSidebarError(error instanceof Error ? error.message : '读取历史会话失败')
@@ -329,22 +369,79 @@ export function WorkbenchShell() {
   }
 
   async function handleDeleteProject(projectId: string, name: string) {
+    if (deletingIds[projectId]) return
     if (!window.confirm(`确定要删除项目「${name}」吗？项目下的所有会话也会一并删除。`)) return
+    setDeletingIds((prev) => ({ ...prev, [projectId]: true }))
     try {
+      const targetProject = projects.find((item) => item.id === projectId)
+      const projectConversationIds = new Set<string>([
+        ...(targetProject?.recent_conversations || []).map((item) => item.id),
+        ...(expandedProjectId === projectId ? expandedConversations.map((item) => item.id) : []),
+      ])
       await deleteProject(projectId)
+      setProjects((prev) => prev.filter((item) => item.id !== projectId))
+      setRecent((prev) => prev.filter((item) => item.project_id !== projectId && !projectConversationIds.has(item.id)))
+      setAllRecent((prev) =>
+        prev ? prev.filter((item) => item.project_id !== projectId && !projectConversationIds.has(item.id)) : prev,
+      )
+      if (expandedProjectId === projectId) {
+        expandedProjectIdRef.current = null
+        setExpandedProjectId(null)
+        setExpandedConversations([])
+      }
+      setSidebarError('')
+      const activeChatId = location.pathname.startsWith('/chat/')
+        ? location.pathname.slice('/chat/'.length).split('/')[0]
+        : ''
+      if (
+        location.pathname === `/projects/${projectId}` ||
+        location.pathname.startsWith(`/projects/${projectId}/`) ||
+        (activeChatId && projectConversationIds.has(activeChatId))
+      ) {
+        setConversationTopic('新建对话')
+        navigate('/chat', { replace: true })
+      }
       loadSidebar()
     } catch (error) {
       setSidebarError(error instanceof Error ? error.message : '删除项目失败')
+    } finally {
+      setDeletingIds((prev) => {
+        const next = { ...prev }
+        delete next[projectId]
+        return next
+      })
     }
   }
 
   async function handleDeleteConversation(conversationId: string, title: string) {
+    if (deletingIds[conversationId]) return
     if (!window.confirm(`确定要删除会话「${title || '新建对话'}」吗？`)) return
+    setDeletingIds((prev) => ({ ...prev, [conversationId]: true }))
     try {
       await deleteConversation(conversationId)
+      setRecent((prev) => prev.filter((item) => item.id !== conversationId))
+      setAllRecent((prev) => (prev ? prev.filter((item) => item.id !== conversationId) : prev))
+      setExpandedConversations((prev) => prev.filter((item) => item.id !== conversationId))
+      setProjects((prev) =>
+        prev.map((project) => ({
+          ...project,
+          recent_conversations: (project.recent_conversations || []).filter((item) => item.id !== conversationId),
+        })),
+      )
+      setSidebarError('')
+      if (location.pathname === `/chat/${conversationId}` || location.pathname.startsWith(`/chat/${conversationId}/`)) {
+        setConversationTopic('新建对话')
+        navigate('/chat', { replace: true })
+      }
       loadSidebar()
     } catch (error) {
       setSidebarError(error instanceof Error ? error.message : '删除会话失败')
+    } finally {
+      setDeletingIds((prev) => {
+        const next = { ...prev }
+        delete next[conversationId]
+        return next
+      })
     }
   }
 
@@ -352,6 +449,8 @@ export function WorkbenchShell() {
 
   function handleLogout() {
     logout()
+    allRecentOpenRef.current = false
+    expandedProjectIdRef.current = null
     setProjects([])
     setRecent([])
     setAllRecent(null)
@@ -497,6 +596,7 @@ export function WorkbenchShell() {
                             <div className="row-action-spacer" />
                             <button
                               className="row-delete"
+                              disabled={Boolean(deletingIds[conversation.id])}
                               onClick={(e) => {
                                 e.preventDefault()
                                 e.stopPropagation()
@@ -539,6 +639,7 @@ export function WorkbenchShell() {
                       </NavLink>
                       <button
                         className="row-delete"
+                        disabled={Boolean(deletingIds[conversation.id])}
                         onClick={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
@@ -698,6 +799,9 @@ export function WorkbenchShell() {
                 </nav>
               </>
             )}
+            <div className="topbar-right-actions">
+              <AppearanceMenu />
+            </div>
           </header>
         )}
         <div className={`workspace-content${isInfoTerminal ? ' is-terminal-content' : ''}`}>

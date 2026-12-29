@@ -1,43 +1,42 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReactECharts from '@/components/ECharts'
+import { useChartTheme } from '@/contexts/AppearanceContext'
 import type { ChatChart } from '@/api/chat'
 
-const SERIES_COLORS = ['#7aa2f7', '#65c9b2', '#e0af68', '#bb9af7']
-
-function buildOption(chart: ChatChart) {
+function buildOption(chart: ChatChart, seriesColors: readonly string[]) {
   return {
     animationDuration: 280,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#1f283b',
-      borderColor: '#444',
-      textStyle: { color: '#eee', fontSize: 11 },
+      backgroundColor: 'var(--bg-elevated)',
+      borderColor: 'var(--border-strong)',
+      textStyle: { color: 'var(--text-primary)', fontSize: 12 },
       valueFormatter: (value: number | null) =>
         value == null ? '—' : `${value}${chart.unit ? chart.unit : ''}`,
     },
-    legend: chart.series.length > 1 ? { top: 0, textStyle: { color: '#9ca3b5', fontSize: 11 } } : undefined,
+    legend: chart.series.length > 1 ? { top: 0, textStyle: { color: 'var(--text-secondary)', fontSize: 12 } } : undefined,
     grid: { left: 48, right: 16, top: chart.series.length > 1 ? 30 : 16, bottom: 26 },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: chart.x_labels,
-      axisLabel: { color: '#8a90a2', fontSize: 10, hideOverlap: true },
+      axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#32415d' } },
+      axisLine: { lineStyle: { color: 'var(--border-strong)' } },
     },
     yAxis: {
       type: 'value',
       scale: true,
       splitNumber: 4,
       axisLabel: {
-        color: '#8a90a2',
-        fontSize: 10,
+        color: 'var(--text-muted)',
+        fontSize: 12,
         formatter: (v: number) => `${v}${chart.unit ? chart.unit : ''}`,
       },
       axisTick: { show: false },
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: '#28344c', type: 'dashed' } },
+      splitLine: { lineStyle: { color: 'var(--border-default)', type: 'dashed' } },
     },
     series: chart.series.map((s, idx) => ({
       name: s.name,
@@ -45,9 +44,9 @@ function buildOption(chart: ChatChart) {
       smooth: 0.25,
       showSymbol: false,
       data: s.values,
-      lineStyle: { color: SERIES_COLORS[idx % SERIES_COLORS.length], width: 2 },
-      itemStyle: { color: SERIES_COLORS[idx % SERIES_COLORS.length] },
-      areaStyle: idx === 0 ? { color: 'rgba(122, 162, 247, 0.10)' } : undefined,
+      lineStyle: { color: seriesColors[idx % seriesColors.length], width: 2 },
+      itemStyle: { color: seriesColors[idx % seriesColors.length] },
+      areaStyle: idx === 0 ? { color: `${seriesColors[0]}1f` } : undefined,
     })),
   }
 }
@@ -78,9 +77,10 @@ function ChartTable({ chart }: { chart: ChatChart }) {
 }
 
 export function ChatInlineChartCard({ chart }: { chart: ChatChart }) {
+  const chartTheme = useChartTheme()
   const [mode, setMode] = useState<'chart' | 'table'>('chart')
   const [expanded, setExpanded] = useState(false)
-  const option = useMemo(() => buildOption(chart), [chart])
+  const option = useMemo(() => buildOption(chart, chartTheme.series), [chart, chartTheme.series])
 
   return (
     <div className="chat-inline-chart-card" aria-label={`内嵌图表：${chart.title}`}>

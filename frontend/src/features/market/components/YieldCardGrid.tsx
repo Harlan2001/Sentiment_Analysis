@@ -12,8 +12,8 @@ interface Props {
 
 const PERIOD_ORDER = ['3M', '6M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '30Y']
 
-const UP_COLOR = '#ef4444'
-const DOWN_COLOR = '#22c55e'
+const UP_COLOR = 'var(--sem-up)'
+const DOWN_COLOR = 'var(--sem-down)'
 
 /**
  * 生成 Perplexity 风格分段 sparkline SVG
@@ -94,20 +94,20 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
   )
 
   return (
-    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden">
-      <div className="px-3 py-2 border-b border-[#1f283b] flex items-center justify-between">
-        <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
+    <div className="rounded-xl bg-surface border border-line overflow-hidden">
+      <div className="px-3 py-2 border-b border-line-subtle flex items-center justify-between">
+        <span className="text-xs font-medium text-ink-3 uppercase tracking-wide">
           国债收益率
         </span>
         {spread_10y2y && (
-          <span className="text-xs text-[#6b7280]">
+          <span className="text-xs text-ink-3">
             10Y-2Y{' '}
             <span
               className={
                 spread_10y2y.direction === 'up'
-                  ? 'text-[#ef4444]'
+                  ? 'text-up'
                   : spread_10y2y.direction === 'down'
-                    ? 'text-[#22c55e]'
+                    ? 'text-down'
                     : ''
               }
             >
@@ -117,11 +117,11 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-px bg-[#1f283b]">
+      <div className="grid grid-cols-2 gap-px bg-elevated">
         {sorted.map((item) => {
           const isUp = item.direction === 'up'
           const isDown = item.direction === 'down'
-          const chgColor = isUp ? 'text-[#ef4444]' : isDown ? 'text-[#22c55e]' : 'text-[#6b7280]'
+          const chgColor = isUp ? 'text-up' : isDown ? 'text-down' : 'text-ink-3'
 
           // 缓存 SVG 避免每次渲染重新生成
           const cacheKey = `${item.period}-${item.sparkline.values.length}`
@@ -132,12 +132,12 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
           return (
             <div
               key={item.period}
-              className="bg-[#131824] p-2.5 hover:bg-[#171e2d] transition-colors cursor-pointer"
+              className="bg-recessed p-2.5 hover:bg-surface transition-colors cursor-pointer"
               onClick={() => onYieldClick(item.period)}
             >
               {/* 第一行：期限名 + 变动 */}
               <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[12px] font-medium text-[#e0e0e0] truncate">
+                <span className="text-xs font-medium text-ink truncate">
                   {item.label}
                 </span>
                 <span className={`flex items-center gap-0.5 text-xs font-medium ${chgColor}`}>
@@ -153,7 +153,7 @@ const YieldCardGrid: React.FC<Props> = ({ yields, onYieldClick }) => {
 
               {/* 第二行：当前值 */}
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[15px] font-mono font-semibold text-white tabular-nums">
+                <span className="text-base font-mono font-semibold text-ink tabular-nums">
                   {item.value.toFixed(3)}%
                 </span>
               </div>

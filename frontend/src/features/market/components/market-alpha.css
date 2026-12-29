@@ -5,8 +5,8 @@
 .market-must-read {
   margin: 0 18px 10px;
   border-radius: var(--sw-radius-lg, 12px);
-  border: 1px solid var(--sw-color-border, #28344c);
-  background: var(--sw-color-surface, #171e2d);
+  border: 1px solid var(--sw-color-border);
+  background: var(--sw-color-surface);
   overflow: hidden;
 }
 
@@ -16,7 +16,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
-  border-bottom: 1px solid #1f283b;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .market-must-read.is-collapsed .market-must-read-head {
@@ -35,23 +35,23 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 5px;
-  background: #1f283b;
-  border: 1px solid #32415d;
-  color: #e5e5e5;
-  font-size: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .market-must-read-title strong {
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: var(--sw-color-text, #f0f0f0);
+  color: var(--sw-color-text);
 }
 
 .market-must-read-meta {
-  font-size: 12px;
-  color: var(--sw-color-text-tertiary, #757575);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--sw-color-text-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
@@ -64,10 +64,10 @@
 
 .market-must-read-toggle {
   min-height: 30px;
-  border: 1px solid var(--sw-color-border, #28344c);
-  background: var(--sw-color-surface-2, #1f283b);
-  color: var(--sw-color-text-secondary, #9ca3af);
-  font-size: 12px;
+  border: 1px solid var(--sw-color-border);
+  background: var(--sw-color-surface-2);
+  color: var(--sw-color-text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   padding: 0 11px;
   border-radius: var(--sw-radius-sm, 6px);
   cursor: pointer;
@@ -75,8 +75,8 @@
 }
 
 .market-must-read-toggle:hover {
-  color: #ffffff;
-  border-color: var(--sw-color-border-strong, #32415d);
+  color: var(--text-primary);
+  border-color: var(--sw-color-border-strong);
 }
 
 .market-must-read-summary {
@@ -85,15 +85,15 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
-  background: #131824;
-  border-bottom: 1px solid #1f283b;
-  font-size: 13px;
-  color: #b4b4bc;
+  background: var(--bg-recessed);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  color: var(--text-secondary);
   line-height: 1.55;
 }
 
 .market-must-read-summary strong {
-  color: #e5e5e5;
+  color: var(--text-primary);
   font-weight: 500;
 }
 
@@ -118,15 +118,15 @@
   gap: 7px;
   padding: 10px 11px;
   border-radius: var(--sw-radius-md, 9px);
-  border: 1px solid #28344c;
-  background: linear-gradient(145deg, #171e2d 0%, #131824 100%);
+  border: 1px solid var(--border-default);
+  background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-recessed) 100%);
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .market-must-read-card:hover {
-  border-color: var(--sw-color-border-strong, #32415d);
-  background: linear-gradient(145deg, #1f283b 0%, #171e2d 100%);
+  border-color: var(--sw-color-border-strong);
+  background: linear-gradient(145deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
 }
 
 .market-must-read-card-top {
@@ -134,29 +134,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .market-must-read-rank {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
-  color: #9ca3af;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
 .market-must-read-cat {
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #8e8e96;
+  background: var(--bg-tint);
+  color: var(--text-secondary);
 }
 
 .market-must-read-card h3 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   line-height: 1.48;
-  color: var(--sw-color-text, #f0f0f0);
+  color: var(--sw-color-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -168,8 +168,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 12px;
-  color: var(--sw-color-text-tertiary, #757575);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--sw-color-text-tertiary);
 }
 
 /* 2. News Card Asset-Impact Pills & Quick Ask AI */
@@ -188,30 +188,30 @@
   min-height: 26px;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
-  border: 1px solid #28344c;
-  background: #171e2d;
-  color: #d4d4d8;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .news-impact-pill:hover {
-  border-color: #43577a;
-  background: #1f283b;
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
 .news-impact-pill.is-bullish {
-  border-color: rgba(248, 113, 113, 0.3);
-  background: rgba(248, 113, 113, 0.08);
-  color: #f87171;
+  border-color: color-mix(in srgb, var(--sem-up) 42%, transparent);
+  background: var(--sem-up-bg);
+  color: var(--sem-up);
 }
 
 .news-impact-pill.is-bearish {
-  border-color: rgba(74, 222, 128, 0.3);
-  background: rgba(74, 222, 128, 0.08);
-  color: #4ade80;
+  border-color: color-mix(in srgb, var(--sem-down) 42%, transparent);
+  background: var(--sem-down-bg);
+  color: var(--sem-down);
 }
 
 .news-impact-pill em {
@@ -226,10 +226,10 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid rgba(96, 165, 250, 0.42);
-  background: rgba(59, 130, 246, 0.14);
-  color: #93c5fd;
-  font-size: 12px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-link);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -237,15 +237,15 @@
 }
 
 .news-ask-ai-btn:hover {
-  background: rgba(59, 130, 246, 0.26);
-  border-color: #60a5fa;
-  color: #ffffff;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
 }
 
 /* 3. Right Side Panel: Hot Themes & Scope Highlight (matched 1:1 to .cross-asset-snapshot) */
 .cross-asset-snapshot button.is-scope-active {
-  background: rgba(96, 165, 250, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.52);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .market-side-scope-hint {
@@ -255,17 +255,17 @@
   gap: 8px;
   padding: 8px 11px;
   border-radius: 9px;
-  border: 1px solid #32415d;
-  background: #171e2d;
-  font-size: 12px;
-  color: #9ca3af;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--text-secondary);
 }
 
 .market-side-scope-hint button {
   border: none;
   background: none;
-  color: #e5e5e5;
-  font-size: 12px;
+  color: var(--text-primary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   cursor: pointer;
   padding: 2px 4px;
@@ -273,14 +273,14 @@
 }
 
 .market-side-scope-hint button:hover {
-  color: #ffffff;
+  color: var(--text-primary);
   text-decoration: underline;
 }
 
 .market-hot-themes {
   border-radius: 12px;
-  border: 1px solid #32415d;
-  background: #131824;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-recessed);
   padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
@@ -295,9 +295,9 @@
 }
 
 .market-hot-themes-head strong {
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: #c8c8d0;
+  color: var(--text-primary);
 }
 
 .market-hot-themes-tabs {
@@ -310,23 +310,23 @@
   min-height: 28px;
   border: 1px solid transparent;
   background: transparent;
-  color: #74747d;
+  color: var(--text-muted);
   border-radius: 6px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   cursor: pointer;
   transition: color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .market-hot-themes-tab:hover {
-  color: #d4d4d8;
-  background: #1f283b;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
 }
 
 .market-hot-themes-tab.is-active {
-  border-color: #43577a;
-  background: #28344c;
-  color: #f0f0f2;
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .market-hot-themes-list {
@@ -345,25 +345,25 @@
   text-align: left;
   padding: 7px 10px;
   border-radius: 7px;
-  border: 1px solid #28344c;
-  background: #171e2d;
-  color: #dedee2;
-  font-size: 13px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
   cursor: pointer;
   transition: background-color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .market-hot-theme-row:hover {
-  border-color: #43577a;
-  background: #1f283b;
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
 .market-hot-theme-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #7c7c86;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
@@ -372,8 +372,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  color: #62626b;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--text-muted);
 }
 
 /* 4. /info Anomaly Strip & Ctrl+K Quick Switcher (matched to market-data.css) */
@@ -386,8 +386,8 @@
   margin-bottom: 14px;
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid #32415d;
-  background: #131824;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-recessed);
 }
 
 .info-anomaly-items {
@@ -398,9 +398,9 @@
 }
 
 .info-anomaly-label {
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: #86868f;
+  color: var(--text-secondary);
   letter-spacing: 0.02em;
 }
 
@@ -411,17 +411,17 @@
   min-height: 30px;
   padding: 0 11px;
   border-radius: 7px;
-  border: 1px solid #28344c;
-  background: #171e2d;
-  color: #dedee2;
-  font-size: 12.5px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   cursor: pointer;
   transition: border-color var(--sw-duration-fast, 120ms) ease, background-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .info-anomaly-chip:hover {
-  border-color: #43577a;
-  background: #1f283b;
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
 .info-anomaly-chip em {
@@ -429,15 +429,15 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: #80808a;
+  color: var(--text-secondary);
 }
 
 .info-anomaly-chip em.is-up {
-  color: #ef8585;
+  color: var(--sem-up);
 }
 
 .info-anomaly-chip em.is-down {
-  color: #68c79f;
+  color: var(--sem-down);
 }
 
 .quick-switcher-trigger {
@@ -447,39 +447,39 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid #32415d;
-  background: #171e2d;
-  color: #b8b8c0;
-  font-size: 12.5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   cursor: pointer;
   white-space: nowrap;
   transition: border-color var(--sw-duration-fast, 120ms) ease, color var(--sw-duration-fast, 120ms) ease;
 }
 
 .quick-switcher-trigger:hover {
-  border-color: #585963;
-  color: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .quick-switcher-trigger kbd {
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #32415d;
-  background: #131824;
-  color: #86868f;
-  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-recessed);
+  color: var(--text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 dialog.quick-switcher-dialog {
   padding: 0;
-  border: 1px solid #32415d;
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: #171e2d;
-  color: var(--sw-color-text, #f0f0f0);
+  background: var(--bg-surface);
+  color: var(--sw-color-text);
   width: min(540px, calc(100vw - 32px));
   max-height: min(74vh, 560px);
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72);
+  box-shadow: var(--shadow-popover);
   margin: 10vh auto auto;
 }
 
@@ -494,7 +494,7 @@ dialog.quick-switcher-dialog:modal {
 }
 
 dialog.quick-switcher-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--bg-scrim);
   backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -505,8 +505,8 @@ dialog.quick-switcher-dialog::backdrop {
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  border-bottom: 1px solid #28344c;
-  color: #8e8e96;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
 }
 
 .quick-switcher-search input {
@@ -514,12 +514,12 @@ dialog.quick-switcher-dialog::backdrop {
   background: transparent;
   border: none;
   outline: none;
-  color: #f0f0f0;
-  font-size: 14px;
+  color: var(--text-primary);
+  font-size: calc(14px * var(--ui-font-scale, 1));
 }
 
 .quick-switcher-search input::placeholder {
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 .quick-switcher-list {
@@ -542,17 +542,17 @@ dialog.quick-switcher-dialog::backdrop {
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: #dedee2;
+  color: var(--text-primary);
   text-align: left;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ui-font-scale, 1));
   cursor: pointer;
 }
 
 .quick-switcher-item:hover,
 .quick-switcher-item.is-selected {
-  background: #1f283b;
-  border-color: #32415d;
-  color: #ffffff;
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .quick-switcher-item-main {
@@ -563,15 +563,15 @@ dialog.quick-switcher-dialog::backdrop {
 
 .quick-switcher-item-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: #f0f0f0;
+  color: var(--text-primary);
   min-width: 62px;
 }
 
 .quick-switcher-item-asset {
-  font-size: 12px;
-  color: #7c7c86;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--text-muted);
 }
 
 .quick-switcher-foot {
@@ -579,8 +579,8 @@ dialog.quick-switcher-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   padding: 9px 14px;
-  border-top: 1px solid #1f283b;
-  background: #131824;
-  font-size: 12px;
-  color: #6e6e78;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-recessed);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--text-muted);
 }

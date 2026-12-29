@@ -124,7 +124,7 @@ export const AgreementReacceptModal: React.FC = () => {
           </label>
 
           {error && (
-            <p className="mt-3 text-xs text-red-400" role="alert">
+            <p className="mt-3 text-xs text-up" role="alert">
               {error}
             </p>
           )}

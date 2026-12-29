@@ -11,27 +11,27 @@ interface Props {
 
 const FactorActivityBar: React.FC<Props> = ({ factors, onFactorClick }) => {
   const content = factors.length === 0
-    ? <div className="text-center text-xs text-[#6b7280] py-2">暂无活跃因子数据</div>
+    ? <div className="text-center text-xs text-ink-3 py-2">暂无活跃因子数据</div>
     : factors.map((f, i) => (
-        <div key={f.id} className="flex items-center gap-2 cursor-pointer hover:bg-[#171e2d] rounded-md px-1 py-0.5 transition-colors -mx-1"
+        <div key={f.id} className="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-md px-1 py-0.5 transition-colors -mx-1"
           onClick={() => onFactorClick(f.id)}>
-          <span className="text-xs text-[#6b7280] w-4 text-right tabular-nums">{i + 1}</span>
-          <span className="text-[12px] text-[#e0e0e0] w-20 truncate" title={f.name}>{f.name}</span>
-          <div className="flex-1 h-1.5 rounded-full bg-[#1f283b] overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#f59e0b] to-[#d97706] transition-all duration-500"
+          <span className="text-xs text-ink-3 w-4 text-right tabular-nums">{i + 1}</span>
+          <span className="text-xs text-ink w-20 truncate" title={f.name}>{f.name}</span>
+          <div className="flex-1 h-1.5 rounded-full bg-elevated overflow-hidden">
+            <div className="h-full rounded-full bg-gradient-to-r from-warn to-warn transition-all duration-500"
               style={{ width: `${f.activity_score * 100}%` }}
             />
           </div>
-          <span className="text-xs font-mono text-[#8b949e] w-9 text-right tabular-nums">
+          <span className="text-xs font-mono text-ink-2 w-9 text-right tabular-nums">
             {f.activity_score.toFixed(2)}
           </span>
         </div>
       ))
 
   return (
-    <div className="rounded-xl bg-[#171e2d] border border-[#28344c] overflow-hidden">
-      <div className="px-3 py-2 border-b border-[#1f283b]">
-        <span className="text-xs font-medium text-[#6b7280] uppercase tracking-wide">
+    <div className="rounded-xl bg-surface border border-line overflow-hidden">
+      <div className="px-3 py-2 border-b border-line-subtle">
+        <span className="text-xs font-medium text-ink-3 uppercase tracking-wide">
           今日活跃因子
         </span>
       </div>

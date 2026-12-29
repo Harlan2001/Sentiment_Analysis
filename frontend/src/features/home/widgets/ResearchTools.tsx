@@ -13,7 +13,30 @@ const tools = [
   ['文件库', '/file-library', 'M3 5h7l2 2h9v12H3z M3 10h18'],
 ] as const
 
-export function ResearchTools() {
+export function ResearchTools({ compactBar = false }: { compactBar?: boolean }) {
+  if (compactBar) {
+    return (
+      <section className="home-widget-card summary-tools-bar-card" aria-label="研究工具">
+        <div className="summary-tools-bar-head">
+          <span className="summary-tools-bar-label">研究工具</span>
+          <Link className="overview-more summary-tools-bar-more" to="/workflow">
+            工作流<span aria-hidden="true"> →</span>
+          </Link>
+        </div>
+        <nav className="summary-tools-bar-nav" aria-label="研究工具">
+          {tools.map(([title, to, path]) => (
+            <Link key={to} to={to} className="summary-tool-chip">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={path} />
+              </svg>
+              <span>{title}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
+    )
+  }
+
   return (
     <Card title="研究工具" to="/workflow" action="工作流">
       <nav className="summary-tools" aria-label="研究工具">

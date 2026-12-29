@@ -2,13 +2,13 @@
 
 dialog.compliance-dialog {
   padding: 0;
-  border: 1px solid #32415d;
+  border: 1px solid var(--border-strong);
   border-radius: var(--sw-radius-lg, 12px);
-  background: #171e2d;
-  color: var(--sw-color-text, #f0f0f0);
+  background: var(--bg-surface);
+  color: var(--sw-color-text);
   width: min(640px, calc(100vw - 32px));
   max-height: min(82vh, 680px);
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72);
+  box-shadow: var(--shadow-popover);
   margin: auto;
 }
 
@@ -23,7 +23,7 @@ dialog.compliance-dialog:modal {
 }
 
 dialog.compliance-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--bg-scrim);
   backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -35,26 +35,26 @@ dialog.compliance-dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px 12px;
-  border-bottom: 1px solid var(--sw-color-border, #28344c);
+  border-bottom: 1px solid var(--sw-color-border);
 }
 
 .compliance-dialog-title {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: var(--sw-color-text, #f0f0f0);
+  color: var(--sw-color-text);
 }
 
 .compliance-dialog-meta {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--sw-color-text-tertiary, #757575);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
+  color: var(--sw-color-text-tertiary);
 }
 
 .compliance-dialog-close {
-  border: 1px solid var(--sw-color-border, #28344c);
-  background: var(--sw-color-surface-2, #1f283b);
-  color: var(--sw-color-text-secondary, #9ca3af);
+  border: 1px solid var(--sw-color-border);
+  background: var(--sw-color-surface-2);
+  color: var(--sw-color-text-secondary);
   border-radius: var(--sw-radius-sm, 6px);
   width: 28px;
   height: 28px;
@@ -62,30 +62,30 @@ dialog.compliance-dialog::backdrop {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 15px;
+  font-size: calc(15px * var(--ui-font-scale, 1));
   line-height: 1;
   transition: color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease;
 }
 
 .compliance-dialog-close:hover {
-  color: #ffffff;
-  border-color: var(--sw-color-border-strong, #32415d);
+  color: var(--text-primary);
+  border-color: var(--sw-color-border-strong);
 }
 
 .compliance-dialog-tabs {
   display: flex;
   gap: 4px;
   padding: 8px 20px;
-  border-bottom: 1px solid #1f283b;
-  background: #131824;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-recessed);
   flex-wrap: wrap;
 }
 
 .compliance-dialog-tab {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--sw-color-text-tertiary, #757575);
-  font-size: 12px;
+  color: var(--sw-color-text-tertiary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   padding: 5px 10px;
   border-radius: var(--sw-radius-sm, 6px);
@@ -94,14 +94,14 @@ dialog.compliance-dialog::backdrop {
 }
 
 .compliance-dialog-tab:hover {
-  color: var(--sw-color-text, #f0f0f0);
-  background: #1f283b;
+  color: var(--sw-color-text);
+  background: var(--bg-elevated);
 }
 
 .compliance-dialog-tab.is-active {
-  color: var(--sw-color-on-primary, #0f131c);
-  background: var(--sw-color-primary, #ffffff);
-  border-color: var(--sw-color-primary, #ffffff);
+  color: var(--sw-color-on-primary);
+  background: var(--sw-color-primary);
+  border-color: var(--sw-color-primary);
 }
 
 .compliance-dialog-body {
@@ -116,10 +116,10 @@ dialog.compliance-dialog::backdrop {
   margin: 0 0 14px;
   padding: 9px 12px;
   border-radius: var(--sw-radius-sm, 6px);
-  background: #131824;
-  border: 1px solid var(--sw-color-border, #28344c);
-  color: #b8b8be;
-  font-size: 12px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--sw-color-border);
+  color: var(--text-secondary);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -129,16 +129,16 @@ dialog.compliance-dialog::backdrop {
 
 .compliance-doc-section h3 {
   margin: 0 0 5px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
   font-weight: 600;
-  color: var(--sw-color-text, #f0f0f0);
+  color: var(--sw-color-text);
 }
 
 .compliance-doc-section p {
   margin: 0 0 7px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.7;
-  color: var(--sw-color-text-secondary, #9ca3af);
+  color: var(--sw-color-text-secondary);
 }
 
 .compliance-dialog-foot {
@@ -147,8 +147,8 @@ dialog.compliance-dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
-  border-top: 1px solid var(--sw-color-border, #28344c);
-  background: #131824;
+  border-top: 1px solid var(--sw-color-border);
+  background: var(--bg-recessed);
 }
 
 .compliance-dialog-actions {
@@ -163,23 +163,23 @@ dialog.compliance-dialog::backdrop {
   height: 32px;
   padding: 0 14px;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   font-weight: 500;
   cursor: pointer;
   transition: background-color var(--sw-duration-fast, 120ms) ease, border-color var(--sw-duration-fast, 120ms) ease, color var(--sw-duration-fast, 120ms) ease;
 }
 
 .compliance-btn-primary {
-  border: 1px solid #60a5fa;
-  background: #60a5fa;
-  color: #071326;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
   font-weight: 600;
 }
 
 .compliance-btn-primary:hover:not(:disabled) {
-  border-color: #93c5fd;
-  background: #93c5fd;
-  color: #071326;
+  border-color: var(--accent-link);
+  background: var(--accent-link);
+  color: var(--text-on-accent);
 }
 
 .compliance-btn-primary:disabled {
@@ -188,15 +188,15 @@ dialog.compliance-dialog::backdrop {
 }
 
 .compliance-btn-secondary {
-  border: 1px solid #32415d;
-  background: #1f283b;
-  color: #d4d4d8;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .compliance-btn-secondary:hover:not(:disabled) {
-  border-color: #43577a;
-  background: #28344c;
-  color: #ffffff;
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .compliance-btn-secondary:disabled {
@@ -209,9 +209,9 @@ dialog.compliance-dialog::backdrop {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.55;
-  color: #8e8e8e;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
@@ -230,18 +230,18 @@ dialog.compliance-dialog::backdrop {
   border: none;
   padding: 0;
   margin: 0 1px;
-  color: #d4d4d8;
+  color: var(--text-primary);
   font-size: inherit;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-color: rgba(212, 212, 216, 0.4);
+  text-decoration-color: var(--border-default);
   transition: color var(--sw-duration-fast, 120ms) ease;
 }
 
 .compliance-doc-link:hover {
-  color: #ffffff;
-  text-decoration-color: #ffffff;
+  color: var(--text-primary);
+  text-decoration-color: var(--text-primary);
 }
 
 /* Low-noise inline disclaimer matching ChatGPT/BondSense monochrome footer */
@@ -253,8 +253,8 @@ dialog.compliance-dialog::backdrop {
   flex-wrap: wrap;
   padding: 6px 4px 2px;
   margin-top: 6px;
-  color: #6b7280;
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
   line-height: 1.45;
   text-align: center;
 }
@@ -262,15 +262,15 @@ dialog.compliance-dialog::backdrop {
 .compliance-disclaimer.is-compact {
   padding: 4px 2px 0;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: calc(12.5px * var(--ui-font-scale, 1));
 }
 
 .compliance-disclaimer .compliance-doc-link {
-  color: #8e8e96;
+  color: var(--text-secondary);
 }
 
 .compliance-disclaimer .compliance-doc-link:hover {
-  color: #e5e5e5;
+  color: var(--text-primary);
 }
 
 .chat-composer-stack {

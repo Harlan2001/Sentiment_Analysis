@@ -117,11 +117,11 @@ export function getSidebar() {
     projects: Array<Project & { recent_conversations: Conversation[] }>
     recent_conversations: Conversation[]
     current_user?: { username?: string }
-  }>('/sapi/workbench/sidebar')
+  }>('/sapi/workbench/sidebar', { cache: 'no-store' })
 }
 
 export function getConversations(limit = 50) {
-  return request<ListData<Conversation>>(`/sapi/workbench/conversations?limit=${limit}`)
+  return request<ListData<Conversation>>(`/sapi/workbench/conversations?limit=${limit}`, { cache: 'no-store' })
 }
 
 export function getConversation(conversationId: string) {

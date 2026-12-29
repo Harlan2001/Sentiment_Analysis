@@ -1172,7 +1172,7 @@ function PortfolioRiskScenarioSubPane({ portfolio, asset }: { portfolio: Portfol
                       <tr key={`${item.risk_factor}-${item.risk_direction}-${idx}`}>
                         <td>
                           <b>{PORTFOLIO_SCOPE_LABELS[item.asset_scope] || item.asset_scope}</b>
-                          <small style={{ display: 'block', fontSize: 10 }}>{item.risk_factor}</small>
+                          <small style={{ display: 'block', fontSize: 12.5, opacity: 0.8 }}>{item.risk_factor}</small>
                         </td>
                         <td>{item.risk_type}</td>
                         <td>
@@ -1297,7 +1297,7 @@ function PortfolioRiskScenarioSubPane({ portfolio, asset }: { portfolio: Portfol
 type WatchlistAnalyticsView = 'overview' | 'news' | 'factor' | 'macro_signal'
 type NewsAICacheItem = { direction?: string; reason?: string }
 
-const WL_PALETTE = ['#65c9b2', '#7da6f6', '#e7b66f', '#f7768e', '#c792ea', '#7dcfff']
+const WL_PALETTE = ['var(--chart-2)', 'var(--chart-1)', 'var(--chart-3)', 'var(--sem-up)', 'var(--chart-4)', 'var(--chart-6)']
 const WL_DIR_MAP: Record<string, '利多' | '利空' | '中性'> = {
   positive: '利多',
   bullish: '利多',
@@ -1477,33 +1477,33 @@ export function TerminalWatchlistAnalyticsPane({
       tooltip: {
         trigger: 'item',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11 },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12 },
         formatter: '{b}：{c} 条',
       },
       grid: { left: 40, right: 20, top: 26, bottom: 28 },
       xAxis: {
         type: 'category',
         data: ['利多', '中性', '利空'],
-        axisLabel: { color: '#a0a2ae', fontSize: 11 },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-secondary)', fontSize: 12 },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
-        axisLabel: { color: '#6e707a', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1f283b', type: 'dashed' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)', type: 'dashed' } },
       },
       series: [
         {
           type: 'bar',
           barMaxWidth: 44,
-          label: { show: true, position: 'top', color: '#dcdee6', fontSize: 11 },
+          label: { show: true, position: 'top', color: 'var(--text-primary)', fontSize: 12 },
           data: [
-            { value: newsCounts.利多, itemStyle: { color: '#e06c75', borderRadius: [4, 4, 0, 0] } },
-            { value: newsCounts.中性, itemStyle: { color: '#787a86', borderRadius: [4, 4, 0, 0] } },
-            { value: newsCounts.利空, itemStyle: { color: '#65c9b2', borderRadius: [4, 4, 0, 0] } },
+            { value: newsCounts.利多, itemStyle: { color: 'var(--sem-up)', borderRadius: [4, 4, 0, 0] } },
+            { value: newsCounts.中性, itemStyle: { color: 'var(--text-muted)', borderRadius: [4, 4, 0, 0] } },
+            { value: newsCounts.利空, itemStyle: { color: 'var(--chart-2)', borderRadius: [4, 4, 0, 0] } },
           ],
         },
       ],
@@ -1563,9 +1563,9 @@ export function TerminalWatchlistAnalyticsPane({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        backgroundColor: '#171e2d',
-        borderColor: '#32415d',
-        textStyle: { color: '#ececef', fontSize: 11, fontFamily: 'ui-monospace, Consolas, monospace' },
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-strong)',
+        textStyle: { color: 'var(--text-primary)', fontSize: 12, fontFamily: 'ui-monospace, Consolas, monospace' },
       },
       legend: {
         top: 2,
@@ -1574,23 +1574,23 @@ export function TerminalWatchlistAnalyticsPane({
         type: 'scroll',
         itemWidth: 12,
         itemHeight: 4,
-        textStyle: { color: '#9a9ca8', fontSize: 10 },
+        textStyle: { color: 'var(--text-secondary)', fontSize: 12 },
       },
       grid: { left: 48, right: 16, top: 32, bottom: allDates.length > 18 ? 40 : 24 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: allDates,
-        axisLabel: { color: '#6e707a', fontSize: 10, hideOverlap: true },
-        axisLine: { lineStyle: { color: '#28344c' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12, hideOverlap: true },
+        axisLine: { lineStyle: { color: 'var(--border-default)' } },
       },
       yAxis: {
         type: 'value',
         scale: true,
         name: view === 'macro_signal' ? '首期=100' : '关联新闻数',
-        nameTextStyle: { color: '#6e707a', fontSize: 10 },
-        axisLabel: { color: '#6e707a', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#1f283b', type: 'dashed' } },
+        nameTextStyle: { color: 'var(--text-muted)', fontSize: 12 },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 12 },
+        splitLine: { lineStyle: { color: 'var(--border-subtle)', type: 'dashed' } },
       },
       dataZoom:
         allDates.length > 18
@@ -1601,8 +1601,8 @@ export function TerminalWatchlistAnalyticsPane({
                 height: 12,
                 bottom: 4,
                 borderColor: 'transparent',
-                backgroundColor: '#1f283b',
-                fillerColor: 'rgba(101, 201, 178, 0.2)',
+                backgroundColor: 'var(--bg-elevated)',
+                fillerColor: 'var(--sem-down)/20',
                 showDetail: false,
               },
             ]

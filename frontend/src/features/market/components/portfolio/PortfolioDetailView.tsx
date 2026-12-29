@@ -193,7 +193,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
       <PortfolioLayout
         main={
           <>
-            <Link to="/portfolio" className="inline-block pt-2 text-xs text-gray-400 hover:text-white">← 返回组合列表</Link>
+            <Link to="/portfolio" className="inline-block pt-2 text-xs text-ink-2 hover:text-ink">← 返回组合列表</Link>
             <EmptyState
               title={notFound ? '组合不存在或无权访问' : '组合加载失败'}
               detail={notFound ? '该组合可能已删除，或不属于当前账号。' : errorMessage(detailQuery.error, '请检查网络连接后重试。')}
@@ -203,7 +203,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
             />
           </>
         }
-        aside={<section className={`${panelClass} p-4 text-xs leading-5 text-gray-500`}>组合数据按账号隔离。列表页可新建组合或打开其他研究组合。</section>}
+        aside={<section className={`${panelClass} p-4 text-xs leading-5 text-ink-3`}>组合数据按账号隔离。列表页可新建组合或打开其他研究组合。</section>}
       />
     )
   }
@@ -216,25 +216,25 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
   const main = (
     <>
       <header className="space-y-3 pt-2">
-        <Link to="/portfolio" className="inline-block text-xs text-gray-500 hover:text-white">← 返回组合列表</Link>
+        <Link to="/portfolio" className="inline-block text-xs text-ink-3 hover:text-ink">← 返回组合列表</Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="break-all text-lg font-bold text-white">{data.name}</h1>
+              <h1 className="break-all text-lg font-bold text-ink">{data.name}</h1>
               <StatusBadge status={data.status} />
               <PortfolioModeBadge mode={data.portfolio_mode} />
-              <span className="rounded border border-[#32415d] bg-[#171e2d] px-1.5 py-0.5 text-xs text-gray-500">版本 {data.version}</span>
+              <span className="rounded border border-line-strong bg-surface px-1.5 py-0.5 text-xs text-ink-3">版本 {data.version}</span>
             </div>
-            <p className="mt-1 text-xs leading-5 text-gray-500">
+            <p className="mt-1 text-xs leading-5 text-ink-3">
               指标日期 {data.as_of_date} · {data.portfolio_mode === 'simulated_position' ? '假设规模' : '配置金额'} {formatAmount(data.size_amount)}（估算） · 基准币种 {data.base_currency || 'CNY'} · 目标久期 {formatYears(data.target_duration)}
             </p>
-            {data.description && <p className="mt-2 max-w-2xl text-xs leading-5 text-gray-400">{data.description}</p>}
+            {data.description && <p className="mt-2 max-w-2xl text-xs leading-5 text-ink-2">{data.description}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {!archived && <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => { setNotice(''); setSettingsOpen(true) }}>编辑组合设置</button>}
             {!archived && data.portfolio_mode !== 'simulated_position' && <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => { setNotice(''); setImportOpen(true) }}>导入 CSV</button>}
             {data.portfolio_mode !== 'simulated_position' && <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={() => void handleExport()}>{exporting ? '导出中…' : '导出 CSV'}</button>}
-            <button type="button" className={archived ? primaryButtonClass : 'rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/10 disabled:opacity-40'} disabled={busy} onClick={() => { setNotice(''); archiveMutation.mutate(archived ? 'restore' : 'archive') }}>
+            <button type="button" className={archived ? primaryButtonClass : 'rounded-lg border border-warn/30 px-3 py-2 text-xs text-warn hover:bg-warn/10 disabled:opacity-40'} disabled={busy} onClick={() => { setNotice(''); archiveMutation.mutate(archived ? 'restore' : 'archive') }}>
               {archiveMutation.isPending ? '处理中…' : archived ? '恢复组合' : '归档组合'}
             </button>
           </div>
@@ -257,7 +257,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
         contract={researchContract}
         readOnly={archived}
         onChanged={updateResearchContract}
-      /> : <section className={`${panelClass} p-6 text-center text-xs text-gray-500`}>正在加载模拟持仓契约…</section> : <HoldingsTable
+      /> : <section className={`${panelClass} p-6 text-center text-xs text-ink-3`}>正在加载模拟持仓契约…</section> : <HoldingsTable
         portfolio={data}
         readOnly={archived}
         busy={busy}
@@ -271,7 +271,7 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
 
       <PortfolioResearchAnalysis portfolio={data} contract={researchContract} />
 
-      {data.portfolio_mode !== 'simulated_position' && <p className="text-xs leading-5 text-gray-600">
+      {data.portfolio_mode !== 'simulated_position' && <p className="text-xs leading-5 text-ink-3">
         权重以配置金额为基数，持仓合计无需等于 100%；未投资部分自动形成现金。久期与收益率仅对有值持仓加权，覆盖率不足时不会将缺失值按 0 处理。
       </p>}
 
@@ -294,5 +294,5 @@ export function PortfolioDetailView({ portfolioId }: { portfolioId: PortfolioId 
     </>
   )
 
-  return <PortfolioLayout main={main} aside={data.portfolio_mode === 'simulated_position' ? <section className={`${panelClass} p-4 text-xs leading-5 text-gray-500`}>模拟持仓仅用于研究。风险值按资产、风险因子和原始币种分别展示；参数不足时保持不可计算，不补零。</section> : <PortfolioInsights portfolio={data} />} />
+  return <PortfolioLayout main={main} aside={data.portfolio_mode === 'simulated_position' ? <section className={`${panelClass} p-4 text-xs leading-5 text-ink-3`}>模拟持仓仅用于研究。风险值按资产、风险因子和原始币种分别展示；参数不足时保持不可计算，不补零。</section> : <PortfolioInsights portfolio={data} />} />
 }
