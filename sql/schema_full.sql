@@ -1,6 +1,6 @@
 -- 测试库权威结构快照（以大前台生产 DDL 为基线）
 -- 来源: release/bigfrontend.env，MySQL 8.0.13，导出时间 2026-12-09 12:24:12
--- 统一排序规则: utf8mb4_unicode_ci（兼容 MySQL 5.7/8.0）
+-- 统一排序规则: utf8mb4_unicode_ci
 -- 警告: 含 DROP TABLE，禁止导入任何生产库；仅供结构审阅或重建测试库。
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;

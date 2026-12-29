@@ -10,7 +10,7 @@
   比对，不参与 `migrate_test_db.py` 的测试库重建；该目录已加入 `.gitignore`，
   避免把每次导出的 AUTO_INCREMENT 等噪声提交到仓库。
 - `041_user_agreement_columns.sql` —— 为 `users` 表增量补充轻量化合规协议字段
-  `agreement_version` 与 `agreement_accepted_at`（MySQL 5.7/8.0 幂等兼容），同步更新
+  `agreement_version` 与 `agreement_accepted_at`（MySQL 8.0 幂等兼容），同步更新
   至 `schema_full.sql`。未迁移环境后端自动降级兼容，不会阻断登录。
 
 系统技能等业务数据由目标环境自行维护，不包含在结构快照中，也不再随本目录提供种子脚本。
@@ -66,8 +66,7 @@ git add sql/schema_full.sql && git commit -m "schema: 同步生产表结构"
 ## 2026-12-09 审计差异的处理口径
 
 - **索引升降序**：`workbench_research_cards` 的 DESC/ASC 元数据差异不做物理重建。
-  MySQL 5.7 会忽略 DESC，反向扫描普通复合索引即可满足当前排序；比较器在任一库为
-  5.7 时忽略 A/D 方向，但两个 MySQL 8 环境之间仍会报告真实方向差异。
+  比较器会报告 MySQL 8.0 环境之间的索引方向差异。
 - **物理列顺序**：`workbench_skill_attachments` 的顺序差异来自历史 `011` 的不同
   执行方式，业务 SQL 均使用显式列名。比较器不再报告公共列顺序，避免为字面一致
   重建生产表。

@@ -148,28 +148,6 @@ def test_common_column_reorder_is_ignored():
     assert not [change for change in result.changes if change.category == "列顺序"]
 
 
-def test_index_direction_is_ignored_across_mysql57_and8():
-    descending = {
-        "non_unique": True,
-        "index_type": "BTREE",
-        "comment": "",
-        "visible": True,
-        "columns": [
-            {"name": "owner_username", "sub_part": None, "collation": "A", "expression": None},
-            {"name": "created_at", "sub_part": None, "collation": "D", "expression": None},
-        ],
-    }
-    ascending = copy.deepcopy(descending)
-    ascending["columns"][1]["collation"] = "A"
-    a = make_snapshot("大前台", {"cards": make_table(indexes={"idx": descending})})
-    b = make_snapshot("SaaS", {"cards": make_table(indexes={"idx": ascending})})
-    b.version = "5.7.44"
-
-    result = schema_export.compare_snapshots(a, b)
-
-    assert not result.has_differences
-
-
 def test_index_direction_still_compared_between_mysql8_environments():
     descending = {
         "non_unique": True,

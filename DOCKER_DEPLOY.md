@@ -41,7 +41,7 @@
 - Docker Compose v2+
 - 至少 8GB 内存，推荐 16GB
 - 至少 20GB 可用磁盘空间
-- 外部 MySQL 5.7+ 数据库
+- 外部 MySQL 8.0 数据库
 
 ## 4. 环境变量
 

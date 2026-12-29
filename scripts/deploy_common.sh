@@ -18,7 +18,7 @@ cd "$PROJECT_DIR"
 declare -A HOST SERVER_USER SERVER_PATH IS_SAAS ENV_FILE
 
 HOST[bigfrontend]="10.253.50.112"
-SERVER_USER[bigfrontend]="admin"
+SERVER_USER[bigfrontend]="root"
 SERVER_PATH[bigfrontend]="/opt/sentiment"
 IS_SAAS[bigfrontend]="false"
 

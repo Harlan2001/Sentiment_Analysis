@@ -86,14 +86,12 @@ def _server_version(conn) -> str:
     return str(row[0]) if row else ""
 
 
-def _database_collation(_version: str) -> str:
-    """两套生产环境统一使用 5.7/8.0 都支持的 utf8mb4_unicode_ci。"""
-    return "utf8mb4_unicode_ci"
+DATABASE_COLLATION = "utf8mb4_unicode_ci"
 
 
-def _normalize_schema_for_server(sql_text: str, _version: str) -> str:
-    """兼容旧快照：即使在 MySQL 8 上也不再引入 0900 排序规则。"""
-    return sql_text.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
+def _normalize_schema(sql_text: str) -> str:
+    """统一旧快照与生产库的排序规则。"""
+    return sql_text.replace("utf8mb4_0900_ai_ci", DATABASE_COLLATION)
 
 
 def _apply_schema_file(conn, db_name: str) -> int:
@@ -105,10 +103,7 @@ def _apply_schema_file(conn, db_name: str) -> int:
             "--env-file release/bigfrontend.env --output sql/schema_full.sql"
         )
     conn.select_db(db_name)
-    version = _server_version(conn)
-    sql_text = _normalize_schema_for_server(
-        SCHEMA_SQL.read_text(encoding="utf-8"), version
-    )
+    sql_text = _normalize_schema(SCHEMA_SQL.read_text(encoding="utf-8"))
     with conn.cursor() as cur:
         cur.execute(sql_text)
     with conn.cursor() as cur:
@@ -138,7 +133,7 @@ def main() -> None:
                 return
             print("[migrate] 未带 --if-needed, 继续重建。")
 
-        collation = _database_collation(version)
+        collation = DATABASE_COLLATION
         conn.query(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
         conn.query(
             f"CREATE DATABASE `{TEST_DB}` "

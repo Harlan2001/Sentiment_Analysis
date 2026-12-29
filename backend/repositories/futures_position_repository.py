@@ -162,8 +162,7 @@ class FuturesPositionRepository(BaseRepository):
                     )
                     rows = cursor.fetchall()
                 else:
-                    # 项目需兼容 MySQL 5.7，不能使用 ROW_NUMBER()。先取最近
-                    # limit 个交易日，再在 Python 中选择每日主力合约。
+                    # 先取最近 limit 个交易日，再在 Python 中选择每日主力合约。
                     cursor.execute(
                         """SELECT trade_date
                              FROM futures_position
@@ -225,7 +224,7 @@ class FuturesPositionRepository(BaseRepository):
                 )
                 rows = cursor.fetchall()
 
-        # MySQL 5.7 不支持 ROW_NUMBER()，主力合约在 Python 中按同一规则选取。
+        # 主力合约在 Python 中按同一规则选取。
         by_variety: dict[str, dict[str, Any]] = {}
         for row in rows:
             variety = row["variety"]

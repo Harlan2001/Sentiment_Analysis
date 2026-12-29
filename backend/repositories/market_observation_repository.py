@@ -21,7 +21,7 @@ class MarketObservationRepository(BaseRepository):
         result: dict[str, list[dict[str, Any]]] = {term: [] for term in terms}
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                # 项目需兼容 MySQL 5.7，不能使用窗口函数；按期限分别取最近 N 条。
+                # 按期限分别取最近 N 条。
                 for term in terms:
                     cursor.execute(
                         """SELECT date, value

@@ -41,7 +41,6 @@ SaaS 需要跳板机时，默认从被 .gitignore 忽略的 release/schema_expor
     - 比较基础表的表选项、列定义、索引、外键、CHECK、分区。
     - 忽略 AUTO_INCREMENT 当前值、整数显示宽度（tinyint(1) 除外）、
       MySQL 8 的 DEFAULT_GENERATED 标记，以及仅由加列历史造成的物理列顺序差异。
-    - 跨 MySQL 5.7 比较时忽略索引 A/D 方向元数据：5.7 会忽略 DESC。
     - 不忽略字符集/排序规则、默认值、注释、生成表达式等实质定义。
     - 不比较视图、触发器、存储过程、事件、账号权限和表内数据。
 """
@@ -200,7 +199,7 @@ def _normalize_column_type(value: Any) -> str:
 
 
 def _normalize_extra(value: Any) -> str:
-    # MySQL 8 会为表达式默认值附加 DEFAULT_GENERATED；5.7 没有该标记。
+    # MySQL 8 会为表达式默认值附加 DEFAULT_GENERATED。
     parts = str(value or "").lower().split()
     return " ".join(part for part in parts if part != "default_generated")
 
@@ -799,26 +798,8 @@ def _compare_fields(
             )
 
 
-def _index_for_comparison(
-    index: dict[str, Any], *, ignore_direction: bool
-) -> dict[str, Any]:
-    """跨 5.7/8.0 比较时去除索引方向噪音，不修改采集到的原始快照。"""
-    if not ignore_direction:
-        return index
-    comparable = dict(index)
-    comparable["columns"] = [
-        {**column, "collation": "A"}
-        if column.get("collation") in {"A", "D"}
-        else dict(column)
-        for column in index.get("columns", [])
-    ]
-    return comparable
-
-
 def compare_snapshots(a: SchemaSnapshot, b: SchemaSnapshot) -> CompareResult:
     tables_a, tables_b = a.tables, b.tables
-    # MySQL 5.7 解析 DESC 但忽略它，STATISTICS.COLLATION 始终为 A。
-    ignore_index_direction = a.version.startswith("5.7") or b.version.startswith("5.7")
     only_a = sorted(set(tables_a) - set(tables_b))
     only_b = sorted(set(tables_b) - set(tables_a))
     changes: list[Difference] = []
@@ -867,12 +848,8 @@ def compare_snapshots(a: SchemaSnapshot, b: SchemaSnapshot) -> CompareResult:
                 table_name,
                 "索引",
                 name,
-                _index_for_comparison(
-                    indexes_a[name], ignore_direction=ignore_index_direction
-                ),
-                _index_for_comparison(
-                    indexes_b[name], ignore_direction=ignore_index_direction
-                ),
+                indexes_a[name],
+                indexes_b[name],
                 _INDEX_FIELDS,
             )
 
@@ -1002,8 +979,7 @@ def render_multi_report(
             "- 比较表选项、列定义、索引、外键、CHECK 和分区。",
             "- 忽略 AUTO_INCREMENT 当前值、整数显示宽度（保留 tinyint(1)）、"
             "MySQL 8 的 DEFAULT_GENERATED 标记，以及外键 NO ACTION/RESTRICT 的等价写法。",
-            "- 不比较物理列顺序（历史加列路径可能不同，不影响显式列名 SQL）；"
-            "跨 MySQL 5.7 比较时忽略索引 A/D 方向元数据（5.7 会忽略 DESC）。",
+            "- 不比较物理列顺序（历史加列路径可能不同，不影响显式列名 SQL）。",
             "- 不忽略排序规则、字符集、默认值、注释、生成表达式等实质定义。",
             "- 不比较视图、触发器、存储过程、事件、账号权限和表内数据。"
             f"完整原始 DDL 见同目录 {len(snapshots)} 份 schema SQL。",
