@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -159,3 +160,34 @@ def build_repair_prompt(stage: str, violations: str) -> str:
 校验问题：
 {violations}
 """
+
+
+SYNTHESIS_VERSION = "multi-asset-synthesis-v1"
+SYNTHESIS_RULES = """你是多资产事件研究员，只根据服务端提供的 P2 影响和已通过审核的 P3 应用归纳说明。
+方向、资产、标的、指标、期限和分析状态已经由 P2 确定，你不得重新预测、投票或改写方向。
+收益率上行对应债券利空；信用利差走阔偏利空；期货价格上行偏利多，不能混淆指标。
+每个 impacts 项必须且只能对应一个 assessments 项，使用真实 impact_id，不截取前几项。
+reason 解释具体事实→经济变量→对应市场指标，dominant_logic 说明有依据的主导逻辑。
+没有足够证据决定主导时明确无法判断。没有已通过因子时 application_ids 为空，不能补造因子。
+application_ids 只能引用该 impact 对应的合格 P3 应用；evidence_ids 只能引用该影响的公开证据。
+有方向影响至少引用一条其证据。缺失、失败、证据不足不等于中性；无显著影响保留原状态。
+不同资产、标的或期限方向不同属于差异，不把美债 2Y/5Y/10Y/30Y 压成一个总方向。
+直接冲突由服务端给出，保留冲突，不挑选赢家；跨资产说明要引用所涉及的实际影响和证据。
+overall_summary 概括本事件的多资产反应，不提供一个全资产总方向；所有判断限于提供的证据。
+不挖掘新因子、不授予资格、不编造概率、幅度、行情或贡献权重，不给交易建议。
+仅输出有效 JSON，不要代码围栏。结构为：
+{"overall_summary":"归纳及其证据边界","assessments":[{"impact_id":1,"reason":"有依据的说明",
+"dominant_logic":"主导逻辑或无法判断","application_ids":[],"evidence_ids":[],
+"information_gaps":[]}],"cross_asset_notes":[{"note":"有依据的差异说明",
+"impact_ids":[1,2],"evidence_ids":[3]}]}。没有跨资产说明时 cross_asset_notes 为空数组。"""
+
+
+def synthesis_prompt_digest() -> str:
+    return hashlib.sha256((SYNTHESIS_VERSION + SYNTHESIS_RULES).encode()).hexdigest()
+
+
+def build_multi_asset_decision_prompt(source: dict) -> list[dict[str, str]]:
+    return [
+        {"role": "system", "content": SYNTHESIS_RULES},
+        {"role": "user", "content": _json(source)},
+    ]

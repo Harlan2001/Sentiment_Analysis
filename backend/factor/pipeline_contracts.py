@@ -16,9 +16,9 @@ from backend.factor.research_factor import (
     validate_namespace,
 )
 
-PIPELINE_VERSION = "p3-factor-pipeline-v1"
-EXTRACT_VERSION = "factor-extract-v2"
-REVIEW_VERSION = "factor-review-v2"
+PIPELINE_VERSION = "p3-factor-pipeline-v2"
+EXTRACT_VERSION = "factor-extract-v3"
+REVIEW_VERSION = "factor-review-v3"
 
 
 class StrictModel(BaseModel):
@@ -32,15 +32,15 @@ class ProposedApplication(StrictModel):
     target_metric: str = Field(min_length=1, max_length=64)
     horizon: str = Field(min_length=1, max_length=32)
     target_direction: Literal["up", "down"]
-    evidence_ids: list[int] = Field(min_length=1, max_length=8)
+    evidence_ids: list[int] = Field(min_length=1)
 
 
 class ProposedFactor(StrictModel):
-    key: str = Field(pattern=r"^F[1-2]$")
+    key: str = Field(pattern=r"^F[1-9][0-9]*$")
     raw_factor_label: str = Field(min_length=2, max_length=100)
     namespace: str = Field(min_length=1, max_length=64)
     category: str = Field(min_length=1, max_length=64)
-    applications: list[ProposedApplication] = Field(min_length=1, max_length=4)
+    applications: list[ProposedApplication] = Field(min_length=1)
 
     @field_validator("namespace")
     @classmethod
@@ -50,7 +50,7 @@ class ProposedFactor(StrictModel):
 
 
 class Extraction(StrictModel):
-    factors: list[ProposedFactor] = Field(max_length=2)
+    factors: list[ProposedFactor]
 
     @model_validator(mode="after")
     def unique_keys(self):
@@ -64,11 +64,11 @@ class ReviewedApplication(StrictModel):
     impact_id: int = Field(gt=0)
     outcome: Literal["approved", "rejected", "needs_evidence"]
     reason: str = Field(min_length=1, max_length=500)
-    evidence_ids: list[int] = Field(max_length=8)
+    evidence_ids: list[int]
 
 
 class Review(StrictModel):
-    reviews: list[ReviewedApplication] = Field(max_length=8)
+    reviews: list[ReviewedApplication]
 
 
 def snapshot_hash(context: dict) -> str:

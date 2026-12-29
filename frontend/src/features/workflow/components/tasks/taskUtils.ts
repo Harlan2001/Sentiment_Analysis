@@ -1,6 +1,9 @@
 import type { WorkflowTask, WorkflowTaskStatus, WorkflowTaskType } from '@/api/tasks'
 
 export const TASK_TYPE_OPTIONS: Array<{ value: WorkflowTaskType; label: string }> = [
+  { value: 'event_synthesis', label: '多资产综合研判' },
+  { value: 'event_analysis', label: '四资产影响' },
+  { value: 'factor_analysis', label: '多资产因子' },
   { value: 'research_report', label: '研报解析' },
   { value: 'report_generation', label: '综合研报' },
   { value: 'daily_news', label: '每日新闻' },

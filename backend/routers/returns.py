@@ -12,6 +12,7 @@ from backend.common.api_response import ok
 from backend.common.database import build_in_placeholders, get_db_connection
 from backend.common.db_analysis import AnalysisQueries
 from backend.config.config import ANALYSIS_MODEL_PRIORITY, API_PREFIX, mask_news_source
+from backend.event_analysis.policy import NEWS_START
 from backend.recommend.importance import normalize_direction, parse_score_signals
 from backend.repositories.news_importance_repository import NewsImportanceRepository
 from backend.returns.rules import (
@@ -65,6 +66,7 @@ def returns_calendar(
         calendar_days.append(current)
         current += timedelta(days=1)
     end_exclusive = end_dt + timedelta(days=1)
+    historical_end = min(end_exclusive, NEWS_START.date())
 
     with get_db_connection() as conn:
         cur = conn.cursor()
@@ -76,7 +78,7 @@ def returns_calendar(
                {_BEST_ANALYSIS_JOIN}
                WHERE n.pub_time >= %s AND n.pub_time < %s
                GROUP BY DATE(n.pub_time), a.direction""",
-            (start_dt, end_exclusive),
+            (start_dt, historical_end),
         )
         day_dir: Dict[str, Dict[str, int]] = defaultdict(
             lambda: {"利多": 0, "利空": 0, "中性": 0}
@@ -120,7 +122,7 @@ def returns_calendar(
                WHERE n.pub_time >= %s AND n.pub_time < %s
                GROUP BY DATE(n.pub_time), f.id, f.name, f.category
                ORDER BY d, cnt DESC, f.id""",
-            (start_dt, end_exclusive),
+            (start_dt, historical_end),
         )
         day_factors: Dict[str, List[Dict]] = defaultdict(list)
         for day, factor_id, name, category, count in cur.fetchall():
@@ -141,7 +143,7 @@ def returns_calendar(
                WHERE n.pub_time >= %s AND n.pub_time < %s
                  AND a.direction IS NOT NULL
                ORDER BY n.pub_time DESC, n.id DESC""",
-            (start_dt, end_exclusive),
+            (start_dt, historical_end),
         )
         news_rows = cur.fetchall()
 
@@ -226,6 +228,44 @@ def returns_calendar(
             ),
         })
 
+    unknown_by_day = defaultdict(int)
+    if end_dt >= NEWS_START.date():
+        from backend.recommend.importance import asset_direction
+        from backend.repositories.news_research_repository import NewsResearchRepository
+
+        reader = NewsResearchRepository.from_environment()
+        factor_counts = {}
+        for ids in reader.candidate_ids(start=max(start_dt, NEWS_START.date()).isoformat(),
+                                       end=datetime.combine(end_exclusive, datetime.min.time()) - timedelta(microseconds=1)):
+            current = reader.project_news_many(ids, asset_scope="cgb")
+            for n in current.values():
+                day_string = _date_string(n["pub_time"])
+                label = {"positive": "利多", "negative": "利空", "neutral": "中性"}.get(n["direction"])
+                if label:
+                    day_dir[day_string][label] += 1
+                else:
+                    unknown_by_day[day_string] += 1
+                benchmark = yields_by_date.get(day_string, {}).get("10Y", {})
+                target = [i for i in n["asset_impacts"] if i["asset_scope"] == "cgb"
+                          and i["instrument_id"] == "10Y" and i["target_metric"] == "yield"]
+                matched_direction, _ = asset_direction(target)
+                news_by_date[day_string].append({
+                    **n, "pub_time": str(n["pub_time"]).replace("T", " "),
+                    "source": n["source_name"], "direction": label,
+                    "factors": [{"id": f["factor_id"], "name": f["name"], "factor_ref": f["factor_ref"],
+                                 "origin": "research"} for f in {f["factor_ref"]: f for f in n["research_factors"]}.values()],
+                    "market_alignment": classify_market_alignment(benchmark.get("diff_bp"), matched_direction),
+                })
+                for f in {f["factor_ref"]: f for f in n["research_factors"]}.values():
+                    key = (day_string, f["factor_ref"])
+                    row = factor_counts.setdefault(key, {"id": f["factor_id"], "factor_ref": f["factor_ref"],
+                        "origin": "research", "name": f["name"], "category": f["category"], "news_count": 0})
+                    row["news_count"] += 1
+        for (day_string, _), row in factor_counts.items():
+            day_factors[day_string].append(row)
+        for key in {d for d, _ in factor_counts}:
+            day_factors[key] = sorted(day_factors[key], key=lambda f: (-f["news_count"], str(f["id"])))[:5]
+
     days = []
     for day in calendar_days:
         day_string = day.isoformat()
@@ -237,6 +277,7 @@ def returns_calendar(
             "bearish_count": counts["利空"],
             "neutral_count": counts["中性"],
             "active_factors": day_factors.get(day_string, []),
+            **({"unavailable_count": unknown_by_day[day_string]} if day >= NEWS_START.date() else {}),
         })
 
     return ok({

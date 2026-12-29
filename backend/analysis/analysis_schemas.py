@@ -218,3 +218,32 @@ STAGE_SCHEMAS = {
     "factor_linking": FactorLinking,
     "decision": Decision,
 }
+
+
+class SynthesisExplanation(BaseModel):
+    """The model explains a saved impact; financial identity and direction are server-owned."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    impact_id: int = Field(gt=0)
+    reason: str = Field(min_length=1, max_length=6000)
+    dominant_logic: str = Field(min_length=1, max_length=3000)
+    application_ids: list[int]
+    evidence_ids: list[int]
+    information_gaps: list[str]
+
+
+class SynthesisNote(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    note: str = Field(min_length=1, max_length=3000)
+    impact_ids: list[int] = Field(min_length=2)
+    evidence_ids: list[int] = Field(min_length=1)
+
+
+class MultiAssetDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    overall_summary: str = Field(min_length=1, max_length=6000)
+    assessments: list[SynthesisExplanation]
+    cross_asset_notes: list[SynthesisNote]

@@ -2104,6 +2104,7 @@ export function MarketAssetResearchView({
                     onDateChange={onChangeCalendarDate}
                     onOpenNews={onOpenNews}
                     onOpenFactor={onOpenFactor}
+                    onOpenResearchFactor={onOpenResearchFactor}
                   />
                 )}
 
@@ -2449,6 +2450,7 @@ export function MarketAssetResearchView({
                   asset={asset}
                   onOpenNews={onOpenNews}
                   onOpenFactor={onOpenFactor}
+                  onOpenResearchFactor={onOpenResearchFactor}
                   onOpenPolicy={(id) => setDocDrawer({ type: 'policy', id })}
                   onOpenSummary={(id) => setDocDrawer({ type: 'summary', id })}
                   onAskAi={(prompt) => {

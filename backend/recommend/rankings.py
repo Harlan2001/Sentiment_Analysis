@@ -16,7 +16,6 @@ from typing import Any, Optional
 
 from backend.config.config import NEWS_SOURCE_LABELS
 from backend.recommend.importance import normalize_direction
-from backend.repositories.news_importance_repository import NewsImportanceRepository
 
 _TOP_NEWS_LIMIT = 10
 _DIRECTION_BOARD_LIMIT = 5
@@ -59,31 +58,47 @@ def _shape_factor_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_rankings(
-    days: int,
-    repository: Optional[NewsImportanceRepository] = None,
-) -> dict[str, Any]:
-    """聚合四榜。repository 可注入便于单测；默认走环境连接池。"""
-    repo = repository or NewsImportanceRepository.from_environment()
+def build_rankings(days, repository=None, *, asset_scope=None, instrument_id=None, horizon=None):
+    """Four boards share one current window; no final-payload cache hides invalidated research."""
+    from backend.config.config import MULTI_ASSET_SCORE_VERSION
+    from backend.event_analysis.contracts import ASSET_SCOPES
+    from backend.repositories.news_research_repository import NewsResearchRepository
 
-    top_news = [_shape_news_row(row) for row in repo.top_news(days, limit=_TOP_NEWS_LIMIT)]
-    hot_factors = [_shape_factor_row(row) for row in repo.hot_factors(days, limit=_HOT_FACTOR_LIMIT)]
-    positive_board = [
-        _shape_news_row(row)
-        for row in repo.top_news(days, limit=_DIRECTION_BOARD_LIMIT, direction="positive")
-    ]
-    negative_board = [
-        _shape_news_row(row)
-        for row in repo.top_news(days, limit=_DIRECTION_BOARD_LIMIT, direction="negative")
-    ]
+    reader = repository or NewsResearchRepository.from_environment()
+    all_items = reader.news_window(days=days, asset_scope=asset_scope, instrument_id=instrument_id, horizon=horizon)
+    items = [n for n in all_items if asset_scope is None or asset_scope in n["related_assets"]]
+    scored = sorted((n for n in items if n["final_score"] is not None),
+                    key=lambda n: (n["final_score"], str(n["pub_time"]), n["id"]), reverse=True)
 
+    def shape(n, scope=None):
+        direction = n["asset_directions"][scope]["direction"] if scope else None
+        return {**_shape_news_row({**n, "best_direction": direction}),
+                "score_version": n["score_version"], "score_status": n["score_status"],
+                "direction_asset_scope": scope, "asset_directions": n["asset_directions"]}
+
+    scopes = [asset_scope] if asset_scope else ASSET_SCOPES
+    boards = {scope: {side: [shape(n, scope) for n in scored
+                             if n["asset_directions"][scope]["direction"] == side][:_DIRECTION_BOARD_LIMIT]
+                      for side in ("positive", "negative")} for scope in scopes}
+    hot, categories = {}, {}
+    for n in items:
+        factors = {f["factor_ref"]: f for f in n["research_factors"]
+                   if asset_scope is None or f["asset_scope"] == asset_scope}
+        for ref, f in factors.items():
+            row = hot.setdefault(ref, {"id": f["factor_id"], "factor_ref": ref, "origin": "research",
+                                       "name": f["name"], "category": f["category"], "news_count": 0,
+                                       "hit_rate": None})
+            row["news_count"] += 1
+        for category in {f["category"] for f in factors.values()}:
+            categories[category] = categories.get(category, 0) + 1
+    total = sum(categories.values())
+    selected = asset_scope or "cgb"
     return {
-        "days": int(days),
-        "top_news": top_news,
-        "hot_factors": hot_factors,
-        "direction_board": {
-            "positive": positive_board,
-            "negative": negative_board,
-        },
-        "category_distribution": repo.category_distribution(days),
+        "days": int(days), "score_version": MULTI_ASSET_SCORE_VERSION,
+        "top_news": [shape(n, asset_scope) for n in scored[:_TOP_NEWS_LIMIT]],
+        "hot_factors": sorted(hot.values(), key=lambda f: (-f["news_count"], f["factor_ref"]))[:_HOT_FACTOR_LIMIT],
+        "direction_boards": boards, "direction_board_asset_scope": selected,
+        "direction_board": boards[selected],
+        "category_distribution": [{"category": c, "news_count": count, "share": round(count / total, 4)}
+                                  for c, count in sorted(categories.items(), key=lambda pair: (-pair[1], pair[0]))],
     }

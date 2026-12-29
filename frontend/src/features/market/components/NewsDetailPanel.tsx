@@ -16,6 +16,11 @@ import { WatchlistAction } from './WatchlistAction'
 import NewsAssetImpactSummary from './NewsAssetImpactSummary'
 import EventImpactDetail from './EventImpactDetail'
 import NewsAnalysisProcessPanel from './NewsAnalysisProcess'
+import NewsResearchFactors from './NewsResearchFactors'
+import NewsSynthesisPanel, { synthesisNeedsPolling, usesMultiAssetPipeline } from './NewsSynthesisPanel'
+import ImportanceBadge from './ImportanceBadge'
+import ResearchFactorDetailPanel from './ResearchFactorDetailPanel'
+import { buildResearchUrl } from '../utils/researchContext'
 import type { AssetScope, SimilarNews, YieldPoint } from '@/types'
 import './news-detail-onepage.css'
 
@@ -278,11 +283,13 @@ function MiniYieldSection({
 
 const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeLabel = '返回发现页' }) => {
   const [selectedAsset, setSelectedAsset] = useState<AssetScope | null>(null)
+  const [selectedFactor, setSelectedFactor] = useState<string | null>(null)
   const [conclusionExpanded, setConclusionExpanded] = useState(false)
   const [showAllFactors, setShowAllFactors] = useState(false)
   const [expandedFactors, setExpandedFactors] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
+    setSelectedFactor(null)
     setSelectedAsset(null)
     setConclusionExpanded(false)
     setShowAllFactors(false)
@@ -291,16 +298,24 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        if (selectedFactor) setSelectedFactor(null)
+        else onClose()
+      }
     }
     document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
-  }, [onClose])
+  }, [onClose, selectedFactor])
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ['news', 'detail', newsId],
     queryFn: () => fetchNewsById(newsId),
     staleTime: 0,
+    refetchInterval: (query) => {
+      const news = query.state.data
+      const pending = ['queued', 'analyzing'].includes(news?.factor_analysis?.status ?? '')
+      return pending || synthesisNeedsPolling(news?.synthesis_analysis?.status) ? 3000 : false
+    },
   })
 
   const { data: yieldData } = useQuery({
@@ -316,13 +331,14 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
   })
 
   const visibleYieldData = (yieldData?.data ?? []).slice(0, 12)
+  const multiAsset = usesMultiAssetPipeline(detail?.publish_time)
   const blocks = detail?.content_blocks ?? []
   const factors = detail?.factors ?? []
   const stagesCount = Array.isArray(detail?.analysis_process?.stages) ? detail.analysis_process.stages.length : 0
   const similarList: SimilarNews[] = (similar ?? []).slice(0, 5)
   const conclusion = usableReason(detail?.reason)
   const isLongConclusion = Boolean(conclusion && conclusion.length > 108)
-  const dirInfo = directionMeta(detail?.direction)
+  const dirInfo = !multiAsset && directionMeta(detail?.direction)
 
   const factorSummaryBadge = useMemo(() => {
     if (!factors.length) return ''
@@ -336,6 +352,16 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
   const handleSelectAsset = (asset: AssetScope) => {
     setSelectedAsset((prev) => (prev === asset ? null : asset))
+  }
+
+  if (selectedFactor) {
+    return (
+      <ResearchFactorDetailPanel
+        factorId={selectedFactor}
+        onClose={() => setSelectedFactor(null)}
+        onNavigateContext={(pathname, context) => window.location.assign(buildResearchUrl(pathname, context))}
+      />
+    )
   }
 
   const askPrompt = detail
@@ -378,30 +404,40 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
           <div className="news-fixed-grid">
             {/* 左栏（固定）：核心结论 · 四资产影响 · 近期收益率走势 */}
             <aside className="news-col news-col-left" aria-label="核心结论与行情定调">
-              <section className="news-rail-block" aria-label="核心分析结论">
-                <div className="news-rail-head">
-                  <h2>核心结论</h2>
-                  {detail.horizon && <span className="news-rail-tag">{detail.horizon}</span>}
-                </div>
-                {conclusion ? (
-                  <>
-                    <div className={`news-conclusion-box${!conclusionExpanded && isLongConclusion ? ' is-clamped' : ''}`}>
-                      <p>{conclusion}</p>
-                    </div>
-                    {isLongConclusion && (
-                      <button
-                        type="button"
-                        className="news-inline-expand-btn"
-                        onClick={() => setConclusionExpanded((prev) => !prev)}
-                      >
-                        {conclusionExpanded ? '收起结论 ▴' : '展开完整结论 ▾'}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <p className="news-rail-empty">暂无 AI 综合结论摘要</p>
-                )}
-              </section>
+              {multiAsset ? (
+                <NewsSynthesisPanel
+                  result={detail.multi_asset_synthesis}
+                  analysis={detail.synthesis_analysis}
+                  factors={detail.research_factors}
+                  onSelectAsset={setSelectedAsset}
+                  onSelectFactor={setSelectedFactor}
+                />
+              ) : (
+                <section className="news-rail-block" aria-label="核心分析结论">
+                  <div className="news-rail-head">
+                    <h2>核心结论</h2>
+                    {detail.horizon && <span className="news-rail-tag">{detail.horizon}</span>}
+                  </div>
+                  {conclusion ? (
+                    <>
+                      <div className={`news-conclusion-box${!conclusionExpanded && isLongConclusion ? ' is-clamped' : ''}`}>
+                        <p>{conclusion}</p>
+                      </div>
+                      {isLongConclusion && (
+                        <button
+                          type="button"
+                          className="news-inline-expand-btn"
+                          onClick={() => setConclusionExpanded((prev) => !prev)}
+                        >
+                          {conclusionExpanded ? '收起结论 ▴' : '展开完整结论 ▾'}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <p className="news-rail-empty">暂无 AI 综合结论摘要</p>
+                  )}
+                </section>
+              )}
 
               <section className="news-rail-block" aria-label="四资产影响">
                 <div className="news-rail-head">
@@ -431,6 +467,21 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
                 )}
               </section>
 
+              <section className="news-rail-block" aria-label="新闻重要性">
+                <div className="news-rail-head">
+                  <h2>综合重要性</h2>
+                  <ImportanceBadge score={detail.importance_score} mode="static" scoreVersion={detail.score_version} scoreStatus={detail.score_status} />
+                </div>
+                <p className="mt-2 news-rail-hint">静态重要性分，推荐列表另按发布时间衰减；不表示预测概率。</p>
+                {detail.score_details && <details className="mt-3 news-rail-hint">
+                  <summary>查看各资产组依据</summary>
+                  {Object.entries(detail.score_details.asset_components).map(([scope, group]) => group && <p key={scope} className="mt-2">
+                    {({ cgb: '中国国债', credit: '信用债', futures: '国债期货', ust: '美债' } as Record<string, string>)[scope]}：{group.score.toFixed(1)} 分，{group.asset_factor_count} 个合格因子
+                  </p>)}
+                  <p className="mt-2">综合分取最高完整资产组，多模型一致性和旧回测先验不参与本版评分。</p>
+                </details>}
+              </section>
+
               <section className="news-rail-block" aria-label="近期收益率走势">
                 <div className="news-rail-head">
                   <h2>近期收益率走势</h2>
@@ -453,7 +504,7 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
                   <h1 className="news-article-title">{detail.title}</h1>
                   <div className="news-article-meta">
                     {dirInfo && <span className={`news-article-dir ${dirInfo.tone}`}>{dirInfo.label}</span>}
-                    {detail.horizon && <span className="news-article-chip">{detail.horizon}视角</span>}
+                    {!multiAsset && detail.horizon && <span className="news-article-chip">{detail.horizon}视角</span>}
                     <span>{detail.source}</span>
                     <span aria-hidden="true">·</span>
                     <time>{formatDateTime(detail.publish_time)}</time>
@@ -472,76 +523,85 @@ const NewsDetailPanel: React.FC<Props> = ({ newsId, onClose, onNewsClick, closeL
 
             {/* 右栏（固定）：因子传导明细 · AI 推导过程 · 相似历史新闻 */}
             <aside className="news-col news-col-right" aria-label="深度归因与历史参照">
-              <section className="news-rail-block" aria-label="因子传导明细">
-                <div className="news-rail-head">
-                  <h2>因子传导明细</h2>
-                  {factorSummaryBadge && <span className="news-rail-tag">{factorSummaryBadge}</span>}
-                </div>
-                {factors.length > 0 ? (
-                  <>
-                    <div className="news-factor-list">
-                      {displayedFactors.map((f: any) => {
-                        const factorKey = String(f.code || f.name)
-                        const isExpanded = Boolean(expandedFactors[factorKey])
-                        const factorDirection =
-                          f.direction === 'positive' ? '利多' : f.direction === 'negative' ? '利空' : '中性'
-                        const tone =
-                          f.direction === 'positive' ? 'is-pos' : f.direction === 'negative' ? 'is-neg' : 'is-neu'
-                        return (
-                          <div
-                            key={factorKey}
-                            className={`news-factor-card${f.driver ? ' is-clickable' : ''}`}
-                            onClick={
-                              f.driver
-                                ? () => setExpandedFactors((prev) => ({ ...prev, [factorKey]: !prev[factorKey] }))
-                                : undefined
-                            }
-                            title={f.driver ? (isExpanded ? '点击收起传导说明' : '点击展开完整传导说明') : undefined}
-                          >
-                            <div className="news-factor-card-head">
-                              <strong>{f.name || f.code}</strong>
-                              <span className="news-factor-cat">{categoryName(f.category)}</span>
-                              <span className={`news-factor-dir ${tone}`}>{factorDirection}</span>
+              <NewsResearchFactors
+                items={detail.research_factors}
+                analysis={detail.factor_analysis}
+                onSelect={setSelectedFactor}
+              />
+              {!multiAsset && (
+                <section className="news-rail-block" aria-label="因子传导明细">
+                  <div className="news-rail-head">
+                    <h2>因子传导明细</h2>
+                    {factorSummaryBadge && <span className="news-rail-tag">{factorSummaryBadge}</span>}
+                  </div>
+                  {factors.length > 0 ? (
+                    <>
+                      <div className="news-factor-list">
+                        {displayedFactors.map((f: any) => {
+                          const factorKey = String(f.code || f.name)
+                          const isExpanded = Boolean(expandedFactors[factorKey])
+                          const factorDirection =
+                            f.direction === 'positive' ? '利多' : f.direction === 'negative' ? '利空' : '中性'
+                          const tone =
+                            f.direction === 'positive' ? 'is-pos' : f.direction === 'negative' ? 'is-neg' : 'is-neu'
+                          return (
+                            <div
+                              key={factorKey}
+                              className={`news-factor-card${f.driver ? ' is-clickable' : ''}`}
+                              onClick={
+                                f.driver
+                                  ? () => setExpandedFactors((prev) => ({ ...prev, [factorKey]: !prev[factorKey] }))
+                                  : undefined
+                              }
+                              title={f.driver ? (isExpanded ? '点击收起传导说明' : '点击展开完整传导说明') : undefined}
+                            >
+                              <div className="news-factor-card-head">
+                                <strong>{f.name || f.code}</strong>
+                                <span className="news-factor-cat">{categoryName(f.category)}</span>
+                                <span className={`news-factor-dir ${tone}`}>{factorDirection}</span>
+                              </div>
+                              {f.driver && (
+                                <p className={`news-factor-driver${isExpanded ? ' is-expanded' : ''}`}>{f.driver}</p>
+                              )}
                             </div>
-                            {f.driver && (
-                              <p className={`news-factor-driver${isExpanded ? ' is-expanded' : ''}`}>{f.driver}</p>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                    {factors.length > 3 && (
-                      <button
-                        type="button"
-                        className="news-inline-expand-btn"
-                        onClick={() => setShowAllFactors((prev) => !prev)}
-                      >
-                        {showAllFactors ? '收起部分因子 ▴' : `展开其余 ${factors.length - 3} 个因子 ▾`}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <p className="news-rail-empty">暂无关联因子传导明细</p>
-                )}
-              </section>
+                          )
+                        })}
+                      </div>
+                      {factors.length > 3 && (
+                        <button
+                          type="button"
+                          className="news-inline-expand-btn"
+                          onClick={() => setShowAllFactors((prev) => !prev)}
+                        >
+                          {showAllFactors ? '收起部分因子 ▴' : `展开其余 ${factors.length - 3} 个因子 ▾`}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <p className="news-rail-empty">暂无关联因子传导明细</p>
+                  )}
+                </section>
+              )}
 
-              <section className="news-rail-block" aria-label="AI 推导过程">
-                <div className="news-rail-head">
-                  <h2>AI 推导过程</h2>
-                  {stagesCount > 0 && <span className="news-rail-tag">{stagesCount} 步</span>}
-                </div>
-                {stagesCount > 0 ? (
-                  <NewsAnalysisProcessPanel
-                    reason={detail.reason}
-                    horizon={detail.horizon}
-                    process={detail.analysis_process}
-                    hideConclusion
-                    bare
-                  />
-                ) : (
-                  <p className="news-rail-empty">暂无 AI 推导过程明细</p>
-                )}
-              </section>
+              {!multiAsset && (
+                <section className="news-rail-block" aria-label="AI 推导过程">
+                  <div className="news-rail-head">
+                    <h2>AI 推导过程</h2>
+                    {stagesCount > 0 && <span className="news-rail-tag">{stagesCount} 步</span>}
+                  </div>
+                  {stagesCount > 0 ? (
+                    <NewsAnalysisProcessPanel
+                      reason={detail.reason}
+                      horizon={detail.horizon}
+                      process={detail.analysis_process}
+                      hideConclusion
+                      bare
+                    />
+                  ) : (
+                    <p className="news-rail-empty">暂无 AI 推导过程明细</p>
+                  )}
+                </section>
+              )}
 
               <section className="news-rail-block" aria-label="相似历史新闻">
                 <div className="news-rail-head">

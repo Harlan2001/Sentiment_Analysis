@@ -1,6 +1,9 @@
 import { API_PREFIX, request } from './client'
 
 export type WorkflowTaskType =
+  | 'event_synthesis'
+  | 'event_analysis'
+  | 'factor_analysis'
   | 'research_report'
   | 'policy_document'
   | 'report_generation'
@@ -39,7 +42,7 @@ export type WorkflowTask = {
   result_url: string | null
 }
 
-export type WorkflowTaskTotals = Record<WorkflowTaskType, number> & { total: number }
+export type WorkflowTaskTotals = Partial<Record<WorkflowTaskType, number>> & { total: number }
 
 export type WorkflowTaskListResponse = {
   items: WorkflowTask[]

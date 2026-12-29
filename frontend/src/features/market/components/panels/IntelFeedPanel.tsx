@@ -12,6 +12,7 @@ export function IntelFeedPanel({
   asset,
   onOpenNews,
   onOpenFactor,
+  onOpenResearchFactor,
   onOpenPolicy,
   onOpenSummary,
   onAskAi,
@@ -19,6 +20,7 @@ export function IntelFeedPanel({
   asset: SingleAssetScope
   onOpenNews: (newsId: number) => void
   onOpenFactor?: (factorId: number) => void
+  onOpenResearchFactor?: (factorRef: string) => void
   onOpenPolicy?: (docId: number) => void
   onOpenSummary?: (taskId: number) => void
   onAskAi?: (prompt: string) => void
@@ -41,14 +43,15 @@ export function IntelFeedPanel({
         page: 1,
         page_size: 24,
         sort: sortMode,
+        asset_scope: asset,
         ...(effectiveDirection ? { direction: effectiveDirection } : {}),
       }),
     enabled: subTab === 'news',
     staleTime: 2 * 60 * 1000,
   })
   const hotQ = useQuery({
-    queryKey: ['market-intel', 'recommend-rankings', hotDays],
-    queryFn: () => fetchRecommendRankings(hotDays),
+    queryKey: ['market-intel', 'recommend-rankings', hotDays, asset, 'multi_asset_v2'],
+    queryFn: () => fetchRecommendRankings(hotDays, { asset_scope: asset }),
     enabled: subTab === 'hot',
     staleTime: 2 * 60 * 1000,
     retry: false,
@@ -207,6 +210,7 @@ export function IntelFeedPanel({
               </div>
             )}
           </div>
+          <p className="tv-scope-hint">方向按当前资产展示，重要性仍为新闻综合分。</p>
           {newsQ.isLoading ? (
             <Skeleton height="220px" variant="rectangular" />
           ) : newsQ.isError ? (
@@ -226,13 +230,9 @@ export function IntelFeedPanel({
                     <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
                       <div className="tv-event-row-top">
                         <span className="tv-event-tag">
-                          {asset === 'cgb'
-                            ? item.direction === 'positive'
-                              ? '国债利多'
-                              : item.direction === 'negative'
-                                ? '国债利空'
-                                : '国债中性'
-                            : '公共市场事件'}
+                          {item.direction === 'positive' ? '利多' : item.direction === 'negative' ? '利空'
+                            : item.direction === 'neutral' ? '中性' : item.direction_state === 'mixed'
+                              ? '期限方向不同' : item.direction_state === 'conflicted' ? '方向有冲突' : '未形成方向'}
                         </span>
                         <time>{(item.pub_time || '').slice(5, 16)}</time>
                       </div>
@@ -354,7 +354,7 @@ export function IntelFeedPanel({
                   const maxCnt = Math.max(...(hotQ.data?.hot_factors ?? []).map((x) => x.news_count), 1)
                   return (
                     <li key={f.id}>
-                      <button type="button" className="tv-factor-pin-btn" onClick={() => onOpenFactor?.(f.id)}>
+                      <button type="button" className="tv-factor-pin-btn" onClick={() => f.factor_ref ? onOpenResearchFactor?.(f.factor_ref) : onOpenFactor?.(f.id)}>
                         <span className="tv-factor-rank">{idx + 1}</span>
                         <span className="tv-factor-name" title={f.name}>
                           {f.name}

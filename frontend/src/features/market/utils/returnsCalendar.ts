@@ -86,12 +86,13 @@ export function normalizeCalendarDirection(value: string | null | undefined): 'p
 
 /** Calendar API → 通用 NewsListRow 最小结构；不伪造缩略图或衰减分。 */
 export function toCalendarNewsRow(item: CalendarNewsItem) {
-  const seen = new Set<number>()
+    const seen = new Set<string>()
   const factors = (item.factors ?? []).filter((factor) => {
-    if (seen.has(factor.id)) return false
-    seen.add(factor.id)
+      const key = factor.factor_ref ?? String(factor.id)
+      if (seen.has(key)) return false
+      seen.add(key)
     return true
-  }).slice(0, 3).map(({ id, name }) => ({ id, name }))
+    }).slice(0, 3).map(({ id, name, factor_ref }) => ({ id, name, factor_ref }))
   return {
     id: item.id,
     title: item.title,
@@ -103,5 +104,8 @@ export function toCalendarNewsRow(item: CalendarNewsItem) {
     factors,
     importance_score: item.importance_score,
     score_version: item.score_version,
+      score_status: item.score_status,
+      direction_state: item.direction_state,
+      direction_asset_scope: item.direction_asset_scope,
   }
 }

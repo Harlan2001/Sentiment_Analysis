@@ -374,29 +374,43 @@ def test_vendor_usage_above_reserved_bound_is_not_silently_accepted():
 
 
 @pytest.mark.asyncio
-async def test_pipeline_defaults_to_preview_and_forwards_explicit_limits(monkeypatch):
+async def test_pipeline_defaults_to_p2_submission_and_ignores_legacy_limits(monkeypatch):
+    from unittest.mock import Mock
+
+    from starlette.requests import Request
+
     from backend.routers.pipeline import AnalysisTriggerRequest, trigger_hourly_pipeline
 
-    run = AsyncMock(return_value={"status": "dry_run", "writes": 0})
-    monkeypatch.setattr(NewsAnalyzerRunner, "run", run)
-    result = await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="preview"))
-    assert result["writes"] == 0
-    assert run.call_args.kwargs["dry_run"] is True
-    assert run.call_args.kwargs["limit"] == 100
+    run = Mock(return_value={"status": "submitted", "queued_count": 101})
+    monkeypatch.setattr("backend.event_analysis.service.submit_news_analysis_pipeline", run)
+    request = Request({"type": "http", "headers": []})
+    request.state.username = "internal-service"
+    result = await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="spider"), request)
+    assert result["queued_count"] == 101
+    assert run.call_args.kwargs["dry_run"] is False
+    assert run.call_args.kwargs["owner_username"] == "internal-service"
+    assert "limit" not in run.call_args.kwargs
+    assert "max_cost_cny" not in run.call_args.kwargs
     assert run.call_args.kwargs["batch_size"] == 20
 
 
 @pytest.mark.asyncio
-async def test_pipeline_rejects_implicit_vector_work_and_bad_budget(monkeypatch):
+async def test_pipeline_rejects_implicit_vector_work_and_invalid_mode(monkeypatch):
+    from unittest.mock import Mock
+
     from fastapi import HTTPException
+    from starlette.requests import Request
 
     from backend.routers.pipeline import AnalysisTriggerRequest, trigger_hourly_pipeline
 
-    run = AsyncMock(side_effect=ValueError("explicit pricing required"))
-    monkeypatch.setattr(NewsAnalyzerRunner, "run", run)
+    run = Mock(side_effect=ValueError("mode 无效"))
+    monkeypatch.setattr("backend.event_analysis.service.submit_news_analysis_pipeline", run)
+    request = Request({"type": "http", "headers": []})
     with pytest.raises(HTTPException) as error:
-        await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="p", run_vector_index=True))
-    assert error.value.status_code == 422 and run.await_count == 0
+        await trigger_hourly_pipeline(
+            AnalysisTriggerRequest(idempotency_key="p", run_vector_index=True), request,
+        )
+    assert error.value.status_code == 422 and run.call_count == 0
     with pytest.raises(HTTPException) as error:
-        await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="p", dry_run=False))
+        await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="p", mode="bad"), request)
     assert error.value.status_code == 422

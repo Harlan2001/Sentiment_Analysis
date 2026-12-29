@@ -24,9 +24,25 @@ def cleanup_prefix(conn, prefix):
         cur.execute("SELECT DATABASE()")
         assert cur.fetchone()[0].endswith("_test")
         cur.execute(
-            "SELECT id FROM news WHERE source='t08-contract-fixture' AND title=%s", (prefix,)
+            "SELECT id FROM news WHERE source='t08-contract-fixture' AND title LIKE %s", (prefix + "%",)
         )
         news = [r[0] for r in cur.fetchall()]
+        owned_runs = []
+        for n in news:
+            for task_type, table in (("event_analysis", "research_event_analysis_task"),
+                                     ("factor_analysis", "research_factor_analysis_task"),
+                                     ("event_synthesis", "research_event_synthesis_task")):
+                cur.execute("SELECT id FROM " + table + " WHERE news_id=%s", (n,))
+                for (task_id,) in list(cur.fetchall()):
+                    cur.execute("SELECT id FROM task_runs WHERE task_name=%s", (f"{task_type}:{task_id}",))
+                    owned_runs.extend(r[0] for r in cur.fetchall())
+                    cur.execute("DELETE FROM llm_usage_log WHERE request_id LIKE %s",
+                                (f"task:{task_type}:{task_id}:run:%",))
+            cur.execute("SELECT id FROM task_runs WHERE task_name='news_importance_scoring' "
+                        "AND JSON_EXTRACT(payload_json,'$.news_id')=%s", (n,))
+            owned_runs.extend(r[0] for r in cur.fetchall())
+        cur.execute("SELECT id FROM task_runs WHERE idempotency_key LIKE %s", ("p2-trigger:" + prefix + "%",))
+        owned_runs.extend(r[0] for r in cur.fetchall())
         cur.execute("SELECT id FROM research_public_event WHERE canonical_title=%s", (prefix,))
         events = [r[0] for r in cur.fetchall()]
         cur.execute("SELECT id FROM research_event_family WHERE title=%s", (prefix,))
@@ -55,7 +71,7 @@ def cleanup_prefix(conn, prefix):
         cur.execute(
             "SELECT id FROM task_runs WHERE idempotency_key LIKE %s", ("p3-batch:" + prefix + "%",)
         )
-        runs = [r[0] for r in cur.fetchall()]
+        runs = owned_runs + [r[0] for r in cur.fetchall()]
         for event in events:
             cur.execute(
                 "SELECT id FROM task_runs WHERE task_name='factor_event_publication' AND JSON_EXTRACT(result_json,'$.event_id')=%s",
@@ -66,6 +82,8 @@ def cleanup_prefix(conn, prefix):
             cur.execute("DELETE FROM task_events WHERE task_run_id=%s", (run,))
             cur.execute("DELETE FROM task_runs WHERE id=%s", (run,))
         for n in news:
+            cur.execute("DELETE FROM research_event_synthesis_task WHERE news_id=%s", (n,))
+            cur.execute("DELETE FROM research_factor_analysis_task WHERE news_id=%s", (n,))
             cur.execute("DELETE FROM research_event_analysis_task WHERE news_id=%s", (n,))
         for event in events:
             cur.execute("DELETE FROM research_event_impact WHERE event_id=%s", (event,))
@@ -76,6 +94,7 @@ def cleanup_prefix(conn, prefix):
         for family in families:
             cur.execute("DELETE FROM research_event_family WHERE id=%s", (family,))
         for n in news:
+            cur.execute("DELETE FROM news_content_blocks WHERE news_id=%s", (n,))
             cur.execute("DELETE FROM news WHERE id=%s", (n,))
     conn.commit()
 

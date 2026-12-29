@@ -422,9 +422,9 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
     expect(screen.getByRole('button', { name: '放大图表' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '重置缩放' })).toBeInTheDocument()
 
-    // Switch right rail to "相关动态" -> public market events
+    // Related news now carries the selected asset's actual P2 projection.
     await user.click(screen.getByRole('tab', { name: '相关动态' }))
-    expect((await screen.findAllByText(/公共市场事件/)).length).toBeGreaterThanOrEqual(1)
+    expect(await screen.findByText('方向按当前资产展示，重要性仍为新闻综合分。')).toBeInTheDocument()
 
     // Switch right rail to "关键信号与预测复盘" -> credit-only signal, no CGB factor bar
     await user.click(screen.getByRole('tab', { name: '关键信号与预测复盘' }))

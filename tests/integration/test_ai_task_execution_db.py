@@ -111,7 +111,7 @@ def test_recovery_preserves_queued_and_marks_only_interrupted(mysql_conn):
                 WHERE id=%s""",
             (interrupted,),
         )
-    assert queue.recover_interrupted() == 1
+    assert queue.recover_interrupted(only={"report_generation": [queued, interrupted]}) == 1
     with mysql_conn.cursor(pymysql.cursors.DictCursor) as cursor:
         cursor.execute("SELECT id,status FROM report_generation_tasks ORDER BY created_at,id")
         statuses = {row["id"]: row["status"] for row in cursor.fetchall()}

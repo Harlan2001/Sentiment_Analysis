@@ -2,8 +2,8 @@
 
 此目录保存**测试库 schema 的权威来源**，以及本地生成的生产库/测试库结构审阅快照：
 
-- `schema_full.sql` —— 测试库的**权威结构快照**：以生产库只读导出为基线，并纳入已在
-  测试库验证、但尚未获得生产迁移授权的分阶段结构。`scripts/migrate_test_db.py`
+- `schema_full.sql` —— 测试库的**权威结构快照**：以生产库只读导出为基线，包含分阶段开发结构；
+  P3 自动管线新增结构的真实测试库验证尚待完成，尚未执行生产迁移。`scripts/migrate_test_db.py`
   据此重建 `Sentiment_analysis_test`；禁止将该含 `DROP TABLE` 的快照导入生产库。
 - `prod/` —— `export_prod_schema.py` 默认生成的大前台/SaaS 生产 DDL、
   `Sentiment_analysis_test` 测试库 DDL 与三组两两差异报告，仅用于本地结构审阅和
@@ -14,6 +14,16 @@
   至 `schema_full.sql`。未迁移环境后端自动降级兼容，不会阻断登录。
 
 系统技能等业务数据由目标环境自行维护，不包含在结构快照中，也不再随本目录提供种子脚本。
+
+`043_p3_pipeline_tasks.sql` 为本轮 P3 增量迁移：新增 `research_factor_analysis_task`，并将
+`research_factor_event` 的唯一键扩展到具体 P2 影响 ID。它不含费用字段或处理总量限制，
+不包含业务数据删除。升级已有测试库时需明确核验 `_test` 目标；重建测试库使用更新后的
+`schema_full.sql`，不必再重复执行该迁移。不能在后端启动时自动对生产库应用迁移。
+
+`044_event_synthesis_tasks.sql` 新增 `research_event_synthesis_task`，同一张表保存独立综合研判
+任务及结果，继续使用原 AI 队列、租约和执行日志。已有环境应先完成 `043`，再在显式核验的
+测试库验证 `044` 和 P2/P3/综合研判联调；本地开发尚未执行这两项迁移。全量快照已包含新表，
+重建专用测试库后无需重复执行增量迁移。新表是本版队列的启动前置条件，不自动创建生产表。
 
 其余历史结构迁移已合并进 `schema_full.sql` 并移除。需要升级既有环境时，应先对比目标库
 与权威快照，单独审核并生成可执行的结构变更；不得直接将含 `DROP TABLE` 的全量快照导入
@@ -72,3 +82,5 @@ git add sql/schema_full.sql && git commit -m "schema: 同步生产表结构"
   重建生产表。
 - **遗留表**：两套生产均已不存在 `news_vectors`、checkpoint 等 14 张旧表；
   权威测试快照已移除这些表，向量存储只维护 Faiss 索引和 `id_map`。
+
+第四阶段新闻重要性评分复用现有 `news_importance_score`，版本写为 `multi_asset_v2`，分组解释与来源保存在原 `signals_json`，没有新增 DDL 或迁移。前序 `043`、`044` 的测试库验证仍按原要求单独执行。

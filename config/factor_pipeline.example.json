@@ -4,7 +4,7 @@
     "reviewer_model": "deepseek",
     "provider_model": "deepseek-v4.1-flash-1017",
     "reviewer_provider_model": "deepseek-v4.1-flash-1017",
-    "start_time": "2026-09-14 00:00:00",
+    "start_time": "2026-11-22 00:00:00",
     "end_time": "2026-12-15 09:53:38.751249",
     "validation_cutoff_at": "2026-12-15T01:53:38.751249Z",
     "limit": 1,

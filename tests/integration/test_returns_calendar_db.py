@@ -14,8 +14,8 @@ pytestmark = pytest.mark.integration
 
 
 def test_returns_calendar_real_sql_enrichment_and_deduplication(mysql_conn):
-    # 随机远期日期避免读取/清空其他集成用例数据，也模拟跨自然日取上一有效行情。
-    base_day = date(2099, 1, 10) + timedelta(days=uuid.uuid4().int % 2500)
+    # 本例验证 v1 历史只读，日期必须在多资产起点之前；新日期由整链测试覆盖。
+    base_day = date(2000, 1, 10) + timedelta(days=uuid.uuid4().int % 2500)
     previous_day = base_day - timedelta(days=3)
     day_string = base_day.isoformat()
     suffix = uuid.uuid4().hex

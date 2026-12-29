@@ -1,4 +1,4 @@
-"""Bounded P3 extraction/reviewer pipeline; starts no background executor."""
+"""Shared P3 event flow and a bounded validation adapter; starts no background executor."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from backend.analysis.batch_policy import BatchPolicy
 from backend.common.llm_budget import BatchStopped, RequestBudget, request_budget
 from backend.common.llm_call import llm_chat
 from backend.config.config import get_analysis_model_info
+from backend.event_analysis.policy import NEWS_START, local_datetime
 from backend.factor.pipeline_contracts import PIPELINE_VERSION, Extraction, Review, snapshot_hash
 from backend.factor.pipeline_prompts import extraction_messages, prompt_digest, reviewer_messages
 from backend.repositories.analysis_batch_repository import BatchBusy
@@ -34,6 +35,7 @@ class FactorPipelinePolicy(BatchPolicy):
     prompt_sha256: str = ""
 
     def __post_init__(self):
+        object.__setattr__(self, "start_time", str(max(local_datetime(self.start_time), NEWS_START)))
         super().__post_init__()
         if (
             self.mode != "model_missing"
@@ -82,6 +84,8 @@ class FactorPipelinePolicy(BatchPolicy):
 
 
 def eligibility(context, policy):
+    if local_datetime(context["pub_time"]) < NEWS_START:
+        return "news_before_analysis_start"
     if not context["evidence"] or any(
         e["authorization_scope"] != "public" for e in context["evidence"]
     ):
@@ -118,6 +122,20 @@ def eligibility(context, policy):
     ):
         return "no_directional_current_impact"
     return None
+
+
+def analyze_event_context(context, policy, *, call, publish, before_publish=lambda: None):
+    """The event business flow shared by queued tasks and sample validation batches."""
+    extraction = call(
+        "factor_extract", extraction_messages(context), policy.model_name,
+        policy.provider_model, Extraction,
+    )
+    review = call(
+        "factor_review", reviewer_messages(context, extraction), policy.reviewer_model,
+        policy.reviewer_provider_model, Review,
+    ) if extraction.factors else Review(reviews=[])
+    before_publish()
+    return publish(context, extraction, review)
 
 
 class FactorPipelineRunner:
@@ -340,25 +358,10 @@ class FactorPipelineRunner:
                         continue
                     current_item["status"] = "running"
                     save()
-                    extraction = call(
-                        "factor_extract",
-                        extraction_messages(context),
-                        policy.model_name,
-                        policy.provider_model,
-                        Extraction,
+                    publication = analyze_event_context(
+                        context, policy, call=call, before_publish=stop,
+                        publish=lambda c, e, r: repo.publish(c, e, r, policy, session),
                     )
-                    if extraction.factors:
-                        review = call(
-                            "factor_review",
-                            reviewer_messages(context, extraction),
-                            policy.reviewer_model,
-                            policy.reviewer_provider_model,
-                            Review,
-                        )
-                    else:
-                        review = Review(reviews=[])
-                    stop()
-                    publication = repo.publish(context, extraction, review, policy, session)
                     current_item.update(status="completed", publication=publication)
                     state["cursor"] = {
                         "pub_time": context["pub_time"],

@@ -28,6 +28,15 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString()
 const hoursAgo = (n: number) => new Date(Date.now() - n * 36e5).toISOString()
 
 describe('NewsListRow', () => {
+  it('缺分与零分分开，并标明资产内混合方向', () => {
+    const { rerender } = render(<NewsListRow item={makeItem({ direction: null, direction_state: 'mixed', direction_asset_scope: 'cgb', score_status: 'outdated' })} variant="recommend" onClick={vi.fn()} />)
+    expect(screen.getByText('评分待更新')).toBeInTheDocument()
+    expect(screen.getByText('期限方向不同')).toBeInTheDocument()
+    expect(screen.queryByText('中性')).not.toBeInTheDocument()
+    rerender(<NewsListRow item={makeItem({ final_score: 0, score_status: 'completed' })} variant="recommend" onClick={vi.fn()} />)
+    expect(screen.getByLabelText('时间衰减后重要性 0 分')).toBeInTheDocument()
+  })
+
   it('渲染标题并按方向展示利多/利空/中性标签', () => {
     const { rerender } = render(<NewsListRow item={makeItem({ title: '央行降准', direction: 'positive' })} onClick={vi.fn()} />)
     expect(screen.getByText('央行降准')).toBeInTheDocument()
