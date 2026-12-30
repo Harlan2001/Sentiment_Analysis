@@ -58,3 +58,15 @@ On Windows, `.\start.ps1` launches both stacks.
 Copy `.env.example` to `.env` locally; never commit `.env` or real database/LLM secrets.
 Explicit process environment variables take precedence over repository `.env` values. Integration
 tests must explicitly verify their target, and `MYSQL_TEST_DATABASE` must end with `_test`.
+
+Shared instances retain only the original `Sentiment_analysis_test` database for each of SaaS
+and bigfrontend. Do not leave additional test schemas on shared servers. Use disposable CI
+containers for automated database testing and clean up temporary schemas after each task.
+Demo launchers and standalone sample-test CLIs are retired; preserve automated regression and CI.
+
+
+## Requirements, Design, and Spec
+
+For new features, describe the requirement and design before implementation; use existing accepted requirements when available. Define interfaces, inputs/outputs, types, edge cases, exceptions, and invariants. Prefer meaningful tests that express those requirements before implementation. Small reversible maintenance changes can use the relevant existing regression suite.
+
+Current documentation starts at `docs/README.md`. Historical plans and acceptance evidence live under `docs/archive/` and are not current execution instructions. Follow `scripts/README.md` for development versus server deployment boundaries.

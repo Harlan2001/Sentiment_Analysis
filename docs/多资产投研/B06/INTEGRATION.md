@@ -84,3 +84,44 @@ MSW等前端mock层应返回case.response.body及对应status。不要再嵌套d
 前端完成接口接入后另记录：实际后端基线/部署版本、前端commit、浏览器/视口、账号角色、数据来源/截止点、请求路径及脱敏响应、所选合约与返回上下文。真实事件/因子/P5准入、组合权限隔离和客户协议需对应环境证据，不能用mock成功替代。
 
 页面完成后转入UI_ACCEPTANCE；本轮不签字、不补截图、不把旧M01样板截图复用成B06页面结果。
+
+
+## 错误与状态恢复动作
+
+
+完整逐例记录见 [error-matrix.json](error-matrix.json)，响应原文及请求见 [mock-cases.json](mock-cases.json)。本表是联调恢复动作，不是额外放行规则。
+
+| 层级/情况 | 实际形态 | 前端处理 | 代表case id |
+| --- | --- | --- | --- |
+| 正常图表 | 200 + data.state=available或partial | 只画合格points/bars，保留日期和覆盖说明 | gov-chart、futures-normal |
+| 四价缺失 | 200 + insufficient_data，bars为空 | 显示无完整价格；不补造K线 | futures-incomplete |
+| 部分日期缺四价 | 200 + partial，仅有合格柱 | 表达缺口，不把剩余柱当完整历史 | futures-gap |
+| 四价版本冲突 | 200 + insufficient_data | 核对来源与批次，不拼接不同版本 | futures-mixed_version |
+| 原统一读取超时 | 200 + data.state=timeout | 来源不可用，不回退其他来源 | customer-timeout |
+| 快照不存在 | 200 + data.state=not_found | 核对固定快照选择，不用默认快照替代 | snapshot-missing |
+| 用户摘要未配置 | 200 + market.status=尚未接入 | 显示missing_conditions及联系管理员建议 | panel-not_configured |
+| 用户摘要来源权限失败 | 200 + market.status=暂无访问权限 | 数据源权限提示，不当作应用账号401 | panel-unauthorized |
+| 字段或质量不合格 | 200 + 数据待补齐/数据待核对 | 显示中文条件，不透出原始诊断 | panel-missing_fields、panel-invalid_data |
+| 客户覆盖未知 | 200 + 部分可用 | 不能显示“完整历史覆盖”或“200根K线” | panel-customer-partial |
+| 资产运行关闭 | 摘要200 + 功能暂不可用 | 隐藏/禁用不可执行操作，不读其他资产 | panel-disabled |
+| 全局运行关闭 | coverage为503 + 中文detail | 功能不可用，保留用户选择并允许稍后重试 | coverage-disabled |
+| 版本变化 | 409 + 中文detail | 停止旧研究链，重新核验版本，不自动替换旧凭证 | source-409 |
+| B05来源失败 | 503 + 中文detail | 不产生可用新版本，不自动切源或继续链路 | source-unavailable |
+| 审核/发布凭证不足 | 422 + 固定中文detail | 保持受阻；mock只注入缺凭证，不证明库已联调 | gate-event-study、gate-factor-study、gate-forecast-admission |
+| 风险参数缺失 | 200 + 风险value=null，formal_eligible=false | 无法计算，缺值不显示0或风险已通过 | risk-source |
+| 无已保存风险结果 | 404 + detail | 不执行场景损益，不拿另一个组合结果替代 | scenario-missing-risk |
+| 正式回测未获准 | 200 + formal_status=blocked/formal_result=false | 不把技术响应或零交易当作正式成功 | backtest-source、strategy-preflight |
+| 未登录POST | 401 + detail字符串 | 走现有登录/失效流程；匿名GET不是登录证明 | auth-401 |
+| 账号停用 | 403 + detail字符串 | 清理失效身份并提示重新登录 | auth-403 |
+| 普通用户调用管理探测 | 403 + detail字符串 | 管理员操作限制，不能自动换身份重试 | admin-403 |
+| 非所有者组合 | 404 + detail字符串 | 不泄漏组合存在性，不读取行情或保存结果 | risk-nonowner |
+| 规范目标不存在 | 404；B04为固定中文字符串 | 保留筛选，不默认回退10Y | invalid-selector、panel-404 |
+| 参数不合法 | 422；B04为detail字符串，旧图表为detail数组 | 归一化为中文；不显示input/loc/type对象 | panel-422、chart-422 |
+
+## OpenAPI与运行响应的已知差异
+
+manifest.response_schema_gaps列出27个未完整声明200响应模型的操作。error-matrix中的status_declared_in_openapi和schema_caveat逐例说明错误是否在schema中声明，以及detail的实际形态。
+
+例如source-409及认证401/403未必出现在该操作的自动OpenAPI responses里；新增source-research的实际422.detail为字符串，但自动默认HTTPValidationError模型仍可能声明数组。B04则显式声明PublicError。导出器保留真实声明并标记差异，没有偷偷补写一套不同的服务端契约。
+
+客户端必须同时接受固定中文detail和旧数组型detail；未知错误使用简短中文兜底，不直接展示服务器对象。HTTP 200的数据可用性和正式资格需各自判断，不能合并成一个“成功”状态。

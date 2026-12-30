@@ -103,7 +103,8 @@ describe('CommercialProtection', () => {
     expect(decoded).toContain('耀辉 8000')
     expect(decoded).not.toContain('1380013')
 
-    const confirmBtn = screen.getByRole('button', { name: '同意并继续使用' }) as HTMLButtonElement
+    // The native dialog opens in an effect; wait for its controls to become accessible.
+    const confirmBtn = await screen.findByRole('button', { name: '同意并继续使用' }) as HTMLButtonElement
     expect(confirmBtn.disabled).toBe(true)
 
     await user.click(screen.getByRole('checkbox'))

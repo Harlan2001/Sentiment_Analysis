@@ -79,3 +79,22 @@ test('因子研究上下文可跨页、刷新并返回原筛选，平台边界�
   await page.goto('/market')
   await expect(page.locator('.market-workspace')).toBeVisible()
 })
+
+test('研究接口失败时显示错误且读取页面不提交业务写请求', async ({ page }) => {
+  await mockWorkspace(page)
+  const writes: string[] = []
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/sapi/') && request.method() !== 'GET'
+      && path !== '/sapi/dashboard/behavior/batch') writes.push(path)
+  })
+  await page.route('**/sapi/research-factors**', route => route.fulfill({
+    status: 503, json: { detail: 'development_test unavailable' },
+  }))
+  await page.goto('/factors?asset=ust')
+  await expect(page.getByText(/失败|重试|不可用/).first()).toBeVisible()
+  expect(writes).toEqual([])
+  expect(errors).toEqual([])
+})

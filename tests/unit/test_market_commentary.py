@@ -14,7 +14,6 @@ from backend.market_data.commentary import (
     present,
 )
 from backend.market_data.contracts import MATRIX, Observation, ValidationSnapshot
-from scripts.run_test_demo import validate_target
 
 
 @pytest.fixture
@@ -130,13 +129,6 @@ def test_repository_refuses_production_before_insert(snapshot, monkeypatch):
     assert executed == ["SELECT DATABASE() AS db"]
 
 
-def test_demo_refuses_production_and_unverified_hosts():
-    uuid = "7f678dcf-c5dd-11ec-9b10-0242ac110002"
-    validate_target("Sentiment_analysis_test", "10.253.50.134", 3306, uuid)
-    with pytest.raises(ValueError):
-        validate_target("Sentiment_analysis", "10.253.50.134", 3306, uuid)
-    with pytest.raises(ValueError):
-        validate_target("Sentiment_analysis_test", "other", 3306, uuid)
 
 
 @pytest.mark.parametrize("has_snapshot,has_commentary", [(False, False), (True, False), (True, True)])
@@ -163,24 +155,3 @@ def test_unverified_model_title_is_not_exposed_as_a_verified_change_claim(snapsh
     assert rendered["sections"][0]["headline"] == "当前期限结构与研究关注"
     assert rendered["sections"][0]["model_draft_headline"] == "国债曲线整体上移"
     assert saved["sections"][0]["headline"] == "国债曲线整体上移"
-
-
-def test_generation_stops_before_unknown_endpoint_pricing(monkeypatch):
-    from scripts.generate_market_commentary import approved_price
-
-    monkeypatch.setenv("LLM_USAGE_PRICES_JSON", "[]")
-    with pytest.raises(ValueError, match="价格版本"):
-        approved_price("development_test", "https://unit.invalid/v1")
-
-
-def test_generation_uses_exact_versioned_price_catalog(monkeypatch):
-    from backend.common.usage_audit import endpoint_fingerprint
-    from scripts.generate_market_commentary import approved_price
-
-    endpoint = "https://unit.invalid/v1"
-    monkeypatch.setenv("LLM_USAGE_PRICES_JSON", json.dumps([{
-        "provider_model": "development_test", "endpoint_fingerprint": endpoint_fingerprint(endpoint),
-        "version": "development_test-v1", "currency": "CNY", "source": "development_test",
-        "input_per_million": "2", "output_per_million": "8",
-    }]))
-    assert approved_price("development_test", endpoint)["version"] == "development_test-v1"

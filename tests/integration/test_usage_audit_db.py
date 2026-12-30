@@ -10,7 +10,6 @@ import pytest
 from backend.common import llm_logger
 from backend.common.usage_audit import endpoint_fingerprint
 from backend.routers.dashboard import my_usage_overview, usage_audit
-from scripts.migrate_llm_usage_audit import migrate
 
 pytestmark = pytest.mark.integration
 
@@ -19,7 +18,13 @@ def test_usage_includes_failed_tokens_and_preserves_price_and_provider_trace(
     mysql_conn, test_db_name, monkeypatch
 ):
     assert test_db_name.endswith("_test")
-    assert migrate(mysql_conn) is False
+    with mysql_conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT DATA_TYPE, IS_NULLABLE FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='llm_usage_log' "
+            "AND COLUMN_NAME='audit_json'"
+        )
+        assert cursor.fetchone() == ("json", "YES"), "Rebuild the explicit test schema first"
     owner = "development_test_usage_" + uuid4().hex[:12]
     endpoint = "https://unit.invalid/v1"
     price = {

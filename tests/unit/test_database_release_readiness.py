@@ -91,3 +91,33 @@ CREATE TABLE `missing_table` (
 def test_empty_schema_cannot_generate_a_false_pass():
     with pytest.raises(ValueError):
         expected_schema("-- no tables")
+
+
+
+
+
+
+
+
+def test_cli_process_environment_wins_over_env_file(monkeypatch, tmp_path):
+    import json
+    import sys
+
+    from scripts import audit_database_release_readiness as module
+
+    env_file = tmp_path / "local.env"
+    env_file.write_text("MYSQL_HOST=wrong-host\nMYSQL_USER=fixture\nMYSQL_PASSWORD=fixture\n")
+    output = tmp_path / "audit.json"
+    monkeypatch.setenv("MYSQL_HOST", "explicit-host")
+    monkeypatch.setattr(sys, "argv", [
+        "audit", "--env-file", str(env_file), "--database", "tiny_test",
+        "--expected-server-uuid", "expected", "--output", str(output),
+    ])
+    connect = MagicMock()
+    monkeypatch.setattr(module.pymysql, "connect", connect)
+    audit_stub = MagicMock(return_value={"database_writes_executed": 0})
+    monkeypatch.setattr(module, "audit", audit_stub)
+    module.main()
+    assert connect.call_args.kwargs["host"] == "explicit-host"
+    assert audit_stub.call_args.args[1:3] == ("tiny_test", "expected")
+    assert json.loads(output.read_text())["database_writes_executed"] == 0

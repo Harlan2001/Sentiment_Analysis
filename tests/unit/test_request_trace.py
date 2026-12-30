@@ -4,7 +4,6 @@ import pytest
 
 from backend.common.request_trace import RequestTraceMiddleware, request_context
 from backend.task_execution.dispatcher import AITaskDispatcher
-from scripts.migrate_llm_usage_audit import migrate
 
 
 @pytest.mark.asyncio
@@ -55,21 +54,3 @@ def test_worker_usage_context_is_restored_on_failure(monkeypatch):
             SimpleNamespace(task_type="daily_news", domain_id="development_test", run_id=7)
         )
     assert request_context.get() is None
-
-
-def test_migration_checks_actual_database_before_any_ddl():
-    class Cursor:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-        def execute(self, sql):
-            assert sql == "SELECT DATABASE()"
-
-        def fetchone(self):
-            return ("Sentiment_analysis",)
-
-    with pytest.raises(RuntimeError):
-        migrate(SimpleNamespace(cursor=lambda: Cursor()))

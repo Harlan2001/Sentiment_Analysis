@@ -12,6 +12,7 @@
 | `migrate_test_db.py` | 重建集成测试/E2E 测试库 |
 | `mock_llm_server.py` | 本地及 CI 的 mock LLM |
 | `run_e2e_backend.py` | Playwright 后端启动与测试环境防护 |
+| `audit_database_release_readiness.py` | 生产发布前的只读结构和队列审计；无独立测试数据核查入口 |
 | `export_prod_schema.py` | 在可信内网只读导出大前台/SaaS 生产库和 `Sentiment_analysis_test`，生成三组两两比较报告；SaaS 支持经 SSH 跳板机连接，属于开发维护工具 |
 | `deploy_backend_code.sh` | 构建机后端代码部署入口 |
 | `deploy-backend-image.sh` | 构建机后端镜像部署入口 |
@@ -73,3 +74,11 @@ analysis_fallback_saas.sh         → analysis_fallback.sh（SaaS）
 3. 只在构建机执行部署：放 `scripts/` 根目录，不要放入服务器载荷目录。
 4. 删除前先检查 CI、Playwright、前端提示、文档和业务恢复流程；无调用方不代表无价值。
 5. 不提交或部署 `__pycache__/`、`.pyc` 等生成文件。
+
+演示启动器、独立 P2/P3/P4/P5 样本 CLI、快照导入/生成、测试任务恢复及独立模型连通性测试脚本已删除。
+`migrate_test_db.py`、`mock_llm_server.py`、`run_e2e_backend.py`、`news_pipeline_fixture.py`
+用于 CI/Playwright；`export_multi_asset_handoff.py` 与 `multi_asset_handoff_fixtures.py`
+用于自动化接口契约回归，按用户确认保留。它们不会进入服务器部署包。
+回归流程和生产诊断见[验证工具指南](../docs/validation-tools.md)。
+旧固定事件验证、T16 候选保护及迁移重演工具已归档；不要从历史报告复制已移除的旧命令。
+归档原件及恢复边界见[历史索引](../docs/archive/README.md)。
