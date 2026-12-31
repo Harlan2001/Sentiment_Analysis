@@ -69,4 +69,4 @@ Demo launchers and standalone sample-test CLIs are retired; preserve automated r
 
 For new features, describe the requirement and design before implementation; use existing accepted requirements when available. Define interfaces, inputs/outputs, types, edge cases, exceptions, and invariants. Prefer meaningful tests that express those requirements before implementation. Small reversible maintenance changes can use the relevant existing regression suite.
 
-Current documentation starts at `docs/README.md`. Historical plans and acceptance evidence live under `docs/archive/` and are not current execution instructions. Follow `scripts/README.md` for development versus server deployment boundaries.
+Current documentation starts at `docs/README.md`. Historical plans and acceptance evidence are indexed in `docs/仓库清理与测试库维护记录.md` and are not current execution instructions. Follow `scripts/README.md` for development versus server deployment boundaries.
