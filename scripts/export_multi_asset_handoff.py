@@ -13,7 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "docs/多资产投研/B06"
+DEFAULT_OUTPUT = ROOT / "docs/接口联调"
 
 
 def json_text(value):
@@ -714,10 +714,10 @@ async def artifacts():
         "api_prefix": API_PREFIX,
         "baseline_commit": head,
         "scope": "B01–B05实际路由的限定导出，不是全应用OpenAPI",
+        # 显式标注算法，避免源码摘要被当作未标识的接口密钥。
         "input_hashes": {
-            str(p.relative_to(ROOT)).replace("\\", "/"): hashlib.sha256(
-                p.read_text(encoding="utf-8").encode("utf-8")
-            ).hexdigest()
+            str(p.relative_to(ROOT)).replace("\\", "/"): "sha256:"
+            + hashlib.sha256(p.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
             for p in sorted(source_paths)
         },
         "operations": sum(len(v) for v in schema["paths"].values()),
@@ -742,10 +742,10 @@ async def artifacts():
         "production_acceptance": "not_performed",
     }
     return {
-        "openapi.json": json_text(schema),
-        "mock-cases.json": json_text(mocks),
-        "error-matrix.json": json_text(matrix),
-        "manifest.json": json_text(manifest),
+        "接口定义.json": json_text(schema),
+        "响应样例.json": json_text(mocks),
+        "错误矩阵.json": json_text(matrix),
+        "导出清单.json": json_text(manifest),
     }
 
 
@@ -819,7 +819,7 @@ def write_or_check(files, directory, *, check=False):
             different.append(name)
             continue
         stored = path.read_text(encoding="utf-8")
-        if name == "manifest.json":
+        if name == "导出清单.json":
             # 提交会改变HEAD；检查源码内容hash，而不是下一个提交的hash。
             current, expected = json.loads(stored), json.loads(text)
             current.pop("baseline_commit", None)
