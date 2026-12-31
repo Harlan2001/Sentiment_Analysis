@@ -46,13 +46,13 @@ def safe_csv_text(value: str | None) -> str:
 def _decimal_value(
     raw: str,
     *,
-    field: str,
     label: str,
     scale: int,
     upper_bound: Decimal,
     allow_zero: bool,
     allow_negative: bool,
 ) -> tuple[Decimal | None, str | None]:
+    """校验十进制数的精度、取值范围和正负限制，返回可定位到列的中文错误。"""
     try:
         value = Decimal(raw)
     except (InvalidOperation, ValueError):
@@ -154,7 +154,6 @@ def parse_holdings_csv(content: bytes) -> tuple[list[dict[str, Any]], list[dict[
 
         weight, error = _decimal_value(
             raw["weight_pct"],
-            field="weight_pct",
             label="权重",
             scale=6,
             upper_bound=Decimal("101"),
@@ -170,7 +169,6 @@ def parse_holdings_csv(content: bytes) -> tuple[list[dict[str, Any]], list[dict[
         if raw["yield_pct"]:
             yield_pct, error = _decimal_value(
                 raw["yield_pct"],
-                field="yield_pct",
                 label="收益率",
                 scale=6,
                 upper_bound=Decimal("10000"),
@@ -184,7 +182,6 @@ def parse_holdings_csv(content: bytes) -> tuple[list[dict[str, Any]], list[dict[
         if raw["duration_years"]:
             duration, error = _decimal_value(
                 raw["duration_years"],
-                field="duration_years",
                 label="久期",
                 scale=4,
                 upper_bound=Decimal("1000000"),

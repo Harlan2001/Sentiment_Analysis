@@ -1,4 +1,4 @@
-"""账号级研究组合 API。"""
+"""管理当前用户的债券组合、持仓和 CSV 导入导出。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from backend.common.pagination import page_param, page_size_param, paginated_pay
 from backend.config.config import API_PREFIX
 from backend.portfolio.csv_io import BOND_CODE_PATTERN, MAX_IMPORT_BYTES, build_portfolio_csv
 from backend.repositories.portfolio_repository import PortfolioRepository
-from backend.routers.workbench_helpers import raise_repository_error
+from backend.routers.workbench_helpers import repository_errors
 
 router = APIRouter(prefix=f"{API_PREFIX}/portfolios", tags=["portfolios"])
 
@@ -215,7 +215,7 @@ def list_portfolios(
     page: int = page_param(),
     page_size: int = page_size_param(),
 ):
-    try:
+    with repository_errors():
         result = _repository().list_portfolios(
             request.state.username,
             include_archived=include_archived,
@@ -223,26 +223,23 @@ def list_portfolios(
             page_size=page_size,
         )
         return ok(paginated_payload(result["items"], result["total"], page, page_size))
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("", status_code=201)
 def create_portfolio(request: Request, body: PortfolioCreateRequest):
-    try:
+    with repository_errors():
         return ok(
             _repository().create_portfolio(
                 request.state.username,
                 **body.model_dump(),
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 按当前组合生成 CSV，清理下载文件名中的控制字符和路径分隔符。
 @router.get("/{portfolio_id}/export")
 def export_portfolio(request: Request, portfolio_id: str):
-    try:
+    with repository_errors():
         detail = _repository().get_portfolio(request.state.username, portfolio_id)
         content = build_portfolio_csv(detail)
         display_name = "".join(
@@ -261,21 +258,17 @@ def export_portfolio(request: Request, portfolio_id: str):
                 "Cache-Control": "no-store",
             },
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.get("/{portfolio_id}")
 def get_portfolio(request: Request, portfolio_id: str):
-    try:
+    with repository_errors():
         return ok(_repository().get_portfolio(request.state.username, portfolio_id))
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.patch("/{portfolio_id}")
 def update_portfolio(request: Request, portfolio_id: str, body: PortfolioPatchRequest):
-    try:
+    with repository_errors():
         changes = body.model_dump(exclude_unset=True)
         expected_version = changes.pop("expected_version")
         return ok(
@@ -286,13 +279,11 @@ def update_portfolio(request: Request, portfolio_id: str, body: PortfolioPatchRe
                 changes=changes,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{portfolio_id}/copy", status_code=201)
 def copy_portfolio(request: Request, portfolio_id: str, body: PortfolioCopyRequest):
-    try:
+    with repository_errors():
         return ok(
             _repository().copy_portfolio(
                 request.state.username,
@@ -300,13 +291,11 @@ def copy_portfolio(request: Request, portfolio_id: str, body: PortfolioCopyReque
                 name=body.name,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{portfolio_id}/archive")
 def archive_portfolio(request: Request, portfolio_id: str, body: VersionRequest):
-    try:
+    with repository_errors():
         return ok(
             _repository().archive_portfolio(
                 request.state.username,
@@ -314,13 +303,11 @@ def archive_portfolio(request: Request, portfolio_id: str, body: VersionRequest)
                 expected_version=body.expected_version,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{portfolio_id}/restore")
 def restore_portfolio(request: Request, portfolio_id: str, body: VersionRequest):
-    try:
+    with repository_errors():
         return ok(
             _repository().restore_portfolio(
                 request.state.username,
@@ -328,13 +315,11 @@ def restore_portfolio(request: Request, portfolio_id: str, body: VersionRequest)
                 expected_version=body.expected_version,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{portfolio_id}/holdings", status_code=201)
 def add_holding(request: Request, portfolio_id: str, body: HoldingCreateRequest):
-    try:
+    with repository_errors():
         holding = body.model_dump()
         expected_version = holding.pop("expected_version")
         return ok(
@@ -345,11 +330,10 @@ def add_holding(request: Request, portfolio_id: str, body: HoldingCreateRequest)
                 holding=holding,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 # 必须声明在 /holdings/{holding_id} 前，避免 import 被当成动态持仓 ID。
+# 限制文件读取大小，整批校验成功后再按追加或替换模式更新持仓。
 @router.post("/{portfolio_id}/holdings/import")
 async def import_holdings(
     request: Request,
@@ -364,7 +348,7 @@ async def import_holdings(
         raise HTTPException(status_code=400, detail="文件读取失败") from exc
     finally:
         await file.close()
-    try:
+    with repository_errors():
         result = _repository().import_holdings(
             request.state.username,
             portfolio_id,
@@ -373,10 +357,9 @@ async def import_holdings(
             content=content,
         )
         return ok(result)
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 将客户端读取的组合版本与修改项分开提交，避免并发编辑覆盖较新的持仓。
 @router.patch("/{portfolio_id}/holdings/{holding_id}")
 def update_holding(
     request: Request,
@@ -384,7 +367,7 @@ def update_holding(
     holding_id: int,
     body: HoldingPatchRequest,
 ):
-    try:
+    with repository_errors():
         changes = body.model_dump(exclude_unset=True)
         expected_version = changes.pop("expected_version")
         return ok(
@@ -396,10 +379,9 @@ def update_holding(
                 changes=changes,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 删除持仓前核对组合版本，防止旧页面误删已被其他操作修改的记录。
 @router.delete("/{portfolio_id}/holdings/{holding_id}")
 def delete_holding(
     request: Request,
@@ -407,7 +389,7 @@ def delete_holding(
     holding_id: int,
     expected_version: int = Query(ge=1),
 ):
-    try:
+    with repository_errors():
         return ok(
             _repository().delete_holding(
                 request.state.username,
@@ -416,13 +398,12 @@ def delete_holding(
                 expected_version=expected_version,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 对照组合版本提交完整的持仓顺序，避免排序时丢失并发新增的记录。
 @router.put("/{portfolio_id}/holdings/order")
 def reorder_holdings(request: Request, portfolio_id: str, body: HoldingOrderRequest):
-    try:
+    with repository_errors():
         return ok(
             _repository().reorder_holdings(
                 request.state.username,
@@ -431,5 +412,3 @@ def reorder_holdings(request: Request, portfolio_id: str, body: HoldingOrderRequ
                 holding_ids=body.holding_ids,
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)

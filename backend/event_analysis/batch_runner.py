@@ -1,4 +1,4 @@
-"""Synchronous bounded P2 runner; all model calls pass a durable reservation."""
+"""同步执行指定样本的事件分析验证，每次调用模型前先持久化费用预留。"""
 
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ class EventBatchRunner:
         lease_seconds=600,
         owner="admin",
     ):
+        """核对样本和已有任务，预览只选取新闻，执行时持有批次锁并恢复原断点。"""
         repo = self.repository
         repo.verify_target(policy.expected_server_uuid)
         rows = repo.selected_news(policy)
@@ -102,6 +103,7 @@ class EventBatchRunner:
     def _execute(
         self, session, policy, rows, preview, retry_failed, stop_file, lease_seconds, owner
     ):
+        """按新闻逐阶段执行验证，持续保存请求预留、阶段输出和租约，首个失败即暂停。"""
         repo, state = self.repository, session.state
         state.setdefault("items", {})
         state.setdefault("usage", [])
@@ -112,6 +114,7 @@ class EventBatchRunner:
         guard = None
 
         def counts():
+            """仅把已完成和失败的新闻计入失败率，达到最小尝试数后才判断是否超限。"""
             statuses = [item.get("status") for item in state["items"].values()]
             state["success_news"] = statuses.count("completed")
             state["skipped_news"] = statuses.count("skipped")
@@ -132,6 +135,7 @@ class EventBatchRunner:
             repo.save(session, lease_seconds=lease_seconds, status=status)
 
         def check_stop():
+            """每次进入模型阶段前核对停止信号、批次锁和子任务租约，避免失去所有权后继续执行。"""
             if (
                 self._stop
                 or (stop_file and Path(stop_file).exists())
@@ -139,11 +143,12 @@ class EventBatchRunner:
             ):
                 state["stop_reason"] = "manual_stop"
                 raise BatchStopped("人工停止")
-            save()  # verifies advisory lock ownership before every stage/call
+            save()  # 每个阶段和每次模型调用前都核对命名锁归属。
             if handle is not None and not repo.heartbeat_news(handle, lease_seconds):
                 raise ExecutionLeaseError("P2 子任务租约失效")
 
         def reserve(amount):
+            """发送前检查停止条件和剩余计划额度，将本次预留持久化后才允许调用。"""
             check_stop()
             if state["requests"] >= policy.max_requests:
                 state["stop_reason"] = "request_limit"
@@ -155,8 +160,7 @@ class EventBatchRunner:
             if state["reserved_input_tokens"] + guard.prompt_bound > 682259:
                 state["stop_reason"] = "input_limit"
                 raise BatchStopped("达到输入预留上限")
-            # The third connection serializes plan reservations across different batch/news keys.
-            # Query on that connection rather than borrowing a fourth one from the pool.
+            # 第三个连接串行化跨批次的计划预留，直接用它查询可避免再占一个连接。
             with repo.locked("p2-plan-budget:" + policy.approved_plan_sha256) as (plan_conn, _):
                 repo.require_original_paid_ledger(plan_conn, policy, session.run_id)
                 state["reserved_input_tokens"] += guard.prompt_bound
@@ -167,9 +171,10 @@ class EventBatchRunner:
                     "stage": active_stage,
                     "request": state["requests"],
                 }
-                save()  # durable BEFORE sending, never reset after restart
+                save()  # 发送前持久化预留记录，重启后继续沿用。
 
         def record(usage):
+            """累计实际用量和估算费用，发现超出预留或用量不一致时记录停止原因。"""
             state["prompt_tokens"] += usage["prompt_tokens"]
             state["completion_tokens"] += usage["completion_tokens"]
             state["usage_cost_estimate_cny"] = str(
@@ -206,7 +211,7 @@ class EventBatchRunner:
                     break
                 check_stop()
                 with repo.locked(f"p2-evidence:{policy.model_name}:{duplicate_key(row)}"):
-                    # Recheck after acquiring the shared per-news lock; overlapping keys cannot pay twice.
+                    # 拿到新闻锁后重新检查记录，防止重叠批次重复付费。
                     reason = decision["decision"] if decision["decision"] != "analyze" else None
                     if reason is None and repo.cached(row, policy):
                         reason = "qualified_cached_p2"
@@ -231,6 +236,7 @@ class EventBatchRunner:
                     save()
 
                     def caller(messages, **kwargs):
+                        """恢复时复用已收到的阶段响应，只对允许重新执行的阶段发出新请求。"""
                         nonlocal active_stage, guard
                         check_stop()
                         active_stage = kwargs["call_source"]
@@ -252,7 +258,7 @@ class EventBatchRunner:
                         try:
                             with request_budget(guard):
                                 raw = self.llm_caller(messages, **kwargs)
-                            # A custom caller cannot silently bypass the durable request guard.
+                            # 自定义调用方也必须经过持久化的请求预留。
                             if state["requests"] != before + 1:
                                 raise BatchStopped("模型调用未经过实际请求门控")
                             item["stages"][active_stage] = {
@@ -269,7 +275,7 @@ class EventBatchRunner:
                                 "error_type": type(exc).__name__,
                                 "latency_ms": int((time.monotonic() - started) * 1000),
                             }
-                            # An HTTP exception may have been billed; reservation remains occupied.
+                            # 请求异常时远端可能已经计费，继续保留预留金额。
                             if state["requests"] > before:
                                 state["stop_reason"] = state["stop_reason"] or "unknown_billing"
                             save()
@@ -293,8 +299,7 @@ class EventBatchRunner:
                             on_stage_validated=validated,
                         )
                     except EventAnalysisFailed:
-                        # Schema failure has a received response and known charge: retain valid stages,
-                        # make retry explicit, but never replay the bad cached JSON on an approved retry.
+                        # 校验失败时保留已完成阶段和已知费用。显式重试时跳过无效响应缓存。
                         item["stages"][active_stage]["status"] = "invalid"
                         raise
                     item["status"] = "completed"
@@ -303,7 +308,7 @@ class EventBatchRunner:
                     handle = None
             state["stop_reason"] = state["stop_reason"] or "exhausted"
         except Exception as exc:
-            # Never continue to another asset/news after the first failed request/schema/task.
+            # 首个请求、结构校验或任务失败后停止整个批次。
             state["stop_reason"] = state["stop_reason"] or type(exc).__name__
             if handle is not None:
                 stage = item["stages"].get(active_stage, {})

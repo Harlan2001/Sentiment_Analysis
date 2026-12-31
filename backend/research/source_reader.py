@@ -1,4 +1,4 @@
-"""B02 显式来源的只读入口；旧服务和适配器保持原行为。"""
+"""按请求指定的来源读取市场观测，统一返回来源版本和可用状态。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Callable
 
 from pydantic import BaseModel, Field
 
-from backend.market_data.adapters import CustomerHTTPAdapter, load_customer_config
+from backend.market_data.adapters import CustomerHTTPAdapter
 from backend.market_data.contracts import DataState, Observation, validate_batch_quality
 from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
 from backend.research.instrument_catalog import ResolvedInstrument, SourceMode, resolve_instrument
@@ -54,15 +54,20 @@ class UnifiedSourceReader:
         self,
         *,
         legacy_factory: Callable = MarketDataService,
-        config_loader: Callable = load_customer_config,
+        config_loader: Callable | None = None,
         customer_factory: Callable = CustomerHTTPAdapter,
         snapshot_factory: Callable = MarketSnapshotRepository,
     ):
         # 延迟创建：选中一种来源，只初始化该来源。
         self.legacy_factory = legacy_factory
+        # 外部只读来源仅由调用方显式传入，不从环境或文件读取。
         self.config_loader = config_loader
         self.customer_factory = customer_factory
         self.snapshot_factory = snapshot_factory
+
+    def customer_adapter(self):
+        config = self.config_loader() if self.config_loader is not None else None
+        return self.customer_factory(config) if config is not None else None
 
     def read(
         self,
@@ -77,6 +82,7 @@ class UnifiedSourceReader:
         snapshot_key: str | None = None,
         limit: int = 60,
     ) -> SourceReadReply:
+        """按请求指定的历史表、外部接口或固定快照读取行情，限制数量并核对来源标识。"""
         if not 2 <= limit <= 200:
             raise ValueError("读取条数须在2..200")
         if source_mode == "snapshot":
@@ -108,12 +114,11 @@ class UnifiedSourceReader:
                 return self._legacy(result, limit)
             if source_mode == "customer":
                 try:
-                    config = self.config_loader()
-                    adapter = self.customer_factory(config) if config is not None else None
+                    adapter = self.customer_adapter()
                 except (ValueError, OSError):
                     result.state, result.message = "configuration_error", "客户数据配置校验失败"
                     return result
-                if config is None:
+                if adapter is None:
                     result.state, result.message = "not_configured", "客户数据接口尚未配置"
                     return result
                 reply = adapter.read(
@@ -157,6 +162,7 @@ class UnifiedSourceReader:
         return result
 
     def _legacy(self, result: SourceReadReply, limit: int) -> SourceReadReply:
+        """将已有行情服务的快照映射到指定标的和指标，保留缺失或错误状态。"""
         ctx = result.context
         snapshot = self.legacy_factory().snapshot(
             ctx.asset_scope, selector=ctx.selector, limit=limit
@@ -211,6 +217,7 @@ class UnifiedSourceReader:
         *,
         upstream_partial: bool = False,
     ) -> SourceReadReply:
+        """校验整批观测的质量和可见时间，再按标的与指标生成有序结果。"""
         # 边界再次核验，防止错误适配器或快照混入口径和截止点之外的数据。
         validate_batch_quality(records)
         if any(r.observed_at > result.read_at or r.available_at > result.read_at for r in records):

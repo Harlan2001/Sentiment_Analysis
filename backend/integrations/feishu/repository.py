@@ -1,3 +1,5 @@
+"""保存飞书授权状态和加密令牌，记录用户的工具调用。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -10,11 +12,11 @@ from typing import Any, Iterator
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from backend.common.database import get_repo_connection
+from backend.repositories.base import BaseRepository
 
 
 class FeishuConnectionError(RuntimeError):
-    pass
+    """飞书授权凭据配置、保存或读取失败。"""
 
 
 class FeishuRefreshFailure(FeishuConnectionError):
@@ -35,21 +37,12 @@ def _token_cipher() -> Fernet:
         ) from exc
 
 
-class FeishuConnectionRepository:
-    """Persistence for per-user Feishu OAuth connections."""
-
-    @contextmanager
-    def _connection(self) -> Iterator[Any]:
-        with get_repo_connection() as connection:
-            try:
-                yield connection
-            except BaseException:
-                connection.rollback()
-                raise
+class FeishuConnectionRepository(BaseRepository):
+    """保存每个用户独立的飞书授权连接。"""
 
     @contextmanager
     def _cursor(self) -> Iterator[Any]:
-        """Yield a cursor on a short-lived transaction that commits on success."""
+        """在短事务内提供游标，操作成功后提交，异常由仓储基类回滚。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 yield cursor
@@ -66,6 +59,7 @@ class FeishuConnectionRepository:
         return state
 
     def consume_oauth_state(self, state: str) -> str | None:
+        """在事务中核对并消费一次性授权状态，拒绝过期或重复的回调。"""
         state_hash = self._hash_state(state)
         with self._cursor() as cursor:
             cursor.execute(
@@ -81,6 +75,7 @@ class FeishuConnectionRepository:
         return row["username"] if row else None
 
     def get_connection(self, username: str, include_tokens: bool = False) -> dict[str, Any] | None:
+        """查询当前用户的连接状态，只在内部调用明确需要时解密令牌。"""
         with self._cursor() as cursor:
             cursor.execute(
                 """SELECT username, feishu_user_id, tenant_key, scopes, expires_at,
@@ -107,6 +102,7 @@ class FeishuConnectionRepository:
         return row
 
     def upsert_connection(self, username: str, token_data: dict[str, Any]) -> None:
+        """加密访问和刷新令牌，按用户新增或更新授权连接及到期时间。"""
         cipher = _token_cipher()
         access_token = str(token_data["access_token"])
         refresh_token = str(token_data["refresh_token"])

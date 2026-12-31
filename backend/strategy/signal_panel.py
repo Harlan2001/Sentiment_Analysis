@@ -28,7 +28,7 @@ DEFAULT_PANEL_SIZE = 8
 DEFAULT_HOLDING_DAYS = 5
 # 样本量门槛：低于此值的命中率不足以支撑决策。
 MIN_SAMPLE_SIZE = 20
-# 信号衰减系数与时域阈值，沿用 /sapi/macro/signal 的口径，避免两套算法打架。
+# 信号衰减和期限阈值与宏观信号接口保持一致。
 DEFAULT_DECAY_LAMBDA = 0.1
 DIRECTIONAL_THRESHOLD = 0.3
 # 窗口回退：近 7 天候选不足时放宽到 30 天。
@@ -65,6 +65,7 @@ class FactorSignal:
         return {"positive": "多", "negative": "空"}.get(self.direction, "中性")
 
     def to_dict(self) -> dict[str, Any]:
+        """输出因子信号强度、方向和最近事件时间，供页面与提示词共用。"""
         return {
             "code": self.code,
             "name": self.name,
@@ -206,12 +207,9 @@ def build_factor_signal_panel(
     min_samples: int = MIN_SAMPLE_SIZE,
     decay_lambda: float = DEFAULT_DECAY_LAMBDA,
 ) -> dict[str, Any]:
-    """构造因子信号面板（同锚点 60s 内走缓存）。
+    """汇总情报锚点之前的因子信号，避免引用未来数据。
 
-    :param reference_time: 情报锚点；早于它的数据才可用（防未来函数）。
-    :param model_name: 固定使用的事件抽取模型，默认取配置中的在线模型。
-    :return: ``{"items": [...], "window_days": 7, "model_name": "glm", ...}``
-    """
+    可指定事件提取模型，同一锚点的查询结果缓存 60 秒。"""
     selected_model = model_name or get_default_analysis_model_name()
     cache_key: tuple[Any, ...] | None = None
     if reference_time is not None:
@@ -256,6 +254,7 @@ def _build_factor_signal_panel_uncached(
     min_samples: int = MIN_SAMPLE_SIZE,
     decay_lambda: float = DEFAULT_DECAY_LAMBDA,
 ) -> dict[str, Any]:
+    """仅统计锚点之前的因子关联，按事件时间衰减并排序，记录窗口和模型信息。"""
     selected_model = model_name or get_default_analysis_model_name()
 
     with get_repo_connection() as conn:

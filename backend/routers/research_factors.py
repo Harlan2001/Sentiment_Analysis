@@ -1,4 +1,4 @@
-"""P3 多资产因子研究与治理 API。"""
+"""提供多资产因子目录、事件关联、研究结果和复核记录接口。"""
 
 from __future__ import annotations
 
@@ -127,6 +127,7 @@ class TransmissionPayload(BaseModel):
     validation_status: str = "hypothesis"
 
 
+# 合并研究因子与历史因子的目录查询，按资产、状态和关键词筛选。
 @router.get("")
 def list_factors(
     asset_scope: str | None = Query(None, pattern="^(cgb|credit|futures|ust)$"),
@@ -156,6 +157,7 @@ def get_factor(factor_id: str):
     return ok(factor)
 
 
+# 优先匹配正式定义和别名，有歧义时要求补充证据，避免重复创建候选。
 @router.post("/extractions")
 def save_extraction(request: Request, payload: ExtractionPayload = Body(...)):
     _require_admin(request)
@@ -181,17 +183,15 @@ def save_extraction(request: Request, payload: ExtractionPayload = Body(...)):
         _raise_domain(exc)
 
 
+# 提交的复核意见仅作记录，后续发布仍需服务端独立核验。
 @router.post("/{factor_id}/reviews")
 def review_factor(request: Request, factor_id: str, payload: ReviewPayload):
     _require_admin(request)
     valid, errors = validate_review_decision(payload.decision)
     if not valid:
         raise HTTPException(status_code=422, detail=errors)
-    checks = dict(payload.program_checks)
-    checks["passed"] = False
-    checks["errors"] = ["提交的审核仅作记录，需服务端独立流水线重新校验"]
-    if errors:
-        checks["errors"] = [*list(checks.get("errors") or []), *errors]
+    # 手工意见不能代替后台校验，忽略客户端传入的通过标记和错误列表。
+    checks = {"passed": False, "errors": ["提交的审核仅作记录，需服务端独立流水线重新校验"]}
     isolated = build_review_input(payload.extraction)
     try:
         result = _repository().save_review(
@@ -225,6 +225,7 @@ def change_lifecycle(request: Request, factor_id: str, payload: LifecyclePayload
     return ok(result)
 
 
+# 保存因子的资产适用关系，不能借此设置后续预测或策略资格。
 @router.put("/{factor_id}/applications")
 def upsert_application(request: Request, factor_id: str, payload: ApplicationPayload):
     _require_admin(request)

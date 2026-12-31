@@ -1,41 +1,20 @@
-# P3 真因子流水线
+# P3 因子流水线回归
 
-> 本页介绍显式小样本验证工具，其清单和预算规则不用于自动 P3。
-> 自动管线复用同一提取、审核、发布业务流程，使用原 AI 队列的独立 factor_analysis 任务，
-> 不要求费用配置、不限制累计处理总量，详见[第二阶段实施文档](./第二阶段_P3多资产因子接入开发文档.md)。
+自动管线通过 `factor_analysis` 任务提取、审核和发布因子，详见[第二阶段实施文档](./第二阶段_P3多资产因子接入开发文档.md)。原有小样本命令已移除。`config/factor_pipeline.example.json` 记录历史测试批次的策略字段，自动任务无需读取它。
 
-`scripts/run_factor_pipeline.py` 从显式指定的近期已完成 P2 新闻进入，默认 dry-run，
-仅允许 `_test` 且服务器 UUID 匹配。发布时间下界固定不早于 2026-11-22，按
-`pub_time DESC, id DESC` 读取；同一公共事件只提取一次，不按每个资产重复发送新闻。
-本入口不启动调度器，也不执行市场事件研究、训练或策略生成。
+## 验证方式
 
-## 输入与操作
-
-复制 `config/factor_pipeline.example.json` 到本地忽略目录，填写测试新闻 ID、固定截止点、
-服务器身份及核定单价。显式进程环境变量优先；不要在清单或命令行放密码、Key。
-`context_hashes` 使用 `backend.factor.pipeline_contracts.snapshot_hash()`，绑定当前事件、
-证据版本与 current 影响。可在已初始化并校验的测试连接上通过
-`FactorPipelineRepository.contexts(policy)` 只读获取上下文，然后计算哈希。
-所有指定新闻须在窗口内且 P2 为 completed；来源缺失或版本变化拒绝执行。
+单元测试分别覆盖自动任务和历史批次使用的业务逻辑。
 
 ```powershell
-# MYSQL_DATABASE 须由安全配置显式设为 *_test，不能沿用生产默认值。
-uv run python scripts/run_factor_pipeline.py --manifest .codex_tmp/p3-manifest.json --dry-run
-uv run python scripts/run_factor_pipeline.py --manifest .codex_tmp/p3-manifest.json --execute --idempotency-key approved-p3-example --stop-file .codex_tmp/P3_STOP
-uv run python scripts/run_factor_pipeline.py --manifest .codex_tmp/p3-manifest.json --execute --stop-key approved-p3-example
+uv run pytest tests/unit/factor/test_factor_analysis_service.py tests/unit/factor/test_factor_pipeline.py
 ```
 
-每事件最多一次 `factor_extract` 和一次 `factor_review`，调用是两个独立上下文。
-核定模型目前固定为 `deepseek-v4.1-flash-1017`；独立性指 reviewer 不接收提取器推理、
-匹配结果或审批建议，并不声称同一供应商模型的误差互相独立。
-每次输出上限 2,000 Token，不启用 thinking，无 SDK/网络/JSON 自动重试。
-小样本总费用最多 0.50 元；缺核定单价只能 dry-run。每次实际请求先持久化请求号与预留费用，
-未知计费、用量超限、首次请求/schema/任务失败或人工停止会暂停后续调用。
+先核实连接地址，将 `MYSQL_DATABASE` 与 `MYSQL_TEST_DATABASE` 显式设为同一个隔离的 `*_test` 库，再验证自动衔接、发布、去重和回滚。
 
-批账本为 `task_name=factor_pipeline_batch`、幂等前缀 `p3-batch:`。
-同一计划的费用不能通过更换幂等键清零。`--resume` 使用原账本恢复已验证阶段，
-不会自动重发失败或外部状态未知的请求；须先核对响应、用量及剩余预算。
-事件级发布标记 `factor_event_publication` 在同一事务内落库，跨批次复查同版本可零调用复用。
+```powershell
+uv run pytest tests/integration/test_p2_p3_pipeline_db.py tests/integration/test_factor_pipeline_db.py
+```
 
 ## 提取、审核与程序校验
 

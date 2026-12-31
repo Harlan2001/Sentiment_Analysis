@@ -1,4 +1,4 @@
-﻿"""独立历史会话库，复用项目业务库连接池。"""
+"""独立历史会话库，复用项目业务库连接池。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any, Iterator
 import pymysql
 from pymysql.cursors import DictCursor
 
+from backend.common.database import build_in_placeholders
 from backend.config.config import MYSQL_CONFIG
 from backend.repositories.base import RecycleBinMixin, RepositoryError, json_default, serialize_row
 
@@ -173,15 +174,8 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         finally:
             connection.close()
 
-    def warmup(self) -> None:
-        """启动预热：跑通一次 TCP/鉴权，让首个用户请求不付连接税。"""
-        with self._connection() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute("SELECT 1")
-                cursor.fetchone()
-
     def ensure_recycle_bin_schema(self) -> None:
-        """Apply the small additive migration in the configured history database."""
+        """向当前策略历史库补齐回收站需要的字段和索引。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -227,6 +221,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
             conn.commit()
 
     def create_conversation(self, owner_username: str, title: str) -> dict[str, Any]:
+        """为指定用户新建策略会话，返回数据库保存的初始状态。"""
         title = " ".join(title.split())[:255] or "新策略对话"
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -246,6 +241,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
     def list_conversations(
         self, owner_username: str, limit: int
     ) -> list[dict[str, Any]]:
+        """按用户和归档状态列出策略会话，排除已移入回收站的记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -276,7 +272,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         cursor: Any, conversation_ids: list[int]
     ) -> dict[int, dict[str, Any]]:
         """每个会话最后一条 assistant 消息（草稿/运行中/终态都看它），一次批量取。"""
-        placeholders = ",".join(["%s"] * len(conversation_ids))
+        placeholders = build_in_placeholders(conversation_ids)
         cursor.execute(
             f"""SELECT m.conversation_id, m.status, m.validation_json,
                               m.public_error_message, m.context_json
@@ -305,7 +301,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         cursor: Any, conversation_ids: list[int]
     ) -> dict[int, dict[str, Any]]:
         """每个会话最新版本的指标摘要，供列表卡片直接展示核心数字。"""
-        placeholders = ",".join(["%s"] * len(conversation_ids))
+        placeholders = build_in_placeholders(conversation_ids)
         cursor.execute(
             f"""SELECT v.conversation_id, v.local_version_no, v.backtest_metrics_json
                          FROM ai_strategy_versions v
@@ -336,6 +332,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         *,
         include_private: bool = False,
     ) -> dict[str, Any] | None:
+        """按所有者和会话编号读取策略会话，避免跨账号查询。"""
         columns = "id, owner_username, title, instrument, status, current_local_version_no, last_message_at, created_at, updated_at"
         if include_private:
             columns += ", remote_template_id, remote_session_id"
@@ -357,7 +354,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         context_snapshot: dict[str, Any],
         instrument_label: str | None = None,
     ) -> dict[str, int]:
-        """Save a user request and a non-remote draft awaiting confirmation."""
+        """保存用户需求和待确认的提示词草稿，此时尚未调用远端服务。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -440,6 +437,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
     def get_prompt_draft(
         self, owner_username: str, conversation_id: int, assistant_message_id: int
     ) -> dict[str, Any] | None:
+        """读取用户所属会话中的提示词草稿，供确认生成时核对原始上下文。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -493,7 +491,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         user_edited_prompt: str,
         final_sent_prompt: str,
     ) -> bool:
-        """Make a saved draft immutable and mark it running immediately before remote I/O."""
+        """在调用远端前锁定已确认的草稿内容，将状态更新为运行中。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -530,6 +528,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         template_id: str,
         session_id: str,
     ) -> None:
+        """将远端会话标识绑定到用户自己的本地会话，后续续写沿用该标识。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -620,11 +619,9 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         assistant_message_id: int,
         result: dict[str, Any],
     ) -> dict[str, Any] | None:
-        """Persist the remote answer and its strategy version in one transaction.
+        """在同一事务中保存远端回答和对应策略版本。
 
-        只认仍在 running 的行；若用户已「放弃等待」（cancelled），整份远端
-        产物（含版本）不落库。
-        """
+        仅更新仍在运行的消息，避免用户已取消等待后写回迟到的结果。"""
         strategy = result.get("strategy")
         has_strategy_code = bool(strategy and str(strategy.get("code") or "").strip())
         message_status = "succeeded" if has_strategy_code else "failed"
@@ -719,6 +716,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         *,
         timed_out: bool = False,
     ) -> None:
+        """只将仍在运行的消息标记为失败或超时，保留已完成或取消的终态。"""
         status = "timed_out" if timed_out else "failed"
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -748,12 +746,9 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         return applied
 
     def sweep_stale_running(self, owner_username: str, conversation_id: int) -> None:
-        """Flip any ``running`` message stuck for >16 minutes to ``timed_out``.
+        """将运行超过 16 分钟的消息标记为超时。
 
-        Async background generations can be lost when the process restarts mid-run;
-        without this sweep a stale ``running`` row would block the conversation
-        forever (``create_prompt_draft`` refuses while one exists).
-        """
+        进程重启可能中断生成任务，残留的运行状态会阻止同一会话创建新草稿。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -769,6 +764,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
     def get_conversation_detail(
         self, owner_username: str, conversation_id: int
     ) -> dict[str, Any] | None:
+        """将会话、消息和已保存的策略版本组装为历史详情。"""
         conversation = self.get_conversation(owner_username, conversation_id)
         if not conversation:
             return None
@@ -797,6 +793,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         }
 
     def archive_conversation(self, owner_username: str, conversation_id: int) -> bool:
+        """锁定会话并检查是否仍有生成任务，满足条件后再归档。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -826,6 +823,7 @@ class AiStrategyHistoryRepository(RecycleBinMixin):
         return self.list_deleted_tasks(owner_username, limit)
 
     def soft_delete_conversation(self, owner_username: str, conversation_id: int) -> dict[str, bool]:
+        """将用户自己的策略会话移入回收站，保留关联消息供恢复。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(

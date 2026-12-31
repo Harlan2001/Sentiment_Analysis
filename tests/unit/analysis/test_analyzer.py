@@ -96,19 +96,18 @@ def _patch_chain(monkeypatch):
     async def _noop_lock(*args, **kwargs):
         yield
 
-    monkeypatch.setattr(analysis_chain, "async_chat_completion", _default)
+    monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _default)
     monkeypatch.setattr(
         analysis_chain,
         "get_factor_prompt_text",
         lambda: "【MACRO】\n  Quantitative（量化）: RATE(利率)",
     )
-    monkeypatch.setattr(analysis_chain, "log_llm_usage", lambda **kwargs: None)
     monkeypatch.setattr(analysis_chain, "news_analysis_lock", _noop_lock)
 
 
 def _stub_news(monkeypatch, news_row):
     monkeypatch.setattr(
-        analyzer.DBOperations, "get_news_by_id", staticmethod(lambda news_id: news_row)
+        analyzer.NewsQueries, "get_news_by_id", staticmethod(lambda news_id: news_row)
     )
 
 
@@ -157,7 +156,7 @@ class TestAnalyzeBondYield:
         async def _empty(**kwargs):
             return _resp("")
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _empty)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _empty)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -167,7 +166,7 @@ class TestAnalyzeBondYield:
         async def _nojson(**kwargs):
             return _resp("抱歉，我无法判断。")
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _nojson)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _nojson)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -177,7 +176,7 @@ class TestAnalyzeBondYield:
         async def _badjson(**kwargs):
             return _resp('{"direction": ::broken::}')
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _badjson)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _badjson)
         with pytest.raises(AnalysisError, match="LLM JSON解析错误"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -187,7 +186,7 @@ class TestAnalyzeBondYield:
         async def _boom(**kwargs):
             raise RuntimeError("upstream 500")
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _boom)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _boom)
         with pytest.raises(AnalysisError, match="LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
 
@@ -201,7 +200,7 @@ class TestAnalyzeBondYield:
             stage = _stage_from_prompt(prompt)
             return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _spy)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _spy)
         await analyze_bond_yield_async(news_id=1, model_name="glm")
 
         assert len(calls) == 3
@@ -227,7 +226,7 @@ class TestAnalyzeBondYield:
                 return _resp('{"triggers": [{"evidence": "缺少 event"}]}')
             return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_event)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _flaky_event)
         result = await analyze_bond_yield_async(news_id=1)
 
         event_stage = result["analysis_process"]["stages"][0]
@@ -253,7 +252,7 @@ class TestAnalyzeBondYield:
                     raise RuntimeError("factor stage temporary failure")
             return _resp(json.dumps(_stage_payload(stage), ensure_ascii=False))
 
-        monkeypatch.setattr(analysis_chain, "async_chat_completion", _flaky_factor)
+        monkeypatch.setattr(analysis_chain, "llm_completion_with_retry", _flaky_factor)
 
         with pytest.raises(AnalysisError, match="factor_linking LLM API调用失败"):
             await analyze_bond_yield_async(news_id=1)
@@ -286,7 +285,7 @@ class TestAnalyzeBondYield:
             def process_analysis_result(self, **kwargs):
                 return True
 
-        async def _analyze(news_id, model_name=None, force_restart=False):
+        async def _analyze(news_id, model_name=None):
             return {
                 "direction": "positive",
                 "horizon": "短期",
@@ -297,7 +296,7 @@ class TestAnalyzeBondYield:
 
         monkeypatch.setattr(analyzer, "get_db_connection", lambda: _ConnContext())
         monkeypatch.setattr(analyzer, "analyze_bond_yield_async", _analyze)
-        monkeypatch.setattr(analyzer.DBOperations, "save_analysis_result", _save)
+        monkeypatch.setattr(analyzer.AnalysisQueries, "save_analysis_result", _save)
         monkeypatch.setattr(analyzer, "AnalysisResultProcessor", _Processor)
 
         result = await analyzer.process_single_news_analysis(1)
@@ -307,3 +306,25 @@ class TestAnalyzeBondYield:
         assert saved["analysis_result"]["analysis_process"]["version"] == "v1"
         conn.commit.assert_called_once()
         conn.rollback.assert_not_called()
+
+
+def test_save_news_analysis_rolls_back_all_writes_on_factor_failure(monkeypatch):
+    connection = MagicMock()
+    context = MagicMock()
+    context.__enter__.return_value = connection
+    monkeypatch.setattr(analyzer, "get_db_connection", lambda: context)
+    save = MagicMock()
+    monkeypatch.setattr(analyzer.AnalysisQueries, "save_analysis_result", save)
+    processor = MagicMock()
+    cause = RuntimeError("因子保存失败")
+    processor.process_analysis_result.side_effect = cause
+    result = {"direction": "neutral"}
+    with pytest.raises(RuntimeError) as exc:
+        analyzer.save_news_analysis(42, "unit", result, processor)
+    assert exc.value is cause
+    save.assert_called_once_with(news_id=42, analysis_result=result, model="unit", conn=connection)
+    processor.process_analysis_result.assert_called_once_with(
+        news_id=42, analysis_result=result, conn=connection
+    )
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()

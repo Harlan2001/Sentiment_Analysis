@@ -1,28 +1,23 @@
-from dotenv import load_dotenv
+"""组装 FastAPI 路由和中间件，管理数据库、向量检索和后台任务的启动与关闭。"""
 
-load_dotenv()
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from backend.common.logging_config import setup_logging
 
 setup_logging()
 from backend.auth.dependencies import auth_middleware
-from backend.common.database import DatabaseConfig, init_database
+from backend.common.database import DatabaseConfig, close_database, init_database
+from backend.common.request_trace import RequestTraceMiddleware
 from backend.common.vector_store import get_faiss_store
 from backend.config.config import MYSQL_CONFIG
 from backend.integrations.feishu.repository import FeishuConnectionRepository
 from backend.repositories.ai_strategy_history_repository import AiStrategyHistoryRepository
 from backend.repositories.project_management_repository import ProjectManagementRepository
 from backend.repositories.user_memory_repository import UserMemoryRepository
-from backend.research.platform_readiness import (
-    feature_decision,
-    operational_rejection,
-    route_feature,
-)
 from backend.routers.ai_strategy_generation import (
     router as ai_strategy_generation_router,
 )
@@ -72,16 +67,45 @@ from backend.routers.workbench_projects import router as workbench_projects_rout
 from backend.routers.workbench_research_cards import router as workbench_research_cards_router
 from backend.routers.workbench_sidebar import router as workbench_sidebar_router
 from backend.routers.workbench_users import router as workbench_users_router
-
-app = FastAPI(title="Bond Yield Backend")
-from backend.common.request_trace import RequestTraceMiddleware
-
-app.add_middleware(RequestTraceMiddleware)
+from backend.task_execution.dispatcher import running_dispatcher
 
 logger = logging.getLogger(__name__)
 
-# CORS：认证走 Bearer header / query param（不使用 cookie），
-# 故去掉 allow_credentials，使 allow_origins=["*"] 组合合法；若将来需要带凭证请改白名单。
+
+def _init_workbench(app: FastAPI) -> None:
+    """初始化工作台仓储、检查策略历史表，并标记上次退出时中断的流式消息。"""
+    app.state.repository = ProjectManagementRepository.from_environment()
+    app.state.user_memory_repository = UserMemoryRepository.from_environment()
+    history_repository = AiStrategyHistoryRepository.from_environment()
+    history_repository.ensure_recycle_bin_schema()
+    history_repository.ensure_progress_schema()
+    app.state.feishu_mcp_repository = FeishuConnectionRepository()
+    interrupted = app.state.repository.mark_streaming_messages_interrupted()
+    if interrupted:
+        logger.warning("已将 %d 条未完成工作台助手消息标记为中断", interrupted)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """先初始化数据库和工作台，再接收任务。退出时先停止调度器，最后归还连接池。"""
+    init_database(DatabaseConfig(**MYSQL_CONFIG))
+    try:
+        try:
+            store = get_faiss_store()
+            logger.info("本地向量索引就绪，向量数 %d", store.size())
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            logger.warning("本地向量索引不可用，其他接口继续启动: %s", exc)
+        _init_workbench(app)
+        async with running_dispatcher():
+            yield
+    finally:
+        close_database()
+
+
+app = FastAPI(title="Bond Yield Backend", lifespan=lifespan)
+app.add_middleware(RequestTraceMiddleware)
+
+# 认证凭据通过请求头或查询参数传递，跨域请求无需携带浏览器凭据。
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -89,32 +113,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # 未处理异常日志中间件
 @app.middleware("http")
 async def log_unhandled_exceptions(request: Request, call_next):
     try:
-        response = await call_next(request)
-        return response
+        return await call_next(request)
     except Exception:
         logger.exception("未处理异常: %s %s", request.method, request.url.path)
         raise
 
 
-@app.middleware("http")
-async def p8_operational_kill_switches(request: Request, call_next):
-    """Isolate a P8 research family without changing its financial eligibility."""
-    feature = route_feature(request.url.path)
-    if feature:
-        decision = feature_decision(feature)
-        if not decision.allowed:
-            return JSONResponse(
-                status_code=503,
-                content=operational_rejection(request.url.path, decision),
-            )
-    return await call_next(request)
-
-
-# 认证必须保持最外层；P8运行时旁路不能绕过既有权限检查。
+# 认证保持在最外层。
 app.middleware("http")(auth_middleware)
 
 
@@ -168,80 +178,3 @@ app.include_router(workbench_users_router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-
-@app.on_event("startup")
-def startup_event():
-    db_config = DatabaseConfig(**MYSQL_CONFIG)
-    init_database(db_config)
-    # 显式探活一次：连接池 mincached 已在建池时拨号，这里再确认鉴权可用，
-    # 让 DB 不可达在启动日志里立刻暴露，而不是拖慢第一个用户请求。
-    try:
-        from backend.common.database import get_repo_connection
-
-        with get_repo_connection() as conn, conn.cursor() as cursor:
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
-        logger.info("Repo DB connection warmed up")
-    except Exception:
-        logger.warning("Repo DB warmup failed, startup continues", exc_info=True)
-    try:
-        store = get_faiss_store()
-        logger.info("FaissStore loaded | vectors=%d, dim=%d", store.size(), store.dim)
-    except Exception as exc:
-        logger.warning("FaissStore unavailable, startup continues: %s", exc)
-
-
-@app.on_event("startup")
-def startup_workbench():
-    """工作台仓储映射迁移：启动时确保 workbench_* 表存在并清理遗留 streaming 状态。"""
-    app.state.repository = ProjectManagementRepository.from_environment()
-    app.state.user_memory_repository = UserMemoryRepository.from_environment()
-    app.state.repository.ensure_tables()
-    history_repository = AiStrategyHistoryRepository.from_environment()
-    try:
-        history_repository.warmup()
-        logger.info("AI strategy history DB connection warmed up")
-    except Exception:
-        logger.warning(
-            "AI strategy history DB warmup failed, startup continues", exc_info=True
-        )
-    history_repository.ensure_recycle_bin_schema()
-    history_repository.ensure_progress_schema()
-    app.state.feishu_mcp_repository = FeishuConnectionRepository()
-    interrupted = app.state.repository.mark_streaming_messages_interrupted()
-    if interrupted:
-        logger.warning("已将 %d 条未完成工作台助手消息标记为 interrupted", interrupted)
-
-
-@app.on_event("startup")
-async def startup_ai_tasks():
-    """启动统一 AI 队列；数据库暂不可用时保持原有启动降级策略。"""
-    from backend.task_execution.dispatcher import start_dispatcher, stop_dispatcher
-
-    try:
-        await start_dispatcher(app)
-    except Exception:
-        logger.exception("AI 任务调度器启动失败，排队任务将在数据库恢复后的重启中继续")
-        await stop_dispatcher(app)
-
-
-@app.on_event("shutdown")
-async def shutdown_ai_tasks():
-    from backend.task_execution.dispatcher import stop_dispatcher
-
-    await stop_dispatcher(app)
-
-
-@app.on_event("startup")
-async def startup_news_auto():
-    from backend.analysis.news_auto_service import start_news_auto
-
-    await start_news_auto(app)
-
-
-@app.on_event("shutdown")
-async def shutdown_news_auto():
-    from backend.analysis.news_auto_service import stop_news_auto
-
-    await stop_news_auto(app)

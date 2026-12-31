@@ -1,8 +1,6 @@
-"""P4 确定性市场表现计算器。
+"""按实际观测值计算不同资产的指标变化。
 
-只计算数据库中真实观测能够支持的指标变化。这里没有价格插值、收益率到价格
-收益的转换，也不会把期货会员持仓结构包装成合约收益。
-"""
+保留收益率和持仓的原始单位，避免将收益率变动或会员持仓变化解释为价格收益。"""
 
 from __future__ import annotations
 
@@ -16,6 +14,7 @@ WINDOWS = {"1D": 1, "5D": 5, "20D": 20}
 
 
 def _snapshot_id(snapshot: MarketSnapshot, instrument: MarketInstrument, horizon: str) -> str:
+    """按快照、标的和研究周期生成稳定的来源编号，供同一版本结果复用。"""
     raw = json.dumps(
         {
             "asset_scope": snapshot.asset_scope,
@@ -45,6 +44,7 @@ def _base(
     components: dict[str, Any] | None = None,
     limitations: list[str] | None = None,
 ) -> MarketPerformance:
+    """为同一周期的表现结果附加来源和指标口径，标记缺少计算所需观察值的情况。"""
     if horizon not in WINDOWS:
         raise ValueError(f"不支持的研究周期: {horizon}")
     window = WINDOWS[horizon]

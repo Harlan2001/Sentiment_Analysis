@@ -144,7 +144,11 @@ def test_read_endpoint_never_generates_or_writes(snapshot, monkeypatch, has_snap
     from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
     from backend.routers.market_data import market_commentary
 
-    monkeypatch.setattr(MarketSnapshotRepository, "get", lambda self, key: snapshot if has_snapshot else None)
+    def get_snapshot(self, key):
+        assert key == "t05-four-assets-20261215"
+        return snapshot if has_snapshot else None
+
+    monkeypatch.setattr(MarketSnapshotRepository, "get", get_snapshot)
     monkeypatch.setattr(MarketCommentaryRepository, "get", lambda self, snap: package(snapshot, json.dumps(response(snapshot)), model="development_test", usage={}) if has_commentary else None)
 
     def forbidden(*args, **kwargs):
@@ -165,22 +169,39 @@ def test_unverified_model_title_is_not_exposed_as_a_verified_change_claim(snapsh
     assert saved["sections"][0]["headline"] == "国债曲线整体上移"
 
 
-def test_generation_stops_before_unknown_endpoint_pricing(monkeypatch):
-    from scripts.generate_market_commentary import approved_price
+@pytest.mark.parametrize("existing", [False, True])
+def test_generation_needs_no_price_catalog_and_never_resubmits(snapshot, tmp_path, monkeypatch, existing):
+    from unittest.mock import MagicMock, Mock
 
-    monkeypatch.setenv("LLM_USAGE_PRICES_JSON", "[]")
-    with pytest.raises(ValueError, match="价格版本"):
-        approved_price("development_test", "https://unit.invalid/v1")
+    from backend.common import database, llm_call
+    from backend.config import config
+    from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
+    from scripts import generate_market_commentary
 
-
-def test_generation_uses_exact_versioned_price_catalog(monkeypatch):
-    from backend.common.usage_audit import endpoint_fingerprint
-    from scripts.generate_market_commentary import approved_price
-
-    endpoint = "https://unit.invalid/v1"
-    monkeypatch.setenv("LLM_USAGE_PRICES_JSON", json.dumps([{
-        "provider_model": "development_test", "endpoint_fingerprint": endpoint_fingerprint(endpoint),
-        "version": "development_test-v1", "currency": "CNY", "source": "development_test",
-        "input_per_million": "2", "output_per_million": "8",
-    }]))
-    assert approved_price("development_test", endpoint)["version"] == "development_test-v1"
+    output = tmp_path / "result.json"
+    monkeypatch.setattr("sys.argv", [
+        "generate", "--snapshot-key", snapshot.snapshot_key, "--expected-server-uuid", "unit",
+        "--execute", "--output", str(output),
+    ])
+    monkeypatch.setenv("MYSQL_TEST_DATABASE", "unit_test")
+    monkeypatch.setattr(config, "MYSQL_CONFIG", {"database": "unit_test"})
+    monkeypatch.setattr(config, "get_analysis_model_info", lambda _: {"provider_model": "unit"})
+    monkeypatch.setattr(database, "DatabaseConfig", Mock())
+    monkeypatch.setattr(database, "init_database", Mock())
+    connection = MagicMock()
+    cursor = connection.__enter__.return_value.cursor.return_value.__enter__.return_value
+    cursor.fetchone.return_value = {"db": "unit_test", "uuid": "unit"}
+    monkeypatch.setattr(database, "get_repo_connection", lambda: connection)
+    monkeypatch.setattr(MarketSnapshotRepository, "get", lambda self, key: snapshot)
+    monkeypatch.setattr(MarketCommentaryRepository, "get", lambda self, snap: {} if existing else None)
+    save = Mock(return_value=13)
+    monkeypatch.setattr(MarketCommentaryRepository, "save_test", save)
+    chat = Mock(return_value=json.dumps(response(snapshot)))
+    monkeypatch.setattr(llm_call, "llm_chat", chat)
+    generate_market_commentary.main()
+    report = json.loads(output.read_text())
+    assert report["state"] == ("reused" if existing else "completed")
+    assert report["requests"] == chat.call_count == save.call_count == int(not existing)
+    if not existing:
+        assert save.call_args.args[1]["usage"]["billed_amount"] is None
+        assert chat.call_args.kwargs["max_tokens"] == 2000

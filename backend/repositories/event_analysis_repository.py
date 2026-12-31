@@ -8,8 +8,10 @@ from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from typing import Any
 
+from backend.common.database import build_in_placeholders
+from backend.common.datetime_util import local_datetime
 from backend.common.task_logging import add_task_event, finish_task_run
-from backend.event_analysis.policy import NEWS_START, local_datetime
+from backend.event_analysis.policy import NEWS_START
 from backend.repositories.base import BaseRepository, ExecutionLeaseError, serialize_row
 
 
@@ -44,6 +46,7 @@ class EventAnalysisRepository(BaseRepository):
         prompt_version: str,
         connection: Any | None = None,
     ) -> dict[str, Any]:
+        """为新闻创建或复用事件分析任务，可参与调用方已有的提交事务。"""
         with nullcontext(connection) if connection is not None else self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -66,6 +69,7 @@ class EventAnalysisRepository(BaseRepository):
     def enqueue_news_task(
         self, news_id, owner, model, prompt_version, *, force=False, submission_run_id=None
     ) -> dict:
+        """核对任务当前状态及本次提交记录，防止相同批次重复排队。"""
         from backend.task_execution.queue import AITaskQueue
 
         with self._connection() as conn:
@@ -108,13 +112,14 @@ class EventAnalysisRepository(BaseRepository):
         }
 
     def pipeline_news(self, policy: dict, cursor: dict | None, batch_size: int) -> list[dict]:
+        """按发布时间和编号倒序读取下一页，区分未指定新闻范围与显式空列表。"""
         if policy["news_ids"] == []:
             return []
         where = ["n.pub_time >= %s", "n.pub_time <= %s"]
         params: list[Any] = [max(local_datetime(policy["start_time"]), NEWS_START),
                              policy["end_time"]]
         if policy["news_ids"] is not None:
-            where.append("n.id IN (" + ",".join(["%s"] * len(policy["news_ids"])) + ")")
+            where.append(f"n.id IN ({build_in_placeholders(policy['news_ids'])})")
             params.extend(policy["news_ids"])
         if cursor:
             where.append("(n.pub_time < %s OR (n.pub_time=%s AND n.id<%s))")
@@ -132,7 +137,7 @@ class EventAnalysisRepository(BaseRepository):
 
     @contextmanager
     def pipeline_submission(self, key: str):
-        """Connection-owned lock; a crashed submitter can resume the same cursor."""
+        """在数据库会话中持有提交锁，进程中断后可沿用原游标恢复。"""
         from backend.task_execution.queue import TaskConflictError
 
         with self._connection() as conn:
@@ -161,7 +166,7 @@ class EventAnalysisRepository(BaseRepository):
                 conn.commit()
 
     def start_submission(self, conn, key, policy) -> int:
-        """Store replay inputs exactly; diagnostic redaction must not alter request identity."""
+        """原样保存幂等重放需要的参数，日志脱敏只作用于诊断输出。"""
         with conn.cursor() as cursor:
             cursor.execute(
                 """INSERT INTO task_runs
@@ -185,6 +190,7 @@ class EventAnalysisRepository(BaseRepository):
         conn.commit()
 
     def skip_task(self, task_id, lease_token, run_id, reason) -> None:
+        """仅允许持有当前租约的执行器跳过新闻，同时记录跳过原因。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 changed = cursor.execute(
@@ -212,6 +218,7 @@ class EventAnalysisRepository(BaseRepository):
         return serialize_row(row)
 
     def upsert_news_evidence(self, news: dict[str, Any]) -> dict[str, Any]:
+        """按新闻及内容版本保存公共证据，保留原始来源和可见时间。"""
         raw_content = str(news.get("content") or "")
         content = raw_content.strip()
         excerpt = content[:12000] or str(news.get("title") or "")
@@ -273,6 +280,7 @@ class EventAnalysisRepository(BaseRepository):
         dedup_version: str,
         is_material_update: bool = False,
     ) -> dict[str, Any]:
+        """区分同一事件的转载与实质更新，维护事件家族、版本和父事件关系。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -332,6 +340,7 @@ class EventAnalysisRepository(BaseRepository):
     def link_evidence(
         self, event_id: int, evidence_id: int, *, quote_text: str | None = None
     ) -> None:
+        """建立事件与原文证据的关联，允许同一关系重复提交。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -356,6 +365,7 @@ class EventAnalysisRepository(BaseRepository):
         run_id: int,
         task_status: str = "completed",
     ) -> None:
+        """在同一事务中更新事件及各资产影响，检查执行租约，失败资产保留已有有效结果。"""
         if task_status not in {"completed", "failed"}:
             raise ValueError("无效事件任务终态")
         failed_scopes = sorted({
@@ -363,7 +373,7 @@ class EventAnalysisRepository(BaseRepository):
         })
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                # Different news can normalize to the same event. Serialize current replacement.
+                # 多条新闻可能归入同一事件，替换当前版本时按事件串行处理。
                 cursor.execute("SELECT id FROM research_public_event WHERE id=%s FOR UPDATE",
                                (event_id,))
                 cursor.execute(
@@ -401,7 +411,7 @@ class EventAnalysisRepository(BaseRepository):
                                 task_run_id=VALUES(task_run_id), is_current=1,
                                 generated_at=CURRENT_TIMESTAMP(6)"""
                     if impact["analysis_state"] == "analysis_failed":
-                        # A failed retry must not overwrite a valid row with the same version key.
+                        # 重试失败时保留相同版本键下已有的有效结果。
                         updates = "is_current=IF(analysis_state='analysis_failed',1,is_current)"
                     cursor.execute(
                         f"""INSERT INTO research_event_impact
@@ -475,9 +485,10 @@ class EventAnalysisRepository(BaseRepository):
             conn.commit()
 
     def list_impacts_by_news_ids(self, news_ids: list[int]) -> dict[int, list[dict[str, Any]]]:
+        """批量读取每条新闻当前模型的资产影响，重试期间仍可展示已保存结果。"""
         if not news_ids:
             return {}
-        placeholders = ",".join(["%s"] * len(news_ids))
+        placeholders = build_in_placeholders(news_ids)
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -500,6 +511,7 @@ class EventAnalysisRepository(BaseRepository):
         self, event_id: int, *, include_internal_evidence: bool = False,
         model_name: str | None = None,
     ) -> dict[str, Any] | None:
+        """按事件编号装配事件信息、关联证据和资产研判，便于追溯原始新闻。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT * FROM research_public_event WHERE id=%s", (event_id,))
@@ -527,6 +539,7 @@ class EventAnalysisRepository(BaseRepository):
     def list_impact_versions(
         self, event_id: int, asset_scope: str, instrument_id: str | None = None
     ) -> list[dict[str, Any]]:
+        """按资产及标的查询影响记录的历史版本，用于比较不同轮次的结论。"""
         where = "event_id=%s AND asset_scope=%s"
         params: list[Any] = [event_id, asset_scope]
         if instrument_id:

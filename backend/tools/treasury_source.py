@@ -62,12 +62,12 @@ def fetch_treasury_yields(year: int | None = None) -> list[dict[str, Any]]:
     try:
         response = requests.get(url, timeout=60, proxies=get_requests_proxies())
         response.raise_for_status()
-    except Exception as exc:
+    except requests.RequestException as exc:
         raise TreasurySourceError(f"美债数据获取失败: {exc}") from exc
 
     try:
         rows = list(csv.DictReader(io.StringIO(response.text)))
-    except Exception as exc:
+    except csv.Error as exc:
         raise TreasurySourceError(f"美债 CSV 解析失败: {exc}") from exc
 
     if not rows:

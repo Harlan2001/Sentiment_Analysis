@@ -4,10 +4,9 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [openapi.json](openapi.json) | 从当前真实路由及Pydantic模型生成的限定OpenAPI，37个操作；不是手写协议或全站schema |
-| [mock-cases.json](mock-cases.json) | 67个真实ASGI路由响应样例，每例有request、response、synthetic、setup及来源读取次数 |
+| [openapi.json](openapi.json) | 从当前真实路由及Pydantic模型生成的限定OpenAPI，35个操作；不是手写协议或全站schema |
+| [mock-cases.json](mock-cases.json) | 61个真实ASGI路由响应样例，每例有request、response、synthetic、setup及来源读取次数 |
 | [error-matrix.json](error-matrix.json) | 每个样例的HTTP状态、业务状态字段、detail形态和schema差异 |
-| [ERROR_MATRIX.md](ERROR_MATRIX.md) | 按用户恢复动作整理的错误矩阵 |
 | [INTEGRATION.md](INTEGRATION.md) | 接口选用、版本链、前端现有客户端、mock及真实环境联调步骤 |
 | [UI_ACCEPTANCE.md](UI_ACCEPTANCE.md) | 前端完成后独立执行的页面验收表；本轮全部待验收 |
 | [VERIFICATION.md](VERIFICATION.md) | 本轮校验结果、复验命令及边界 |
@@ -23,9 +22,9 @@
 
 ## schema的真实边界
 
-37个操作均来自实际APIRouter，注册顺序与应用相关路由一致，不启动backend.app的数据库/ML初始化。请求参数、请求体、已声明的响应模型、枚举和引用保留实际生成结果；未修改业务接口或补造未声明的模型。
+35个操作均来自实际APIRouter，注册顺序与应用相关路由一致，不启动backend.app的数据库/ML初始化。请求参数、请求体、已声明的响应模型、枚举和引用保留实际生成结果；未修改业务接口或补造未声明的模型。
 
-目前有27个操作未声明完整的200响应模型，逐项列在manifest.response_schema_gaps。不能把自由对象类型当作字段完备保证，也不能仅凭样例反推所有可选字段。B01目录、B02统一读取、B03图表和B04用户摘要有声明模型；B05部分响应及旧接口仍需结合真实样例和对应B01–B05文档使用。
+目前有26个操作未声明完整的200响应模型，逐项列在manifest.response_schema_gaps。不能把自由对象类型当作字段完备保证，也不能仅凭样例反推所有可选字段。B01目录、B02统一读取、B03图表和B04用户摘要有声明模型；B05部分响应及旧接口仍需结合真实样例和对应B01–B05文档使用。
 
 认证和部分业务错误由中间件或运行校验产生，OpenAPI不一定声明相应状态；部分新增路由的实际422.detail为字符串，而自动错误模型仍是数组。真实差异已经写入error-matrix，不伪造一份“看起来完整”的schema。完整部署环境的 `/openapi.json` 是最终运行基线，交接包仅为本次限定操作快照。
 

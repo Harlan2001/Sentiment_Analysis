@@ -1,13 +1,15 @@
-"""Batch control for the legacy analyzer; previews never create tasks or call models."""
+"""管理债券分析批次的进度和费用，提供向四资产队列提交任务的命令行入口。"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import sys
 from dataclasses import asdict, replace
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 from backend.analysis.batch_policy import BatchPolicy, NewsCursor
 from backend.common.llm_budget import BatchStopped, RequestBudget, request_budget
@@ -15,6 +17,8 @@ from backend.repositories.analysis_batch_repository import BatchBusy, decode
 
 
 class BatchExecutionMixin:
+    """逐条执行可恢复的债券分析批次，持久化游标和请求费用。"""
+
     def request_stop(self):
         self._stop = True
 
@@ -29,6 +33,7 @@ class BatchExecutionMixin:
                   resume=False, cursor=None, max_cost_cny="0", input_cny_per_million=None,
                   output_cny_per_million=None, max_failure_rate=0.2, min_attempts=1,
                   stop_file=None, lease_seconds=120):
+        """预览按游标分页且不写库，执行时在批次锁内恢复进度或重放已有结果。"""
         from backend.config.config import ANALYSIS_MODEL_REGISTRY
 
         if not ANALYSIS_MODEL_REGISTRY.get(self.model_name, {}).get("enabled"):
@@ -37,8 +42,8 @@ class BatchExecutionMixin:
             raise ValueError("须提供最大条数及 10..86400 秒租约")
         if resume and not idempotency_key:
             raise ValueError("恢复必须指定原幂等键")
-        explicit_end = end_time is not None
-        if (resume or not dry_run) and idempotency_key and not end_time:
+        # 实际执行在持有批次锁时读取原时间窗口，预览只读一次且不加锁。
+        if dry_run and resume and not end_time:
             previous = self.repository.read_job(idempotency_key)
             if previous:
                 end_time = decode(previous["payload_json"])["policy"]["end_time"]
@@ -63,7 +68,7 @@ class BatchExecutionMixin:
             raise ValueError("执行需要不超过 200 字符的幂等键")
         try:
             with self.repository.locked("batch:" + idempotency_key) as (conn, name):
-                if not explicit_end:
+                if not end_time:
                     previous = self.repository.read_job(idempotency_key)
                     if previous:
                         policy = replace(policy, end_time=decode(previous["payload_json"])["policy"]["end_time"])
@@ -77,6 +82,7 @@ class BatchExecutionMixin:
             return {"status": "running", "accepted": False, "reason": "active_executor"}
 
     async def _execute(self, session, policy, stop_file, lease_seconds):
+        """按条持久化请求前后的状态，恢复时核对中断记录，防止重复调用模型。"""
         from backend.config.config import get_analysis_model_info
 
         state = session.state
@@ -87,6 +93,7 @@ class BatchExecutionMixin:
             return self._stop or (stop_file and Path(stop_file).exists()) or self.repository.stop_requested(session)
 
         def reserve(amount):
+            """发送请求前先把本次预留额度和请求次数写入批次，恢复任务时沿用同一计数。"""
             if stopping():
                 state["stop_reason"] = "manual_stop"
                 raise BatchStopped("人工停止")
@@ -199,43 +206,39 @@ class BatchExecutionMixin:
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(description="四资产新闻提交；默认 dry-run，不限制处理总数")
+    """只暴露提交参数，默认实际执行，显式传入 --dry-run 时仅预览。"""
+    parser = argparse.ArgumentParser(description="四资产新闻提交；默认实际提交，不限制处理总数")
     action = parser.add_mutually_exclusive_group()
-    action.add_argument("--execute", action="store_true")
-    action.add_argument("--dry-run", action="store_true")
+    action.add_argument("--execute", dest="dry_run", action="store_false", help="实际提交（默认）")
+    action.add_argument("--dry-run", action="store_true", help="仅预览")
+    parser.set_defaults(dry_run=False)
     parser.add_argument("--model")
-    parser.add_argument("--max-concurrent", type=int, default=1,
-                        help="兼容参数；门控执行按新到旧逐条提交，有效并发为 1")
     parser.add_argument("--mode", choices=["model_missing", "force_rerun"], default="model_missing")
     parser.add_argument("--batch-size", type=int, default=20)
-    parser.add_argument("--limit", type=int, default=100)
+    # 老调用方仍会传入条数，四资产队列始终按完整时间窗口提交。
+    parser.add_argument("--limit", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--start-time", default="2026-11-22 00:00:00")
     parser.add_argument("--end-time")
     parser.add_argument("--news-ids")
     parser.add_argument("--idempotency-key")
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--cursor-time")
-    parser.add_argument("--cursor-id", type=int)
-    parser.add_argument("--max-cost-cny", default="0")
-    parser.add_argument("--input-cny-per-million")
-    parser.add_argument("--output-cny-per-million")
-    parser.add_argument("--max-failure-rate", type=float, default=0.2)
-    parser.add_argument("--min-attempts", type=int, default=1)
-    parser.add_argument("--stop-file")
-    parser.add_argument("--stop-key")
-    parser.add_argument("--recover-run-id", type=int)
-    parser.add_argument("--inactive-evidence")
     return parser
 
 
 async def main():
+    """为新提交生成幂等键，恢复时强制沿用原键。"""
     args = build_parser().parse_args()
     from backend.common.database import DatabaseConfig, init_database
     from backend.config.config import MYSQL_CONFIG
     from backend.event_analysis.service import submit_news_analysis_pipeline
 
-    if args.stop_key or args.recover_run_id or args.cursor_time or args.cursor_id:
-        raise ValueError("旧批次控制已退出；P2 提交恢复请使用 --idempotency-key 和 --resume")
+    key = args.idempotency_key
+    if not key:
+        if args.resume:
+            raise ValueError("--resume 需要原批次的 --idempotency-key")
+        key = f"cli-{uuid4().hex}"
+    if not args.dry_run:
+        print(f"idempotency_key={key}", file=sys.stderr, flush=True)
     init_database(DatabaseConfig(**MYSQL_CONFIG))
     result = await asyncio.to_thread(
         submit_news_analysis_pipeline,
@@ -243,8 +246,8 @@ async def main():
         mode=args.mode, batch_size=args.batch_size, start_time=args.start_time,
         end_time=args.end_time,
         news_ids=[int(n) for n in args.news_ids.split(",")] if args.news_ids else None,
-        dry_run=not args.execute,
-        idempotency_key=args.idempotency_key or ("cli-preview" if not args.execute else ""),
+        dry_run=args.dry_run,
+        idempotency_key=key,
         resume=args.resume,
     )
     print(json.dumps(result, ensure_ascii=False, default=str, indent=2))

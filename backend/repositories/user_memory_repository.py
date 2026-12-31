@@ -7,13 +7,15 @@ from typing import Any
 
 import pymysql
 
+from backend.repositories.base import serialize_row
 from backend.repositories.message_repository import MessageRepository
-from backend.repositories.workbench_repository import WorkbenchNotFoundError, _serialize_row
+from backend.repositories.workbench_repository import WorkbenchNotFoundError
 from backend.services.user_memory_service import extract_memory_intent
 
 
 class UserMemoryRepository(MessageRepository):
     def get_user_memory(self, username: str, memory_id: str, include_deleted: bool = False) -> dict[str, Any]:
+        """按账号和编号读取指定的个人记忆。"""
         deleted_sql = "" if include_deleted else "AND deleted_at IS NULL"
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -25,7 +27,7 @@ class UserMemoryRepository(MessageRepository):
                 row = cursor.fetchone()
         if not row:
             raise WorkbenchNotFoundError("个人记忆不存在")
-        return _serialize_row(row) or {}
+        return serialize_row(row) or {}
 
     def list_user_memories(
         self,
@@ -35,6 +37,7 @@ class UserMemoryRepository(MessageRepository):
         query: str | None = None,
         limit: int = 100,
     ) -> dict[str, Any]:
+        """按记忆状态等条件分页，限定所有者为当前用户。"""
         filters = ["owner_username = %s", "deleted_at IS NULL"]
         params: list[Any] = [username]
         if status:
@@ -58,7 +61,7 @@ class UserMemoryRepository(MessageRepository):
                     tuple(params),
                 )
                 rows = cursor.fetchall()
-        return {"items": [_serialize_row(row) for row in rows]}
+        return {"items": [serialize_row(row) for row in rows]}
 
     def create_user_memory(
         self,
@@ -75,6 +78,7 @@ class UserMemoryRepository(MessageRepository):
         confidence: float | None = None,
         is_pinned: bool = False,
     ) -> dict[str, Any]:
+        """按规范化键查找同类记忆，复用相同内容，处理新信息与已有内容之间的冲突。"""
         memory_id = str(uuid.uuid4())
         key = normalized_key or f"manual:{memory_id}"
         if normalized_key:
@@ -88,7 +92,7 @@ class UserMemoryRepository(MessageRepository):
                     )
                     existing = cursor.fetchone()
             if existing and existing["content"] == content:
-                return _serialize_row(existing) or {}
+                return serialize_row(existing) or {}
             if existing and existing["status"] == "active":
                 status = "pending"
         try:
@@ -122,6 +126,7 @@ class UserMemoryRepository(MessageRepository):
         return self.get_user_memory(username, memory_id)
 
     def update_user_memory(self, username: str, memory_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """在当前账号范围内写入指定的记忆内容与状态变更。"""
         fields: list[str] = []
         params: list[Any] = []
         for field in ("category", "title", "content", "status", "is_pinned"):
@@ -143,6 +148,7 @@ class UserMemoryRepository(MessageRepository):
         return self.get_user_memory(username, memory_id)
 
     def delete_user_memory(self, username: str, memory_id: str) -> dict[str, bool]:
+        """删除指定用户拥有的记忆，其他账号无法按编号操作。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 affected = cursor.execute(
@@ -177,10 +183,11 @@ class UserMemoryRepository(MessageRepository):
                 )
                 row = cursor.fetchone()
         if row:
-            return _serialize_row(row) or {}
+            return serialize_row(row) or {}
         return {"owner_username": username, "memory_enabled": True, "auto_extract_enabled": True}
 
     def update_user_memory_settings(self, username: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """按用户保存记忆启用和自动提取偏好，返回生效后的设置。"""
         current = self.get_user_memory_settings(username)
         memory_enabled = changes.get("memory_enabled", current["memory_enabled"])
         auto_extract_enabled = changes.get("auto_extract_enabled", current["auto_extract_enabled"])
@@ -198,6 +205,7 @@ class UserMemoryRepository(MessageRepository):
         return self.get_user_memory_settings(username)
 
     def get_user_memory_context(self, username: str, max_chars: int = 2000) -> str | None:
+        """仅为开启记忆的用户选取有效内容，按类别组织并限制上下文总长度。"""
         settings = self.get_user_memory_settings(username)
         if not settings.get("memory_enabled"):
             return None
@@ -227,6 +235,7 @@ class UserMemoryRepository(MessageRepository):
         message_id: str,
         content: str,
     ) -> list[dict[str, Any]]:
+        """根据本次对话中的记住或遗忘意图更新个人记忆，自动提取受用户设置约束。"""
         settings = self.get_user_memory_settings(username)
         intent, candidates = extract_memory_intent(content)
         if intent == "none":

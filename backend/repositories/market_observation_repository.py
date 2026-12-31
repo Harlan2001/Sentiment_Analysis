@@ -16,6 +16,7 @@ class MarketObservationRepository(BaseRepository):
         return row["latest"] if row else None
 
     def get_cn_yield_series(self, terms: list[str], limit: int = 60) -> dict[str, list[dict[str, Any]]]:
+        """按期限分别读取最近若干条国债收益率，再按日期升序返回各条曲线。"""
         if not terms:
             return {}
         result: dict[str, list[dict[str, Any]]] = {term: [] for term in terms}

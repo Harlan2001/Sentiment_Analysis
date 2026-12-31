@@ -4849,7 +4849,7 @@
           "discover"
         ],
         "summary": "Discover News",
-        "description": "Validate current research before filtering, counting and paginating.",
+        "description": "先核对当前研究结果，再按条件筛选、计数和分页。",
         "operationId": "discover_news_sapi_discover_news_get",
         "parameters": [
           {
@@ -5513,7 +5513,7 @@
           "workbench-sidebar"
         ],
         "summary": "Empty Deleted Items",
-        "description": "Permanently empty the current user's recycle bin across all modules.",
+        "description": "永久清空当前账号在各业务模块中的回收站记录。",
         "operationId": "empty_deleted_items_sapi_workbench_deleted_items_delete",
         "responses": {
           "200": {
@@ -8640,17 +8640,6 @@
             "title": "Mode",
             "default": "model_missing"
           },
-          "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
-          },
           "model_name": {
             "anyOf": [
               {
@@ -8703,22 +8692,6 @@
             "title": "Run Vector Index",
             "default": false
           },
-          "vector_batch_size": {
-            "type": "integer",
-            "title": "Vector Batch Size",
-            "default": 200
-          },
-          "vector_limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vector Limit"
-          },
           "dry_run": {
             "type": "boolean",
             "title": "Dry Run",
@@ -8733,43 +8706,6 @@
             "type": "integer",
             "title": "Batch Size",
             "default": 20
-          },
-          "max_cost_cny": {
-            "type": "string",
-            "title": "Max Cost Cny",
-            "default": "0"
-          },
-          "input_cny_per_million": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Input Cny Per Million"
-          },
-          "output_cny_per_million": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Output Cny Per Million"
-          },
-          "max_failure_rate": {
-            "type": "number",
-            "title": "Max Failure Rate",
-            "default": 0.2
-          },
-          "min_attempts": {
-            "type": "integer",
-            "title": "Min Attempts",
-            "default": 1
           }
         },
         "type": "object",

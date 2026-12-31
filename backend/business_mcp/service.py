@@ -1,8 +1,6 @@
-"""Compose existing domain capabilities into independently useful business results.
+"""复用已有领域服务，组合新闻摘要、市场情绪、相似事件和预测结果。
 
-The public MCP process still talks to FastAPI over HTTP.  This module lives behind
-that HTTP boundary so the orchestration can also be reused by non-MCP callers.
-"""
+公开 MCP 服务经 HTTP 调用这些业务入口，其他后端调用方也可直接复用。"""
 
 from __future__ import annotations
 
@@ -49,12 +47,8 @@ def _data(response: Any) -> Any:
     return response
 
 
-def _direction(value: Any) -> str:
-    return direction_label(value)
-
-
 async def ask_sentiment(question: str) -> dict[str, Any]:
-    """调用现有 Agent 生成完整回复，并将流式分片聚合为 Markdown。"""
+    """收集助手回复的流式片段，拼接为可直接展示的 Markdown 正文。"""
     parts: list[str] = []
     collected_references: list[dict[str, Any]] = []
     messages = [{"role": "user", "content": question}]
@@ -80,8 +74,9 @@ def _market_sentiment_payload(
     keyword: str | None,
     source: str | None,
 ) -> dict[str, Any]:
+    """按方向汇总新闻数量和代表性事件，区分已有结论与尚未完成分析的新闻。"""
     counts = Counter(
-        _direction(item["direction"]) if item.get("direction") is not None else "未形成方向"
+        direction_label(item["direction"]) if item.get("direction") is not None else "未形成方向"
         for item in news
     )
     total = len(news)
@@ -97,18 +92,19 @@ def _market_sentiment_payload(
         dominant = "中性" if counts["利多"] + counts["利空"] + counts["中性"] else "未形成方向"
 
     def representatives(direction: str) -> list[dict[str, Any]]:
+        """按给定方向挑选代表性新闻，保留标题、分析理由和可复查的来源。"""
         return [
             {
                 "news_id": item.get("id"),
                 "title": item.get("title"),
                 "publish_time": item.get("publish_time") or item.get("pub_time"),
                 "source": item.get("source"),
-                "direction": _direction(item.get("direction")),
+                "direction": direction_label(item.get("direction")),
                 "horizon": item.get("horizon"),
                 "reason": item.get("reason"),
             }
             for item in news
-            if _direction(item.get("direction")) == direction
+            if direction_label(item.get("direction")) == direction
         ][:5]
 
     return {
@@ -143,6 +139,7 @@ def _market_sentiment_payload(
 async def analyze_bond_sentiment(
     news_id: int, force_refresh: bool = False, *, owner_username: str = "admin",
 ) -> dict[str, Any]:
+    """优先返回当前国债影响结论。需要刷新时按新闻资格提交四资产分析任务。"""
     from backend.event_analysis.policy import news_eligible
     from backend.event_analysis.service import enqueue_news_analysis
 
@@ -164,8 +161,8 @@ async def analyze_bond_sentiment(
         "source_url": current.get("source_url"),
         "content": current.get("content"),
         "direction": current.get("direction") if projected else
-        (_direction(cgb["market_effect"]) if cgb.get("market_effect") else None)
-        if cgb else (_direction(current.get("direction")) if legacy else None),
+        (direction_label(cgb["market_effect"]) if cgb.get("market_effect") else None)
+        if cgb else (direction_label(current.get("direction")) if legacy else None),
         "horizon": current.get("horizon") if projected else (cgb.get("horizon") if cgb else current.get("horizon")),
         "reason": current.get("reason") if projected else (cgb.get("reason") if cgb else current.get("reason")),
         "factors": current.get("research_factors") or current.get("factors") or [],
@@ -188,6 +185,7 @@ def analyze_bond_market_sentiment(
     source: str | None = None,
     limit: int = 100,
 ) -> dict[str, Any]:
+    """按指定时间和来源筛选新闻，汇总债市情绪与样本覆盖情况。"""
     news = _data(
         get_news(
             date=None,
@@ -212,6 +210,7 @@ def analyze_bond_market_sentiment(
 
 
 def explain_bond_market_move(trade_date: str, maturity: str = "10Y") -> dict[str, Any]:
+    """对齐交易日收益率变动和新闻方向，分别列出支持与反向证据。"""
     calendar = _data(returns_calendar(start=trade_date, end=trade_date))
     yield_point = (calendar.get("yields_by_date") or {}).get(trade_date, {}).get(maturity)
     news = (calendar.get("news_by_date") or {}).get(trade_date, [])
@@ -248,7 +247,7 @@ def explain_bond_market_move(trade_date: str, maturity: str = "10Y") -> dict[str
             {
                 "news_id": item.get("id"),
                 "title": item.get("title"),
-                "direction": _direction(item.get("direction")),
+                "direction": direction_label(item.get("direction")),
                 "reason": item.get("reason"),
                 "factors": item.get("factors") or [],
             }
@@ -274,6 +273,7 @@ def analyze_similar_event_impact(
     window_before: int = 5,
     window_after: int = 5,
 ) -> dict[str, Any]:
+    """以相似新闻的发布时间为中心，比较指定期限收益率在事件前后的变化。"""
     current = _data(get_news_detail(news_id, model=None, include_all_models=False))
     matches = _data(similar_news(news_id=news_id, top_k=top_k))
     events = []
@@ -301,7 +301,7 @@ def analyze_similar_event_impact(
                 "title": detail.get("title") or match.get("title"),
                 "similarity_score": match.get("score"),
                 "publish_time": detail.get("publish_time"),
-                "direction": _direction(detail.get("direction")),
+                "direction": direction_label(detail.get("direction")),
                 "horizon": detail.get("horizon"),
                 "reason": detail.get("reason"),
                 "yield_change_bp": change_bp,
@@ -313,7 +313,7 @@ def analyze_similar_event_impact(
         "current_event": {
             "news_id": news_id,
             "title": current.get("title"),
-            "direction": _direction(current.get("direction")),
+            "direction": direction_label(current.get("direction")),
             "reason": current.get("reason"),
         },
         "maturity": maturity,
@@ -329,6 +329,7 @@ def analyze_similar_event_impact(
 
 
 async def generate_bond_market_forecast(report_date: str, force_refresh: bool = False) -> dict[str, Any]:
+    """已有指定日期报告时直接返回，显式刷新或缺少报告时才重新生成。"""
     existing = _data(get_forecast_report(date=report_date, limit=10))
     if existing.get("count") and not force_refresh:
         return {"generated": False, "cache_hit": True, **existing}
@@ -347,6 +348,7 @@ def generate_news_digest(
     source: str | None = None,
     limit: int = 100,
 ) -> dict[str, Any]:
+    """从指定范围的新闻提炼摘要，附上来源和分析覆盖信息。"""
     sentiment = analyze_bond_market_sentiment(
         start_date,
         end_date,

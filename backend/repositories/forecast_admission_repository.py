@@ -1,4 +1,4 @@
-"""Atomic test-only P5 versions from a persisted, current P4 receipt."""
+"""依据当前事件研究版本，在同一事务中保存测试用预测数据集、准入结果和模型。"""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ class ForecastAdmissionRepository(EventStudyRepository):
         return ForecastCapabilityRegistry().list()
 
     def run(self, plan: StudyPlan, *, execute=False):
+        """预览和发布共用准入检查，仅在执行模式中提交数据集和模型记录。"""
         if execute:
             with self.locked("p3-catalog-publication") as (conn, _):
                 result = self._admit(conn, plan, execute=True)
@@ -43,6 +44,7 @@ class ForecastAdmissionRepository(EventStudyRepository):
             return result
 
     def _admit(self, conn, plan, *, execute):
+        """核对持久化的事件研究凭据，按目标构建数据集和准入记录，已处理的输入直接重放。"""
         signals, marks, _, snapshot_sha = self.inputs(conn, plan, lock=execute)
         p4 = EventStudyRepository._run(self, conn, plan, execute=False)
         if not p4.get("replayed"):

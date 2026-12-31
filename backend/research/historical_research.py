@@ -1,4 +1,4 @@
-"""P4 样本资格、历史相关性和事件研究的确定性统计。"""
+"""筛选有效历史样本，计算相关性和事件窗口统计量。"""
 
 from __future__ import annotations
 
@@ -70,6 +70,7 @@ def _ineligibility_reason(
     accepted_families: set[str],
     accepted_windows: dict[str, list[tuple[datetime, datetime]]],
 ) -> str | None:
+    """依次检查事件的可见时间、事实类型和数据质量，返回首个不能纳入研究的原因。"""
     if item.available_at is None:
         return "missing_available_at"
     if item.fact_state not in {"fact", "confirmed_arrangement"}:
@@ -118,6 +119,7 @@ def calculate_event_study(
     *,
     minimum_samples: int,
 ) -> EventStudyResult:
+    """只用合格且变动值有限的事件计算统计量，单独统计排除原因和样本不足状态。"""
     if minimum_samples <= 0:
         raise ValueError("minimum_samples 必须为正整数")
     included = [item for item in observations if item.eligible and math.isfinite(item.move)]
@@ -166,6 +168,7 @@ def calculate_historical_correlation(
     *,
     minimum_samples: int,
 ) -> CorrelationResult:
+    """按成对有效的观测计算历史相关性，区分样本不足与序列缺乏波动。"""
     if minimum_samples <= 1:
         raise ValueError("minimum_samples 必须大于 1")
     valid = [(x, y) for x, y in pairs if math.isfinite(x) and math.isfinite(y)]

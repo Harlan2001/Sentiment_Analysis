@@ -126,9 +126,7 @@ async def test_http_chart_invalid_request_never_reads(chart_client, changes, sta
     customer.assert_not_called()
 
 
-async def test_unknown_asset_and_disabled_chart(chart_client, monkeypatch):
+async def test_unknown_asset_rejected_before_io(chart_client):
     client, repo, _ = chart_client
     assert (await client.get(f"{BASE}/unknown/chart", params=QUERY)).status_code == 404
-    monkeypatch.setenv("P8_ASSET_FUTURES_ENABLED", "false")
-    assert (await client.get(f"{BASE}/futures/chart", params=QUERY)).status_code == 503
     repo.assert_not_called()

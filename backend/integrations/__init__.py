@@ -1,1 +1,1 @@
-"""Third-party integration implementations."""
+"""连接外部服务，将第三方协议转换为平台使用的数据和操作。"""

@@ -1,4 +1,4 @@
-"""Event-level extraction and independent review; model fields cannot grant eligibility."""
+"""约束因子提取和独立复核的模型输出，程序校验结果由服务端生成。"""
 
 from __future__ import annotations
 
@@ -72,7 +72,8 @@ class Review(StrictModel):
 
 
 def snapshot_hash(context: dict) -> str:
-    # A news reprint is not another event. Bind the current event/evidence/impact versions.
+    """对事件及当前证据和影响版本求摘要，转载新闻不会单独产生新事件版本。"""
+    # 转载新闻仍属于同一事件，结果绑定当前的事件、证据和影响版本。
     return hashlib.sha256(
         json.dumps(
             {k: context[k] for k in ["event", "evidence", "impacts"]},
@@ -84,6 +85,7 @@ def snapshot_hash(context: dict) -> str:
 
 
 def review_input(context: dict, extraction: Extraction) -> dict:
+    """只把独立复核需要的证据、候选因子和适用关系放入模型输入。"""
     return {
         "event": context["event"],
         "evidence": context["evidence"],
@@ -102,6 +104,7 @@ def review_input(context: dict, extraction: Extraction) -> dict:
 
 
 def review_index(extraction: Extraction, review: Review) -> dict:
+    """按候选和影响编号索引复核结果，确保每一项都恰好复核一次。"""
     expected = [(f.key, a.impact_id) for f in extraction.factors for a in f.applications]
     actual = [(r.candidate_key, r.impact_id) for r in review.reviews]
     if (
@@ -121,6 +124,7 @@ def program_checks(
     *,
     duplicate=False,
 ) -> dict:
+    """独立检查候选与原始影响、授权证据和适用资产的一致性，记录程序判定依据。"""
     errors = []
     if len(set(app.evidence_ids)) != len(app.evidence_ids) or len(
         set(reviewer.evidence_ids)

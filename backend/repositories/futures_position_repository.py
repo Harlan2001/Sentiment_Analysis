@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from backend.common.database import build_in_placeholders
 from backend.repositories.base import BaseRepository, serialize_row
 from backend.tools.futures_source import VARIETIES, VARIETY_LABELS
 
@@ -176,7 +177,7 @@ class FuturesPositionRepository(BaseRepository):
                     if not trade_dates:
                         rows = []
                     else:
-                        placeholders = ",".join(["%s"] * len(trade_dates))
+                        placeholders = build_in_placeholders(trade_dates)
                         cursor.execute(
                             f"""SELECT trade_date, contract,
                                        SUM(long_position) AS long_total,

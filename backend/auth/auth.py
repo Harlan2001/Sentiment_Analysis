@@ -17,8 +17,7 @@ import jwt
 
 from backend.config.config import JWT_EXPIRY_HOURS, JWT_SECRET_KEY, ROLE_USER
 
-# ====================== 角色定义 ======================
-# 规范角色常量定义于 config.py（ROLE_ADMIN / ROLE_MANAGER / ROLE_USER）。
+# 角色定义
 # 此处仅为兼容历史遗留叫法 "member" 做归一化。
 _ROLE_ALIASES = {"member": ROLE_USER}
 
@@ -29,7 +28,7 @@ def normalize_role(role: str | None) -> str:
     return normalized if normalized else ROLE_USER
 
 
-# ====================== 密码哈希（PBKDF2-HMAC-SHA256） ======================
+# 密码哈希（PBKDF2-HMAC-SHA256）
 _PBKDF2_SCHEME = "pbkdf2_sha256"
 # OWASP 推荐迭代次数（2023+）
 _PBKDF2_ITERATIONS = 210_000
@@ -71,6 +70,7 @@ def check_password(password: str, stored_password: str) -> bool:
 
 
 def _verify_pbkdf2(password: str, stored: str) -> bool:
+    """从存储值中读取迭代次数和盐，按相同参数计算摘要并用恒定时间比较。"""
     try:
         scheme, iterations, salt_b64, hash_b64 = stored.split("$", 3)
         if scheme != _PBKDF2_SCHEME:
@@ -92,7 +92,7 @@ def _pad_b64(value: str) -> str:
     return value + "=" * (-len(value) % 4)
 
 
-# ====================== 登录限流（进程内滑动窗口） ======================
+# 登录限流（进程内滑动窗口）
 # 单进程内有效；多进程部署时按进程各自限流，需要更严格可换 Redis 实现。
 LOGIN_MAX_FAILURES = 5           # 窗口内允许的最大失败次数
 LOGIN_WINDOW_SECONDS = 300       # 滑动窗口（秒）
@@ -132,7 +132,7 @@ def record_login_success(client_ip: str, identity: str) -> None:
         _login_failures.pop(key, None)
 
 
-# ====================== JWT ======================
+# 签发和校验登录令牌
 def create_jwt_token(
     username: str, is_admin: bool = False, role: str = ROLE_USER
 ) -> str:

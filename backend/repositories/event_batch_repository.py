@@ -1,9 +1,10 @@
-"""P2 batch ledger and fenced child leases in the existing 94-table schema."""
+"""持久化事件分析批次和子任务租约，阻止过期执行器覆盖后续批次结果。"""
 
 from __future__ import annotations
 
 import uuid
 
+from backend.common.database import build_in_placeholders
 from backend.common.llm_budget import BatchStopped
 from backend.common.task_logging import finish_task_run, start_task_run
 from backend.repositories.analysis_batch_repository import AnalysisBatchRepository, BatchBusy
@@ -16,7 +17,7 @@ class EventBatchRepository(AnalysisBatchRepository):
     key_prefix = "p2-batch:"
 
     def require_original_paid_ledger(self, conn, policy, run_id):
-        """Under a plan reservation lock, a fresh key cannot erase earlier paid attempts."""
+        """在计划预留锁内核对原始费用记录，防止换用新键后漏计已发生的调用。"""
         with conn.cursor() as cur:
             cur.execute(
                 """SELECT id FROM task_runs WHERE task_name=%s AND id<>%s
@@ -38,10 +39,11 @@ class EventBatchRepository(AnalysisBatchRepository):
                     raise ValueError("测试服务器身份不匹配")
 
     def selected_news(self, policy):
+        """同时应用指定新闻编号、时间窗口和批次上限，避免选入范围外的记录。"""
         with self._connection() as conn:
             self.require_test(conn)
             with conn.cursor() as cur:
-                slots = ",".join(["%s"] * len(policy.news_ids))
+                slots = build_in_placeholders(policy.news_ids)
                 cur.execute(
                     f"""SELECT id,title,content,pub_time,source,url,global_uid,author,source_news_id
                     FROM news WHERE id IN ({slots}) AND pub_time >= %s AND pub_time <= %s
@@ -51,6 +53,7 @@ class EventBatchRepository(AnalysisBatchRepository):
                 return list(cur.fetchall())
 
     def cached(self, news, policy, source_hash=None) -> bool:
+        """核对模型、提示词和原文版本，只有各资产所需结果完整时才可复用。"""
         from backend.event_analysis.prompts import ASSET_PROMPT_VERSIONS
 
         with self._connection() as conn:
@@ -95,7 +98,8 @@ class EventBatchRepository(AnalysisBatchRepository):
         )
 
     def duplicate_completed(self, news, policy) -> bool:
-        # Only recent completed candidates, compared on the server; no old text is loaded.
+        """只在近期已完成的候选范围内查重，并在服务端复核匹配记录的结果完整性。"""
+        # 只在服务端比较近期已完成的候选项，避免载入历史正文。
         with self._connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -119,7 +123,7 @@ class EventBatchRepository(AnalysisBatchRepository):
     def claim_news(
         self, news_id, owner, policy, batch_run_id, *, lease_seconds, previous_run_id=None
     ):
-        """Caller holds the news advisory lock; only this batch's expired child can recover."""
+        """在已持有新闻锁的前提下领取任务，只允许恢复本批次租约过期的子任务。"""
         with self._connection() as conn:
             self.require_test(conn)
             with conn.cursor() as cur:

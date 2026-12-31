@@ -1,19 +1,12 @@
-"""新闻重要性打分仓储（S3-2）。
+"""汇集历史评分所需的新闻与因子信号，按新闻和版本保存并读取重要性分数。
 
-职责：
-- 批量采集打分原料（news / analysis / news_factor+factor / factor_event_study /
-  news_content_blocks），组装为 recommend.importance.ImportanceInput；
-- 打分结果幂等 upsert 到 news_importance_score。
-
-纯公式在 backend.recommend.importance，本类只做 SQL 与行组装。
-注意 news_factor 主键为 (news_id, factor_id, model)，因子计数必须 DISTINCT。
-"""
+同一新闻可能有多个模型关联同一因子，统计时按因子去重。"""
 
 from __future__ import annotations
 
 import json
 from contextlib import nullcontext
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
 from backend.common.database import build_in_placeholders
 from backend.common.db_analysis import AnalysisQueries
@@ -149,35 +142,6 @@ class NewsImportanceRepository(BaseRepository):
                 heading_count=int(blocks.get("heading_cnt") or 0),
             )
         return inputs
-
-    def iter_news_ids(
-        self,
-        window_days: Optional[int] = None,
-        batch_size: int = 500,
-    ) -> Iterator[list[int]]:
-        """分批产出新闻 ID。window_days 给定时只取近 N 天，否则全量。"""
-        with self._connection() as conn:
-            with conn.cursor() as cur:
-                where = ""
-                params: tuple = ()
-                if window_days:
-                    where = "WHERE pub_time >= DATE_SUB(NOW(), INTERVAL %s DAY)"
-                    params = (int(window_days),)
-                cur.execute(
-                    f"SELECT COUNT(*) AS cnt FROM news {where}",
-                    params,
-                )
-                total = int(cur.fetchone()["cnt"])
-
-                offset = 0
-                while offset < total:
-                    cur.execute(
-                        f"""SELECT id FROM news {where}
-                             ORDER BY id LIMIT %s OFFSET %s""",
-                        (*params, batch_size, offset),
-                    )
-                    yield [row["id"] for row in cur.fetchall()]
-                    offset += batch_size
 
     # ── 结果写入 ─────────────────────────────────────────────────────
 

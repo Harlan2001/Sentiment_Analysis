@@ -1,4 +1,4 @@
-"""阶段二公共事件、证据与多资产影响分析。"""
+"""提取新闻中的公共事件和原文证据，分别评估四类资产的影响。"""
 
 from backend.event_analysis.contracts import ANALYSIS_STATES, ASSET_SCOPES
 

@@ -4,8 +4,8 @@
 
 ```powershell
 # 使用已经执行并保存 P4 的本地计划，默认只读；连接必须明确为 *_test。
-uv run python scripts/run_forecast_admission.py --plan <private-p4-plan.json> --output <preview.json>
-uv run python scripts/run_forecast_admission.py --plan <private-p4-plan.json> --output <result.json> --execute
+uv run python scripts/run_research_plan.py forecast-admission --plan .codex_tmp/plan.json --output .codex_tmp/admission-preview.json
+uv run python scripts/run_research_plan.py forecast-admission --plan .codex_tmp/plan.json --output .codex_tmp/admission-result.json --execute
 ```
 
 计划中必须明确服务器 UUID、P3 应用清单、冻结截止点、行情快照和四类当地交易日历。入口不接收默认新闻池、扫描条数或降低样本门槛参数，不调用 LLM，不创建调度器。拒绝非 `_test`，执行前重新核验 P3/current 来源及已持久化 P4 指纹；P4 凭证缺失或来源变化拒绝运行。

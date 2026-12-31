@@ -1,4 +1,4 @@
-"""P3 domain state on the existing AI queue; business results stay in research tables."""
+"""协调因子分析的业务状态与统一任务队列，将因子明细保存在研究表中。"""
 
 from contextlib import nullcontext
 
@@ -46,6 +46,7 @@ class FactorAnalysisTaskRepository(BaseRepository):
                 return serialize_row(cursor.fetchone())
 
     def ensure_task(self, conn, context, settings, task_key, reason=None):
+        """为当前事件及输入版本创建因子任务，重复提交时返回已有任务状态。"""
         with conn.cursor() as cursor:
             cursor.execute(
                 """INSERT INTO research_factor_analysis_task
@@ -72,6 +73,7 @@ class FactorAnalysisTaskRepository(BaseRepository):
         return {**task, "status": "queued" if queued else task["status"], "enqueued": queued}
 
     def require_lease(self, conn, handle):
+        """写入结果前核对任务和租约，防止超时的旧执行者覆盖新结果。"""
         with conn.cursor() as cursor:
             cursor.execute(
                 """SELECT id FROM research_factor_analysis_task WHERE id=%s
@@ -101,6 +103,7 @@ class FactorAnalysisTaskRepository(BaseRepository):
             conn.commit()
 
     def finish(self, conn, handle, status, result, reason=None):
+        """仅在租约仍有效时提交因子任务的终态、结果和失败原因。"""
         self.require_lease(conn, handle)
         with conn.cursor() as cursor:
             cursor.execute(
@@ -125,7 +128,7 @@ class FactorAnalysisTaskRepository(BaseRepository):
         wake_dispatcher()
 
     def current_result(self, news_id=None, *, task_id=None, connection=None, lock=False):
-        """One current P3 source for display and downstream work, including uncommitted handoff."""
+        """为展示和后续任务提供同一份当前因子结果，支持读取当前事务尚未提交的交接数据。"""
         empty = {"research_factors": [], "factor_analysis": {"status": "not_started"},
                  "task": None, "context": None, "publication": None}
         suffix = " FOR UPDATE" if lock else ""

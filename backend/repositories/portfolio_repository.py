@@ -6,6 +6,7 @@ import uuid
 from decimal import Decimal
 from typing import Any, Literal
 
+from backend.common.database import build_in_placeholders
 from backend.common.pagination import offset
 from backend.portfolio.csv_io import (
     CsvImportFormatError,
@@ -75,6 +76,7 @@ class PortfolioRepository(BaseRepository):
         hypothetical_capital: Decimal | None,
         input_source: str = "manual",
     ) -> None:
+        """按组合编号新增或更新研究配置，与组合基本信息在同一事务中保存。"""
         cursor.execute(
             """INSERT INTO research_portfolio_profiles
                  (portfolio_id, portfolio_mode, base_currency, hypothetical_capital, input_source)
@@ -102,6 +104,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int | None = None,
         require_active: bool = True,
     ) -> dict[str, Any]:
+        """按用户锁定组合，按需核对预期版本和活跃状态，阻止覆盖并发修改。"""
         cursor.execute(
             """SELECT * FROM research_portfolios
                WHERE id = %s AND owner_username = %s FOR UPDATE""",
@@ -141,6 +144,7 @@ class PortfolioRepository(BaseRepository):
 
     @staticmethod
     def _serialize_holding(row: dict[str, Any]) -> dict[str, Any]:
+        """只返回组合持仓的展示字段，避免把归属等内部列传给客户端。"""
         serialized = serialize_row(row) or {}
         return {
             field: serialized.get(field)
@@ -164,6 +168,7 @@ class PortfolioRepository(BaseRepository):
         holdings_count: int,
         invested_weight: Decimal,
     ) -> dict[str, Any]:
+        """组合基本信息与持仓统计共用同一份摘要，便于列表和详情采用一致的计算口径。"""
         row = serialize_row(portfolio) or {}
         return {
             "id": row["id"],
@@ -191,6 +196,7 @@ class PortfolioRepository(BaseRepository):
         page: int = 1,
         page_size: int = 20,
     ) -> dict[str, Any]:
+        """分页读取当前用户的组合，批量补齐持仓数量和已分配权重。"""
         where = "owner_username = %s"
         params: list[Any] = [username]
         if not include_archived:
@@ -214,7 +220,7 @@ class PortfolioRepository(BaseRepository):
                 if not portfolios:
                     return {"items": [], "total": total}
                 portfolio_ids = [row["id"] for row in portfolios]
-                placeholders = ",".join(["%s"] * len(portfolio_ids))
+                placeholders = build_in_placeholders(portfolio_ids)
                 cursor.execute(
                     f"""SELECT portfolio_id, COUNT(*) AS holdings_count,
                                COALESCE(SUM(weight_pct), 0) AS invested_weight
@@ -247,6 +253,7 @@ class PortfolioRepository(BaseRepository):
         return {"items": items, "total": total}
 
     def get_portfolio(self, username: str, portfolio_id: str) -> dict[str, Any]:
+        """核对组合归属后按排序读取持仓，汇总权重、久期等组合指标。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -289,6 +296,7 @@ class PortfolioRepository(BaseRepository):
         portfolio_mode: str = "target_allocation",
         base_currency: str = "CNY",
     ) -> dict[str, Any]:
+        """在一个事务中创建个人组合并保存对应的研究配置。"""
         portfolio_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -325,6 +333,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int,
         changes: dict[str, Any],
     ) -> dict[str, Any]:
+        """只修改允许编辑的字段，同时更新组合版本和关联研究配置。"""
         allowed = {"name", "description", "size_amount", "as_of_date", "target_duration"}
         updates = {key: value for key, value in changes.items() if key in allowed}
         profile_updates = {
@@ -452,6 +461,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int,
         target_status: Literal["active", "archived"],
     ) -> dict[str, Any]:
+        """加锁核对当前状态，在归档和恢复时阻止重复操作。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 portfolio = self._lock_portfolio(
@@ -516,6 +526,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int,
         holding: dict[str, Any],
     ) -> dict[str, Any]:
+        """核对组合版本、债券代码和剩余权重，将新持仓追加到现有排序之后。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 portfolio = self._lock_portfolio(
@@ -561,6 +572,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int,
         changes: dict[str, Any],
     ) -> dict[str, Any]:
+        """在锁定的组合内校验修改后的持仓，避免与其他债券重复或超出总权重。"""
         updates = {key: value for key, value in changes.items() if key in HOLDING_FIELDS}
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -611,6 +623,7 @@ class PortfolioRepository(BaseRepository):
         *,
         expected_version: int,
     ) -> dict[str, Any]:
+        """按用户和组合范围删除指定持仓，更新版本以便其他编辑者发现变更。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 portfolio = self._lock_portfolio(
@@ -638,6 +651,7 @@ class PortfolioRepository(BaseRepository):
         expected_version: int,
         holding_ids: list[int],
     ) -> dict[str, Any]:
+        """排序请求必须完整覆盖当前持仓且编号不重复，验证通过后统一写入新顺序。"""
         if len(set(holding_ids)) != len(holding_ids):
             raise PortfolioValidationError("holding_ids 不能包含重复持仓")
         with self._connection() as conn:

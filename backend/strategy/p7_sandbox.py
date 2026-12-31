@@ -1,9 +1,6 @@
-"""Bounded signal-language interpreter. Never exec/eval/import user Python.
+"""在测试环境用受限表达式计算交易信号，按下一条期货报价模拟成交。
 
-This is a small Python-syntax DSL, not an OS sandbox for arbitrary Python/KSAPI.
-There are no objects, imports, attributes, loops, I/O, dynamic calls or user functions.
-Only next-quote, development_test futures experiments are implemented here.
-"""
+只解释允许的语法节点，拒绝导入、属性访问、循环、文件操作和动态函数调用。"""
 
 from __future__ import annotations
 
@@ -49,6 +46,7 @@ class DevelopmentSnapshot(BaseModel):
 
     @model_validator(mode="after")
     def chronological(self):
+        """检查行情序列严格按时间排列，所有观测都必须在冻结的截止时点前可见。"""
         previous = None
         for quote in self.quotes:
             if not (
@@ -131,6 +129,7 @@ _ALLOWED = {
 
 
 def review_signal_code(code: str) -> tuple[ast.FunctionDef | None, str | None]:
+    """对信号代码进行静态检查，限制长度和语法节点，只接受解释器能处理的表达式。"""
     if len(code.encode()) > 20000:
         return None, "code_size_limit"
     try:
@@ -187,11 +186,11 @@ def review_signal_code(code: str) -> tuple[ast.FunctionDef | None, str | None]:
 
 
 class _FuelExhausted(Exception):
-    pass
+    """解释器已用尽本次策略允许的执行步数。"""
 
 
 class _Return(Exception):
-    pass
+    """结束当前策略函数的执行，并退出嵌套的条件和循环。"""
 
 
 class _Interpreter:
@@ -202,6 +201,7 @@ class _Interpreter:
         self.intents: list[int] = []
 
     def evaluate(self, node):
+        """按允许的语法逐节点求值，每步扣减剩余操作数并检查执行时间。"""
         self.remaining -= 1
         if self.remaining < 0 or self.clock() >= self.deadline:
             raise _FuelExhausted
@@ -277,6 +277,7 @@ class _Interpreter:
         return value
 
     def block(self, nodes):
+        """逐条执行已检查的赋值或条件分支，与表达式求值共用同一份执行额度。"""
         for node in nodes:
             self.remaining -= 1
             if self.remaining < 0 or self.clock() >= self.deadline:
@@ -300,6 +301,7 @@ def run_signal_experiment(
     *,
     clock: Callable[[], float] = time.monotonic,
 ) -> tuple[StrategyStages, BacktestEvidence]:
+    """串联代码检查、信号计算和模拟成交，记录失败所处阶段及可重现的输入。"""
     stages = StrategyStages(generation="succeeded" if code.strip() else "failed")
     snapshot = request.snapshot
     fingerprint = input_digest(code_hash, request)
@@ -367,6 +369,7 @@ def run_signal_experiment(
 
 
 def _backtest(snapshot, signals, common):
+    """用下一条可用报价撮合上一时点的信号，按持仓和资金限制生成成交记录与净值。"""
     cash, position, previous = snapshot.initial_capital, 0, snapshot.quotes[0].price
     orders, trades, settlements, equity, positions = [], [], [], [], []
     fees = slippage = Decimal(0)
@@ -458,7 +461,7 @@ def _backtest(snapshot, signals, common):
             orders.append(order)
             pending.append(order)
         previous = quote.price
-    # ISO strings are used in the raw order ledger, which is persisted as JSON.
+    # 订单流水会保存为 JSON，时间统一写成 ISO 字符串。
     for order in orders:
         order["signal_at"] = order["signal_at"].isoformat()
     return BacktestEvidence(

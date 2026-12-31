@@ -10,7 +10,6 @@ import { syncFuturesPositions } from '@/api/futures'
 import { syncTreasury } from '@/api/treasury'
 import { useAssetResearchQueries } from '../hooks/useAssetResearchQueries'
 import { Skeleton } from '@/components/ui'
-import { STRATEGY_GENERATION_ENABLED } from '@/config/routes'
 import AIMarketSummary from './AIMarketSummary'
 import { ForecastGaugeCard } from './ForecastGaugeCard'
 import { MacroIndicatorSubPane } from './MacroIndicatorSubPane'
@@ -2856,7 +2855,7 @@ export function MarketAssetResearchView({
                     <>
                       <div className="tv-subhead">
                         <span>AI 策略生成与库</span>
-                        {STRATEGY_GENERATION_ENABLED && <Link to="/strategy">策略生成 ↗</Link>}
+                        <Link to="/strategy">策略生成 ↗</Link>
                       </div>
                       <TerminalStrategyDockPane
                         asset={asset}

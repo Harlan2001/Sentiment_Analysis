@@ -1,9 +1,4 @@
-"""
-研报管道模块 — 上传入库 + 异步 AI 分析
-========================================
-整合研报解析/分析逻辑，提供 API 可调用的服务函数。
-数据访问统一收敛到 ResearchReportRepository，本层只保留业务编排与磁盘 IO。
-"""
+"""保存上传的研报，按文件摘要去重并异步执行正文解析与模型分析。"""
 
 import hashlib
 import json
@@ -31,9 +26,7 @@ from backend.research_report.parser import ParseResult, parse_pdf
 logger = logging.getLogger(__name__)
 
 
-# ========================================================================
 # 辅助函数
-# ========================================================================
 
 
 def _infer_report_type(industry: list[str], title: str) -> str:
@@ -75,9 +68,7 @@ def _write_figures(figures: list[dict], file_hash: str) -> list[dict]:
     return result
 
 
-# ========================================================================
 # 上传入库
-# ========================================================================
 
 
 def ingest_uploaded_pdf(
@@ -185,9 +176,7 @@ def ingest_uploaded_pdf(
     }
 
 
-# ========================================================================
 # 异步 AI 分析
-# ========================================================================
 
 
 def run_analysis_async(report_id: int, model: str | None = None) -> None:

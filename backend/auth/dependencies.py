@@ -1,6 +1,4 @@
-"""
-FastAPI 认证依赖 + HTTP 中间件
-"""
+"""解析内部服务、登录用户和只读访客的身份，根据路径和请求方法校验访问权限。"""
 
 import os
 
@@ -26,8 +24,7 @@ PUBLIC_PATHS = {
     f"{API_PREFIX}/mcp/feishu/callback",
 }
 
-# 内部服务调用 token — agent tool executor 通过 SENTIMENT_INTERNAL_API_TOKEN
-# 环境变量配置，发起内部 HTTP 调用时携带此 token，中间件识别后以 admin 放行。
+# 对话工具请求内部接口时携带 SENTIMENT_INTERNAL_API_TOKEN，中间件验证后授予管理员身份。
 INTERNAL_TOKEN = os.environ.get("SENTIMENT_INTERNAL_API_TOKEN")
 
 # 只读方法：匿名访客仅放行这些方法（数据可浏览），写操作/管理接口仍需登录
@@ -67,15 +64,9 @@ def extract_bearer_token(request: Request) -> str | None:
 
 
 async def auth_middleware(request: Request, call_next):
-    """
-    全局认证中间件：
-    - AUTH_ENABLED=false 时直接放行
-    - AUTH_ENABLED=true 时验证 Bearer token
-    - 公开路径（login/health等）始终放行
-    - 内部服务 token 识别为 admin 放行
-    """
+    """区分公开请求、内部服务和登录用户，按访问路径及登录配置限制访客权限。"""
     if not AUTH_ENABLED:
-        # 免登录模式：所有使用归入 admin 账户，方便 Token 统计
+        # 免登录时统一以管理员身份统计用量。
         request.state.username = "admin"
         request.state.is_admin = True
         request.state.role = "admin"
@@ -83,24 +74,24 @@ async def auth_middleware(request: Request, call_next):
 
     # 公开路径跳过认证
     path = request.url.path
-    if path in PUBLIC_PATHS or path.startswith("/docs") or path.startswith("/openapi"):
+    if path in PUBLIC_PATHS or path.startswith(("/docs", "/openapi")):
         return await call_next(request)
 
     # OPTIONS 预检请求放行
     if request.method == "OPTIONS":
         return await call_next(request)
 
-    # 验证 Authorization header 或 query param token（SSE 连接用）
+    # 常规请求从认证头读取令牌，事件流连接也支持从查询参数读取。
     token = extract_bearer_token(request)
 
-    # 内部服务 token — agent 内部 HTTP 调用免认证
+    # 助手通过内部服务令牌调用后端，使用独立的服务身份。
     if INTERNAL_TOKEN and token == INTERNAL_TOKEN:
         request.state.username = "internal-service"
         request.state.is_admin = True
         request.state.role = "admin"
         return await call_next(request)
 
-    # 匿名只读访客身份（仅放行 GET/HEAD/OPTIONS）
+    # 访客只允许读取和预检请求。
     def _as_anonymous_reader():
         request.state.username = "anonymous"
         request.state.is_admin = False

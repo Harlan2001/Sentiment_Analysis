@@ -158,6 +158,7 @@ describe('WorkbenchShell consolidated menu and inline topbar tabs', () => {
     const strategyTabs = screen.getByRole('navigation', { name: '事件与策略切换' })
     expect(within(strategyTabs).getByRole('link', { name: '事件研究' })).toHaveAttribute('aria-current', 'page')
     expect(within(strategyTabs).getByRole('link', { name: '策略研究' })).toBeInTheDocument()
+    expect(within(strategyTabs).getByRole('link', { name: '策略生成' })).toHaveAttribute('href', '/strategy')
 
     fireEvent.click(within(primaryNav).getByRole('link', { name: '自定义' }))
     const customTabs = screen.getByRole('navigation', { name: '自定义设置切换' })

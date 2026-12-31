@@ -1,4 +1,4 @@
-"""Collect and validate auditable multi-source (news + web) references from Agent tool results."""
+"""从新闻和网页工具的返回结果收集引用，校验回答中的来源是否可追溯。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ ReferenceItem = dict[str, Any]
 
 
 def _safe_source_url(value: Any) -> str | None:
+    """引用只保留含主机名的网页地址，排除相对路径和非网页协议。"""
     if not isinstance(value, str):
         return None
     value = value.strip()
@@ -30,6 +31,7 @@ def _web_citation_id(url: str) -> str:
 
 
 def _candidate(value: dict[str, Any]) -> NewsReference | None:
+    """从新闻工具返回的单条记录提取可追溯的编号、标题和来源。"""
     title = value.get("title")
     raw_id = value.get("news_id", value.get("id"))
     if not isinstance(title, str) or not title.strip() or raw_id is None:
@@ -63,6 +65,7 @@ def _enrich_news_reference(item: NewsReference) -> ReferenceItem:
 
 
 def _web_candidate(value: dict[str, Any]) -> ReferenceItem | None:
+    """从网页结果中挑选有效地址和标题，补齐发布、抓取时间等引用信息。"""
     url = _safe_source_url(value.get("url"))
     if not url:
         return None
@@ -86,7 +89,7 @@ def _web_candidate(value: dict[str, Any]) -> ReferenceItem | None:
 
 
 def extract_news_references(tool_name: str, result: Any) -> list[NewsReference]:
-    """Extract news records only from actual news-tool results."""
+    """只从实际执行过的新闻工具结果提取新闻记录。"""
     if not tool_name.startswith("news_"):
         return []
     found: list[NewsReference] = []
@@ -103,11 +106,11 @@ def extract_news_references(tool_name: str, result: Any) -> list[NewsReference]:
                 visit(child)
 
     visit(result)
-    return merge_news_references([], found)
+    return merge_references([], found)
 
 
 def extract_web_references(tool_name: str, result: Any) -> list[ReferenceItem]:
-    """Extract server-verified web citations only from web_search / web_fetch results."""
+    """只采纳网页搜索和抓取工具已核实的网页引用。"""
     if tool_name not in {"web_search", "web_fetch"} or not isinstance(result, dict):
         return []
     if result.get("status") != "ok":
@@ -127,7 +130,7 @@ def extract_web_references(tool_name: str, result: Any) -> list[ReferenceItem]:
 
 
 def extract_references(tool_name: str, result: Any) -> list[ReferenceItem]:
-    """Extract normalized citations from any supported Agent tool result."""
+    """将不同工具返回的来源转换为统一引用格式。"""
     if tool_name.startswith("news_"):
         return [_enrich_news_reference(item) for item in extract_news_references(tool_name, result)]
     if tool_name in {"web_search", "web_fetch"}:
@@ -145,6 +148,7 @@ def _ref_key(item: ReferenceItem) -> str:
 def merge_references(
     current: Iterable[ReferenceItem], incoming: Iterable[ReferenceItem]
 ) -> list[ReferenceItem]:
+    """按来源键合并引用，同一来源只补充缺失字段并保留原顺序。"""
     merged: list[ReferenceItem] = []
     positions: dict[str, int] = {}
     for item in [*current, *incoming]:
@@ -170,20 +174,12 @@ def merge_references(
     return merged
 
 
-def merge_news_references(
-    current: Iterable[NewsReference], incoming: Iterable[NewsReference]
-) -> list[NewsReference]:
-    return merge_references(current, incoming)
-
-
 def cited_references(
     markdown: str, references: Iterable[ReferenceItem]
 ) -> list[ReferenceItem]:
-    """Keep only references actually obtained via tools and referenced in the final answer.
+    """只保留最终回答提到且能回查工具结果的引用。
 
-    Model-hallucinated URLs are never trusted on their own: every returned citation
-    must match a tool-collected URL, internal news ID/path, or title.
-    """
+    按网页地址、站内新闻编号、路径或标题匹配，排除模型自行编造的来源。"""
     selected: list[ReferenceItem] = []
     for item in references:
         source_type = item.get("source_type") or ("web" if item.get("url") and not item.get("news_id") else "news")
@@ -215,6 +211,7 @@ def cited_references(
 def cited_news_references(
     markdown: str, references: Iterable[NewsReference]
 ) -> list[NewsReference]:
+    """根据回答中的新闻编号、链接或标题反查已获取的站内新闻，排除外部网页。"""
     selected: list[NewsReference] = []
     for item in references:
         if item.get("source_type") == "web" or item.get("news_id") is None:

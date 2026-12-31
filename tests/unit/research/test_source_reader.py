@@ -114,8 +114,6 @@ def test_customer_is_lazy_bounded_and_preserves_zero_and_provenance(sources):
         "not_configured",
         "configuration_error",
         "timeout",
-        "unauthorized",
-        "forbidden",
         "missing_fields",
         "invalid_data",
         "connection_error",
@@ -418,3 +416,10 @@ def test_legacy_runtime_gate_is_not_swallowed(sources):
     legacy.side_effect = FeatureDisabledError("disabled")
     with pytest.raises(FeatureDisabledError):
         reader.read("cgb", "legacy", selector="10Y")
+
+
+def test_default_reader_has_no_external_market_connection():
+    reader = UnifiedSourceReader()
+    result = reader.read("cgb", "customer", selector="10Y")
+    assert result.state == "not_configured"
+    assert result.points == []

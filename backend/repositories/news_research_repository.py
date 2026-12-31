@@ -1,11 +1,12 @@
-"""Batched current research and score projections shared by news consumers. Read-only."""
+"""批量读取新闻关联的当前事件、因子、资产方向和评分，供列表、详情和榜单共用。"""
 
 from contextlib import nullcontext
 
 from backend.common.database import build_in_placeholders
+from backend.common.datetime_util import local_datetime, local_now
 from backend.config.config import MULTI_ASSET_SCORE_VERSION, RECOMMEND_SCORE_VERSION
 from backend.event_analysis.contracts import ASSET_SCOPES
-from backend.event_analysis.policy import NEWS_START, local_datetime, local_now, news_eligible
+from backend.event_analysis.policy import NEWS_START, news_eligible
 from backend.recommend.importance import (
     MultiAssetImportanceInput,
     apply_decay,
@@ -36,6 +37,7 @@ def empty_source():
 
 
 def score_input(news, source, synthesis_task):
+    """将当前新闻、资产影响、因子和研判结果组合成评分输入。"""
     return MultiAssetImportanceInput(
         news_id=news["id"], title=news["title"] or "", source=news.get("source"),
         impacts=source["context"]["impacts"], factors=source["research_factors"],
@@ -48,6 +50,7 @@ def score_input(news, source, synthesis_task):
 
 
 def score_payload(news, row, data=None, *, now=None):
+    """核对评分版本和输入摘要，缺失或已失效的分数按待计算处理。"""
     legacy = not news_eligible(news)
     empty = {"importance_score": None, "final_score": None, "score_signals": None,
              "top_category": None, "score_details": None,
@@ -77,6 +80,7 @@ class NewsResearchRepository(BaseRepository):
             return [serialize_row(row) for row in cur.fetchall()]
 
     def load_current_many(self, news_ids, *, connection=None, lock=False, now=None):
+        """批量读取当前研究结果和评分，可借用调用方事务并锁定重算所需的输入。"""
         if not news_ids:
             return {}
         with nullcontext(connection) if connection is not None else self._connection() as conn:
@@ -129,6 +133,7 @@ class NewsResearchRepository(BaseRepository):
             return result
 
     def _sources(self, conn, news, *, lock=False):
+        """批量加载事件、证据和影响记录，按当前分析轮次还原每条新闻的研究来源。"""
         if not news:
             return {}, {}
         event_ids = sorted({n["event_id"] for n in news})
@@ -186,6 +191,7 @@ class NewsResearchRepository(BaseRepository):
         return sources, p2_contexts
 
     def _publications(self, conn, sources, *, lock=False):
+        """只为已完成的因子任务关联发布凭据，过滤不再对应当前任务的历史记录。"""
         tasks = {s["task"]["task_key"]: s["task"] for s in sources.values()
                  if s["task"] and s["task"]["status"] == "completed"}
         if not tasks:
@@ -230,6 +236,7 @@ class NewsResearchRepository(BaseRepository):
                         s["research_factors"].append(item)
 
     def _syntheses(self, conn, sources):
+        """仅按当前来源和模型生成任务键，批量读取后映射回新闻，避免复用过期研判。"""
         from backend.analysis.synthesis import execution_settings, source_reason, task_key
 
         keys = {}
@@ -240,12 +247,17 @@ class NewsResearchRepository(BaseRepository):
                     keys[nid] = task_key(source, settings)
         if not keys:
             return {}
-        rows = self._rows(conn, "SELECT * FROM research_event_synthesis_task WHERE task_key IN ("
-                          + build_in_placeholders(set(keys.values())) + ")", tuple(set(keys.values())))
+        task_keys = tuple(dict.fromkeys(keys.values()))
+        rows = self._rows(
+            conn,
+            f"SELECT * FROM research_event_synthesis_task WHERE task_key IN ({build_in_placeholders(task_keys)})",
+            task_keys,
+        )
         by_key = {r["task_key"]: r for r in rows}
         return {nid: by_key[key] for nid, key in keys.items() if key in by_key}
 
     def _legacy(self, conn, ids):
+        """批量读取历史新闻的原版债券分析，供旧数据的详情和评分展示。"""
         if not ids:
             return {}
         from backend.common.db_analysis import AnalysisQueries
@@ -265,6 +277,7 @@ class NewsResearchRepository(BaseRepository):
         return result
 
     def project_news_many(self, ids, *, asset_scope=None, instrument_id=None, horizon=None, model=None, now=None, include_content=False, include_all_factors=False):
+        """合并旧版债券分析和当前四资产研究字段，按指定标的与期限解析各资产方向。"""
         from backend.config.config import mask_news_source
         from backend.recommend.importance import normalize_direction
 
@@ -325,7 +338,7 @@ class NewsResearchRepository(BaseRepository):
         return output
 
     def candidate_ids(self, *, start=None, end=None, days=None, source=None, keyword=None):
-        """Exhaust keyset pages. Query windows are display choices, never a total processing cap."""
+        """按排序键逐页读完指定窗口内的新闻，展示窗口不限制总处理量。"""
         cutoff = local_now()
         start_value = local_datetime(start) if start else None
         if days is not None and start_value is None:
@@ -359,6 +372,7 @@ class NewsResearchRepository(BaseRepository):
 
     def news_window(self, *, asset_scope=None, instrument_id=None, horizon=None, direction=None,
                     model=None, include_content=False, **filters):
+        """将展示时间范围内的候选新闻转换为统一的研究结果，并应用资产筛选。"""
         items = []
         now = local_now()
         filters.setdefault("end", now)

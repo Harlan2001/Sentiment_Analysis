@@ -11,6 +11,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any
 
+from backend.common.database import build_in_placeholders
 from backend.common.redaction import redact_text
 from backend.common.task_logging import add_task_event, finish_task_run, start_task_run
 from backend.repositories.base import BaseRepository, RepositoryError, serialize_row
@@ -126,8 +127,9 @@ class AITaskQueue(BaseRepository):
         requested_model: str | None = None,
         connection: Any | None = None,
     ) -> bool:
+        """按允许的原状态将业务任务加入队列，可与调用方已有的事务一同提交。"""
         spec = _spec(task_type)
-        placeholders = ",".join(["%s"] * len(allowed_statuses))
+        placeholders = build_in_placeholders(allowed_statuses)
         model_sql = ", requested_model = %s" if requested_model is not None else ""
         params: list[Any] = [spec.queued]
         if requested_model is not None:
@@ -148,6 +150,7 @@ class AITaskQueue(BaseRepository):
         return affected == 1
 
     def list_queued(self, *, per_type_limit: int = 100) -> list[tuple[str, str]]:
+        """从各业务表选取待执行任务，限制每轮读取数量。"""
         result: list[tuple[str, str]] = []
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -165,6 +168,7 @@ class AITaskQueue(BaseRepository):
     def claim(
         self, task_type: str, domain_id: int | str, *, lease_seconds: int
     ) -> TaskHandle | None:
+        """通过带状态条件的更新争取执行权，成功后在同一事务创建租约和运行记录。"""
         spec = _spec(task_type)
         token = str(uuid.uuid4())
         claim_sql = f", {spec.claim_extra}" if spec.claim_extra else ""
@@ -220,6 +224,7 @@ class AITaskQueue(BaseRepository):
         )
 
     def heartbeat(self, handle: TaskHandle, *, lease_seconds: int) -> bool:
+        """只延长当前执行器的有效租约，返回值指示是否仍持有任务。"""
         spec = _spec(handle.task_type)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -234,6 +239,7 @@ class AITaskQueue(BaseRepository):
         return affected == 1
 
     def update_stage(self, handle: TaskHandle, stage: str, message: str) -> None:
+        """保存任务阶段和进度前核对租约，防止过期执行器覆盖新进度。"""
         spec = _spec(handle.task_type)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -279,10 +285,9 @@ class AITaskQueue(BaseRepository):
     def recover_interrupted(
         self, *, only: dict[str, list[int | str]] | None = None, limit_per_type: int = 100,
     ) -> int:
-        """Recover proven expired leases only. Unknown legacy executors need review.
+        """只恢复已确认租约过期的任务，无法确认执行器状态的旧任务留待核对。
 
-        Optional exact IDs bound diagnostics to owned fixtures; empty scope changes nothing.
-        """
+        传入编号时仅检查指定任务，空集合不修改任何记录。"""
         if not 1 <= limit_per_type <= 1000:
             raise ValueError("recovery limit must be between 1 and 1000")
         if only is not None:
@@ -297,7 +302,7 @@ class AITaskQueue(BaseRepository):
                     if only is not None and not only.get(task_type):
                         continue
                     ids = only[task_type] if only is not None else []
-                    scope = " AND id IN (" + ",".join(["%s"] * len(ids)) + ")" if ids else ""
+                    scope = f" AND id IN ({build_in_placeholders(ids)})" if ids else ""
                     cursor.execute(
                         f"""SELECT id, active_run_id FROM {spec.table}
                              WHERE status IN (%s, %s)
@@ -331,9 +336,10 @@ class AITaskQueue(BaseRepository):
         return recovered
 
     def retry(self, task_type: str, domain_id: str, owner_username: str) -> None:
+        """核对任务所有权和可重试状态，按业务类型清理旧结果后重新入队。"""
         spec = _spec(task_type)
         allowed = ("failed", "empty") if task_type == "daily_news" else ("failed",)
-        placeholders = ",".join(["%s"] * len(allowed))
+        placeholders = build_in_placeholders(allowed)
         clear_sql = f", {spec.clear_on_retry}" if spec.clear_on_retry else ""
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -360,6 +366,7 @@ class AITaskQueue(BaseRepository):
     def get_owned_task(
         self, task_type: str, domain_id: str, owner_username: str
     ) -> dict[str, Any]:
+        """按任务类型和账号读取业务记录，缺失和无权访问使用相同的错误响应。"""
         spec = _spec(task_type)
         with self._connection() as conn:
             with conn.cursor() as cursor:

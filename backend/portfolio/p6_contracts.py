@@ -1,9 +1,6 @@
-"""P6 multi-asset research portfolio contracts.
+"""定义多资产研究组合的持仓、参数来源、风险结果与情景输入。
 
-These contracts are deliberately independent from the legacy RMB bond allocation
-tables.  The legacy ``duration_years`` field has no duration type or source, so it
-must not be adapted to ``modified_duration`` here.
-"""
+旧债券配置表中的久期没有类型和来源，不能直接作为修正久期使用。"""
 
 from __future__ import annotations
 
@@ -152,6 +149,7 @@ class ResearchPositionContract(BaseModel):
         return value
 
     def validate_for_mode(self, mode: PortfolioMode) -> None:
+        """根据组合模式检查持仓的计量方式、权重或数量约束。"""
         if mode == PortfolioMode.TARGET_ALLOCATION:
             if self.target_weight is None:
                 raise ValueError("target allocation positions require target_weight")
@@ -189,6 +187,7 @@ class PortfolioPositionsContract(BaseModel):
 
     @model_validator(mode="after")
     def validate_positions(self):
+        """逐项核对持仓约束，目标权重总和不能超过百分之百。"""
         for position in self.positions:
             position.validate_for_mode(self.portfolio.mode)
         if self.portfolio.mode == PortfolioMode.TARGET_ALLOCATION:
@@ -208,7 +207,7 @@ class CashFlow(BaseModel):
 
 
 class RiskProvenance(BaseModel):
-    """Evidence identifiers, never credentials. Verification is server side."""
+    """记录风险参数的来源标识，验证由服务端执行，字段中不保存凭据。"""
 
     instrument_id: str
     currency: str = Field(pattern=r"^[A-Z]{3}$")
@@ -315,6 +314,7 @@ class ScenarioShock(BaseModel):
 
     @model_validator(mode="after")
     def validate_unit(self):
+        """依据风险因子校验情景冲击单位，防止基点与百分比混用。"""
         rate_factors = {
             RiskFactor.CNY_GOVERNMENT_YIELD,
             RiskFactor.CNY_CREDIT_BENCHMARK_YIELD,
@@ -354,6 +354,7 @@ class ScenarioDefinition(BaseModel):
 
     @model_validator(mode="after")
     def validate_definition(self):
+        """拒绝对同一资产和风险因子重复施加冲击，检查候选情景的确认状态。"""
         keys = [(shock.asset_scope, shock.risk_factor) for shock in self.shocks]
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate shocks for the same asset and risk factor")

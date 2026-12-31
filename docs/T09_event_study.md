@@ -1,10 +1,10 @@
 # T09 P4 事件研究
 
-入口为 `scripts/run_event_study.py`，默认只读 dry-run；`--execute` 也只允许连接 `_test`。不包含行情采集计划、后台回填或模型调用。
+运行 `scripts/run_research_plan.py event-study` 可预览事件研究结果。只有显式传入 `--execute` 才会写入测试库。两种模式均只允许连接 `*_test`，不会启动行情采集、后台回填或模型调用。
 
 ```powershell
-uv run python scripts/run_event_study.py --plan <private-plan.json> --output <dry-run.json>
-uv run python scripts/run_event_study.py --plan <private-plan.json> --output <result.json> --execute
+uv run python scripts/run_research_plan.py event-study --plan .codex_tmp/plan.json --output .codex_tmp/study-preview.json
+uv run python scripts/run_research_plan.py event-study --plan .codex_tmp/plan.json --output .codex_tmp/study-result.json --execute
 ```
 
 计划包含明确的 `application_ids`（最多 32）、带时区的 `validation_cutoff_at`、`expected_server_uuid`、`snapshot_key` 和按资产划分的 `calendars`。数据库连接使用显式进程环境，生产库不接受 dry-run 或执行。不要在计划或输出中加入凭据。
@@ -48,7 +48,7 @@ T 是信息可用后首个系列估值时刻（允许同一时刻）；基线是
 单元测试覆盖四类资产口径、时区、非交易日、缺失日、不足窗口、未来数据、质量、去重、分母与不确定性。数据库集成测试仅 `_test`，使用可识别夹具逐项清理，覆盖只读 dry-run、原子回滚、审核/来源变更、并发及幂等；不清空共享表。
 
 ```powershell
-uv run pytest tests/unit/research/test_event_study.py tests/unit/research/test_event_study_repository.py tests/unit/research/test_event_study_cli.py tests/unit/routers/test_research_market.py
+uv run pytest tests/unit/research/test_event_study.py tests/unit/research/test_event_study_repository.py tests/unit/research/test_research_plan_cli.py tests/unit/routers/test_research_market.py
 # 另行明确配置 MYSQL_TEST_DATABASE（必须 *_test）及测试端点后运行：
 uv run pytest tests/integration/test_event_study_db.py
 ```

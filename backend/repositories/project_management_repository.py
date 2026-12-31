@@ -7,12 +7,12 @@ from typing import Any
 
 import pymysql
 
+from backend.repositories.base import serialize_row
 from backend.repositories.message_repository import MessageRepository
 from backend.repositories.workbench_repository import (
     WorkbenchConflictError,
     WorkbenchNotFoundError,
     WorkbenchPermissionError,
-    _serialize_row,
 )
 
 
@@ -33,6 +33,7 @@ class ProjectManagementRepository(MessageRepository):
         initial_memories: list[dict[str, Any]] | None = None,
         initial_members: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
+        """创建项目并一并保存初始记忆与成员。相同客户端请求标识可重放已有结果。"""
         initial_memories = initial_memories or []
         initial_members = initial_members or []
         if not client_request_id and not initial_memories and not initial_members:
@@ -114,6 +115,7 @@ class ProjectManagementRepository(MessageRepository):
             conn.commit()
 
     def list_project_memories(self, username: str, project_id: str, include_inactive: bool = True) -> list[dict[str, Any]]:
+        """核对项目访问权，可按需排除已停用的项目记忆。"""
         self.get_project(username, project_id)
         active_sql = "" if include_inactive else "AND is_active = TRUE"
         with self._connection() as conn:
@@ -125,7 +127,7 @@ class ProjectManagementRepository(MessageRepository):
                     (project_id,),
                 )
                 rows = cursor.fetchall()
-        return [_serialize_row(row) or {} for row in rows]
+        return [serialize_row(row) or {} for row in rows]
 
     def get_project_memory(self, username: str, project_id: str, memory_id: str) -> dict[str, Any]:
         self.get_project(username, project_id)
@@ -138,7 +140,7 @@ class ProjectManagementRepository(MessageRepository):
                 memory = cursor.fetchone()
         if not memory:
             raise WorkbenchNotFoundError("项目记忆不存在")
-        return _serialize_row(memory) or {}
+        return serialize_row(memory) or {}
 
     def create_project_memory(
         self,
@@ -149,6 +151,7 @@ class ProjectManagementRepository(MessageRepository):
         content: str,
         is_active: bool,
     ) -> dict[str, Any]:
+        """校验项目写入权限后新增记忆，记录创建人与所属项目。"""
         memory_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -176,6 +179,7 @@ class ProjectManagementRepository(MessageRepository):
         memory_id: str,
         changes: dict[str, Any],
     ) -> dict[str, Any]:
+        """核对记忆所属项目与修改权限，只应用请求中指定的变更。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)
@@ -208,6 +212,7 @@ class ProjectManagementRepository(MessageRepository):
         return self.get_project_memory(username, project_id, memory_id)
 
     def delete_project_memory(self, username: str, project_id: str, memory_id: str) -> dict[str, bool]:
+        """按项目和记忆编号限定删除范围，避免跨项目操作。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)
@@ -228,6 +233,7 @@ class ProjectManagementRepository(MessageRepository):
         return {"deleted": True}
 
     def get_project_memory_context(self, username: str, project_id: str, max_chars: int = 6000) -> str | None:
+        """从启用的项目记忆构造对话上下文，按剩余字符额度裁剪最后一项。"""
         memories = self.list_project_memories(username, project_id, include_inactive=False)
         if not memories:
             return None
@@ -254,6 +260,7 @@ class ProjectManagementRepository(MessageRepository):
         return "\n".join(lines) if len(lines) > 1 else None
 
     def list_project_members(self, username: str, project_id: str) -> list[dict[str, Any]]:
+        """核对项目访问权后读取成员角色，补充本地账号的显示名和启用状态。"""
         self.get_project(username, project_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -268,9 +275,10 @@ class ProjectManagementRepository(MessageRepository):
                     (project_id,),
                 )
                 rows = cursor.fetchall()
-        return [_serialize_row(row) or {} for row in rows]
+        return [serialize_row(row) or {} for row in rows]
 
     def upsert_project_member(self, username: str, project_id: str, member_username: str, role: str) -> dict[str, Any]:
+        """仅允许管理者为有效本地用户新增或修改成员角色，保护项目管理权限。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)
@@ -307,6 +315,7 @@ class ProjectManagementRepository(MessageRepository):
         )
 
     def remove_project_member(self, username: str, project_id: str, member_username: str) -> dict[str, bool]:
+        """在成员记录锁内核对管理权限，移除成员时确保项目仍可管理。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)

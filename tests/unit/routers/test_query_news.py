@@ -1,8 +1,9 @@
-"""Unit tests for query_news and get_news delegation in backend.routers.news."""
+"""测试新闻查询、详情投影与相似结果排序。"""
 
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
+from unittest.mock import Mock
 
 from backend.routers import news as news_router
 
@@ -196,3 +197,35 @@ def test_get_news_route_delegates_to_query_news_with_ok_envelope(monkeypatch) ->
         "offset": 0,
         "asset_scope": None, "instrument_id": None, "horizon": None,
     }
+
+
+def test_similar_news_loads_titles_once_and_preserves_rank(monkeypatch):
+    """按向量相似度返回新闻，过滤自身和数据库中已删除的记录。"""
+    query = Mock(side_effect=[("测试正文",), [(7, "次相关"), (3, "最相关")]])
+    store = Mock()
+    store.search.return_value = [
+        {"news_id": 1, "score": 1.0},
+        {"news_id": 3, "score": 0.9919},
+        {"news_id": 8, "score": 0.9826},
+        {"news_id": 7, "score": 0.9561},
+    ]
+    monkeypatch.setattr(news_router, "execute_query", query)
+    monkeypatch.setattr(news_router, "get_faiss_store", lambda: store)
+
+    assert news_router.similar_news(1, top_k=3)["data"] == [
+        {"news_id": 3, "score": 0.992, "title": "最相关"},
+        {"news_id": 7, "score": 0.956, "title": "次相关"},
+    ]
+    store.search.assert_called_once_with("测试正文", 4)
+    assert query.call_count == 2
+    assert query.call_args.args[1] == (3, 8, 7)
+
+
+def test_similar_news_does_not_issue_an_empty_in_query(monkeypatch):
+    query = Mock(return_value=("测试正文",))
+    store = Mock()
+    store.search.return_value = [{"news_id": 1, "score": 1.0}]
+    monkeypatch.setattr(news_router, "execute_query", query)
+    monkeypatch.setattr(news_router, "get_faiss_store", lambda: store)
+    assert news_router.similar_news(1)["data"] == []
+    query.assert_called_once()

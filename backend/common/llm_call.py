@@ -1,9 +1,6 @@
-"""LLM 调用统一封装（OpenAI 兼容协议）。
+"""复用兼容 OpenAI 协议的同步和异步客户端，统一请求重试、超时与用量记录。
 
-收敛各模块对 LLM 调用样板（client 创建、超时、计时、log_llm_usage 成功/失败记录）
-的重复实现。客户端按需惰性创建并缓存，避免每次调用重建连接池；
-密钥在首次调用时从环境读取，避免 import 时机的问题。
-"""
+客户端在首次调用时读取配置并缓存，避免导入模块时创建连接。"""
 
 from __future__ import annotations
 
@@ -20,6 +17,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from backend.common.llm_budget import current_budget
 from backend.common.llm_logger import log_llm_usage
 from backend.config.config import (
     create_openai_async_http_client,
@@ -72,44 +70,55 @@ def get_async_llm_client() -> Optional[AsyncOpenAI]:
     return _async_client
 
 
-def _log_failure(
-    call_source: str,
-    model: str,
-    provider_model: str,
-    latency_ms: int,
-    error_message: str,
-    error=None,
-    endpoint=None,
-) -> None:
-    log_llm_usage(
-        call_source=call_source,
-        model_name=model,
-        provider_model=provider_model,
-        success=False,
-        error_message=error_message,
-        latency_ms=latency_ms,
-        error=error,
-        endpoint=endpoint,
-    )
+def _chat_params(
+    messages, provider_model, temperature, timeout, max_tokens, response_format, extra_body
+):
+    """同步和异步接口采用同一组请求字段，未指定的选项交给供应商处理。"""
+    params = {
+        "model": provider_model,
+        "messages": messages,
+        "temperature": temperature,
+        "timeout": timeout,
+        "max_tokens": max_tokens,
+        "response_format": response_format,
+        "extra_body": extra_body,
+    }
+    return {key: value for key, value in params.items() if value is not None}
 
 
-def _log_success(
-    call_source: str,
-    model: str,
-    provider_model: str,
-    latency_ms: int,
-    response: Any,
-    endpoint=None,
-) -> None:
-    log_llm_usage(
-        call_source=call_source,
-        model_name=model,
-        provider_model=provider_model,
-        response=response,
-        endpoint=endpoint,
-        success=True,
-        latency_ms=latency_ms,
-    )
+def _single_attempt_client(client):
+    """外部传入的客户端也关闭内部重试，确保每次实际请求都能独立记录。"""
+    if client is None:
+        raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
+    if callable(getattr(client, "with_options", None)):
+        return client.with_options(max_retries=0)
+    return client
+
+
+def _start_request(client, params: dict, model_name: str, call_source: str):
+    """在发送前预留批次预算，返回只负责本次请求的用量记录函数。"""
+    guard = current_budget.get()
+    if guard is not None:
+        guard.before_request(params)
+    started = time.monotonic()
+
+    def record(*, response=None, error=None):
+        # 先记下远端已发生的消耗。即使随后核对用量失败，也不丢失或重复登记本次请求。
+        log_llm_usage(
+            call_source=call_source,
+            model_name=model_name,
+            provider_model=params["model"],
+            success=error is None,
+            error_message=str(error) if error is not None else None,
+            latency_ms=int((time.monotonic() - started) * 1000),
+            response=response,
+            error=error,
+            endpoint=str(getattr(client, "base_url", "")),
+        )
+        if error is None and guard is not None:
+            guard.after_request(response)
+
+    return record
 
 
 def llm_chat(
@@ -125,62 +134,47 @@ def llm_chat(
     extra_body: Optional[Dict[str, Any]] = None,
     client: Optional[OpenAI] = None,
 ) -> str:
-    """发起一次同步 LLM 调用并统一记录 token/延迟，返回 response content 文本。
-
-    失败时记录错误日志后原样抛出。
-    可用于外部传入 custom client 的场景（如需要自定义 retry/headers）。
-    """
-    llm_client = client if client is not None else get_llm_client()
-    if llm_client is None:
-        raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
-
-    if callable(getattr(llm_client, "with_options", None)):
-        llm_client = llm_client.with_options(max_retries=0)
-
-    t0 = time.time()
-    call_params: Dict[str, Any] = {
-        "model": provider_model,
-        "messages": messages,
-        "temperature": temperature,
-        "timeout": timeout,
-    }
-    if max_tokens is not None:
-        call_params["max_tokens"] = max_tokens
-    if response_format is not None:
-        call_params["response_format"] = response_format
-    if extra_body is not None:
-        call_params["extra_body"] = extra_body
-    from backend.common.llm_budget import current_budget
-
-    guard = current_budget.get()
-    if guard is not None:
-        guard.before_request(call_params)
-    try:
-        response = llm_client.chat.completions.create(**call_params)
-    except Exception as exc:
-        _log_failure(
-            call_source,
-            model,
-            provider_model,
-            int((time.time() - t0) * 1000),
-            str(exc),
-            exc,
-            str(getattr(llm_client, "base_url", "")),
-        )
-        raise
-
-    latency_ms = int((time.time() - t0) * 1000)
-    _log_success(
-        call_source,
-        model,
-        provider_model,
-        latency_ms,
-        response,
-        str(getattr(llm_client, "base_url", "")),
+    """同步请求一次对话，返回首条回复的文本并记录实际用量。"""
+    client = _single_attempt_client(client if client is not None else get_llm_client())
+    params = _chat_params(
+        messages, provider_model, temperature, timeout, max_tokens, response_format, extra_body
     )
-    if guard is not None:
-        guard.after_request(response)
+    record = _start_request(client, params, model, call_source)
+    try:
+        response = client.chat.completions.create(**params)
+    except Exception as exc:
+        record(error=exc)
+        raise
+    record(response=response)
     return response.choices[0].message.content or ""
+
+
+async def _async_completion(
+    client: AsyncOpenAI | None = None,
+    *,
+    call_source: str = "llm_transport_attempt",
+    model_name: str | None = None,
+    **params,
+):
+    """发送单次异步请求，保留完整响应供文本提取或结构化分析。"""
+    client = _single_attempt_client(client if client is not None else get_async_llm_client())
+    record = _start_request(client, params, model_name or params["model"], call_source)
+    try:
+        response = await client.chat.completions.create(**params)
+    except Exception as exc:
+        record(error=exc)
+        raise
+    record(response=response)
+    return response
+
+
+# 只对接口异常退避重试，最多发起三次请求。预算不足、用量异常时直接停止。
+llm_completion_with_retry = retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+    retry=retry_if_exception_type(openai.APIError),
+    reraise=True,
+)(_async_completion)
 
 
 async def llm_chat_async(
@@ -197,126 +191,10 @@ async def llm_chat_async(
     extra_body: Optional[Dict[str, Any]] = None,
     client: Optional[AsyncOpenAI] = None,
 ) -> str:
-    """异步版 llm_chat；``retry=True`` 时走 ``llm_completion_with_retry``（指数退避重试）。"""
-    llm_client = client if client is not None else get_async_llm_client()
-    if llm_client is None:
-        raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
-
-    call_params: Dict[str, Any] = {
-        "model": provider_model,
-        "messages": messages,
-        "temperature": temperature,
-        "timeout": timeout,
-    }
-    if max_tokens is not None:
-        call_params["max_tokens"] = max_tokens
-    if response_format is not None:
-        call_params["response_format"] = response_format
-    if extra_body is not None:
-        call_params["extra_body"] = extra_body
-    from backend.common.llm_budget import current_budget
-
-    guard = current_budget.get()
-    if guard is not None and not retry:
-        guard.before_request(call_params)
-
-    if callable(getattr(llm_client, "with_options", None)):
-        llm_client = llm_client.with_options(max_retries=0)
-
-    t0 = time.time()
-    try:
-        if retry:
-            response = await llm_completion_with_retry(llm_client, **call_params)
-        else:
-            response = await llm_client.chat.completions.create(**call_params)
-    except Exception as exc:
-        if retry:
-            # Each physical retry attempt already logged its own provider usage/error.
-            raise
-        _log_failure(
-            call_source,
-            model,
-            provider_model,
-            int((time.time() - t0) * 1000),
-            str(exc),
-            exc,
-            str(getattr(llm_client, "base_url", "")),
-        )
-        raise
-
-    latency_ms = int((time.time() - t0) * 1000)
-    _log_success(
-        call_source,
-        model,
-        provider_model,
-        latency_ms,
-        response,
-        str(getattr(llm_client, "base_url", "")),
+    """按调用方选择是否重试，成功后只返回首条回复的文本。"""
+    send = llm_completion_with_retry if retry else _async_completion
+    params = _chat_params(
+        messages, provider_model, temperature, timeout, max_tokens, response_format, extra_body
     )
-    if guard is not None and not retry:
-        guard.after_request(response)
+    response = await send(client, call_source=call_source, model_name=model, **params)
     return response.choices[0].message.content or ""
-
-
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=1, max=10),
-    retry=retry_if_exception_type(
-        (openai.APIError, openai.APIConnectionError, openai.RateLimitError)
-    ),
-    reraise=True,
-)
-async def llm_completion_with_retry(client, **kwargs):
-    """带指数退避重试的异步 chat.completions 调用（最多重试 3 次）。
-
-    收敛 analyzer 中同名的 LLM 重试装饰器。
-    client 为 None（未配置密钥）时直接抛错，不参与重试。
-    """
-    if client is None:
-        raise RuntimeError("LLM 客户端未初始化（缺少 LLM_API_KEY / LLM_BASE_URL）")
-    from backend.common.llm_budget import current_budget
-
-    guard = current_budget.get()
-    if guard is not None:
-        guard.before_request(kwargs)
-        # Every retry must pass the guard; do not allow hidden SDK retries.
-    if callable(getattr(client, "with_options", None)):
-        client = client.with_options(max_retries=0)
-    started = time.monotonic()
-    try:
-        response = await client.chat.completions.create(**kwargs)
-    except Exception as exc:
-        _log_failure(
-            "llm_transport_attempt",
-            str(kwargs.get("model", "unknown")),
-            str(kwargs.get("model", "unknown")),
-            int((time.monotonic() - started) * 1000),
-            str(exc),
-            exc,
-            str(getattr(client, "base_url", "")),
-        )
-        raise
-    if guard is not None:
-        try:
-            guard.after_request(response)
-        except Exception:
-            # Provider consumption exists even when the local budget/usage check rejects it.
-            _log_success(
-                "llm_transport_attempt",
-                str(kwargs.get("model", "unknown")),
-                str(kwargs.get("model", "unknown")),
-                int((time.monotonic() - started) * 1000),
-                response,
-                str(getattr(client, "base_url", "")),
-            )
-            raise
-    return response
-
-
-async def async_chat_completion(client: Optional[AsyncOpenAI] = None, **kwargs):
-    """带指数退避重试的异步 chat.completions 调用（不写 usage 日志，由调用方记录）。
-
-    收敛 analyzer 中各自的同名薄包装；
-    client 缺省时取缓存的异步客户端，供各调用方统一使用。
-    """
-    return await llm_completion_with_retry(client or get_async_llm_client(), **kwargs)

@@ -1,15 +1,5 @@
 import { API_PREFIX as BASE, request } from './client'
 
-export interface CustomerMarketStatus {
-  state: string
-  configured: boolean
-  message: string
-  connection_tested: boolean
-  schedule_required: false
-  auth_mode: string | null
-  snapshot_key: string
-}
-
 export interface CustomerObservation {
   asset_scope: string
   instrument_id: string
@@ -45,8 +35,5 @@ export interface CustomerMarketReply {
   issues: string[]
 }
 
-export const fetchCustomerMarketStatus = () => request<CustomerMarketStatus>(`${BASE}/research/market-data/status`)
 export const fetchMarketValidationSnapshot = () =>
   request<CustomerMarketReply>(`${BASE}/research/market-data/observations?mode=snapshot&limit=200`)
-export const testCustomerMarketConnection = () =>
-  request<CustomerMarketReply>(`${BASE}/research/market-data/connection-test`, { method: 'POST' })

@@ -73,11 +73,11 @@
 | 8 | 64 | 521.0 | 0 |
 | 16 | 64 | 1533.5 | 0 |
 
-## 复验入口
+## 浏览器回归
 
-`node scripts/verify_p8_runtime_browser.mjs <已配置的忽略目录> --forecast-matrix` 使用已经核验的测试服务、development_test 清单和临时认证材料。它检查实际 `_test` / 只读事务证明与后端源码指纹，仅允许本机地址，拦截所有非 GET 请求，分开记录遥测和业务请求。指纹按 LF 统一，保留启动时原始字节指纹。
+本次验收使用已核验的只读测试服务、专用清单和临时认证材料。原始脚本依赖当时的独占数据，已随验收结束移除。下文保留当次运行结果。
 
-该入口不造数据、不登录生产、不启动业务任务；清理后需重新准备独占夹具和临时认证材料才能重复运行，不能使用生产凭据替代。`server.json` 是本次受控服务启动导出的证明，不能用伪造清单代替连接身份核验。
+日常浏览器回归使用 `frontend/e2e/tests/` 下的 Playwright 用例。预测页面由 `p5-forecast.spec.ts` 覆盖，跨页面研究上下文由 `p8-research-context.spec.ts` 覆盖。历史压测仍需独立的运行环境和测试数据。
 
 FAISS 文件流 API 依据 [FAISS 官方 I/O 说明](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning)；中文路径兼容性通过已安装版本、本地临时索引及现有只读业务索引分别验证。
 

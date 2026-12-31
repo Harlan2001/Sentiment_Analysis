@@ -1,4 +1,4 @@
-"""P5 point-in-time admission. No fallback targets, numerical calibration or paid calls."""
+"""根据预测截止时点可见的样本核验目标资格，记录数据缺口和准入依据。"""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ def instrument_key(target):
 
 
 def samples_for_target(target, signals, marks, calendar, cutoff, p4):
+    """按预测目标对齐因子信号和到期行情，按事件家族去重并记录不合格样本的原因。"""
     samples = []
     diagnostics = []
     families = set()
@@ -152,6 +153,7 @@ def samples_for_target(target, signals, marks, calendar, cutoff, p4):
 
 
 def qualify_target(target, samples, diagnostics, *, cutoff, fingerprint):
+    """核对独立事件数量和时间切分条件，仅为符合要求的样本训练基准模型。"""
     eligible = [s for s in samples if s.eligible]
     reasons = []
     split = None
@@ -177,7 +179,7 @@ def qualify_target(target, samples, diagnostics, *, cutoff, fingerprint):
             environment="development_test",
         )
     numeric = target.forecast_type in {"probability", "magnitude", "interval"}
-    result = {
+    return {
         "forecast_version": "p5-result:" + fingerprint,
         "target_key": target.target_key,
         "asset_scope": target.asset_scope,
@@ -230,4 +232,3 @@ def qualify_target(target, samples, diagnostics, *, cutoff, fingerprint):
         "cost_cny": "0",
         "model": model.model_dump(mode="json") if model else None,
     }
-    return result

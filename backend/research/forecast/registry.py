@@ -1,4 +1,4 @@
-"""P5 四资产预测目标和能力登记。"""
+"""登记四类资产的预测目标、期限以及可用能力。"""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ def _target(
     legacy: bool = False,
     forecast_type: str = "direction",
 ) -> ForecastTarget:
+    """根据资产、标的、指标、期限和预测类型生成唯一目标，并登记标签口径与使用条件。"""
     target_key = f"{asset_scope}:{instrument_id}:{target_metric}:{horizon}:{forecast_type}"
     label_definitions = {
         "qualitative": "基于截止时点合格证据形成带假设、反向风险和失效条件的定性研究，不生成数值标签",
@@ -65,6 +66,7 @@ def _target(
 
 
 def _build_targets() -> tuple[ForecastTarget, ...]:
+    """展开四类资产的支持矩阵，按期限和预测类型登记能力及尚未满足的条件。"""
     targets = []
     for asset, instruments in MATRIX.items():
         metric = (

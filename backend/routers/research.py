@@ -1,9 +1,4 @@
-"""
-研报板块 API 路由
-- GET /research/summary       顶部概览统计
-- GET /research/list          研报列表（支持筛选 + 分页）
-- GET /research/{id}          研报详情（含 AI 分析 + 图表列表）
-"""
+"""提供研报上传、列表和详情查询，触发分析并读取报告中的图像。"""
 
 from __future__ import annotations
 
@@ -75,6 +70,7 @@ _RESEARCH_LIST_COLUMNS = (
 
 
 def _research_list_item(row: dict[str, Any]) -> dict[str, Any]:
+    """只提取研报列表使用的字段，避免在列表中传输完整正文。"""
     return {
         "id": row["id"],
         "title": row["title"],

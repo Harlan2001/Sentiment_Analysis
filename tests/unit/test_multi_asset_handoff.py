@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import socket
 from pathlib import Path
 
@@ -33,21 +32,20 @@ def cases():
 
 async def test_handoff_regenerates_without_source_or_schema_drift():
     from backend.auth import dependencies as auth
-    from backend.research.platform_readiness import ASSET_FLAGS, FEATURE_FLAGS
     from backend.research.source_reader import UnifiedSourceReader
+    from backend.routers import market_data
 
     init, verify, connect = (
         UnifiedSourceReader.__init__,
         auth.verify_jwt_token,
         socket.socket.connect,
     )
-    flag_names = [name for name, _ in (*ASSET_FLAGS.values(), *FEATURE_FLAGS.values())]
-    original_flags = {name: os.environ.get(name) for name in flag_names}
+    snapshot_key = market_data.VALIDATION_SNAPSHOT_KEY
     generated = await artifacts()
     assert UnifiedSourceReader.__init__ is init
     assert auth.verify_jwt_token is verify
     assert socket.socket.connect is connect
-    assert all(os.environ.get(name) == value for name, value in original_flags.items())
+    assert market_data.VALIDATION_SNAPSHOT_KEY == snapshot_key
     assert write_or_check(generated, PACKAGE, check=True) == []
     assert all(case["synthetic"] for case in json.loads(generated["mock-cases.json"])["cases"])
 
@@ -126,9 +124,8 @@ def test_public_examples_have_no_diagnostics_and_keep_auth_distinctions():
         if name.startswith("panel-") or name.startswith("coverage") or name == "visitor-read":
             check(case["response"]["body"])
     assert data["auth-401"]["response"]["status"] == 401
-    assert data["auth-403"]["response"]["status"] == data["admin-403"]["response"]["status"] == 403
+    assert data["auth-403"]["response"]["status"] == 403
     assert data["visitor-read"]["response"]["status"] == 200
-    assert data["panel-disabled"]["source_reads"] == {"snapshot": 0, "customer": 0}
     assert isinstance(data["panel-422"]["response"]["body"]["detail"], str)
     assert isinstance(data["chart-422"]["response"]["body"]["detail"], list)
 

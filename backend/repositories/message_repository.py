@@ -8,9 +8,10 @@ from typing import Any
 import pymysql
 
 from backend.agent.chat_entities import extract_chat_entities
+from backend.repositories.base import serialize_row
 from backend.repositories.chat_attachment_repository import ChatAttachmentRepository
 from backend.repositories.conversation_repository import ConversationRepository
-from backend.repositories.workbench_repository import WorkbenchNotFoundError, _serialize_row
+from backend.repositories.workbench_repository import WorkbenchNotFoundError
 
 
 class MessageRepository(ConversationRepository):
@@ -22,6 +23,7 @@ class MessageRepository(ConversationRepository):
         )
 
     def get_agent_history(self, username: str, conversation_id: str, limit: int) -> list[dict[str, str]]:
+        """只取已完成且有正文的历史消息，按对话顺序还原模型上下文。"""
         self.get_conversation(username, conversation_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -88,7 +90,7 @@ class MessageRepository(ConversationRepository):
                     cursor.execute("UPDATE workbench_projects SET updated_at = CURRENT_TIMESTAMP(6) WHERE id = %s", (message["project_id"],))
                 message.pop("project_id", None)
             conn.commit()
-        serialized = _serialize_row(message) or {}
+        serialized = serialize_row(message) or {}
         if "charts_json" in serialized:
             serialized["charts"] = serialized.pop("charts_json") or []
         elif charts:

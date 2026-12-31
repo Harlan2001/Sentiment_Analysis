@@ -1,4 +1,4 @@
-"""P4 test-only publication from server-verified P3 receipts, never caller observations."""
+"""从服务端核验的因子结果生成事件研究样本和版本，仅发布测试用途的研究结果。"""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def local_time(value, timezone):
 
 
 def snapshot_marks(snapshot):
-    """Preserve snapshot quality, date precision and first-seen provenance; no upgrades."""
+    """读取快照时保留原始质量、日期精度和首次可见时间，避免抬高数据等级。"""
     assets = {
         "cn_gov_bond": "cgb",
         "credit_bond": "credit",
@@ -67,7 +67,7 @@ def snapshot_marks(snapshot):
             raise ValueError("未知快照资产")
         metric = row["metric"]
         if metric not in {"yield", "close"}:
-            continue  # OHLC/volume/holdings never masquerade as settlement/price observations.
+            continue  # 开高低收、成交量和持仓量不能直接当作结算价或目标价格。
         instrument = row["instrument_id"]
         if asset == "ust":
             instrument = instrument.removeprefix("UST_")
@@ -101,6 +101,7 @@ class EventStudyRepository(FactorPipelineRepository):
     task_name = "point_in_time_event_study"
 
     def inputs(self, conn, plan: StudyPlan, *, lock=False):
+        """核对测试库身份和已发布的因子依据，重建研究输入。发布前可在同一事务锁定来源。"""
         self.require_test(conn)
         suffix = " FOR UPDATE" if lock else ""
         with conn.cursor() as cur:
@@ -150,7 +151,7 @@ class EventStudyRepository(FactorPipelineRepository):
                         )
                         event = cur.fetchone()
                         if event and event["review_id"] != record["review_id"]:
-                            continue  # Superseded review is not a current authorization receipt.
+                            continue  # 复核结果被新版本取代后不能再用作当前发布凭据。
                         if (
                             not event
                             or event["review_status"] != "approved"
@@ -185,7 +186,7 @@ class EventStudyRepository(FactorPipelineRepository):
                             <= plan.validation_cutoff_at
                         ]
                         if not sources:
-                            continue  # Never widen the news window to recover sample size.
+                            continue  # 样本不足时保持原新闻窗口，避免改变统计口径。
                         source = sources[0]
                         policy = SimpleNamespace(
                             news_ids=(source["id"],),
@@ -254,8 +255,7 @@ class EventStudyRepository(FactorPipelineRepository):
                             source_fingerprint=result["context_sha256"],
                             available_at_verified=False,
                         )
-                        # Current source schema has no verified historical-availability assertion.
-                        # Keep this false; a later client PIT adapter needs an explicit, audited field.
+                        # 当前来源无法证明历史时点可见性，需等上游提供可核验字段后再启用。
                         app_signals.append(signal)
                         receipts.append(
                             {
@@ -270,6 +270,7 @@ class EventStudyRepository(FactorPipelineRepository):
         return signals, marks, receipts, market_version
 
     def market_inputs(self, cur, plan, suffix):
+        """按计划指定的标识读取原始行情快照，核对截止时间并返回观测值与快照摘要。"""
         cur.execute(
             "SELECT result_json FROM task_runs WHERE task_name='market_validation_snapshot' "
             "AND idempotency_key=%s AND status='completed'" + suffix,
@@ -287,7 +288,8 @@ class EventStudyRepository(FactorPipelineRepository):
         return snapshot_marks(snapshot), dataset_hash(snapshot)
 
     def run(self, plan: StudyPlan, *, execute=False):
-        # Same lock as P3 publication; re-read and row-lock inputs in the publishing transaction.
+        """在同一连接中预检或发布研究。仅执行模式提交新的结果和凭据。"""
+        # 复用因子发布锁，在发布事务中重新读取并锁定输入记录。
         if execute:
             with self.locked("p3-catalog-publication") as (conn, _):
                 result = self._run(conn, plan, execute=True)
@@ -302,6 +304,7 @@ class EventStudyRepository(FactorPipelineRepository):
             return result
 
     def _run(self, conn, plan, *, execute):
+        """按应用和观察窗口分别计算事件统计，相同输入可重放，写入时再次核对数据版本。"""
         signals, marks, receipts, snapshot_sha = self.inputs(conn, plan, lock=execute)
         fingerprint = dataset_hash(
             {
@@ -352,8 +355,7 @@ class EventStudyRepository(FactorPipelineRepository):
         inserted = 0
         with conn.cursor() as cur:
             for app in applications:
-                # Horizons remain P3-approved free text. Four diagnostic windows live in metadata;
-                # top-level statistics stay NULL: never average different windows together.
+                # 原始期限保留复核后的文本，四个诊断窗口分别记录，汇总字段留空以免跨窗口求平均。
                 cur.execute(
                     "SELECT id,metadata_json FROM research_signal_evaluation WHERE asset_scope=%s AND instrument_id=%s "
                     "AND factor_id=%s AND target_metric=%s AND horizon=%s AND sample_end=%s FOR UPDATE",

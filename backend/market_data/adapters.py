@@ -1,13 +1,12 @@
-"""Bounded customer HTTP adapter. No schedules, retries, secret echo or writes."""
+"""按字段映射读取外部 HTTP 行情，限制响应大小和超时，校验结果后交给调用方。"""
+
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
@@ -27,10 +26,6 @@ class CustomerConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str
     source: str = Field(min_length=1, max_length=100)
-    auth_mode: str = "bearer"
-    credential_env: str = "CUSTOMER_MARKET_TOKEN"
-    username_env: str = "CUSTOMER_MARKET_USERNAME"
-    api_key_header: str = "X-API-Key"
     timeout_seconds: float = Field(default=10, ge=1, le=30)
     max_response_bytes: int = Field(default=1000000, ge=1024, le=2000000)
     records_path: str = "records"
@@ -42,18 +37,12 @@ class CustomerConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_configuration(self):
+        """校验地址、字段路径和映射范围，禁止用静态字段伪造行情、时间或质量。"""
         parsed = urlsplit(self.url)
         if (not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment
                 or parsed.scheme != "https" and not (
                     self.allow_loopback_http and parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"})):
             raise ValueError("客户端点须使用无凭据、无查询参数的 HTTPS URL")
-        if self.auth_mode not in {"bearer", "api_key", "basic", "none"}:
-            raise ValueError("不支持的认证方式")
-        for name in [self.credential_env, self.username_env]:
-            if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,99}", name):
-                raise ValueError("凭据只能通过环境变量名引用")
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{0,63}", self.api_key_header) or self.api_key_header.lower() in {"host", "cookie", "content-length"}:
-            raise ValueError("API Key header 无效")
         fields = set(Observation.model_fields)
         if set(self.field_map) - fields or set(self.static_fields) - fields:
             raise ValueError("映射中包含未知规范字段")
@@ -63,16 +52,6 @@ class CustomerConfig(BaseModel):
             if not re.fullmatch(r"[\w-]+(?:\.[\w-]+)*", path):
                 raise ValueError("字段路径只支持对象键的点号映射")
         return self
-
-
-def load_customer_config() -> CustomerConfig | None:
-    name = os.getenv("CUSTOMER_MARKET_CONFIG_FILE", "").strip()
-    if not name:
-        return None
-    path = Path(name)
-    if path.stat().st_size > 50000:
-        raise ValueError("配置文件超出大小限制")
-    return CustomerConfig.model_validate_json(path.read_text(encoding="utf-8-sig"))
 
 
 def nested(value: dict, path: str):
@@ -88,32 +67,11 @@ class CustomerHTTPAdapter:
         self.config = config
         self.transport = transport
 
-    def credentials(self):
-        cfg = self.config
-        headers, auth = {"Accept": "application/json"}, None
-        if cfg.auth_mode != "none":
-            secret = os.getenv(cfg.credential_env, "")
-            if not secret:
-                raise ValueError("未配置客户数据认证凭据")
-            if cfg.auth_mode == "bearer":
-                headers["Authorization"] = "Bearer " + secret
-            elif cfg.auth_mode == "api_key":
-                headers[cfg.api_key_header] = secret
-            else:
-                username = os.getenv(cfg.username_env, "")
-                if not username:
-                    raise ValueError("未配置客户数据认证用户名")
-                auth = httpx.BasicAuth(username, secret)
-        return headers, auth
-
     def read(self, *, cutoff: datetime, asset_scope: str | None = None, limit: int = 64) -> DataReply:
+        """按截止时点读取受限大小的响应，逐条映射为标准观测值并核对整批质量。"""
         aware(cutoff)
         if not 1 <= limit <= 200:
             raise ValueError("客户请求条数须在 1..200")
-        try:
-            headers, auth = self.credentials()
-        except ValueError:
-            return DataReply(state="configuration_error", message="请配置客户数据认证环境变量")
         params = {"validation_cutoff_at": cutoff.isoformat(), "limit": limit}
         if asset_scope:
             params["asset_scope"] = asset_scope
@@ -121,10 +79,9 @@ class CustomerHTTPAdapter:
         try:
             with httpx.Client(timeout=self.config.timeout_seconds, transport=self.transport,
                               follow_redirects=False, trust_env=False) as client:
-                with client.stream("GET", self.config.url, params=params, headers=headers, auth=auth) as response:
-                    if response.status_code in {401, 403}:
-                        return DataReply(state="unauthorized" if response.status_code == 401 else "forbidden",
-                                         message="客户数据认证失败" if response.status_code == 401 else "客户数据账户无权读取该数据")
+                with client.stream(
+                    "GET", self.config.url, params=params, headers={"Accept": "application/json"}
+                ) as response:
                     if response.status_code != 200:
                         return DataReply(state="connection_error", message="客户数据端点未返回成功响应")
                     body = bytearray()

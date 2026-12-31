@@ -1,8 +1,4 @@
-"""薄 HTTP client — 标准库 urllib 实现，零第三方依赖。
-
-从 sentiment-cli-for-server/sentiment_cli/client.py 提取，
-去掉了 Config 依赖、stream/fetch_openapi/chat_gateway 等 agent 不需要的方法。
-"""
+"""使用标准库发送后端 HTTP 请求，区分结构化响应、附件和网络错误。"""
 
 from __future__ import annotations
 
@@ -24,7 +20,7 @@ class BackendError(Exception):
 
 
 class NetworkError(Exception):
-    """后端不可达（DNS/connect/timeout）。"""
+    """域名解析、网络连接或等待响应失败，暂时无法访问后端。"""
 
 
 class Client:
@@ -94,7 +90,7 @@ class Client:
         try:
             with self._opener.open(req, timeout=self.timeout) as resp:
                 raw = resp.read()
-                if _is_binary_response(resp.headers, raw):
+                if _is_binary_response(resp.headers):
                     return resp.status, raw
                 return resp.status, _parse(raw, resp.headers.get("Content-Type", ""))
         except urllib.error.HTTPError as exc:
@@ -106,7 +102,7 @@ class Client:
             raise NetworkError(f"cannot reach {url}: {exc}") from exc
 
 
-# ── 内部辅助 ──────────────────────────────────────────────────────────────────
+# 内部辅助
 
 
 def _parse(raw: bytes, content_type: str) -> Any:
@@ -136,11 +132,9 @@ _BINARY_PREFIXES = (
 )
 
 
-def _is_binary_response(headers, raw: bytes) -> bool:
+def _is_binary_response(headers) -> bool:
     ct = (headers.get("Content-Type") or "").lower()
     if any(p in ct for p in _BINARY_PREFIXES):
         return True
     cd = (headers.get("Content-Disposition") or "").lower()
-    if "attachment" in cd:
-        return True
-    return False
+    return "attachment" in cd

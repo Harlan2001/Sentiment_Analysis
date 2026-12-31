@@ -440,6 +440,7 @@ describe('MarketPage 与 InfoPage 看板迁移与导航验证', () => {
     // Switch right rail to "策略与我的研究" -> shows strategy & research cards sub-tabs
     await user.click(screen.getByRole('tab', { name: '策略与我的研究' }))
     expect(await screen.findByText('10Y 利率趋势跟踪策略')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /策略生成 ↗/ })).toHaveAttribute('href', '/strategy')
     await user.click(screen.getByRole('tab', { name: '研究卡与文件' }))
     expect(await screen.findByText('10Y 利率复盘')).toBeInTheDocument()
   })

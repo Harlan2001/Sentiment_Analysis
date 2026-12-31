@@ -21,15 +21,6 @@ from backend.event_analysis.service import run_event_analysis
 from backend.repositories.analysis_batch_repository import BatchBusy
 
 
-def test_cli_defaults_to_dry_run_and_does_not_allow_conflicting_actions():
-    from scripts.run_p2_sample_batch import parser
-
-    assert not parser().parse_args(["--manifest", "unit.json"]).execute
-    assert parser().parse_args(["--manifest", "unit.json", "--dry-run"]).dry_run
-    with pytest.raises(SystemExit):
-        parser().parse_args(["--manifest", "unit.json", "--dry-run", "--execute"])
-
-
 @pytest.mark.parametrize(
     "usage",
     [

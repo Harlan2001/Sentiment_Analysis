@@ -9,12 +9,13 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from backend.common.datetime_util import local_datetime, local_now
 from backend.common.llm_budget import BatchStopped
 from backend.common.llm_call import llm_chat
 from backend.common.llm_json import extract_json
 from backend.config.config import get_analysis_model_info, get_default_analysis_model_name
 from backend.event_analysis.contracts import ASSET_SCOPES, AssetImpact, NormalizedEvent
-from backend.event_analysis.policy import NEWS_START, local_datetime, local_now, news_eligible
+from backend.event_analysis.policy import NEWS_START, news_eligible
 from backend.event_analysis.prompts import (
     ASSET_PROMPT_VERSIONS,
     PROMPT_BATCH_VERSION,
@@ -29,7 +30,7 @@ DEDUP_VERSION = "event-dedup-v1"
 
 
 class EventAnalysisFailed(RuntimeError):
-    """A bounded run saved its valid and failed asset states, then stopped."""
+    """有限批次保存各资产的成功和失败状态后终止。"""
 
 
 def _fingerprint(*parts: str) -> str:
@@ -65,6 +66,7 @@ def _call_json(
     call_source: str,
     llm_caller: Callable[..., str],
 ) -> dict[str, Any]:
+    """使用统一的模型参数执行单次事件分析，解析回复并校验顶层 JSON 结构。"""
     raw = llm_caller(
         messages,
         model=model_name,
@@ -80,6 +82,7 @@ def _call_json(
 
 
 def _failed_impact(asset_scope: str, reason: str) -> dict[str, Any]:
+    """为失败资产记录模型、错误与来源，避免将分析失败误报为没有影响。"""
     metric = {
         "cgb": "yield",
         "credit": "credit_spread",
@@ -231,7 +234,7 @@ def run_event_analysis(
             if on_stage_validated:
                 on_stage_validated(f"event_impact_{asset_scope}")
         except (BatchStopped, ExecutionLeaseError):
-            # Cancellation/billing/lease failures are never ordinary asset failures.
+            # 取消、计费或租约异常必须中断任务，不能仅标记单个资产失败。
             raise
         except Exception as exc:
             logger.exception("事件资产影响分析失败: task=%s asset=%s", task_id, asset_scope)
@@ -308,7 +311,7 @@ def submit_news_analysis_pipeline(
     batch_size: int = 20, dry_run: bool = False, resume: bool = False,
     repository: EventAnalysisRepository | None = None,
 ) -> dict[str, Any]:
-    """Page through all eligible news and submit P2; no total-count or cost limit."""
+    """按游标遍历全部符合条件的新闻并提交四资产任务，分页大小只控制单次读取量。"""
     from backend.task_execution.queue import TaskConflictError
 
     repo = repository or EventAnalysisRepository.from_environment()
@@ -327,6 +330,7 @@ def submit_news_analysis_pipeline(
     }
 
     def process(policy, state, conn=None, run_id=None):
+        """按游标逐页提交新闻。已有分析结果时检查下游因子与研判任务，保存逐条进度。"""
         while rows := repo.pipeline_news(policy, state["cursor"], batch_size):
             for row in rows:
                 if row.get("status") == "completed" and mode != "force_rerun":

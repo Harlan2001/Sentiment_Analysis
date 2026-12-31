@@ -1,3 +1,5 @@
+"""调用飞书接口，按用户读取和刷新访问令牌并处理接口错误。"""
+
 from __future__ import annotations
 
 import os
@@ -15,7 +17,7 @@ from backend.integrations.feishu.repository import (
 
 
 class FeishuApiError(FeishuConnectionError):
-    pass
+    """飞书接口返回错误或缺少请求所需的有效凭据。"""
 
 
 class FeishuClient:
@@ -115,6 +117,7 @@ class FeishuClient:
         params: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """向飞书发送授权请求，分别处理传输错误和业务错误码。"""
         response = requests.request(
             method,
             f"{self.API_BASE}{path}",
@@ -155,12 +158,9 @@ class FeishuClient:
 
 
 def active_access_token(repository: Any, client: FeishuClient, username: str) -> str | None:
-    """Return a working user access token, refreshing the stored connection when it nears expiry.
+    """读取用户令牌，临近到期时刷新。
 
-    Returns ``None`` when the user has never connected. Raises
-    :class:`~backend.integrations.feishu.repository.FeishuRefreshFailure` if a previously
-    stored connection disappears while its token is being refreshed.
-    """
+    未授权时返回空值，刷新过程中连接记录消失则抛出 FeishuRefreshFailure。"""
     connection = repository.get_connection(username, include_tokens=True)
     if connection is None:
         return None

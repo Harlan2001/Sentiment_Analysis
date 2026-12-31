@@ -22,9 +22,7 @@ CHANGE_TZ = ZoneInfo("Asia/Shanghai")
 DEFAULT_MODEL = get_default_analysis_model_name()
 
 
-# ============================================================
 # 数据库操作
-# ============================================================
 _SNAPSHOT_COLUMNS = (
     "id, version_time, window_start, window_end, news_total, "
     "news_added_count, news_removed_count, stock_recommend, strategy_recommend, "
@@ -59,6 +57,7 @@ def snapshot_by_version_time(version_time: str) -> Optional[Dict[str, Any]]:
 
 
 def list_snapshots(hours: int = 168) -> List[Dict[str, Any]]:
+    """在指定小时窗口内列出快照时间和变动数量，列表查询省略完整内容。"""
     since = datetime.now(CHANGE_TZ) - timedelta(hours=hours)
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -93,6 +92,7 @@ def list_snapshots(hours: int = 168) -> List[Dict[str, Any]]:
 
 
 def save_snapshot(snapshot: Dict[str, Any]) -> int:
+    """保存策略建议、标的及对应新闻集合，为后续版本差异比较保留输入。"""
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -135,9 +135,7 @@ def save_snapshot(snapshot: Dict[str, Any]) -> int:
             return row[0] if row else 0
 
 
-# ============================================================
 # 工具函数
-# ============================================================
 
 
 def _fmt(value: Any) -> Optional[str]:
@@ -149,6 +147,7 @@ def _fmt(value: Any) -> Optional[str]:
 
 
 def _row_to_dict(row) -> Dict[str, Any]:
+    """将快照记录的时间与 JSON 列转换为接口使用的字段。"""
     def _parse_json(val):
         if isinstance(val, str):
             try:
@@ -199,17 +198,9 @@ def get_latest_news_pub_time() -> Optional[datetime]:
 def compute_window_from_news() -> (
     Tuple[Optional[datetime], Optional[datetime], Optional[datetime]]
 ):
-    """
-    基于 news.pub_time 计算 24h 滚动窗口，返回 (version_time, window_start, window_end)。
+    """以最新新闻发布时间向上取整到小时，向前取 24 小时作为快照窗口。
 
-    时间取整规则（ceil 到整点）：
-      - version_time: 最新 pub_time 所在的整点小时末（如 22:41 → 23:00, 22:00 → 22:00）
-      - window_end: 同 version_time
-      - window_start: window_end - 24h
-
-    这样 latest=22:41 时 window=(昨日23:00, 今日23:00)，22:41 的文章包含在内。
-    如果 news 表为空，返回 (None, None, None)。
-    """
+    返回版本时间、起点和终点，版本时间等于窗口终点。新闻表为空时三个值均为空。"""
     latest = get_latest_news_pub_time()
     if latest is None:
         return None, None, None
@@ -269,15 +260,13 @@ def query_news_ids_analyzed(window_start: datetime, window_end: datetime) -> set
     return set(best)
 
 
-# ============================================================
 # 新闻查询（已分析的按模型优先级去重，未分析的直接保留）
-# ============================================================
 
 
 def query_news_for_window(
     window_start: datetime, window_end: datetime
 ) -> List[Dict[str, Any]]:
-    """查询窗口内的所有新闻，已分析的按模型优先级去重，未分析的也一并返回（content 作为 fallback）。"""
+    """查询窗口内的新闻，按模型优先级选取已有分析，缺少分析时使用新闻正文。"""
     sql = """
         SELECT n.id AS news_id, n.title, n.pub_time, n.content,
                a.direction, a.reason, a.model
@@ -303,9 +292,7 @@ def query_news_for_window(
     seen: Dict[int, tuple] = {}
     for row in rows:
         news_id = row[0]
-        if news_id not in seen:
-            seen[news_id] = row
-        elif _model_rank(row[6]) < _model_rank(seen[news_id][6]):
+        if news_id not in seen or _model_rank(row[6]) < _model_rank(seen[news_id][6]):
             seen[news_id] = row
 
     return [
@@ -322,12 +309,11 @@ def query_news_for_window(
     ]
 
 
-# ============================================================
 # LLM 策略生成
-# ============================================================
 
 
 def _build_reason_text(news_rows: List[Dict[str, Any]]) -> str:
+    """按新闻发布时间组织模型输入，缺少分析理由时截取正文作为补充。"""
     lines = []
     for idx, item in enumerate(news_rows, 1):
         pub_time = item["pub_time"]
@@ -429,9 +415,7 @@ JSON 格式：
     return extract_json(raw)
 
 
-# ============================================================
 # 对比计算
-# ============================================================
 
 
 def _diff_items(

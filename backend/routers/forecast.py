@@ -1,3 +1,5 @@
+"""查询预测报告、历史诊断和标的能力，按指定来源预览预测样本。"""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
@@ -34,6 +36,7 @@ class SourceDatasetPreviewRequest(BaseModel):
     source: ResearchSourceRequest
 
 
+# 固定前一步确认的行情版本，预览该预测目标可以使用的数据集。
 @router.post("/dataset-preview/source")
 def source_dataset_preview(body: SourceDatasetPreviewRequest):
     try:
@@ -47,6 +50,7 @@ def source_dataset_preview(body: SourceDatasetPreviewRequest):
         raise HTTPException(422, "预测目标、来源或证据不符合要求") from exc
 
 
+# 指定日期时查询当天报告，未指定时取最新交易日并按预测类型选择结果。
 @router.get("")
 def get_forecast_report(date: str = Query(None), limit: int = Query(10)):
     repository = _repository()

@@ -4,7 +4,6 @@
 FROM python:3.12.11-slim-bookworm AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_NO_CACHE=1 \
     UV_LINK_MODE=copy \
@@ -71,7 +70,6 @@ FROM python:3.12.11-slim-bookworm AS runtime
 
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
     PYTHONWARNINGS=ignore::SyntaxWarning \
     HOME=/home/appuser \
     PATH="/app/.venv/bin:$PATH"

@@ -1,4 +1,4 @@
-"""阶段二公共事件、证据与多资产影响 API。"""
+"""查询公共事件、来源证据和资产影响，提交单条新闻分析。"""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ def _owner(request: Request) -> str:
     return str(getattr(request.state, "username", None) or "admin")
 
 
+# 手动分析与爬虫共用四资产队列，强制刷新只作用于指定新闻。
 @router.post("/news/{news_id}/analyze")
 def analyze_news(
     request: Request, news_id: int, model: str | None = Query(None, max_length=128),

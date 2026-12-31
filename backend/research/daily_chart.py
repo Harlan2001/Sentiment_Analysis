@@ -70,6 +70,7 @@ class DailyChartService:
         as_of: datetime | None = None,
         **identity,
     ) -> DailyChartReply:
+        """按日组装行情图点或价格柱，核对指定数据版本，保留缺项和版本冲突的诊断信息。"""
         if interval != "1D" or not 1 <= limit <= 200:
             raise ValueError("仅支持日频，图点/柱数须在1..200")
         if source_version is not None and not 1 <= len(source_version) <= 128:
@@ -166,6 +167,7 @@ class DailyChartService:
 
     @staticmethod
     def _validate(rows, required, history, candle) -> ChartIssue | None:
+        """检查同一交易日的指标是否齐全、是否存在多个修订版本以及价格关系是否合理。"""
         metrics = [p.metric for p in rows]
         if len(metrics) != len(set(metrics)):
             return ChartIssue(code="duplicate_or_revision_conflict")

@@ -1,15 +1,17 @@
+"""查询宏观信号及其历史请求记录。"""
+
 from __future__ import annotations
 
 import json
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
 from backend.common.database import get_db_connection
+from backend.common.datetime_util import SHANGHAI, local_datetime
 from backend.common.pagination import paginated_payload
 from backend.config.config import API_PREFIX
 from backend.macrosignal.macro_signal import (
@@ -27,22 +29,12 @@ from backend.macrosignal.macro_signal_log import (
 
 router = APIRouter(prefix=f"{API_PREFIX}/macro", tags=["macro"])
 
-shanghai_tz = ZoneInfo("Asia/Shanghai")
-
 VALID_SIGNAL_TYPES = (SIGNAL_PRESENCE, SIGNAL_DIRECTIONAL)
 
 
 def _now_utc_naive() -> datetime:
-    """当前 UTC 时间的 naive 表示（存储约定：naive UTC，替代已弃用的 utcnow()）。"""
+    """请求日志按 UTC 记录起止时间，写入前移除时区标记。"""
     return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-def _normalize_shanghai_naive(value: str) -> datetime:
-    """把 ISO 时间归一化为上海墙钟的 naive datetime（存储约定：naive 上海墙钟）。"""
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo is not None:
-        parsed = parsed.astimezone(shanghai_tz).replace(tzinfo=None)
-    return parsed
 
 
 def _signal_log_context(
@@ -66,6 +58,7 @@ def _signal_log_context(
     )
 
 
+# 为每次信号请求分配独立标识，成功和失败都保留对应的查询日志。
 @router.get("/signal")
 def get_macro_signal_api(
     factor_code: str = Query(..., description="因子代码，多个用逗号分隔，如 A,B,C"),
@@ -96,8 +89,8 @@ def get_macro_signal_api(
             )
 
         try:
-            start_dt = _normalize_shanghai_naive(start_time)
-            end_dt = _normalize_shanghai_naive(end_time)
+            start_dt = local_datetime(start_time)
+            end_dt = local_datetime(end_time)
         except ValueError:
             raise HTTPException(
                 status_code=400,
@@ -156,6 +149,7 @@ def get_macro_signal_api(
         insert_signal_logs(log_rows)
 
 
+# 区分日志的 UTC 存储时间和业务查询时间，按筛选条件分页并转换为展示时间。
 @router.get("/signal/logs")
 def get_macro_signal_logs(
     page: int = Query(1, ge=1, description="页码，从1开始"),
@@ -170,6 +164,7 @@ def get_macro_signal_logs(
     end_time: Optional[str] = Query(None, description="started_at 结束时间"),
 ):
     def _parse_filter_time_to_utc_naive(value: str, field_name: str) -> datetime:
+        """未标时区的筛选条件按上海时间解释，再转成数据库使用的无时区协调世界时。"""
         try:
             parsed = datetime.fromisoformat(value)
         except ValueError:
@@ -177,7 +172,7 @@ def get_macro_signal_logs(
                 status_code=400, detail=f"{field_name} 格式错误：{value}"
             )
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=shanghai_tz)
+            parsed = parsed.replace(tzinfo=SHANGHAI)
         return parsed.astimezone(timezone.utc).replace(tzinfo=None)
 
     if success is not None and success not in (0, 1):
@@ -248,7 +243,7 @@ def get_macro_signal_logs(
         try:
             parsed = json.loads(raw) if isinstance(raw, str) else raw
             return parsed if isinstance(parsed, list) else []
-        except (json.JSONDecodeError, ValueError):
+        except ValueError:
             return []
 
     def _fmt_dt(value):
@@ -256,11 +251,11 @@ def get_macro_signal_logs(
             return None
         if hasattr(value, "isoformat"):
             dt_utc = value.replace(tzinfo=timezone.utc)
-            return dt_utc.astimezone(shanghai_tz).isoformat()
+            return dt_utc.astimezone(SHANGHAI).isoformat()
         return str(value)
 
     def _fmt_query_time(value):
-        # query_start/end 按存储约定已是上海墙钟 naive，无需换时区
+        # 查询区间存储的是上海本地时间，无需再次换算。
         if value is None:
             return None
         if hasattr(value, "isoformat"):

@@ -5,6 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pymysql
+
+from backend.common.database import build_in_placeholders, is_missing_table_error
+from backend.common.datetime_util import to_iso
 from backend.config.config import API_PREFIX
 from backend.repositories.base import BaseRepository
 from backend.repositories.chat_attachment_repository import (
@@ -13,11 +17,9 @@ from backend.repositories.chat_attachment_repository import (
 )
 from backend.repositories.workbench_repository import WorkbenchNotFoundError
 
-CHAT_MOUNT_FORMATS = {extension.removeprefix(".").upper() for extension in CHAT_ATTACHMENT_EXTENSIONS}
-
-
-def _iso(value: Any) -> str | None:
-    return value.isoformat() if hasattr(value, "isoformat") else (str(value) if value else None)
+CHAT_MOUNT_FORMATS = {
+    extension.removeprefix(".").upper() for extension in CHAT_ATTACHMENT_EXTENSIONS
+}
 
 
 def _extension(filename: str) -> str:
@@ -38,6 +40,7 @@ def _entry(
     download_url: str | None = None,
     chat_mountable: bool = False,
 ) -> dict[str, Any]:
+    """将不同业务来源的文件统一转换为列表条目，保留下载所需的来源标识。"""
     return {
         "id": file_id,
         "name": name,
@@ -45,7 +48,7 @@ def _entry(
         "source": source,
         "source_key": source_key,
         "source_ref": source_ref,
-        "created_at": _iso(created_at),
+        "created_at": to_iso(created_at) if created_at else None,
         "kind": kind,
         "size_bytes": size_bytes,
         "open_url": open_url,
@@ -55,13 +58,10 @@ def _entry(
 
 
 def _owned_file(root: Path, relative_path: str) -> Path:
+    """先解析链接和上级目录，再限制读取范围，防止记录中的路径指向文件库之外。"""
     base = root.resolve()
     path = (base / relative_path).resolve()
-    try:
-        path.relative_to(base)
-    except ValueError as exc:
-        raise WorkbenchNotFoundError("文件不存在或无权访问") from exc
-    if not path.is_file():
+    if not path.is_relative_to(base) or not path.is_file():
         raise WorkbenchNotFoundError("文件不存在或无权访问")
     return path
 
@@ -70,6 +70,7 @@ class FileLibraryRepository(BaseRepository):
     """从已有业务表聚合文件，不复制文件内容。"""
 
     def list_files(self, username: str) -> list[dict[str, Any]]:
+        """汇集当前账号有权访问的文件及研报图片，统一按创建时间倒序展示。"""
         files: list[dict[str, Any]] = []
 
         with self._connection() as conn:
@@ -169,7 +170,7 @@ class FileLibraryRepository(BaseRepository):
 
                 if report_rows:
                     report_ids = [int(row["id"]) for row in report_rows]
-                    placeholders = ",".join(["%s"] * len(report_ids))
+                    placeholders = build_in_placeholders(report_ids)
                     cursor.execute(
                         f"""SELECT f.id, f.report_id, f.caption, f.page_number,
                                       f.figure_order, f.image_size_kb, f.created_at
@@ -182,7 +183,9 @@ class FileLibraryRepository(BaseRepository):
                     )
                     for row in cursor.fetchall():
                         figure_id = str(row["id"])
-                        fallback = f"研报图表-第{row['page_number'] or 0}页-{row['figure_order'] or 0}"
+                        fallback = (
+                            f"研报图表-第{row['page_number'] or 0}页-{row['figure_order'] or 0}"
+                        )
                         filename = f"{row['caption'] or fallback}.png"
                         files.append(
                             _entry(
@@ -233,77 +236,94 @@ class FileLibraryRepository(BaseRepository):
                                 chat_mountable=0 < size_bytes <= MAX_CHAT_ATTACHMENT_BYTES,
                             )
                         )
-                except Exception:
-                    pass
+                except pymysql.ProgrammingError as exc:
+                    # 旧库尚未部署研究卡时，其他来源仍可列出。
+                    if not is_missing_table_error(exc):
+                        raise
 
         return sorted(files, key=lambda item: item["created_at"] or "", reverse=True)
 
-    def read_for_chat(self, username: str, source_key: str, record_id: str) -> tuple[str, bytes]:
-        """Read an owned library file for copying into one conversation message."""
-        with self._connection() as conn:
-            with conn.cursor() as cursor:
-                if source_key == "skill_attachment":
-                    cursor.execute(
-                        """SELECT a.skill_id, a.stored_filename, a.original_filename
-                             FROM workbench_skill_attachments a
-                             JOIN workbench_skills s ON s.id = a.skill_id
-                            WHERE a.id = %s AND a.created_by = %s
-                              AND s.owner_type = 'user' AND s.owner_username = %s""",
-                        (record_id, username, username),
-                    )
-                elif source_key == "research_report":
-                    cursor.execute(
-                        """SELECT title, file_path FROM research_report
-                            WHERE id = %s AND uploaded_by = %s""",
-                        (record_id, username),
-                    )
-                elif source_key == "policy_document":
-                    cursor.execute(
-                        """SELECT title, original_filename, full_text FROM policy_document
-                            WHERE id = %s AND owner_username = %s""",
-                        (record_id, username),
-                    )
-                elif source_key == "research_card":
-                    cursor.execute(
-                        """SELECT title, report_markdown FROM workbench_research_cards
-                            WHERE id = %s AND owner_username = %s""",
-                        (record_id, username),
-                    )
-                else:
-                    raise ValueError("该文件类型不能挂载到对话")
-                row = cursor.fetchone()
-        if not row:
+    def _source_row(self, username: str, source: str, record_id: str, *, for_chat: bool) -> dict:
+        """按用途查找可访问的记录。旧研报的管理员下载权限不扩展到对话附件。"""
+        params = (record_id, username)
+        if source == "skill_attachment":
+            sql = """SELECT a.skill_id, a.stored_filename, a.original_filename
+                       FROM workbench_skill_attachments a
+                       JOIN workbench_skills s ON s.id = a.skill_id
+                      WHERE a.id = %s AND a.created_by = %s
+                        AND s.owner_type = 'user' AND s.owner_username = %s"""
+            params += (username,)
+        elif source == "research_report" or (source == "research_figure" and not for_chat):
+            if source == "research_report":
+                sql = "SELECT title, file_path FROM research_report r WHERE r.id = %s"
+            else:
+                sql = """SELECT f.image_path, f.caption, f.page_number, f.figure_order
+                           FROM report_figure f JOIN research_report r ON r.id = f.report_id
+                          WHERE f.id = %s"""
+            if not for_chat and username == "admin":
+                sql += " AND (r.uploaded_by = %s OR r.uploaded_by IS NULL OR r.uploaded_by = 'web')"
+            else:
+                sql += " AND r.uploaded_by = %s"
+        elif source == "policy_document" and for_chat:
+            sql = """SELECT title, original_filename, full_text FROM policy_document
+                      WHERE id = %s AND owner_username = %s"""
+        elif source == "research_card":
+            sql = """SELECT title, report_markdown FROM workbench_research_cards
+                      WHERE id = %s AND owner_username = %s"""
+        elif for_chat:
+            raise ValueError("该文件类型不能挂载到对话")
+        else:
             raise WorkbenchNotFoundError("文件不存在或无权访问")
 
-        if source_key == "policy_document":
+        with self._connection() as conn, conn.cursor() as cursor:
+            cursor.execute(sql, params)
+            row = cursor.fetchone()
+        if not row:
+            raise WorkbenchNotFoundError("文件不存在或无权访问")
+        return row
+
+    def resolve_file(
+        self, username: str, source: str, record_id: str, *, for_chat: bool
+    ) -> tuple[str, Path | bytes]:
+        """返回文件名和可读取的本地路径，数据库中的文本直接编码为附件内容。"""
+        row = self._source_row(username, source, record_id, for_chat=for_chat)
+        if source == "policy_document":
             text = str(row["full_text"] or "").strip()
             if not text:
                 raise ValueError("该政策文件尚无可用的解析文本")
-            filename = f"{Path(row['original_filename'] or row['title'] or '政策文件').stem[:240]}.txt"
-            content = text.encode("utf-8")
-        elif source_key == "research_card":
-            text = str(row["report_markdown"] or "").strip()
-            if not text:
-                raise ValueError("该研究卡报告内容为空")
-            filename = f"{str(row['title'] or '研究卡报告')[:240]}.md"
-            content = text.encode("utf-8")
-        else:
-            if source_key == "skill_attachment":
-                from backend.repositories.skill_repository import ATTACHMENT_ROOT
+            name = Path(row["original_filename"] or row["title"] or "政策文件").stem
+            return f"{name[:240]}.txt", text.encode("utf-8")
+        if source == "research_card":
+            text = row["report_markdown"] or ""
+            title = row["title"] or "研究卡报告"
+            if for_chat:
+                title = title[:240]
+                text = text.strip()
+                if not text:
+                    raise ValueError("该研究卡报告内容为空")
+            return f"{title}.md", text.encode("utf-8")
+        if source == "skill_attachment":
+            from backend.repositories.skill_repository import ATTACHMENT_ROOT
 
-                filename = row["original_filename"]
-                path = _owned_file(ATTACHMENT_ROOT, f"{row['skill_id']}/{row['stored_filename']}")
-            else:
-                from backend.research_report.constants import DATA_ROOT
+            relative = f"{row['skill_id']}/{row['stored_filename']}"
+            return row["original_filename"], _owned_file(ATTACHMENT_ROOT, relative)
 
-                filename = f"{str(row['title'] or '研报')[:250]}.pdf"
-                path = _owned_file(DATA_ROOT, row["file_path"])
-            if path.stat().st_size > MAX_CHAT_ATTACHMENT_BYTES:
-                raise ValueError("文件超过对话附件的 10 MB 限制")
-            content = path.read_bytes()
+        from backend.research_report.constants import DATA_ROOT, FIGURE_ROOT
 
+        if source == "research_figure":
+            fallback = f"研报图表-{row['page_number'] or 0}-{row['figure_order'] or 0}"
+            return f"{row['caption'] or fallback}.png", _owned_file(FIGURE_ROOT, row["image_path"])
+        title = row["title"] or "研报"
+        return f"{title[:250] if for_chat else title}.pdf", _owned_file(DATA_ROOT, row["file_path"])
+
+    def read_for_chat(self, username: str, source_key: str, record_id: str) -> tuple[str, bytes]:
+        """复制到对话前校验扩展名，磁盘文件最多多读一个字节来判断是否超限。"""
+        filename, content = self.resolve_file(username, source_key, record_id, for_chat=True)
         if Path(filename).suffix.lower() not in CHAT_ATTACHMENT_EXTENSIONS:
             raise ValueError("该文件格式不能挂载到对话")
+        if isinstance(content, Path):
+            with content.open("rb") as stream:
+                content = stream.read(MAX_CHAT_ATTACHMENT_BYTES + 1)
         if len(content) > MAX_CHAT_ATTACHMENT_BYTES:
             raise ValueError("文件超过对话附件的 10 MB 限制")
         return filename, content

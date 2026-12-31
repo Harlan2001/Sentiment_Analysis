@@ -1,40 +1,31 @@
 from __future__ import annotations
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.research.market_service import MarketDataService
 from backend.research.platform_readiness import (
-    FeatureDisabledError,
+    RESEARCH_FEATURES,
     capability_matrix,
     feature_decision,
     readiness_report,
-    route_feature,
 )
 from backend.routers import platform_readiness as readiness_router
 
 
-def test_runtime_flag_can_disable_but_cannot_promote_business_gates(monkeypatch):
+def test_registered_research_features_are_open_without_promoting_business_gates():
     matrix = capability_matrix()
     assert matrix["summary"]["formal_backtest_instruments"] == 0
     assert matrix["summary"]["formal_forecast_targets"] == 0
     cgb = next(item for item in matrix["assets"] if item["asset_scope"] == "cn_gov_bond")
     assert cgb["strategy"]["registered"] >= 2
 
-    monkeypatch.setenv("P8_ASSET_UST_ENABLED", "false")
-    decision = feature_decision("market_data", "ust")
-    assert decision.allowed is False
-    assert decision.business_status == "operationally_disabled"
-    assert "美债" in decision.reasons[0]
-    assert capability_matrix()["summary"]["formal_backtest_instruments"] == 0
-
-
-def test_market_snapshot_stops_before_repository_access_when_asset_is_isolated(monkeypatch):
-    monkeypatch.setenv("P8_ASSET_CREDIT_ENABLED", "false")
-    service = MarketDataService.__new__(MarketDataService)
-    with pytest.raises(FeatureDisabledError, match="信用债"):
-        service.snapshot("credit")
+    assert len(matrix["assets"]) == 4
+    assert len(RESEARCH_FEATURES) == 6
+    for asset in matrix["assets"]:
+        for feature in RESEARCH_FEATURES:
+            decision = feature_decision(feature, asset["short_code"])
+            assert decision.allowed and decision.business_status == "available"
+            assert decision.asset_scope == asset["asset_scope"]
 
 
 def test_readiness_degrades_without_external_probe_or_secret_details():
@@ -42,7 +33,7 @@ def test_readiness_degrades_without_external_probe_or_secret_details():
     assert report["liveness"] == "ok"
     assert report["readiness"] == "degraded"
     assert report["external_probe_performed"] is False
-    assert report["external_llm"]["allowed"] is False
+    assert report["external_llm"]["allowed"] is True
     assert report["formal_backtest_instruments"] == 0
     assert "password" not in str(report).lower()
 
@@ -68,18 +59,14 @@ def test_unknown_feature_is_a_business_rejection_not_an_exception():
     invalid_asset = feature_decision("market_data", "not_an_asset")
     assert invalid_asset.allowed is False
     assert invalid_asset.business_status == "unknown_asset"
+    assert not feature_decision("market_data", "").allowed
 
 
-def test_only_p8_research_route_families_are_mapped_to_kill_switches():
-    assert route_feature("/sapi/research-factors/r-1") == "factor_research"
-    assert route_feature("/sapi/research/strategies/preflight") == "strategy_research"
-    assert route_feature("/sapi/research/platform/readiness") is None
-    assert route_feature("/sapi/news/1") is None
-    assert route_feature("/sapi/forecasting") is None
-    assert route_feature("/sapi/research/market-data/snapshot") == "market_data"
-
-
-def test_legacy_dream_flag_does_not_replace_separate_paid_approval(monkeypatch):
-    monkeypatch.setenv('P8_DREAM_STRATEGY_APPROVED', 'true')
-    monkeypatch.setenv('P7_PAID_EXECUTION_APPROVAL_REFERENCE', '')
-    assert not feature_decision('dream_strategy_execution').allowed
+def test_llm_and_dream_execution_are_available_without_approval():
+    decision = feature_decision("dream_strategy_execution")
+    assert decision.allowed and decision.business_status == "available"
+    assert decision.reasons == []
+    report = readiness_report(lambda: {"status": "ready"})
+    assert report["dream_strategy_execution"]["allowed"]
+    assert report["external_llm"]["allowed"]
+    assert all("LLM" not in message and "Dream" not in message for message in report["blockers"])

@@ -28,7 +28,7 @@ def generate_research_synthesis(
     provider_model = model or resolve_provider_model()
     source_sections: list[str] = []
     for index, source in enumerate(sources, start=1):
-        # Prefer the existing structured analysis and keep raw-text context bounded.
+        # 优先采用已有的结构化分析，限制补入的原文长度。
         full_text = (source.get("full_text") or "")[:2500]
         source_sections.append(
             f"""## 来源 {index}（研报 ID: {source['id']}）

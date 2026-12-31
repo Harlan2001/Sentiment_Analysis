@@ -35,10 +35,8 @@ def configure():
     validate_target(database, host, port, expected_uuid)
     os.environ.update({
         "MYSQL_DATABASE": database, "AUTH_ENABLED": "false", "AUTH_PHONE_LOGIN": "false",
-        "P8_EXTERNAL_LLM_APPROVED": "false", "P8_DREAM_STRATEGY_APPROVED": "false",
-        "P7_PAID_EXECUTION_APPROVAL_REFERENCE": "", "LLM_API_KEY": "disabled-local-demo",
+        "LLM_API_KEY": "disabled-local-demo",
         "LLM_BASE_URL": "http://127.0.0.1:9/v1", "OUTBOUND_PROXY_ENABLED": "false",
-        "MARKET_VALIDATION_SNAPSHOT_KEY": "management-four-assets-20261218",
         "LOG_DIR": str(ROOT / ".codex_tmp/live_demo/logs"),
     })
     import pymysql
@@ -147,13 +145,15 @@ def main():
     if args.check:
         return
     if args.backend_only:
+        from unittest.mock import patch
+
         import uvicorn
         from starlette.responses import JSONResponse
 
         from backend.app import app
-        from backend.common.http_runtime import server_keepalive_seconds
-        from backend.common.request_trace import DiagnosticH11Protocol
         from backend.repositories.project_management_repository import ProjectManagementRepository
+        from backend.routers import market_data
+
         app.state.repository = ProjectManagementRepository.from_environment()
 
         async def read_only(scope, receive, send):
@@ -162,8 +162,9 @@ def main():
             return await app(scope, receive, send)
 
         (out / "backend.json").write_text(json.dumps({"pid": os.getpid(), "identity": identity}), encoding="utf8")
-        uvicorn.run(read_only, host="127.0.0.1", port=8013, lifespan="off", access_log=False,
-                    timeout_keep_alive=server_keepalive_seconds(), http=DiagnosticH11Protocol)
+        # 只读演示库使用专用快照，退出演示后恢复正式路由的默认快照。
+        with patch.object(market_data, "VALIDATION_SNAPSHOT_KEY", "management-four-assets-20261218"):
+            uvicorn.run(read_only, host="127.0.0.1", port=8013, lifespan="off", access_log=False)
         return
     node = find_node()
     if not (ROOT / "frontend/node_modules/vite/bin/vite.js").is_file():

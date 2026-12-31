@@ -1,4 +1,4 @@
-"""Bounded, newest-first analysis batch contracts; no database or model effects."""
+"""定义债券新闻批次的选取范围、倒序游标、费用上限和断点格式。"""
 
 from __future__ import annotations
 
@@ -50,6 +50,7 @@ class BatchPolicy:
     cursor: NewsCursor | None = None
 
     def __post_init__(self):
+        """固定批次时间边界，检查游标、选取上限、失败率和费用参数是否一致。"""
         if not self.model_name or self.mode not in {"model_missing", "force_rerun"}:
             raise ValueError("模型或执行模式无效")
         start = max(batch_datetime(self.start_time), NEWS_FLOOR)

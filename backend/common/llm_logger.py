@@ -1,15 +1,9 @@
-"""
-LLM Token 使用日志 — 异步写入工具
-
-在所有 LLM 调用点（chat / analysis / strategy / change）复用此模块，
-将每次调用的 token 消耗、延迟、成功/失败信息写入 llm_usage_log 表。
-"""
+"""记录每次模型调用的用量、耗时、来源和结果，写日志失败时保留业务结果。"""
 
 from __future__ import annotations
 
 import json
 import logging
-import threading
 from typing import Optional
 
 from backend.common.database import execute_update
@@ -20,47 +14,6 @@ logger = logging.getLogger("llm_logger")
 # 系统级调用的默认用户标识
 SYSTEM_USER_ID = 0
 SYSTEM_USERNAME = "system"
-
-_table_checked = False
-_table_lock = threading.Lock()
-
-_LLM_USAGE_LOG_DDL = """CREATE TABLE IF NOT EXISTS `llm_usage_log` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL DEFAULT 0 COMMENT '用户ID，系统调用为0',
-  `username` varchar(100) NOT NULL DEFAULT 'system' COMMENT '用户名',
-  `call_source` varchar(50) NOT NULL COMMENT '调用来源: chat/analysis/strategy/change',
-  `model_name` varchar(128) NOT NULL COMMENT '模型名称',
-  `provider_model` varchar(255) DEFAULT NULL COMMENT 'provider完整模型名',
-  `prompt_tokens` int(11) NOT NULL DEFAULT 0,
-  `completion_tokens` int(11) NOT NULL DEFAULT 0,
-  `total_tokens` int(11) NOT NULL DEFAULT 0,
-  `request_id` varchar(128) DEFAULT NULL,
-  `success` tinyint(1) NOT NULL DEFAULT 1,
-  `error_message` text COMMENT '失败原因',
-  `latency_ms` int(10) unsigned DEFAULT NULL COMMENT '请求耗时(ms)',
-  `audit_json` json DEFAULT NULL COMMENT '本地调用、供应商标识及版本化用量估算；非账单',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_user_date` (`user_id`, `created_at`),
-  KEY `idx_call_source` (`call_source`),
-  KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='LLM调用Token消耗日志'"""
-
-
-def _ensure_table() -> None:
-    """首次调用时自动创建 llm_usage_log 表（幂等）"""
-    global _table_checked
-    if _table_checked:
-        return
-    with _table_lock:
-        if _table_checked:
-            return
-        try:
-            execute_update(_LLM_USAGE_LOG_DDL)
-            logger.info("llm_usage_log 表已就绪")
-        except Exception:
-            logger.exception("llm_usage_log 表创建失败，Token 记录将不可用")
-        _table_checked = True
 
 
 def log_llm_usage(
@@ -82,54 +35,47 @@ def log_llm_usage(
     endpoint: str | None = None,
     usage_known: bool | None = None,
 ) -> None:
-    """写入 LLM 调用日志（自动建表，失败不影响主流程）"""
-    _ensure_table()
+    """优先使用供应商返回的用量，写入失败时只记录告警，避免干扰模型请求。"""
     try:
-        from backend.common.usage_audit import audit_column_available, build_audit, observation
+        from backend.common.usage_audit import (
+            audit_column_available,
+            build_audit,
+            observation,
+            valid_token_count,
+        )
 
         seen = observation(response, error)
         if seen["tokens"] is not None:
             prompt_tokens, completion_tokens, total_tokens = seen["tokens"]
-        known = (
-            seen["usage_known"]
-            if response is not None or error is not None
-            else (
-                isinstance(prompt_tokens, int)
-                and isinstance(completion_tokens, int)
-                and prompt_tokens >= 0
-                and completion_tokens >= 0
+            known = True
+        else:
+            # 手工传入的用量只在没有供应商响应时作为已知值。缺失值按零入库，审计仍标为未知。
+            prompt_valid = valid_token_count(prompt_tokens)
+            completion_valid = valid_token_count(completion_tokens)
+            prompt_tokens = prompt_tokens if prompt_valid else 0
+            completion_tokens = completion_tokens if completion_valid else 0
+            computed = prompt_tokens + completion_tokens
+            known = (
+                response is None
+                and error is None
+                and prompt_valid
+                and completion_valid
+                and (
+                    total_tokens is None
+                    or valid_token_count(total_tokens)
+                    and total_tokens == computed
+                )
             )
-        )
-        if usage_known is not None:
-            known = known and usage_known
-
-        def valid(value):
-            return isinstance(value, int) and not isinstance(value, bool) and value >= 0
-
-        if not valid(prompt_tokens) or not valid(completion_tokens):
-            known = False
-        prompt_tokens = prompt_tokens if valid(prompt_tokens) else 0
-        completion_tokens = completion_tokens if valid(completion_tokens) else 0
-        total_tokens = (
-            total_tokens if total_tokens is not None else prompt_tokens + completion_tokens
-        )
-        if not valid(total_tokens) or total_tokens != prompt_tokens + completion_tokens:
-            known = False
-            total_tokens = prompt_tokens + completion_tokens
+            total_tokens = computed
         request_id = seen["provider_request_id"] or request_id
-        audit = build_audit(
-            provider_model=provider_model,
-            tokens=(prompt_tokens, completion_tokens),
-            known=known,
-            endpoint=endpoint,
-            response=response,
-            error=error,
-        )
-        # No implicit ALTER on deployed databases. Legacy schema remains writable, visibly untracked.
+        # 旧库缺少审计列时沿用原字段写入，运行期间不自动修改表结构。
         extended = audit_column_available()
         columns = ", audit_json" if extended else ""
         placeholder = ",%s" if extended else ""
-        values = (json.dumps(audit, ensure_ascii=False),) if extended else ()
+        values = ()
+        if extended:
+            audit = build_audit(seen, known=known and usage_known is not False, endpoint=endpoint)
+            values = (json.dumps(audit, ensure_ascii=False),)
         execute_update(
             f"""INSERT INTO llm_usage_log
             (user_id, username, call_source, model_name, provider_model,

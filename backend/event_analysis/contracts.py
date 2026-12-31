@@ -59,6 +59,7 @@ def _string_list(payload: dict[str, Any], key: str, *, max_items: int = 12) -> l
 
 
 def _instrument_id(asset_scope: str, payload: dict[str, Any]) -> str:
+    """按资产类别规范化标的代码，拒绝把其他市场的期限或合约当作当前标的。"""
     raw = str(payload.get("instrument_id") or "ALL").strip().upper().replace("-", "_")
     allowed = {
         "cgb": {"2Y", "5Y", "10Y", "30Y", "ALL"},
@@ -94,6 +95,7 @@ class NormalizedEvent:
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> "NormalizedEvent":
+        """从模型输出构造公共事件，核对事实状态并解析有明确格式的事件时间。"""
         fact_state = _required_text(payload, "fact_state", max_length=48)
         if fact_state not in FACT_STATES:
             raise ContractError(f"不支持的 fact_state: {fact_state}")
@@ -135,6 +137,7 @@ class AssetImpact:
 
     @classmethod
     def from_payload(cls, asset_scope: str, payload: dict[str, Any]) -> "AssetImpact":
+        """将单个资产的研判转换为领域记录，核对标的、分析状态和方向是否相容。"""
         if asset_scope not in ASSET_SCOPES:
             raise ContractError(f"不支持的资产: {asset_scope}")
         state = _required_text(payload, "analysis_state", max_length=48)

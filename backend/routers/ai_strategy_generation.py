@@ -18,7 +18,7 @@ from backend.integrations.dream.service import DreamGenerationError, generate_st
 from backend.repositories.ai_strategy_history_repository import (
     AiStrategyHistoryRepository,
 )
-from backend.routers.workbench_helpers import raise_repository_error
+from backend.routers.workbench_helpers import repository_errors
 from backend.strategy.dream_strategy_prompt import (
     DEFAULT_INSTRUMENT,
     EXCLUDED_INSTRUMENTS,
@@ -30,10 +30,6 @@ from backend.strategy.dream_strategy_prompt import (
     resolve_instrument,
 )
 from backend.strategy.p7_service import get_capability
-from backend.strategy.paid_execution import (
-    PaidExecutionNotAuthorized,
-    require_paid_execution_approval,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -42,12 +38,11 @@ router = APIRouter(
     prefix=f"{API_PREFIX}/ai-strategy-generation", tags=["ai-strategy-generation"]
 )
 
-# Fire-and-forget handle to running generation tasks so they are not garbage-collected.
+# 保存运行中的任务引用，避免后台生成尚未完成就被回收。
 _background_generation_tasks: set[asyncio.Task] = set()
 
-# 对端同一账号同一时间只允许跑一个生成任务（单飞约束）。进程内按 owner 占位：
-# owner -> 正在运行的 conversation_id，用于 409 文案。进程重启后占位自然清空，
-# DB 里遗留的 running 行由 sweep_stale_running 兜底。
+# 每个账号同时只能生成一个策略。记录运行中的会话编号，便于重复提交时提示用户。
+# 进程重启后由 sweep_stale_running 清理数据库中遗留的运行状态。
 _active_generation_owners: dict[str, int] = {}
 
 
@@ -72,7 +67,7 @@ class PromptDraftConfirmRequest(BaseModel):
 
 
 def _history_owner(request: Request) -> str:
-    """Resolve the history owner from server-authenticated request state only."""
+    """仅从服务端完成身份验证的请求状态确定策略历史的归属用户。"""
     if AUTH_ENABLED:
         username = getattr(request.state, "username", None)
         if not username:
@@ -88,7 +83,7 @@ def _history_repository() -> AiStrategyHistoryRepository:
 
 
 def _serialize_news_references(context: dict[str, Any]) -> list[dict[str, Any]]:
-    """Keep only the news fields consumed by history and the strategy page."""
+    """只保留历史记录和策略页面实际读取的新闻字段。"""
     references: list[dict[str, Any]] = []
     for event in context.get("events", []):
         pub_time = event.get("pub_time")
@@ -112,7 +107,7 @@ def _serialize_news_references(context: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _draft_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
-    """Persist the full reproducibility metadata for one prompt draft."""
+    """保存本次提示词的输入、新闻引用和版本信息，便于复现草稿。"""
     return {
         "references": _serialize_news_references(context),
         "instrument": context.get("instrument"),
@@ -191,6 +186,7 @@ def get_conversation(request: Request, conversation_id: int):
     return ok(detail)
 
 
+# 在提交到远端之前保存可编辑的需求和不可变的市场上下文，便于用户检查本次策略输入。
 @router.post("/conversations/{conversation_id}/draft")
 async def create_prompt_draft(
     request: Request,
@@ -222,7 +218,7 @@ async def create_prompt_draft(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     snapshot = _draft_context_snapshot(context)
-    try:
+    with repository_errors():
         turn = repository.create_prompt_draft(
             owner_username,
             conversation_id,
@@ -231,8 +227,6 @@ async def create_prompt_draft(
             snapshot,
             instrument_label=str(context.get("instrument") or "") or None,
         )
-    except Exception as exc:
-        raise_repository_error(exc)
     return ok(
         {
             "user_message_id": turn["user_message_id"],
@@ -247,11 +241,7 @@ async def create_prompt_draft(
 def _validation_context_from_snapshot(
     snapshot: Any, prompt: str
 ) -> dict[str, Any]:
-    """Build the whitelist context for the acceptance gate.
-
-    The instrument comes from the draft snapshot so that later edits to the
-    requirement text cannot silently widen what counts as an acceptable symbol.
-    """
+    """从草稿快照恢复验收时允许的交易标的，防止后续编辑需求时扩大标的范围。"""
     instrument = ""
     if isinstance(snapshot, dict):
         instrument = str(snapshot.get("instrument_code") or "").strip()
@@ -279,15 +269,13 @@ async def _run_generation(
     on_session_created: Any,
     validation_context: dict[str, Any] | None = None,
 ) -> None:
-    """Run a DreamStrategy generation in a worker thread and persist its outcome.
+    """在线程中执行阻塞式策略生成调用，将终态和结果写回历史库。
 
-    The message row is already marked ``running`` by the confirm endpoint before this
-    task starts; here we only execute the blocking remote call and flip the row to a
-    terminal status via the repository.
-    """
+    确认接口启动任务前已将消息标记为运行中。"""
 
     def on_progress(stage: str, log_tail: str | None) -> None:
-        # B1：接收循环在 worker 线程内回调；仓储各开短连接，写失败只记日志。
+        """保存本轮的阶段和日志尾部，进度写入失败时让策略生成继续。"""
+        # 接收线程通过独立短连接保存进度，写入失败时记录日志，继续等待策略结果。
         try:
             _history_repository().update_generation_progress(
                 owner_username,
@@ -356,6 +344,7 @@ async def _run_generation(
         )
 
 
+# 按当前用户取回草稿，校验可编辑区域并确认版本，再启动后台生成任务。
 @router.post("/conversations/{conversation_id}/drafts/{assistant_message_id}/confirm")
 async def confirm_prompt_draft(
     request: Request,
@@ -375,10 +364,6 @@ async def confirm_prompt_draft(
             status_code=409,
             detail="This prompt draft has already been confirmed or replaced",
         )
-    try:
-        require_paid_execution_approval()
-    except PaidExecutionNotAuthorized as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         user_edited_prompt = apply_user_edited_requirement(
             str(draft.get("system_draft_prompt") or ""), body.edited_prompt
@@ -420,6 +405,7 @@ async def confirm_prompt_draft(
     _active_generation_owners[owner_username] = conversation_id
 
     def on_session_created(session_id: str) -> None:
+        """远端创建会话后立即保存关联编号，后续生成和回测可据此恢复上下文。"""
         repository.save_remote_session(
             owner_username,
             conversation_id,
@@ -522,14 +508,13 @@ def cancel_waiting_generation(
     )
 
 
+# 归档时检查会话是否仍有任务运行，避免隐藏尚未完成的生成结果。
 @router.patch("/conversations/{conversation_id}/archive")
 def archive_conversation(request: Request, conversation_id: int):
     owner_username = _history_owner(request)
     repository = _history_repository()
-    try:
+    with repository_errors():
         archived = repository.archive_conversation(owner_username, conversation_id)
-    except Exception as exc:
-        raise_repository_error(exc)
     if not archived:
         raise HTTPException(status_code=404, detail="History conversation not found")
     return ok(None)
@@ -538,35 +523,29 @@ def archive_conversation(request: Request, conversation_id: int):
 @router.delete("/conversations/{conversation_id}")
 def delete_conversation(request: Request, conversation_id: int):
     owner_username = _history_owner(request)
-    try:
+    with repository_errors():
         return ok(
             _history_repository().soft_delete_conversation(
                 owner_username, conversation_id
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/conversations/{conversation_id}/restore")
 def restore_conversation(request: Request, conversation_id: int):
     owner_username = _history_owner(request)
-    try:
+    with repository_errors():
         return ok(
             _history_repository().restore_conversation(owner_username, conversation_id)
         )
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/conversations/{conversation_id}/permanently")
 def permanently_delete_conversation(request: Request, conversation_id: int):
     owner_username = _history_owner(request)
-    try:
+    with repository_errors():
         return ok(
             _history_repository().permanently_delete_conversation(
                 owner_username, conversation_id
             )
         )
-    except Exception as exc:
-        raise_repository_error(exc)

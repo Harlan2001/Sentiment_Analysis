@@ -1,8 +1,4 @@
-"""统一 API 响应壳与错误构造。
-
-与进行中的重构方向一致：较新的仓储系路由已返回 ``{"data": <payload>}``，
-旧路由的 ``{"success": True, "data": ...}`` 逐步收敛到 ``ok()``。
-"""
+"""将成功结果包装为统一的 data 响应，供各业务路由共用。"""
 
 from __future__ import annotations
 

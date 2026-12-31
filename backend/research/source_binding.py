@@ -1,4 +1,4 @@
-"""B05 冻结来源数据并绑定研究身份；内容标识不是业务授权凭证。"""
+"""固定研究使用的行情来源、内容版本和时间范围，供后续计算核对输入。"""
 
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ from backend.research.profiles import get_asset_profile
 
 
 class SourceBindingError(ValueError):
-    pass
+    """所选行情的范围、时间或质量不满足研究要求。"""
 
 
 class SourceVersionConflict(SourceBindingError):
-    pass
+    """后续研究未指定上一步的数据版本，或该版本已经变化。"""
 
 
 class SourceReadUnavailable(RuntimeError):
-    pass
+    """指定的数据来源暂不可读，调用方需明确处理，不自动切换来源。"""
 
 
 class ResearchSourceRequest(BaseModel):
@@ -74,6 +74,7 @@ class BoundResearchData:
         )
 
     def header(self) -> dict:
+        """提取标的、数据来源、时间范围和版本信息，供下游引用同一份行情。"""
         chart = self.chart
         return {
             "asset_scope": self.context.asset_scope,
@@ -98,6 +99,7 @@ class BoundResearchData:
         )
 
     def require_ready(self) -> None:
+        """核对研究窗口、观测质量和版本是否满足要求，阻止有缺口或修订冲突的数据进入计算。"""
         require_feature("market_data", self.context.asset_scope)
         chart = self.chart
         if (
@@ -141,6 +143,7 @@ class BoundResearchData:
             raise SourceBindingError("所选行情指标不适用于该研究口径")
 
     def assert_identity(self, asset_scope, instrument_id, metric, cutoff, *, domain=False):
+        """核对资产、标的、指标和截止时点是否与绑定的行情版本相符。"""
         ctx = self.context
         scope = get_asset_profile(asset_scope).asset_scope
         expected = self.domain_instrument if domain else ctx.instrument_id
@@ -153,6 +156,7 @@ class BoundResearchData:
             raise SourceBindingError("研究资产、标的、指标或截止时间与行情版本不一致")
 
     def market_marks(self) -> list[MarketMark]:
+        """将已核验的图表观测转换为事件研究使用的行情记录，保留每个时点的来源。"""
         self.require_ready()
         ctx = self.context
         alias = get_asset_profile(ctx.asset_scope).short_code
@@ -183,6 +187,7 @@ class SourceResearchLoader:
         self.chart_service = chart_service if chart_service is not None else DailyChartService()
 
     def load(self, request: ResearchSourceRequest, *, require_pin=False) -> BoundResearchData:
+        """按指定来源读取日线并核对预期版本，后续研究必须沿用预览时确认的数据。"""
         if require_pin and request.expected_data_version is None:
             raise SourceVersionConflict("后续研究必须指定前一步的数据版本")
         chart = self.chart_service.chart(

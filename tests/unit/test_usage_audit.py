@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from backend.common import llm_logger
 from backend.common.usage_audit import build_audit, endpoint_fingerprint, observation
 
 
@@ -24,10 +25,8 @@ def test_failed_provider_usage_and_header_id_are_preserved_without_body():
 
 def test_completion_id_is_never_promoted_to_provider_request_id():
     result = build_audit(
-        provider_model="m",
-        tokens=(0, 0),
+        observation(response=SimpleNamespace(id="chatcmpl-not-a-header")),
         known=False,
-        response=SimpleNamespace(id="chatcmpl-not-a-header"),
     )
     assert result["provider_request_id"] is None
     assert result["provider_response_id"] == "chatcmpl-not-a-header"
@@ -35,54 +34,15 @@ def test_completion_id_is_never_promoted_to_provider_request_id():
     assert result["usage_status"] == "unknown"
 
 
-def test_price_snapshot_is_exact_model_endpoint_and_not_an_invoice(monkeypatch):
+def test_usage_keeps_endpoint_identity_without_inventing_charges():
     endpoint = "https://unit.invalid/v1"
-    price = {
-        "provider_model": "m",
-        "endpoint_fingerprint": endpoint_fingerprint(endpoint),
-        "version": "development_test-v1",
-        "currency": "CNY",
-        "source": "development_test",
-        "input_per_million": "2",
-        "output_per_million": "8",
-    }
-    monkeypatch.setenv("LLM_USAGE_PRICES_JSON", json.dumps([price]))
-    result = build_audit(provider_model="m", tokens=(100, 20), known=True, endpoint=endpoint)
-    assert result["estimated_amount"] == "0.00036"
-    assert result["billed_amount"] is None
-    price["input_per_million"] = "999"
-    assert result["price_snapshot"]["input_per_million"] == "2"
-    assert (
-        build_audit(provider_model="other", tokens=(100, 20), known=True, endpoint=endpoint)[
-            "estimated_amount"
-        ]
-        is None
-    )
-
-
-@pytest.mark.parametrize("value", ["NaN", "-1", "Infinity"])
-def test_invalid_prices_never_produce_amount(monkeypatch, value):
-    monkeypatch.setenv(
-        "LLM_USAGE_PRICES_JSON",
-        json.dumps(
-            [
-                {
-                    "provider_model": "m",
-                    "endpoint_fingerprint": endpoint_fingerprint("https://unit.invalid"),
-                    "version": "development_test",
-                    "currency": "CNY",
-                    "source": "development_test",
-                    "input_per_million": value,
-                    "output_per_million": "2",
-                }
-            ]
-        ),
-    )
-    result = build_audit(
-        provider_model="m", tokens=(100, 20), known=True, endpoint="https://unit.invalid"
-    )
-    assert result["estimate_status"] == "invalid_price_configuration"
+    result = build_audit(observation(), known=True, endpoint=endpoint)
+    assert result["endpoint_fingerprint"] == endpoint_fingerprint(endpoint)
+    assert result["usage_status"] == "known"
+    assert result["estimate_status"] == "not_estimated"
+    assert result["price_snapshot"] is None
     assert result["estimated_amount"] is None
+    assert result["billed_amount"] is None
 
 
 def test_endpoint_fingerprint_does_not_include_credentials_or_query():
@@ -112,3 +72,49 @@ def test_token_overview_is_fresh_and_does_not_write_cache(monkeypatch):
     monkeypatch.setattr(dashboard, "write_cache", forbidden)
     monkeypatch.setattr(dashboard, "get_token_overview", lambda **k: {"today_tokens": 150})
     assert dashboard.token_overview(_a=True)["today_tokens"] == 150
+
+
+def test_provider_error_body_is_only_parsed_once(monkeypatch):
+    calls = []
+    writes = []
+
+    def read_body():
+        calls.append(1)
+        return {"usage": {"prompt_tokens": 5, "completion_tokens": 2}}
+
+    response = SimpleNamespace(status_code=429, headers={}, json=read_body)
+    monkeypatch.setattr(llm_logger, "execute_update", lambda sql, params: writes.append(params))
+    llm_logger.log_llm_usage(
+        call_source="analysis",
+        model_name="unit",
+        success=False,
+        error=SimpleNamespace(response=response),
+    )
+    assert calls == [1]
+    assert len(writes) == 1
+    assert writes[0][5:8] == (5, 2, 7)
+    assert json.loads(writes[0][-1])["provider_http_status"] == 429
+
+
+@pytest.mark.parametrize(
+    ("prompt", "completion", "total", "expected", "known"),
+    [
+        (20, 3, None, (20, 3, 23), "known"),
+        (0, 0, 0, (0, 0, 0), "known"),
+        (True, 4, None, (0, 4, 4), "unknown"),
+        (5, -1, 4, (5, 0, 5), "unknown"),
+        (5, 6, 99, (5, 6, 11), "unknown"),
+    ],
+)
+def test_explicit_token_counts_are_sanitized(monkeypatch, prompt, completion, total, expected, known):
+    writes = []
+    monkeypatch.setattr(llm_logger, "execute_update", lambda sql, params: writes.append(params))
+    llm_logger.log_llm_usage(
+        call_source="unit",
+        model_name="test",
+        prompt_tokens=prompt,
+        completion_tokens=completion,
+        total_tokens=total,
+    )
+    assert writes[0][5:8] == expected
+    assert json.loads(writes[0][-1])["usage_status"] == known

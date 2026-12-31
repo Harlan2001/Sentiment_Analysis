@@ -1,4 +1,4 @@
-"""Explicit, content-bound P2 validation batches. No default candidate-pool scan."""
+"""定义显式指定新闻样本的事件分析批次，并用内容摘要固定待验证输入。"""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ def content_hash(news: dict) -> str:
 
 
 def prompt_digest() -> str:
+    """将提示词版本、公共规则和各资产指令一起纳入摘要，供恢复批次时比对。"""
     payload = [
         prompts.PROMPT_BATCH_VERSION,
         prompts.NORMALIZE_PROMPT_VERSION,
@@ -47,6 +48,7 @@ class EventBatchPolicy(BatchPolicy):
     review_decisions: tuple[tuple[int, str], ...] = ()
 
     def __post_init__(self):
+        """固定样本清单、模型与价格边界，拒绝重复新闻和绕过阶段断点的游标。"""
         super().__post_init__()
         if self.mode != "model_missing" or self.cursor is not None:
             raise ValueError("P2 仅按显式版本清单执行；恢复使用持久化阶段断点")
@@ -76,7 +78,7 @@ class EventBatchPolicy(BatchPolicy):
         cutoff = datetime.fromisoformat(self.validation_cutoff_at.replace("Z", "+00:00"))
         if cutoff.tzinfo is None:
             raise ValueError("验收截止时间必须带时区")
-        # Publication columns use China local time; persisted research cutoff uses UTC.
+        # 新闻发布时间使用中国本地时间，研究截止时间按 UTC 存储。
         from zoneinfo import ZoneInfo
 
         if cutoff.astimezone(ZoneInfo("Asia/Shanghai")).replace(
@@ -106,7 +108,7 @@ class EventBatchPolicy(BatchPolicy):
 
 
 def qualification(news: dict) -> str | None:
-    """Conservative text-only rejection, never a semantic/accuracy qualification."""
+    """仅按文本规则排除明显不合格的样本，结果不代表语义或准确率达标。"""
     title = str(news.get("title") or "").strip()
     body = re.sub(r"<[^>]*>", "", str(news.get("content") or "")).strip()
     if not title or not body:

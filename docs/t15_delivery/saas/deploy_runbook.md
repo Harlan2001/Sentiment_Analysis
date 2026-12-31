@@ -51,7 +51,7 @@ mysql -h 127.0.0.1 -P 3307 -u zl_dev -p Sentiment_analysis < docs/t15_delivery/s
 
 ## 3. 后端与前端代码部署
 
-1. 在应用服务器 `172.18.0.23`（经跳板机登录）更新后端代码至审核通过的发布提交，同步依赖 `uv sync --locked`，并按 `docs/t15_delivery/saas/env_delta.example` 补齐增量环境变量（不覆盖既有密钥），重启后端进程（建议 `--timeout-keep-alive 10`）。
+1. 在应用服务器 `172.18.0.23`（经跳板机登录）更新后端代码至审核通过的发布提交，同步依赖 `uv sync --locked`，并按 `docs/t15_delivery/saas/env_delta.example` 补齐增量环境变量（不覆盖既有密钥），重启后端进程。
 2. 构建并发布 SaaS 前端（`base=/ui/sentiment/`，Node 24+/26 LTS）：
    - Linux/Bash 自动化部署：`bash scripts/deploy_saas_frontend.sh`
    - Windows 手工构建（参考 `docs/更新跳板机前端.md`，PowerShell 勿用 `npm run build -- --base=...`）：
@@ -64,7 +64,7 @@ mysql -h 127.0.0.1 -P 3307 -u zl_dev -p Sentiment_analysis < docs/t15_delivery/s
 ## 4. 一次性上线验收（通过后方可进入大前台部署）
 
 - 访问 `http://114.67.114.200/ui/sentiment/` 验证静态资源加载、`/sapi/auth/status`、`AUTH_ENABLED=true` 下登录前协议勾选与登录后后四位手机号水印。
-- 验证 `/sapi/research/market-data/status`（默认 `not_configured`）、`/sapi/forecast/capabilities`、`/sapi/research/strategies/capabilities`、`/sapi/dashboard/usage/audit` 及空白日期新闻总结任务收敛为 `empty`。
+- 验证 `/sapi/research/market-data/contract`（四资产标的矩阵）、`/sapi/forecast/capabilities`、`/sapi/research/strategies/capabilities`、`/sapi/dashboard/usage/audit` 及空白日期新闻总结任务收敛为 `empty`。
 - 确认无异常后，方可进入大前台环境部署。
 
 ## 5. 回滚方法

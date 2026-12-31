@@ -1167,10 +1167,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -1363,10 +1361,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -2565,10 +2561,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -2658,10 +2652,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -2719,10 +2711,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -2982,10 +2972,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -2995,43 +2983,6 @@
       },
       "synthetic": true,
       "title": "实际客户观测契约"
-    },
-    {
-      "id": "customer-status",
-      "request": {
-        "json": null,
-        "method": "GET",
-        "path": "/sapi/research/market-data/status",
-        "query": {}
-      },
-      "response": {
-        "body": {
-          "data": {
-            "auth_mode": "none",
-            "configured": true,
-            "connection_tested": false,
-            "message": "客户接口配置完整，尚未执行连接测试",
-            "schedule_required": false,
-            "snapshot_key": "b06-synthetic-only",
-            "state": "available"
-          }
-        },
-        "status": 200
-      },
-      "setup": {
-        "asset_disabled": false,
-        "customer_state": "available",
-        "identity": "user",
-        "market_disabled": false,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 0,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "配置完整不代表连通已测试"
     },
     {
       "id": "customer-observations",
@@ -3254,10 +3205,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3267,68 +3216,6 @@
       },
       "synthetic": true,
       "title": "固定观测清单读取"
-    },
-    {
-      "id": "admin-probe",
-      "request": {
-        "json": null,
-        "method": "POST",
-        "path": "/sapi/research/market-data/connection-test",
-        "query": {}
-      },
-      "response": {
-        "body": {
-          "data": {
-            "contract_version": "customer-market-v1",
-            "coverage": [],
-            "issues": [],
-            "limitations": [],
-            "message": "合成客户观测",
-            "observation_anchor_date": null,
-            "records": [
-              {
-                "asset_scope": "cn_gov_bond",
-                "available_at": "2026-12-17T16:30:00+08:00",
-                "available_at_basis": "source_published_at",
-                "contract": null,
-                "curve_type": null,
-                "dataset_kind": "curve_yield",
-                "instrument_id": "CN_GB_2Y",
-                "metric": "yield",
-                "observed_at": "2026-12-17T16:00:00+08:00",
-                "observed_at_precision": "datetime",
-                "quality_issues": [],
-                "quality_status": "available",
-                "rating": null,
-                "retrieved_at": "2026-12-17T17:00:00+08:00",
-                "row_reference": null,
-                "source": "labelled-b06-synthetic",
-                "source_url": null,
-                "source_version": "b06-v1",
-                "unit": "percent",
-                "value": 2.0
-              }
-            ],
-            "state": "available",
-            "validation_cutoff_at": null
-          }
-        },
-        "status": 200
-      },
-      "setup": {
-        "asset_disabled": false,
-        "customer_state": "available",
-        "identity": "admin",
-        "market_disabled": false,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 1,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "管理员仅做有界连接探测"
     },
     {
       "id": "credit-legacy",
@@ -3362,10 +3249,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3408,10 +3293,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3441,10 +3324,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3474,10 +3355,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3562,10 +3441,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3624,10 +3501,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "timeout",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3687,10 +3562,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "snapshot_missing",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -3839,10 +3712,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -4189,10 +4060,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -4384,10 +4253,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "incomplete",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -4655,10 +4522,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "gap",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -4876,10 +4741,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "mixed_version",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -4926,10 +4789,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5039,10 +4900,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5152,10 +5011,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "zero",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5266,10 +5123,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5380,10 +5235,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "not_configured",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5494,124 +5347,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "timeout",
         "identity": "user",
-        "market_disabled": false,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 1,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "中文状态、缺失条件和下一步"
-    },
-    {
-      "id": "panel-unauthorized",
-      "request": {
-        "json": null,
-        "method": "GET",
-        "path": "/sapi/research/cgb/panel-summary",
-        "query": {
-          "as_of": "2026-12-20T23:00:00+08:00",
-          "end": "2026-12-18",
-          "selector": "10Y",
-          "source_mode": "customer",
-          "start": "2026-12-17"
-        }
-      },
-      "response": {
-        "body": {
-          "data": {
-            "capabilities": [
-              {
-                "missing_conditions": [
-                  "对应事件的审核与研究证据尚待核验"
-                ],
-                "name": "历史事件研究",
-                "next_steps": [
-                  "进入事件研究核对审核及样本条件"
-                ],
-                "status": "待核验"
-              },
-              {
-                "missing_conditions": [
-                  "对应因子的审核、证据和有效性尚待核验"
-                ],
-                "name": "因子验证",
-                "next_steps": [
-                  "进入因子专题核对所选因子"
-                ],
-                "status": "待核验"
-              },
-              {
-                "missing_conditions": [
-                  "所选目标的正式预测资格尚未通过"
-                ],
-                "name": "预测",
-                "next_steps": [
-                  "进入预测专题核对目标和样本资格"
-                ],
-                "status": "尚未开放"
-              },
-              {
-                "missing_conditions": [
-                  "尚未选择持仓与估值版本",
-                  "风险参数来源、有效期及核验凭证尚待确认",
-                  "现金流、久期及凸性尚待核验"
-                ],
-                "name": "组合风险",
-                "next_steps": [
-                  "进入组合专题选择持仓及有效风险参数"
-                ],
-                "status": "待核验"
-              },
-              {
-                "missing_conditions": [
-                  "交易数据、交易规则与独立执行证据尚待核验"
-                ],
-                "name": "正式回测",
-                "next_steps": [
-                  "进入回测专题核对正式资格与执行证据"
-                ],
-                "status": "尚未开放"
-              }
-            ],
-            "market": {
-              "asset_name": "中国国债",
-              "asset_scope": "cn_gov_bond",
-              "change_unit": null,
-              "change_value": null,
-              "contract": null,
-              "contract_options": [],
-              "coverage_note": "尚未核验数据覆盖",
-              "instrument_id": "CN_GB_10Y",
-              "instrument_name": "中国国债 · 10年",
-              "latest_date": null,
-              "latest_value": null,
-              "metric_name": "收益率",
-              "missing_conditions": [
-                "当前数据访问尚未获准"
-              ],
-              "next_steps": [
-                "联系管理员核对数据访问权限"
-              ],
-              "source_name": "客户行情",
-              "status": "暂无访问权限",
-              "unit": "%",
-              "valid_days": 0
-            }
-          }
-        },
-        "status": 200
-      },
-      "setup": {
-        "asset_disabled": false,
-        "customer_state": "unauthorized",
-        "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5722,10 +5459,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "missing_fields",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5836,10 +5571,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "invalid_data",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -5849,119 +5582,6 @@
       },
       "synthetic": true,
       "title": "中文状态、缺失条件和下一步"
-    },
-    {
-      "id": "panel-disabled",
-      "request": {
-        "json": null,
-        "method": "GET",
-        "path": "/sapi/research/cgb/panel-summary",
-        "query": {
-          "as_of": "2026-12-20T23:00:00+08:00",
-          "end": "2026-12-18",
-          "selector": "10Y",
-          "snapshot_key": "b06-synthetic-only",
-          "source_mode": "snapshot",
-          "start": "2026-12-17"
-        }
-      },
-      "response": {
-        "body": {
-          "data": {
-            "capabilities": [
-              {
-                "missing_conditions": [
-                  "当前功能暂未开放"
-                ],
-                "name": "历史事件研究",
-                "next_steps": [
-                  "联系管理员确认开放安排"
-                ],
-                "status": "暂时不可用"
-              },
-              {
-                "missing_conditions": [
-                  "当前功能暂未开放"
-                ],
-                "name": "因子验证",
-                "next_steps": [
-                  "联系管理员确认开放安排"
-                ],
-                "status": "暂时不可用"
-              },
-              {
-                "missing_conditions": [
-                  "当前功能暂未开放"
-                ],
-                "name": "预测",
-                "next_steps": [
-                  "联系管理员确认开放安排"
-                ],
-                "status": "暂时不可用"
-              },
-              {
-                "missing_conditions": [
-                  "当前功能暂未开放"
-                ],
-                "name": "组合风险",
-                "next_steps": [
-                  "联系管理员确认开放安排"
-                ],
-                "status": "暂时不可用"
-              },
-              {
-                "missing_conditions": [
-                  "当前功能暂未开放"
-                ],
-                "name": "正式回测",
-                "next_steps": [
-                  "联系管理员确认开放安排"
-                ],
-                "status": "暂时不可用"
-              }
-            ],
-            "market": {
-              "asset_name": "中国国债",
-              "asset_scope": "cn_gov_bond",
-              "change_unit": null,
-              "change_value": null,
-              "contract": null,
-              "contract_options": [],
-              "coverage_note": "尚未核验数据覆盖",
-              "instrument_id": "CN_GB_10Y",
-              "instrument_name": "中国国债 · 10年",
-              "latest_date": null,
-              "latest_value": null,
-              "metric_name": "收益率",
-              "missing_conditions": [
-                "当前资产或行情功能暂未开放"
-              ],
-              "next_steps": [
-                "联系管理员确认开放安排"
-              ],
-              "source_name": "固定快照",
-              "status": "功能暂不可用",
-              "unit": "%",
-              "valid_days": 0
-            }
-          }
-        },
-        "status": 200
-      },
-      "setup": {
-        "asset_disabled": true,
-        "customer_state": "available",
-        "identity": "user",
-        "market_disabled": false,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 0,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "资产隔离保留中文状态"
     },
     {
       "id": "panel-404",
@@ -5985,10 +5605,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -6021,10 +5639,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -6431,10 +6047,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -6840,10 +6454,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -6853,41 +6465,6 @@
       },
       "synthetic": true,
       "title": "期货显式选择合约"
-    },
-    {
-      "id": "coverage-disabled",
-      "request": {
-        "json": null,
-        "method": "GET",
-        "path": "/sapi/research/market-data/coverage",
-        "query": {
-          "as_of": "2026-12-20T23:00:00+08:00",
-          "end": "2026-12-18",
-          "snapshot_key": "b06-synthetic-only",
-          "source_mode": "snapshot",
-          "start": "2026-12-17"
-        }
-      },
-      "response": {
-        "body": {
-          "detail": "行情功能暂不可用，请联系管理员确认开放安排"
-        },
-        "status": 503
-      },
-      "setup": {
-        "asset_disabled": false,
-        "customer_state": "available",
-        "identity": "user",
-        "market_disabled": true,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 0,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "全局隔离的中文错误"
     },
     {
       "id": "source-preview",
@@ -6933,10 +6510,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -6975,10 +6550,8 @@
         "status": 409
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "revised",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7017,10 +6590,8 @@
         "status": 503
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "timeout",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7086,10 +6657,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：缺少已核验P3/P4服务端凭证；不代表数据库或正式资格验收"
       },
@@ -7157,10 +6726,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：缺少已核验P3/P4服务端凭证；不代表数据库或正式资格验收"
       },
@@ -7228,10 +6795,8 @@
         "status": 422
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：缺少已核验P3/P4服务端凭证；不代表数据库或正式资格验收"
       },
@@ -7331,10 +6896,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7569,10 +7132,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实P6计算和门控；组合为内存合成合同，保存结果为mock，不写库"
       },
@@ -7652,10 +7213,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7762,10 +7321,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7899,10 +7456,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7941,10 +7496,8 @@
         "status": 401
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "visitor",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7977,10 +7530,8 @@
         "status": 403
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "inactive",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -7990,35 +7541,6 @@
       },
       "synthetic": true,
       "title": "停用账号不能读摘要"
-    },
-    {
-      "id": "admin-403",
-      "request": {
-        "json": null,
-        "method": "POST",
-        "path": "/sapi/research/market-data/connection-test",
-        "query": {}
-      },
-      "response": {
-        "body": {
-          "detail": "仅管理员可测试客户数据连接"
-        },
-        "status": 403
-      },
-      "setup": {
-        "asset_disabled": false,
-        "customer_state": "available",
-        "identity": "user",
-        "market_disabled": false,
-        "mode": "normal",
-        "note": "真实路由及算法，来源为合成样本"
-      },
-      "source_reads": {
-        "customer": 0,
-        "snapshot": 0
-      },
-      "synthetic": true,
-      "title": "研究员不能探测客户连接"
     },
     {
       "id": "visitor-read",
@@ -8119,10 +7641,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "visitor",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8148,10 +7668,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：事件仓储无对应记录；不代表真实数据库查询或内容验收"
       },
@@ -8179,10 +7697,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：事件仓储无对应记录；不代表真实数据库查询或内容验收"
       },
@@ -8208,10 +7724,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：事件仓储无对应记录；不代表真实数据库查询或内容验收"
       },
@@ -8239,10 +7753,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8268,10 +7780,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8760,10 +8270,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8831,10 +8339,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8910,10 +8416,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -8946,10 +8450,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "场景注入：历史仓储返回schema_available=false，不代表真实库部署状态"
       },
@@ -9008,10 +8510,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9037,10 +8537,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9066,10 +8564,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9117,10 +8613,8 @@
         "status": 404
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9369,10 +8863,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9419,10 +8911,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },
@@ -9481,10 +8971,8 @@
         "status": 200
       },
       "setup": {
-        "asset_disabled": false,
         "customer_state": "available",
         "identity": "user",
-        "market_disabled": false,
         "mode": "normal",
         "note": "真实路由及算法，来源为合成样本"
       },

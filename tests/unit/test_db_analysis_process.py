@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.common.db_analysis import _insert_analysis_row
+from backend.common.db_analysis import AnalysisQueries
 
 
 @pytest.mark.parametrize(
@@ -17,7 +17,8 @@ from backend.common.db_analysis import _insert_analysis_row
     ],
 )
 def test_insert_analysis_row_serializes_process_json(process, expected):
-    cur = MagicMock()
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
     result = {
         "direction": "positive",
         "horizon": "短期",
@@ -25,7 +26,8 @@ def test_insert_analysis_row_serializes_process_json(process, expected):
         "analysis_process": process,
     }
 
-    _insert_analysis_row(cur, 7, result, "glm")
+    AnalysisQueries.save_analysis_result(7, result, "glm", conn)
+    conn.commit.assert_not_called()
 
     sql, params = cur.execute.call_args.args
     assert "process_json" in sql
@@ -34,13 +36,14 @@ def test_insert_analysis_row_serializes_process_json(process, expected):
 
 
 def test_insert_analysis_row_clears_previous_process_when_absent():
-    cur = MagicMock()
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
 
-    _insert_analysis_row(
-        cur,
+    AnalysisQueries.save_analysis_result(
         7,
         {"direction": "neutral", "horizon": "短期", "reason": "信息不足"},
         "glm",
+        conn,
     )
 
     params = cur.execute.call_args.args[1]

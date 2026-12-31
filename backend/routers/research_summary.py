@@ -1,4 +1,4 @@
-"""仅B04使用用户响应与错误白名单，不改变既有诊断接口。"""
+"""面向用户页面返回研究摘要和覆盖状态，隐藏内部诊断信息。"""
 
 from __future__ import annotations
 
@@ -26,9 +26,11 @@ class PublicError(PublicModel):
 
 class PublicSummaryRoute(APIRoute):
     def get_route_handler(self):
+        """在研究摘要接口统一转换校验和读取错误，避免向用户透露内部诊断详情。"""
         handler = super().get_route_handler()
 
         async def public_handler(request):
+            """区分请求格式错误、目录缺失和数据不可用，向页面返回相应状态码。"""
             try:
                 return await handler(request)
             except RequestValidationError:
@@ -65,6 +67,7 @@ router = APIRouter(
 )
 
 
+# 按相同时间窗口比较标的覆盖，响应只包含可公开的统计和提示。
 @router.get("/market-data/coverage", response_model=dict[str, CoverageSummary])
 def market_coverage(
     source_mode: SourceMode = Query(...),
@@ -88,6 +91,7 @@ def market_coverage(
     )
 
 
+# 解析标的、来源和研究目标后返回单个面板的可见信息。
 @router.get("/{asset_scope}/panel-summary", response_model=dict[str, PanelSummary])
 def panel_summary(
     asset_scope: str,

@@ -1,4 +1,4 @@
-"""Persistence for P7 business strategy versions and technical attempts."""
+"""分开保存策略研究版本和每次执行尝试，按用户和版本查询结果。"""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class StrategyResearchRepository(BaseRepository):
                 raise ValueError("development_test data is restricted to an _test database")
 
     def create_requirement(self, owner: str, requirement: StrategyRequirement) -> dict[str, Any]:
+        """核对策略用途后保存用户需求，保留标的和资产范围供后续版本复用。"""
         payload = requirement.model_dump(mode="json")
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -54,6 +55,7 @@ class StrategyResearchRepository(BaseRepository):
     def save_intelligence_package(
         self, owner: str, requirement_id: int, package: dict[str, Any]
     ) -> dict[str, Any]:
+        """将情报截止时点统一为 UTC，保存与用户需求绑定的来源和内容。"""
         package_id = str(uuid.uuid4())
         data_cutoff = datetime.fromisoformat(str(package["data_cutoff"]).replace("Z", "+00:00"))
         if data_cutoff.tzinfo is not None:
@@ -140,6 +142,7 @@ class StrategyResearchRepository(BaseRepository):
         code_review_details: list[str],
         confirmed: bool,
     ) -> dict[str, Any]:
+        """锁定原始需求，按相同输入复用已有版本，在确认草稿前再核对代码检查结果。"""
         version_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -251,6 +254,7 @@ class StrategyResearchRepository(BaseRepository):
     def create_attempt(
         self, owner: str, version_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
+        """按策略版本创建执行尝试，相同幂等键只能复用参数相符的原记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -338,6 +342,7 @@ class StrategyResearchRepository(BaseRepository):
         return [serialize_row(row) for row in rows]
 
     def get_result(self, owner: str, attempt_id: str) -> dict[str, Any] | None:
+        """读取当前用户执行尝试对应的结果，保留核验状态与原始执行依据。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -373,7 +378,8 @@ class StrategyResearchRepository(BaseRepository):
         evidence: BacktestEvidence,
         assessment: BacktestAssessment,
     ) -> dict[str, Any]:
-        # Caller-supplied assessment is never an execution or financial receipt.
+        """根据持久化的需求、版本和执行证据重新核验回测结果，拒绝客户端自行声明通过。"""
+        # 调用方提供的评估无法证明策略实际执行或账务核验通过。
         from backend.strategy.p7_service import assess_backtest, get_capability
 
         attempt = self.get_attempt(owner, attempt_id)

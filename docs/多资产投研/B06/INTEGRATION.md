@@ -4,7 +4,7 @@
 
 ## 1. 接入环境和已有代码
 
-本包API_PREFIX为 `/sapi`。项目现有前端API_PREFIX同样固定为/sapi，Vite的/sapi代理指向127.0.0.1:8000，开发前端端口为5173。后端前缀若由环境改动，前端前缀与代理必须一起核对，不直接假定都可动态读取。
+前端、后端和 MCP 统一使用固定前缀 `/sapi`。Vite 将 `/sapi` 代理到 `127.0.0.1:8000`，开发前端端口为 5173。
 
 使用已确认的开发/联调环境，先记录后端实际commit、前缀和schema差异。本轮没有启动应用或部署；导出步骤不运行应用原有数据库初始化钩子。不要把本包导出成功当作已部署确认。
 
@@ -51,7 +51,7 @@ request已解包一次 `{data:...}`。新API函数的类型应是解包后的对
 
 现有client.ts的ErrorPayload.detail类型仅为string；原接口实际422可能返回数组。前端实施时要将数组型参数错误归一化为可读中文，不能直接展示对象或序列化input/loc/type诊断。本轮未改客户端。B04错误为固定中文字符串，具体差异见错误矩阵。
 
-认证规则按当前代码：AUTH_ENABLED启用时匿名GET仍可只读访问；匿名POST返回401；持有效身份但账号停用返回403；普通研究员不能调用管理员连接测试。旧请求无token的GET成功不能证明用户已登录，也不能据此放行POST。沿用ApiError.status和认证失效事件；普通数据权限403与账号停用403应区分。
+认证规则按当前代码：AUTH_ENABLED启用时匿名GET仍可只读访问；匿名POST返回401；持有效身份但账号停用返回403。旧请求无token的GET成功不能证明用户已登录，也不能据此放行POST。沿用ApiError.status和认证失效事件；普通数据权限403与账号停用403应区分。
 
 ## 5. B05版本链
 
@@ -77,7 +77,7 @@ case.source_reads                          离线验证信息，非用户字段
 
 MSW等前端mock层应返回case.response.body及对应status。不要再嵌套data，也不要先剥掉body.data——现有request负责唯一解包。身份提示setup.identity不是真实token；导出工具的模拟身份只在离线上下文有效，包中不提供生产凭据。
 
-优先场景：panel-normal、panel-zero、panel-not_configured、panel-timeout、coverage-disabled、futures-normal、futures-incomplete、futures-gap、futures-mixed_version、source-409、risk-source、backtest-source、auth-401/admin-403。全部67例见JSON，按id显式切换，避免同一路径多场景靠数组顺序随机命中。
+优先场景：panel-normal、panel-zero、panel-not_configured、panel-timeout、coverage-contract、futures-normal、futures-incomplete、futures-gap、futures-mixed_version、source-409、risk-source、backtest-source、auth-401/auth-403。全部61例见JSON，按id显式切换，避免同一路径多场景靠数组顺序随机命中。
 
 ## 7. 真实环境联调记录
 

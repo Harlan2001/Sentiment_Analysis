@@ -9,7 +9,7 @@ services:
       - "8000:8000"
     env_file:
       # 全量注入宿主机 .env（已被 gitignore，是唯一配置源）。
-      # 缺省值由 backend/config/config.py 兜底（MYSQL_PORT / API_PREFIX / LOG_LEVEL / AUTH_ENABLED 等）。
+      # 缺省值由 backend/config/config.py 兜底（MYSQL_PORT / LOG_LEVEL / AUTH_ENABLED 等）。
       - .env
     environment:
       # 容器内固定配置：保持固定值，且优先级高于 env_file（不会被 .env 覆盖）
@@ -56,7 +56,7 @@ services:
   mcp:
     image: sentiment-backend:latest
     container_name: sentiment-mcp
-    command: ["python", "-m", "backend.mcp_server.server"]
+    command: ["python", "-u", "-m", "backend.mcp_server.server"]
     ports:
       - "8002:8002"
     env_file:

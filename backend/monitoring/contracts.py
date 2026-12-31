@@ -1,4 +1,4 @@
-"""研究监测的确定性公共契约。"""
+"""定义监测范围、阈值、规则版本以及触发提醒所需的证据。"""
 
 from __future__ import annotations
 
@@ -42,6 +42,7 @@ class MonitoringRuleSpec(BaseModel):
 
     @model_validator(mode="after")
     def validate_semantics(self) -> "MonitoringRuleSpec":
+        """检查监测频率和可接受的数据年龄是否与来源更新周期相容。"""
         if self.check_frequency_seconds < self.source_frequency_seconds:
             raise ValueError("检查频率不得高于可靠数据来源频率")
         if self.maximum_data_age_seconds < self.source_frequency_seconds:

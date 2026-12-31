@@ -1,48 +1,48 @@
-"""跨模块日期/时间格式化工具。
+"""统一接口日期格式、上海本地时间和研究数据的 UTC 比较规则。"""
 
-收敛各路由里手写的 `strftime if hasattr(value, "strftime") else str(value)` 三元
-（returns / discover / news / macro 等），以及 dashboard/helpers 中原本只有一
-处使用的 fmt_dt / fmt_dt2 / to_iso。
-"""
+from datetime import date, datetime, time, timezone
+from zoneinfo import ZoneInfo
 
-from __future__ import annotations
-
-from typing import Any, Optional
+SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 
-def fmt_dt(value: Any, fmt: str = "%Y-%m-%d") -> Optional[str]:
-    """日期/时间格式化为字符串；空值返回 None。"""
-    return (
-        value.strftime(fmt)
-        if hasattr(value, "strftime")
-        else str(value) if value else None
-    )
+def fmt_dt(value, fmt: str = "%Y-%m-%d") -> str | None:
+    """看板日期为空时返回空值，已格式化的文本保持原样。"""
+    return safe_fmt_dt(value, fmt) if value else None
 
 
-def fmt_dt2(value: Any) -> Optional[str]:
-    """日期/时间格式化为字符串（精确到秒）；空值返回 None。"""
-    return (
-        value.strftime("%Y-%m-%d %H:%M:%S")
-        if hasattr(value, "strftime") and value
-        else None
-    )
+def fmt_dt2(value) -> str | None:
+    """仅将数据库时间对象格式化到秒，缺失或未解析的时间返回空值。"""
+    return value.strftime("%Y-%m-%d %H:%M:%S") if isinstance(value, (date, time)) else None
 
 
-def safe_fmt_dt(value: Any, fmt: str = "%Y-%m-%d") -> str:
-    """将可能为 datetime 的值格式化为字符串；非 datetime 值直接 ``str()``。
-
-    ``fmt_dt`` / ``to_iso`` 在空值/None 上返回 None，而旧 router 的三元表达式
-    语义是 ``str(None) == "None"``；本函数保真旧语义，用于替换这些内联三元。
-    """
-    if hasattr(value, "strftime"):
-        return value.strftime(fmt)
-    return str(value)
+def safe_fmt_dt(value, fmt: str = "%Y-%m-%d") -> str:
+    """格式化行情日期，保留非日期输入原有的字符串表示。"""
+    return value.strftime(fmt) if isinstance(value, (date, time)) else str(value)
 
 
-def to_iso(value: Any) -> Optional[str]:
-    """时间值转 ISO 字符串；None 保持 None（收敛各处 isoformat 三元表达式）。"""
+def to_iso(value) -> str | None:
+    """保留空值与原有时区，将数据库日期或时间转换为 ISO 文本。"""
     if value is None:
         return None
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    return str(value)
+    return value.isoformat() if isinstance(value, (date, time)) else str(value)
+
+
+def as_utc(value: datetime) -> datetime:
+    """研究仓储按 UTC 保存无时区时间。已有时区的时间需换算到同一时刻。"""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def local_datetime(value: str | datetime) -> datetime:
+    """将带时区的输入换算为上海时间，无时区输入按数据库中的上海本地时间处理。"""
+    parsed = datetime.fromisoformat(value) if isinstance(value, str) else value
+    if parsed.tzinfo is None:
+        return parsed
+    return parsed.astimezone(SHANGHAI).replace(tzinfo=None)
+
+
+def local_now() -> datetime:
+    """按新闻表的存储约定返回不带时区标记的上海当前时间。"""
+    return datetime.now(SHANGHAI).replace(tzinfo=None)

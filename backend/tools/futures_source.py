@@ -15,6 +15,7 @@ import csv
 import io
 import logging
 from datetime import date
+from itertools import islice
 from typing import Any
 
 import requests
@@ -80,19 +81,9 @@ def parse_position_csv(content: bytes, variety: str) -> list[dict[str, Any]]:
 
     CSV 为 GBK 编码；第 1 行是分组表头，第 2 行是列名，第 3 行起为数据。
     """
-    try:
-        text = content.decode("gbk", errors="replace")
-    except Exception as exc:  # 编码异常不应中断整个批次
-        raise FuturesSourceError(f"{variety} CSV 解码失败: {exc}") from exc
-
-    reader = csv.reader(io.StringIO(text))
-    rows = list(reader)
-    if len(rows) < 3:
-        # 非交易日/节假日无数据文件，属正常情况
-        return []
-
+    rows = csv.reader(io.StringIO(content.decode("gbk", errors="replace")))
     records: list[dict[str, Any]] = []
-    for row in rows[2:]:
+    for row in islice(rows, 2, None):
         if len(row) <= _COL_SHORT_CHANGE:
             continue
         raw_date = _text_or_none(row[_COL_DATE])
@@ -144,7 +135,7 @@ def fetch_positions(trade_date: date, varieties: tuple[str, ...] = VARIETIES) ->
             if response.status_code == 404:
                 continue  # 该品种当日无文件
             response.raise_for_status()
-        except Exception as exc:
+        except requests.RequestException as exc:
             errors.append(f"{variety}: {exc}")
             continue
         records.extend(parse_position_csv(response.content, variety))

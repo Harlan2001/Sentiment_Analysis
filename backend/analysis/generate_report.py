@@ -1,6 +1,4 @@
-"""
-生成的预测报告应填满整个板块，包含详尽的分析内容。
-"""
+"""按发布日期汇总新闻分析和收益率走势，生成并保存债券预测报告。"""
 
 import argparse
 import json
@@ -9,13 +7,11 @@ import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
 from backend.analysis.forecast_contract import attach_forecast_context
 from backend.common.database import DatabaseConfig, get_db_connection, init_database
-from backend.common.db_operations import DBOperations
+from backend.common.db_analysis import AnalysisQueries
+from backend.common.db_news import NewsQueries
+from backend.common.db_yield import get_yield_data_and_market_summary
 from backend.common.llm_call import get_llm_client
 from backend.common.llm_json import extract_json_string
 from backend.common.llm_logger import log_llm_usage
@@ -241,15 +237,7 @@ def construct_enhanced_prompt(
 
 
 def call_llm(prompt: str) -> str:
-    """
-    调用大模型生成预测结果，同时记录 Token 消耗。
-
-    Args:
-        prompt: 输入提示词。
-
-    Returns:
-        LLM 返回的 JSON 字符串。
-    """
+    """请求模型生成预测报告，记录调用用量并返回原始 JSON 文本。"""
     t0 = time.time()
     try:
         call_params = dict(
@@ -400,7 +388,7 @@ def generate_for_news_date(report_date: str, *, test_only: bool = False) -> bool
     news_end_date = report_date
 
     # 获取多日新闻与分析数据（自动去重，取最高优先级模型）
-    news_data = DBOperations.get_news_analysis_by_date_range(
+    news_data = AnalysisQueries.get_news_analysis_by_date_range(
         start_date=news_start_date,
         end_date=news_end_date,
         limit=MAX_NEWS_IN_PROMPT,
@@ -422,7 +410,7 @@ def generate_for_news_date(report_date: str, *, test_only: bool = False) -> bool
         news_end_date,
     )
 
-    yield_bundle = DBOperations.get_yield_data_and_market_summary(
+    yield_bundle = get_yield_data_and_market_summary(
         end_date=report_date,
         lookback_days=30,
         summary_days=5,
@@ -510,6 +498,7 @@ def _validate_date_str(date_str: Optional[str], field_name: str) -> None:
 
 
 def main() -> None:
+    """按有新闻的日期逐日生成报告，为每个日期记录结果并汇总任务状态。"""
     args = _parse_args()
     _validate_date_str(args.start_date, "start-date")
     _validate_date_str(args.end_date, "end-date")
@@ -520,7 +509,7 @@ def main() -> None:
     init_database(db_config)
     logger.info("数据库初始化成功")
 
-    news_dates = DBOperations.get_news_pub_dates_in_range(
+    news_dates = NewsQueries.get_news_pub_dates_in_range(
         args.start_date, args.end_date
     )
 

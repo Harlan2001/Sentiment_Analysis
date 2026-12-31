@@ -1,8 +1,4 @@
-"""Agent 对话共享服务：统一 LLM 客户端、系统提示词与流式内容产出。
-
-供工作台（``/sapi/workbench/conversations``）使用，
-避免多处各自维护一套 LLM 调用与 SSE 解析逻辑。
-"""
+"""供工作台会话共用的模型客户端、系统提示词和流式回复服务。"""
 
 from __future__ import annotations
 
@@ -14,6 +10,7 @@ from typing import AsyncIterator
 from backend.agent.agent_loop import run_agent_loop
 from backend.agent.chat_charts import extract_chat_charts, merge_chat_charts
 from backend.agent.references import extract_references, merge_references
+from backend.agent.tools import AGENT_OPERATIONS
 from backend.common.database import execute_query
 from backend.common.llm_call import get_async_llm_client
 from backend.config.config import (
@@ -33,30 +30,22 @@ def reset_trace_queue(token) -> None:
 
 
 class AgentGenerationError(RuntimeError):
-    """Agent 生成失败（LLM 返回 error 事件或异常）。"""
+    """助手在生成回复时收到模型错误事件，或请求执行失败。"""
 
     def __init__(self, message: str, code: str = "AGENT_GENERATION_FAILED"):
         super().__init__(message)
         self.code = code
 
 
-# ── 聊天默认模型 ──
-# CHAT_MODEL_NAME 填注册表短名（公司环境使用 deepseek），与分析模型命名统一；
-# 这里解析成 provider model 供 OpenAI 客户端使用。缺省跟随默认分析模型。
+# 配置使用模型短名，发起调用时转换成服务商识别的名称。
 CHAT_MODEL = get_analysis_model_info(get_chat_model_name())["provider_model"]
 
 
-# ── 系统提示词 ──
 def _build_system_prompt() -> str:
-    from backend.agent.spec import filter_agent_operations, load_spec
-
-    spec = load_spec()
-    agent_ops = filter_agent_operations(spec)
-
+    """将已注册工具按业务分组写入系统提示，说明回答和引用证据的要求。"""
     group_tools: dict[str, list[str]] = {}
-    for op in agent_ops:
-        tool_name = f"{op.group}_{op.name}".replace("-", "_")
-        group_tools.setdefault(op.group, []).append(tool_name)
+    for op in AGENT_OPERATIONS:
+        group_tools.setdefault(op.group, []).append(op.tool_name)
 
     group_descriptions = {
         "news": "新闻搜索与分析：按日期/来源搜索新闻、查看新闻详情和AI分析、"
@@ -125,10 +114,7 @@ async def agent_chat_stream(
     chat_attachment_context: str | None = None,
     chart_collector: list[dict] | None = None,
 ) -> AsyncIterator[str]:
-    """运行 Agent 循环，逐段产出最终回复的 content 增量（不含 SSE 包装）。
-
-    遇到 LLM error 事件时抛出 :class:`AgentGenerationError`。
-    """
+    """逐段返回助手生成的正文，流式事件由路由层封装。模型报错时抛出 AgentGenerationError。"""
     selected_skills = skills or []
     skill_context = "\n\n".join(
         "\n".join(

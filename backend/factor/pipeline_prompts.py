@@ -1,4 +1,4 @@
-"""Two separate conversations: extractor proposals are never reviewer authority."""
+"""分别构造因子提取与复核提示词，两个阶段使用独立对话。"""
 
 import hashlib
 import json
@@ -38,6 +38,7 @@ def extraction_messages(context: dict):
 
 
 def reviewer_messages(context: dict, extraction: Extraction):
+    """复核请求只提供候选与可核对的依据，避免沿用提取模型的对话历史。"""
     return [
         {"role": "system", "content": RULES + "\n" + REVIEW},
         {

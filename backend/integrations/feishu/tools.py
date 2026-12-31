@@ -1,3 +1,5 @@
+"""根据工具名称和参数执行已授权用户的飞书只读查询。"""
+
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -7,7 +9,7 @@ from backend.integrations.feishu.repository import FeishuConnectionRepository
 
 
 def execute_feishu_tool(username: str, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-    """Execute an Agent-facing, read-only Feishu MCP tool for one user."""
+    """用指定用户的授权执行一个只读飞书工具。"""
     repository = FeishuConnectionRepository()
     client = FeishuClient()
     try:

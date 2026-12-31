@@ -1,7 +1,4 @@
-"""
-研报模块常量 — 机构映射、行业关键词等
-从 research_parser.py 抽取，集中管理便于维护
-"""
+"""定义研报解析所需的机构名称映射、行业关键词和识别规则。"""
 
 from __future__ import annotations
 
@@ -132,6 +129,3 @@ FIGURE_MAX_PER_REPORT = 6
 
 # AI 分析：正文截断长度
 LLM_MAX_TEXT_CHARS = 8000  # 增加正文长度以获得更详细分析
-
-# AI 分析：全局最大并发（批量重跑时排队执行，避免触发模型限流导致空响应/超时）
-ANALYSIS_MAX_CONCURRENCY = 2

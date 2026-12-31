@@ -1,18 +1,20 @@
-"""OpenAPI 解析器 — 从 openapi.json 构建命令模型，并为 agent 生成工具定义与执行器。
-
-从 sentiment-cli-for-server/sentiment_cli/spec.py 提取核心逻辑，
-去掉 CLI 相关部分（KNOWN_GAPS / HIDDEN_GROUPS / save_bundled 等），
-新增 filter_agent_operations / generate_tool_definitions / generate_tool_executors。
-"""
+"""解析 OpenAPI 文档，筛选助手可用的只读操作，生成对应工具定义和调用函数。"""
 
 from __future__ import annotations
 
 import json
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# ── 数据模型 ──────────────────────────────────────────────────────────────────
+from backend.agent.client import BackendError, NetworkError
+
+logger = logging.getLogger(__name__)
+
+# 数据模型
 
 
 @dataclass
@@ -20,11 +22,9 @@ class Param:
     """OpenAPI 参数。"""
 
     name: str
-    location: str  # "path" | "query" | "body"
+    location: str  # 参数来源为路径、查询串或请求体。
     required: bool
-    type: (
-        str  # "string" | "integer" | "number" | "boolean" | "array" | "object" | "any"
-    )
+    type: str  # 沿用接口定义，无法识别时使用 any。
     description: str = ""
     enum: Optional[List[Any]] = None
 
@@ -40,11 +40,15 @@ class Operation:
     summary: str
     description: str
     params: List[Param] = field(default_factory=list)
-    streaming: bool = False
 
     @property
     def key(self) -> str:
         return f"{self.group} {self.name}"
+
+    @property
+    def tool_name(self) -> str:
+        """提示词、工具声明和执行器使用相同的名称。"""
+        return f"{self.group}_{self.name}".replace("-", "_")
 
     def path_params(self) -> List[Param]:
         return [p for p in self.params if p.location == "path"]
@@ -56,11 +60,11 @@ class Operation:
         return out
 
 
-# ── 路径与名称映射 ────────────────────────────────────────────────────────────
+# 路径与名称映射
 
 BUNDLED_SPEC = Path(__file__).resolve().parent / "data" / "openapi.json"
 
-# 友好命令名（"METHOD path" → 短名）
+# 对外沿用的工具短名由请求方法和路径共同确定。
 NAME_OVERRIDES: Dict[str, str] = {
     "GET /sapi/news": "list",
     "GET /sapi/news/{news_id}": "detail",
@@ -83,16 +87,10 @@ NAME_OVERRIDES: Dict[str, str] = {
     "POST /sapi/chat": "ask",
 }
 
-# 友好分组名（tag → 命令组）
+# 将接口标签转换为命令分组。
 GROUP_ALIASES: Dict[str, str] = {
     "graph-augment": "graph",
 }
-
-# SSE / chunked 流式操作（无：策略 /sse 已随策略业务下线）
-STREAMING_OPS: set[str] = set()
-
-
-# ── 辅助函数 ──────────────────────────────────────────────────────────────────
 
 
 def urllib_quote(value: str) -> str:
@@ -112,7 +110,7 @@ def _schema_type(schema: Dict[str, Any]) -> str:
         for sub in schema["anyOf"]:
             if isinstance(sub, dict) and sub.get("type") != "null":
                 return _schema_type(sub)
-    if "allOf" in schema and schema["allOf"]:
+    if schema.get("allOf"):
         return _schema_type(schema["allOf"][0])
     return "any"
 
@@ -154,7 +152,7 @@ def derive_name(tag: str, path: str) -> str:
     return "-".join(conv) if conv else norm_tag
 
 
-# ── Spec ──────────────────────────────────────────────────────────────────────
+# 解析接口规范
 
 
 class Spec:
@@ -169,6 +167,7 @@ class Spec:
         self._build()
 
     def _build(self) -> None:
+        """遍历接口规范，把每个请求方法和路径登记为操作，并按业务分组。"""
         seen: Dict[str, set] = {}
         for path, methods in sorted(self.raw.get("paths", {}).items()):
             if path in ("/health", "/openapi.json"):
@@ -194,12 +193,12 @@ class Spec:
                     summary=op.get("summary", ""),
                     description=(op.get("description") or "").strip(),
                     params=params,
-                    streaming=op_id in STREAMING_OPS,
                 )
                 self.operations.append(operation)
                 self.groups.setdefault(group, []).append(operation)
 
     def _params(self, op: Dict[str, Any]) -> List[Param]:
+        """合并路径参数、查询参数和请求体属性，展开引用并保留必填信息。"""
         out: List[Param] = []
         for p in op.get("parameters", []):
             schema = p.get("schema", {})
@@ -219,9 +218,7 @@ class Spec:
             if isinstance(js, dict) and "$ref" in js:
                 js = _resolve_ref(self.raw, js["$ref"])
             props = js.get("properties", {}) if isinstance(js, dict) else {}
-            required_names = (
-                set(js.get("required", [])) if isinstance(js, dict) else set()
-            )
+            required_names = set(js.get("required", [])) if isinstance(js, dict) else set()
             for pname, pschema in props.items():
                 out.append(
                     Param(
@@ -230,59 +227,44 @@ class Spec:
                         required=pname in required_names,
                         type=_schema_type(pschema),
                         description=(
-                            pschema.get("description", "")
-                            if isinstance(pschema, dict)
-                            else ""
+                            pschema.get("description", "") if isinstance(pschema, dict) else ""
                         ),
                         enum=_schema_enum(pschema),
                     )
                 )
         return out
 
+
 def load_spec() -> Spec:
-    """从 bundled 副本加载 OpenAPI spec。"""
+    """读取随项目发布的 OpenAPI 文档。"""
     with open(BUNDLED_SPEC, "r", encoding="utf-8") as fh:
         return Spec(json.load(fh))
 
 
-# ── Agent 工具生成 ────────────────────────────────────────────────────────────
+# 助手工具生成
 
-_TYPE_MAP = {
-    "string": "string",
-    "integer": "integer",
-    "number": "number",
-    "boolean": "boolean",
-    "array": "array",
-    "object": "object",
-}
-
+_TOOL_TYPES = {"string", "integer", "number", "boolean", "array", "object"}
 _AGENT_EXCLUDED_GROUPS = {"auth", "dashboard", "report", "pipeline"}
 
 
 def filter_agent_operations(spec: Spec) -> List[Operation]:
-    """过滤出 agent 适用的操作：仅 GET + 非流式 + 排除无关组。"""
+    """仅选择 GET 接口，排除认证、看板、报告与流水线分组。"""
     return [
         op
         for op in spec.operations
-        if op.method == "GET"
-        and not op.streaming
-        and op.group not in _AGENT_EXCLUDED_GROUPS
+        if op.method == "GET" and op.group not in _AGENT_EXCLUDED_GROUPS
     ]
 
 
-def _make_tool_name(op: Operation) -> str:
-    return f"{op.group}_{op.name}".replace("-", "_")
-
-
 def generate_tool_definitions(ops: List[Operation]) -> List[dict]:
-    """将 Operation 列表转换为 OpenAI function-calling 工具定义。"""
+    """将接口列表转换为模型可识别的工具名称、说明和参数定义。"""
     tools: List[dict] = []
     for op in ops:
         properties: Dict[str, dict] = {}
         required: List[str] = []
         for p in op.params:
             prop: dict = {
-                "type": _TYPE_MAP.get(p.type, "string"),
+                "type": p.type if p.type in _TOOL_TYPES else "string",
                 "description": p.description or p.name,
             }
             if p.enum:
@@ -295,10 +277,8 @@ def generate_tool_definitions(ops: List[Operation]) -> List[dict]:
             {
                 "type": "function",
                 "function": {
-                    "name": _make_tool_name(op),
-                    "description": op.summary
-                    or op.description
-                    or f"{op.group} {op.name}",
+                    "name": op.tool_name,
+                    "description": op.summary or op.description or f"{op.group} {op.name}",
                     "parameters": {
                         "type": "object",
                         "properties": properties,
@@ -310,38 +290,26 @@ def generate_tool_definitions(ops: List[Operation]) -> List[dict]:
     return tools
 
 
-def generate_tool_executors(ops: List[Operation], client) -> Dict[str, callable]:
-    """为每个 Operation 创建闭包执行器，通过 HTTP client 调用后端 API。"""
-    import logging
+def generate_tool_executors(ops: List[Operation], client) -> dict[str, Callable[..., dict]]:
+    """把每个工具名绑定到对应的接口，避免循环结束后所有工具都指向最后一个操作。"""
 
-    _log = logging.getLogger(__name__)
+    def execute(op: Operation, /, **kwargs) -> dict:
+        """区分路径参数和查询参数，将网络及接口异常转为助手可读的错误信息。"""
+        try:
+            values = {key: value for key, value in kwargs.items() if value is not None}
+            query = {
+                p.name: values[p.name]
+                for p in op.params
+                if p.location == "query" and p.name in values
+            }
+            _, data = client.request(op.method, op.render_path(values), query=query)
+            return data if isinstance(data, dict) else {"data": data}
+        except BackendError as exc:
+            return {"error": f"后端返回 HTTP {exc.status}: {exc.body}"}
+        except NetworkError as exc:
+            return {"error": f"无法连接后端: {exc}"}
+        except Exception as exc:
+            logger.exception("工具 %s 执行异常", op.tool_name)
+            return {"error": f"工具执行异常: {exc}"}
 
-    def _make_executor(op: Operation):
-        def executor(**kwargs):
-            from backend.agent.client import BackendError, NetworkError
-
-            try:
-                path_values: Dict[str, Any] = {}
-                query: Dict[str, Any] = {}
-                for p in op.params:
-                    val = kwargs.get(p.name)
-                    if val is None:
-                        continue
-                    if p.location == "path":
-                        path_values[p.name] = val
-                    elif p.location == "query":
-                        query[p.name] = val
-                path = op.render_path(path_values)
-                _status, data = client.request(op.method, path, query=query)
-                return data if isinstance(data, dict) else {"data": data}
-            except BackendError as exc:
-                return {"error": f"后端返回 HTTP {exc.status}: {exc.body}"}
-            except NetworkError as exc:
-                return {"error": f"无法连接后端: {exc}"}
-            except Exception as exc:
-                _log.exception("工具 %s 执行异常", _make_tool_name(op))
-                return {"error": f"工具执行异常: {exc}"}
-
-        return executor
-
-    return {_make_tool_name(op): _make_executor(op) for op in ops}
+    return {op.tool_name: partial(execute, op) for op in ops}

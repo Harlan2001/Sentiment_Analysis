@@ -6,10 +6,7 @@ import base64
 import json
 import uuid
 from datetime import date, datetime
-from pathlib import Path
 from typing import Any
-
-import pymysql
 
 from backend.repositories.base import BaseRepository, RepositoryError, serialize_row
 
@@ -38,13 +35,6 @@ class WorkbenchCursorError(RepositoryError):
     status_code = 400
 
 
-Row = dict[str, Any] | None
-
-# 兼容别名：升级为基类的全文序列化（date/datetime → ISO，*_json 列 → 结构）。
-# 下游（conversation/message/project_management/watchlist/skill）仍按 `_serialize_row` 引用。
-_serialize_row = serialize_row
-
-
 def _encode_cursor(sort_value: Any, item_id: str) -> str:
     if isinstance(sort_value, (datetime, date)):
         sort_value = sort_value.isoformat()
@@ -53,6 +43,7 @@ def _encode_cursor(sort_value: Any, item_id: str) -> str:
 
 
 def _decode_cursor(cursor: str | None) -> tuple[str, str] | None:
+    """解析复合分页游标并校验结构，把格式错误统一映射为无效游标。"""
     if not cursor:
         return None
     try:
@@ -60,51 +51,12 @@ def _decode_cursor(cursor: str | None) -> tuple[str, str] | None:
         if not isinstance(value, list) or len(value) != 2 or not all(isinstance(item, str) for item in value):
             raise ValueError
         return value[0], value[1]
-    except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except ValueError as exc:
         raise WorkbenchCursorError("分页游标无效") from exc
 
 
 class WorkbenchRepository(BaseRepository):
-    """新版工作台仓储，仅操作 workbench_* 表。
-
-    连接上下文与工厂（``_connection`` / ``from_environment``）继承自
-    ``BaseRepository``，不再重复样板。
-    """
-
-    def ensure_tables(self) -> None:
-        """启动时应用工作台自己的迁移，不影响旧表。按文件顺序执行所有迁移。"""
-        migration_dir = Path(__file__).resolve().parents[2] / "sql"
-        # 飞书 OAuth 仍保留为未来真实接入的代码雏形，但当前 MCP 页面不使用它；
-        # 因此不应在切换生产库时自动创建 OAuth 状态、令牌或审计表。
-        script_paths = [
-            path for path in sorted(migration_dir.glob("*_workbench_*.sql"))
-            if path.name != "005_workbench_feishu_mcp.sql"
-        ]
-        with self._connection() as conn:
-            with conn.cursor() as cursor:
-                for script_path in script_paths:
-                    text = script_path.read_text(encoding="utf-8")
-                    statements = [item.strip() for item in text.split(";") if item.strip()]
-                    for statement in statements:
-                        upper = statement.upper()
-                        if upper.startswith("ALTER TABLE") and "ADD COLUMN" in upper:
-                            table_end = upper.find("ADD COLUMN")
-                            table_part = upper[len("ALTER TABLE "):table_end].strip().split()[0]
-                            col_start = upper.find("ADD COLUMN") + len("ADD COLUMN ")
-                            col_name = upper[col_start:].split()[0].strip()
-                            cursor.execute(
-                                """SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
-                                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s""",
-                                (table_part, col_name),
-                            )
-                            if cursor.fetchone()["cnt"] > 0:
-                                continue
-                        try:
-                            cursor.execute(statement)
-                        except pymysql.err.OperationalError:
-                            # 列/表已存在（幂等）
-                            pass
-            conn.commit()
+    """管理工作台的项目和会话，并按成员角色校验读写权限。"""
 
     @staticmethod
     def _is_project_manager(role: str | None) -> bool:
@@ -134,6 +86,7 @@ class WorkbenchRepository(BaseRepository):
 
     @staticmethod
     def _conversation_for_user(cursor, username: str, conversation_id: str) -> dict[str, Any] | None:
+        """联合会话所有权和项目成员角色判断可见性，为后续操作补充项目权限。"""
         cursor.execute(
             """SELECT c.*, pm.role AS project_role
                FROM workbench_conversations c
@@ -177,6 +130,7 @@ class WorkbenchRepository(BaseRepository):
 
     @staticmethod
     def _require_conversation_write(conversation: dict[str, Any], username: str) -> None:
+        """区分项目查看权限和会话写入权限，管理者不能代替其他成员续写对话。"""
         if conversation.get("project_id"):
             role = conversation.get("project_role")
             if not (
@@ -190,6 +144,7 @@ class WorkbenchRepository(BaseRepository):
             raise WorkbenchPermissionError("当前用户没有会话写入权限")
 
     def create_project(self, username: str, name: str, description: str | None) -> dict[str, Any]:
+        """创建项目并将发起用户登记为项目所有者。"""
         project_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -213,9 +168,10 @@ class WorkbenchRepository(BaseRepository):
         if not project:
             raise WorkbenchNotFoundError("项目不存在或当前用户无权访问")
         project["unread_count"] = 0
-        return _serialize_row(project) or {}
+        return serialize_row(project) or {}
 
     def list_projects(self, username: str, limit: int, cursor: str | None = None) -> dict[str, Any]:
+        """按成员关系查询当前用户可访问的项目，附带角色和项目统计。"""
         decoded = _decode_cursor(cursor)
         params: list[Any] = [username]
         page_sql = ""
@@ -244,11 +200,12 @@ class WorkbenchRepository(BaseRepository):
                 row["role"] = "editor"
             row["unread_count"] = 0
         return {
-            "items": [_serialize_row(row) for row in rows],
+            "items": [serialize_row(row) for row in rows],
             "next_cursor": _encode_cursor(rows[-1]["updated_at"], rows[-1]["id"]) if has_more and rows else None,
         }
 
     def update_project(self, username: str, project_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """核对项目角色后修改项目基本资料，重新读取最新状态。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)
@@ -268,6 +225,7 @@ class WorkbenchRepository(BaseRepository):
         return self.get_project(username, project_id)
 
     def soft_delete_project(self, username: str, project_id: str) -> dict[str, Any]:
+        """仅允许项目管理者将项目移入回收站，保留恢复所需的关联记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 project = self._project_for_user(cursor, username, project_id)
@@ -289,6 +247,7 @@ class WorkbenchRepository(BaseRepository):
         return {"deleted": True}
 
     def restore_project(self, username: str, project_id: str) -> dict[str, Any]:
+        """核对回收站项目的管理权限，再恢复项目及相关可见状态。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -317,7 +276,7 @@ class WorkbenchRepository(BaseRepository):
         return self.get_project(username, project_id)
 
     def permanently_delete_project(self, username: str, project_id: str) -> dict[str, bool]:
-        """Permanently remove a project already placed in the recycle bin."""
+        """只允许永久删除已经进入回收站的项目。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -335,7 +294,7 @@ class WorkbenchRepository(BaseRepository):
                     "SELECT id FROM workbench_conversations WHERE project_id = %s", (project_id,)
                 )
                 conversation_ids = [row["id"] for row in cursor.fetchall()]
-                # The conversation FK is RESTRICT, while messages cascade from conversations.
+                # 项目删除受会话外键限制，会话删除时消息则随之级联删除。
                 cursor.execute("DELETE FROM workbench_conversations WHERE project_id = %s", (project_id,))
                 cursor.execute("DELETE FROM workbench_project_memories WHERE project_id = %s", (project_id,))
                 cursor.execute("DELETE FROM workbench_projects WHERE id = %s", (project_id,))
@@ -347,6 +306,7 @@ class WorkbenchRepository(BaseRepository):
         return {"deleted": True}
 
     def create_conversation(self, username: str, project_id: str | None, title: str | None, source: str) -> dict[str, Any]:
+        """创建独立或项目会话，关联项目时先核对当前用户是否可访问。"""
         conversation_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -373,4 +333,4 @@ class WorkbenchRepository(BaseRepository):
         if not conversation:
             raise WorkbenchNotFoundError("会话不存在或当前用户无权访问")
         conversation.pop("project_role", None)
-        return _serialize_row(conversation) or {}
+        return serialize_row(conversation) or {}

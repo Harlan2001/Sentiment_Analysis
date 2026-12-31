@@ -67,6 +67,7 @@ class DailyNewsSummaryRepository(BaseRepository, RecycleBinMixin):
         focus: str,
         retry_of_id: int | None = None,
     ) -> dict[str, Any]:
+        """保存用户选定的总结日期和模型，返回可提交统一队列的任务。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -137,6 +138,7 @@ class DailyNewsSummaryRepository(BaseRepository, RecycleBinMixin):
         lease_token: str | None = None,
         run_id: int | None = None,
     ) -> None:
+        """按任务状态和可选租约写回摘要与新闻数量，同步运行记录及完成事件。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 lease_sql = (
@@ -197,16 +199,3 @@ class DailyNewsSummaryRepository(BaseRepository, RecycleBinMixin):
                     (message[:1000], task_id, owner_username),
                 )
             conn.commit()
-
-    def mark_interrupted_tasks_failed(self) -> int:
-        with self._connection() as conn:
-            with conn.cursor() as cursor:
-                affected = cursor.execute(
-                    """UPDATE daily_news_summary_tasks
-                       SET status = 'failed', error_message = '服务重启中断了生成，请重试。',
-                           completed_at = CURRENT_TIMESTAMP(6)
-                       WHERE status = 'running'
-                         AND (lease_token IS NULL OR lease_expires_at <= NOW(6))"""
-                )
-            conn.commit()
-        return int(affected)

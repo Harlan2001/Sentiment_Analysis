@@ -1,4 +1,5 @@
-"""Immutable validation manifests in the existing task ledger; no schema change."""
+"""在任务记录中保存不可变的行情快照清单，按标识读取并核对版本。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -18,6 +19,7 @@ class MarketSnapshotRepository(BaseRepository):
         return ValidationSnapshot.model_validate_json(row["result_json"]) if row else None
 
     def save_test_snapshot(self, snapshot: ValidationSnapshot) -> int:
+        """在明确的测试库内保存快照内容和唯一标识，禁止覆盖已有快照。"""
         raw = snapshot.model_dump_json()
         digest = hashlib.sha256(raw.encode()).hexdigest()
         with self._connection() as conn:

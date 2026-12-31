@@ -1,12 +1,13 @@
-"""Deterministic seven-signal scoring and post-synthesis backfill on the original table."""
+"""汇总七项信号更新新闻重要性评分，在事件研判完成后补算缺失结果。"""
 
 import logging
 from datetime import timedelta
 from uuid import uuid4
 
+from backend.common.datetime_util import local_datetime, local_now
 from backend.common.task_logging import finish_task_run, start_task_run
 from backend.config.config import MULTI_ASSET_SCORE_VERSION
-from backend.event_analysis.policy import NEWS_START, local_datetime, local_now, news_eligible
+from backend.event_analysis.policy import NEWS_START, news_eligible
 from backend.recommend.importance import compute_multi_asset_score, score_input_digest
 from backend.repositories.news_importance_repository import NewsImportanceRepository
 from backend.repositories.news_research_repository import NewsResearchRepository
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def record_score_failure(repo, nid, data, exc):
+    """独立保存单条新闻的评分失败记录，便于按输入版本追查和补算。"""
     with repo._connection() as conn:
         run = start_task_run(conn, "news_importance_scoring", "deterministic",
                              "news-score:" + str(uuid4()), payload={
@@ -26,6 +28,7 @@ def record_score_failure(repo, nid, data, exc):
 
 
 def score_many(news_ids, *, dry_run=False, research_repository=None, repository=None):
+    """按事件分组更新新闻评分。加锁后重读输入摘要，跳过期间已变更或已计分的记录。"""
     reader = research_repository or NewsResearchRepository.from_environment()
     writer = repository or NewsImportanceRepository.from_environment()
     report = {"written": 0, "unchanged": 0, "pending": 0, "failed": 0, "eligible": 0}
@@ -79,6 +82,7 @@ def score_many(news_ids, *, dry_run=False, research_repository=None, repository=
 
 def score_news_ids(news_ids, *, version=MULTI_ASSET_SCORE_VERSION, repository=None,
                    research_repository=None) -> int:
+    """只写当前评分版本，批内其他事件处理完后再报告部分失败。"""
     if version != MULTI_ASSET_SCORE_VERSION:
         raise ValueError("旧评分版本只读；新版评分请使用 " + MULTI_ASSET_SCORE_VERSION)
     result = score_many(news_ids, repository=repository, research_repository=research_repository)
@@ -88,6 +92,7 @@ def score_news_ids(news_ids, *, version=MULTI_ASSET_SCORE_VERSION, repository=No
 
 
 def score_synthesis_news(task_id, *, dry_run=False, research_repository=None, repository=None):
+    """查出已完成研判关联的新闻并补算评分，未完成的任务不产生新分数。"""
     reader = research_repository or NewsResearchRepository.from_environment()
     with reader._connection() as conn:
         tasks = reader._rows(conn, "SELECT * FROM research_event_synthesis_task WHERE id=%s AND status='completed'", (task_id,))
@@ -101,7 +106,7 @@ def score_synthesis_news(task_id, *, dry_run=False, research_repository=None, re
 
 
 def score_completed_synthesis(task_id, *, dry_run=False):
-    """A score failure cannot undo committed synthesis or force another model call."""
+    """研判提交后再补算评分，评分失败时保留研判结果，避免重复请求模型。"""
     try:
         return score_synthesis_news(task_id, dry_run=dry_run)
     except Exception:
@@ -111,6 +116,7 @@ def score_completed_synthesis(task_id, *, dry_run=False):
 
 def score_all(*, window_days=None, batch_size=500, version=MULTI_ASSET_SCORE_VERSION,
               start_time=None, end_time=None, dry_run=False, research_repository=None):
+    """按给定时间窗口分批回算当前评分，分别累计写入、未变、待处理和失败数量。"""
     if version != MULTI_ASSET_SCORE_VERSION or batch_size <= 0:
         raise ValueError("请选择新版评分和正数批次大小")
     reader = research_repository or NewsResearchRepository.from_environment()

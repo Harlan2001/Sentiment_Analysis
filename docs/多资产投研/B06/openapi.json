@@ -724,8 +724,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",
@@ -1097,8 +1095,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",
@@ -2805,7 +2801,7 @@
         "type": "object"
       },
       "RiskProvenance": {
-        "description": "Evidence identifiers, never credentials. Verification is server side.",
+        "description": "记录风险参数的来源标识，验证由服务端执行，字段中不保存凭据。",
         "properties": {
           "available_at": {
             "format": "date-time",
@@ -3298,8 +3294,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",
@@ -4458,31 +4452,6 @@
         ]
       }
     },
-    "/sapi/research/market-data/connection-test": {
-      "post": {
-        "operationId": "data_connection_test_sapi_research_market_data_connection_test_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "$ref": "#/components/schemas/DataReply"
-                  },
-                  "title": "Response Data Connection Test Sapi Research Market Data Connection Test Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Data Connection Test",
-        "tags": [
-          "customer-market-data"
-        ]
-      }
-    },
     "/sapi/research/market-data/contract": {
       "get": {
         "operationId": "data_contract_sapi_research_market_data_contract_get",
@@ -4668,11 +4637,8 @@
             "name": "mode",
             "required": false,
             "schema": {
-              "default": "customer",
-              "enum": [
-                "customer",
-                "snapshot"
-              ],
+              "const": "snapshot",
+              "default": "snapshot",
               "title": "Mode",
               "type": "string"
             }
@@ -4904,25 +4870,6 @@
         "summary": "Read Market Source",
         "tags": [
           "multi-asset-market"
-        ]
-      }
-    },
-    "/sapi/research/market-data/status": {
-      "get": {
-        "operationId": "data_status_sapi_research_market_data_status_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Data Status",
-        "tags": [
-          "customer-market-data"
         ]
       }
     },

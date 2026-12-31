@@ -25,7 +25,6 @@ def _seed_default_env() -> None:
         "MYSQL_USER": "root",
         "MYSQL_PASSWORD": "ci-dummy-password",
         "MYSQL_DATABASE": "Sentiment_analysis_test",
-        "MYSQL_CHARSET": "utf8mb4",
         # LLM 兜底：analyzer 等模块导入期可能读 key；CI 无 .env 时不能崩。
         # （真正调用 LLM 的用例一律用 respx/MockTransport mock，见 P2 的 unit conftest。）
         "LLM_API_KEY": "ci-dummy-key",

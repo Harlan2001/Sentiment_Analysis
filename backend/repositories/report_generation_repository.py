@@ -7,6 +7,7 @@ import uuid
 from datetime import date
 from typing import Any
 
+from backend.common.database import build_in_placeholders
 from backend.common.task_logging import add_task_event, finish_task_run
 from backend.repositories.base import (
     BaseRepository,
@@ -90,6 +91,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         date_end: date | None,
         limit: int,
     ) -> dict[str, Any]:
+        """按来源条件筛选可用的研报，分别返回当前页和匹配总数。"""
         # 研报来源筛选复用 ResearchReportRepository（与 /research/list 共用一套查询/筛选面）
         from backend.repositories.research_report_repository import (
             ResearchReportRepository,
@@ -125,7 +127,8 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         }
 
     def load_sources(self, report_ids: list[int]) -> list[dict[str, Any]]:
-        placeholders = ",".join(["%s"] * len(report_ids))
+        """批量读取选定研报，拒绝缺失来源，按用户选择的顺序恢复结果。"""
+        placeholders = build_in_placeholders(report_ids)
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -166,6 +169,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         version_no: int = 1,
         parent_task_id: str | None = None,
     ) -> dict[str, Any]:
+        """在创建生成任务时保存所选来源及参数快照，后续执行按快照复现。"""
         task_id = str(uuid.uuid4())
         report_ids = [int(source["id"]) for source in sources]
         snapshot = [
@@ -216,6 +220,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         date_end: date | None,
         limit: int,
     ) -> list[dict[str, Any]]:
+        """查询所属用户未删除的生成任务，按筛选条件分页返回。"""
         conditions = ["owner_username = %s", "deleted_at IS NULL"]
         params: list[Any] = [owner_username]
         if status:
@@ -244,6 +249,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
     def get_task(
         self, owner_username: str, task_id: str, *, include_result: bool = True
     ) -> dict[str, Any] | None:
+        """通过所有者和任务编号读取研报生成记录，排除回收站中的任务。"""
         result_column = ", result_markdown" if include_result else ""
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -257,6 +263,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         return serialize_row(row) if row else None
 
     def claim_task(self, task_id: str) -> dict[str, Any] | None:
+        """通过带状态条件的更新领取任务，已由其他执行器领取时返回空值。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -288,6 +295,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         lease_token: str | None = None,
         run_id: int | None = None,
     ) -> None:
+        """保存生成正文和来源信息，核对运行状态后同步任务完成记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 lease_sql = (
@@ -338,6 +346,7 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
             conn.commit()
 
     def retry_task(self, owner_username: str, task_id: str) -> dict[str, Any]:
+        """只将当前账号已失败的任务重新置为待执行，区分记录不存在与状态冲突。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -360,17 +369,3 @@ class ReportGenerationRepository(BaseRepository, RecycleBinMixin):
         if not task:
             raise RuntimeError("重试任务后未找到记录")
         return task
-
-    def mark_incomplete_failed(self) -> int:
-        with self._connection() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute(
-                    """UPDATE report_generation_tasks
-                          SET status = 'failed', error_message = '服务重启导致生成中断，请重试',
-                              finished_at = NOW(6), updated_at = NOW(6)
-                        WHERE status = 'running'
-                          AND (lease_token IS NULL OR lease_expires_at <= NOW(6))"""
-                )
-                updated = cursor.rowcount
-            conn.commit()
-        return updated

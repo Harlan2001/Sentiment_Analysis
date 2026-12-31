@@ -1,6 +1,5 @@
-"""
-发现页 API — 单页合并方案（新闻发现 + 市场数据）
-"""
+"""为发现页提供行情、新闻、排行榜及因子详情查询。"""
+
 from __future__ import annotations
 
 import logging
@@ -11,7 +10,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
-from backend.common.database import get_db_connection
+from backend.common.database import build_in_placeholders, get_db_connection
+from backend.common.datetime_util import safe_fmt_dt
 from backend.common.db_analysis import AnalysisQueries
 from backend.common.pagination import paginated_payload
 from backend.config.config import (
@@ -32,11 +32,6 @@ router = APIRouter(prefix=API_PREFIX, tags=["discover"])
 
 def _forecast_repository() -> ForecastReportRepository:
     return ForecastReportRepository.from_environment()
-
-
-def _date_key(value: Any) -> str:
-    """Return an ISO business date without confusing it with response time."""
-    return value.strftime("%Y-%m-%d") if hasattr(value, "strftime") else str(value)
 
 
 def _generated_at() -> str:
@@ -67,7 +62,7 @@ _MARKET_EFFECT_LABELS: Dict[str, str] = {
 }
 
 
-# ── 1. 发现页新闻列表 ──────────────────────────────────────────────────
+# 1. 发现页新闻列表
 
 
 @router.get("/discover/news")
@@ -82,7 +77,7 @@ def discover_news(
     instrument_id: str | None = None,
     horizon: str | None = None,
 ):
-    """Validate current research before filtering, counting and paginating."""
+    """先核对当前研究结果，再按条件筛选、计数和分页。"""
     from backend.config.config import MULTI_ASSET_SCORE_VERSION
     from backend.repositories.news_research_repository import NewsResearchRepository
 
@@ -126,9 +121,10 @@ def recommend_rankings(
     return ok(payload)
 
 
-# ── 2. 市场数据面板 ────────────────────────────────────────────────────
+# 2. 市场数据面板
 
 
+# 汇总各期限的最新行情和趋势图，使用真实交易日作为行情日期。
 @router.get("/discover/market-panel")
 def market_panel():
     periods = ["3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "30Y"]
@@ -142,7 +138,7 @@ def market_panel():
         cur = conn.cursor()
         cur.execute(f"""
             SELECT period, date, value FROM yield_data
-            WHERE period IN ({','.join(['%s'] * len(periods))})
+            WHERE period IN ({build_in_placeholders(periods)})
               AND date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
             ORDER BY period, date DESC
         """, periods)
@@ -165,9 +161,9 @@ def market_panel():
         yields.append({
             "period": p, "label": labels.get(p, p),
             "value": latest["value"], "diff_bp": diff, "direction": dir_,
-            "latest_trade_date": _date_key(latest["date"]),
+            "latest_trade_date": safe_fmt_dt(latest["date"]),
             "sparkline": {
-                "dates": [sp["date"].strftime("%m-%d") if hasattr(sp["date"], "strftime") else str(sp["date"]) for sp in spark_pts],
+                "dates": [safe_fmt_dt(sp["date"], "%m-%d") for sp in spark_pts],
                 "values": [sp["value"] for sp in spark_pts],
             },
         })
@@ -254,8 +250,6 @@ def market_panel():
     except Exception as e:
         logger.warning("discover/market-panel ai_summary failed: %s", e)
 
-    # 策略信号（已下线：AI 策略推荐业务整体移除，market-panel 不再返回 strategy_signals）
-
     data_as_of = max((item["latest_trade_date"] for item in yields), default=None)
     return ok({
         "generated_at": _generated_at(),
@@ -263,7 +257,7 @@ def market_panel():
             "items": yields,
             "spread_10y2y": spread,
             "data_as_of": data_as_of,
-            # Backward-compatible alias; it now means the real business date.
+            # 保留旧字段名，值使用实际业务日期。
             "update_date": data_as_of,
         },
         "factors": factors,
@@ -271,8 +265,9 @@ def market_panel():
     })
 
 
-# ── 3. 收益率详情 ────────────────────────────────────────────────────
+# 3. 收益率详情
 
+# 按期限对齐当日和前一有效观测，计算基点变动并保留历史序列。
 @router.get("/discover/yield-detail")
 def yield_detail(period: str = Query("10Y")):
     p_label = {
@@ -295,7 +290,7 @@ def yield_detail(period: str = Query("10Y")):
         prev = float(pts[1][1]) if len(pts) > 1 else latest
         diff = round((latest - prev) * 100, 1)
         direction = "up" if diff > 0 else ("down" if diff < 0 else "flat")
-        spark_dates = [p[0].strftime("%m-%d") if hasattr(p[0], "strftime") else str(p[0]) for p in reversed(pts)]
+        spark_dates = [safe_fmt_dt(p[0], "%m-%d") for p in reversed(pts)]
         spark_vals = [float(p[1]) for p in reversed(pts)]
 
         # 关键指标：债券专用指标
@@ -343,7 +338,7 @@ def yield_detail(period: str = Query("10Y")):
             pv = float(all_pts[i - 1][1])
             ch = round((v - pv) * 100, 1)
             daily_changes.append({
-                "date": d.strftime("%Y-%m-%d") if hasattr(d, "strftime") else str(d),
+                "date": safe_fmt_dt(d),
                 "value": v,
                 "diff_bp": ch,
                 "direction": "up" if ch > 0 else ("down" if ch < 0 else "flat"),
@@ -372,7 +367,7 @@ def yield_detail(period: str = Query("10Y")):
                 filtered.append({"id": r[0], "title": r[1] or "", "direction": md})
             tc["news"] = filtered
 
-    latest_trade_date = _date_key(pts[0][0])
+    latest_trade_date = safe_fmt_dt(pts[0][0])
     return ok({
         "period": period,
         "label": p_label,
@@ -384,13 +379,14 @@ def yield_detail(period: str = Query("10Y")):
         "sparkline": {"dates": spark_dates, "values": spark_vals},
         "key_metrics": key_metrics,
         "significant_dates": top_changes,
-        # Backward-compatible alias with corrected business-date semantics.
+        # 保留旧字段名，值使用实际业务日期。
         "update_date": latest_trade_date,
     })
 
 
-# ── 4. 因子详情 ────────────────────────────────────────────────────
+# 4. 因子详情
 
+# 因子详情以最近一条关联新闻为基准，统一统计窗口和关联新闻的时间范围。
 @router.get("/discover/factor-detail")
 def factor_detail(factor_id: int = Query(...)):
     with get_db_connection() as conn:
@@ -405,8 +401,7 @@ def factor_detail(factor_id: int = Query(...)):
 
         fid, fcode, fname, fcat, factor_type = fr
 
-        # Use the factor's latest available news as the detail-window anchor.
-        # This keeps historical datasets from rendering an empty detail panel.
+        # 详情窗口从该因子最近一条新闻向前取，避免历史数据因当前日期变化而消失。
         cur.execute(
             """SELECT MAX(DATE(nf.pub_time))
                FROM news_factor nf
@@ -463,6 +458,7 @@ def factor_detail(factor_id: int = Query(...)):
             events.append((event_date, _map_direction(direction, default="neutral")))
 
         def make_daily_series(days: int):
+            """以选定日期为终点建立连续日期桶，保留无新闻的日期并汇总各类数量。"""
             start_date = anchor_date - timedelta(days=days - 1)
             buckets = {
                 start_date + timedelta(days=offset): {"positive": 0, "negative": 0, "neutral": 0}
@@ -541,7 +537,7 @@ def factor_detail(factor_id: int = Query(...)):
                ORDER BY nf.pub_time DESC LIMIT 40""",
             (fid,),
         )
-        # 映射方向为 front-end 使用的 positive/negative/neutral
+        # 将方向转换为前端约定的利多、利空和中性枚举。
         related_news = []
         seen_news_ids = set()
         for r in cur.fetchall():

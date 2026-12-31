@@ -1,4 +1,4 @@
-"""Grounded qualitative interpretation; never substitutes for forecast admission."""
+"""依据固定行情快照生成定性市场解读，将结论与引用的观测值绑定。"""
 
 from __future__ import annotations
 
@@ -48,6 +48,7 @@ def fingerprint(snapshot: ValidationSnapshot) -> str:
 
 
 def facts(snapshot: ValidationSnapshot) -> list[dict]:
+    """按资产和标的选取快照中的可引用事实，保留观测时间、单位和证据编号。"""
     result = []
     for asset, instruments in MATRIX.items():
         for instrument in instruments:
@@ -65,6 +66,7 @@ def facts(snapshot: ValidationSnapshot) -> list[dict]:
 
 
 def messages(snapshot: ValidationSnapshot) -> list[dict]:
+    """限定模型只解释提供的截面行情，每类资产都必须给出证据引用。"""
     records = facts(snapshot)
     return [
         {"role": "system", "content": (
@@ -89,6 +91,7 @@ def messages(snapshot: ValidationSnapshot) -> list[dict]:
 
 
 def curve_checks(evidence: list[dict]) -> dict:
+    """检查收益率曲线的日期一致性、单调性和长短端关系，跳过期货持仓数据。"""
     result = {}
     for asset in MATRIX:
         rows = [row for row in evidence if row["asset_scope"] == asset]
@@ -104,6 +107,7 @@ def curve_checks(evidence: list[dict]) -> dict:
 
 
 def package(snapshot: ValidationSnapshot, response: str, *, model: str, usage: dict) -> dict:
+    """核对四类资产的覆盖与引用，绑定快照摘要、模型和用量，便于后续追溯。"""
     parsed = Interpretations.model_validate_json(response)
     if {section.asset_scope for section in parsed.sections} != set(MATRIX):
         raise ValueError("解读必须覆盖四个不同资产")
@@ -136,7 +140,7 @@ def package(snapshot: ValidationSnapshot, response: str, *, model: str, usage: d
 
 
 def present(result: dict) -> dict:
-    """Expose evidence-derived titles; retain model titles explicitly as drafts for audit."""
+    """以证据生成展示标题，模型拟写的标题作为草稿单独保留以便核对。"""
     checks = curve_checks(result["facts"])
     sections = []
     for section in result["sections"]:
@@ -165,6 +169,7 @@ class MarketCommentaryRepository(BaseRepository):
         return json.loads(row["result_json"]) if row else None
 
     def save_test(self, snapshot: ValidationSnapshot, result: dict) -> int:
+        """校验快照摘要及当前连接实际指向的测试库，再保存解读结果。"""
         if result.get("input_fingerprint") != fingerprint(snapshot):
             raise ValueError("解读与行情快照不一致")
         with self._connection() as conn, conn.cursor() as cursor:

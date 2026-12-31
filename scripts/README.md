@@ -1,6 +1,6 @@
 # scripts 目录约定
 
-按**运行位置和部署边界**分类，而不是按“是否暂时没有调用方”分类。
+按运行位置和部署边界分类。一次性验收记录保存在 `docs/`，这里列出仍在使用的工具。
 
 ## 1. `scripts/` 根目录：开发、CI 与构建机工具
 
@@ -12,11 +12,31 @@
 | `migrate_test_db.py` | 重建集成测试/E2E 测试库 |
 | `mock_llm_server.py` | 本地及 CI 的 mock LLM |
 | `run_e2e_backend.py` | Playwright 后端启动与测试环境防护 |
+| `news_pipeline_fixture.py` | Playwright 新闻管线用例的测试数据准备和清理 |
+| `run_test_demo.py`、`demo_process_lifetime.py` | `start-demo.ps1` 使用的只读演示服务和子进程管理 |
+| `run_research_plan.py` | 用同一份研究计划在测试库做事件研究或预测资格核验 |
+| `import_market_validation.py` | 校验行情快照文件，按需导入已核实的测试库 |
+| `generate_market_commentary.py` | 根据测试库的固定快照生成行情解读，复用已有结果 |
+| `export_multi_asset_handoff.py`、`multi_asset_handoff_fixtures.py` | 从实际路由生成和校验多资产接口文档、离线样例与错误响应 |
+| `audit_database_release_readiness.py` | 对照完整库表结构，只读检查目标库、服务器身份与队列状态 |
 | `export_prod_schema.py` | 在可信内网只读导出大前台/SaaS 生产库和 `Sentiment_analysis_test`，生成三组两两比较报告；SaaS 支持经 SSH 跳板机连接，属于开发维护工具 |
 | `deploy_backend_code.sh` | 构建机后端代码部署入口 |
 | `deploy-backend-image.sh` | 构建机后端镜像部署入口 |
 | `deploy_frontend.sh` | 构建机前端镜像部署入口 |
+| `deploy_saas_frontend.sh` | SaaS 独立静态前端发布入口 |
 | `deploy_common.sh` | 三个部署入口共用的目标预检、配置打包、传输与远端安装函数库（由入口 source） |
+
+### 常用开发验证
+
+在仓库根目录执行。集成测试应先显式指定并核实 `*_test` 测试库。
+
+```bash
+uv run pytest tests/unit/test_event_batch.py tests/unit/research/test_research_plan_cli.py
+uv run pytest tests/integration/test_event_batch_db.py tests/integration/test_factor_pipeline_db.py
+uv run python -m scripts.export_multi_asset_handoff --check
+```
+
+研究计划入口默认只读，显式加 `--execute` 才会写入测试库。两个子命令使用同一份计划，核验预测资格时需要已保存的事件研究结果。详见[事件研究](../docs/T09_event_study.md)和[预测资格](../docs/T10_forecast_admission.md)。
 
 ## 2. `scripts/deploy/`：服务器部署包源目录
 

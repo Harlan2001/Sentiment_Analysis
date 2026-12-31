@@ -1,6 +1,4 @@
-"""
-开发者可视化看板 API — 路由层
-"""
+"""提供数据更新状态、使用趋势、模型用量和用户行为统计接口。"""
 
 from __future__ import annotations
 
@@ -13,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from backend.common.database import execute_query, execute_update, get_db_connection
+from backend.common.datetime_util import fmt_dt2, to_iso
 
 logger = logging.getLogger(__name__)
 from backend.config.config import (
@@ -42,6 +41,7 @@ from backend.dashboard.dashboard_service import (
     get_token_overview,
     get_token_trend,
     get_user_token_list,
+    get_user_token_overview,
     peak_slot_label,
     profile_row_to_dict,
     read_cache,
@@ -50,18 +50,14 @@ from backend.dashboard.dashboard_service import (
 from backend.dashboard.helpers import (
     admin_check,
     assemble_trend,
-    fmt_dt2,
     page_title,
     safe_one,
-    to_iso,
 )
 
 router = APIRouter(prefix=f"{API_PREFIX}/dashboard", tags=["dashboard"])
 
 
-# ============================================================
 # 核心看板指标接口
-# ============================================================
 @router.get("/core")
 def get_dashboard_core(_a=Depends(admin_check)):
     """管理员监控看板核心数据；非管理员（含 manager）返回 403。
@@ -108,9 +104,7 @@ def get_dashboard_core(_a=Depends(admin_check)):
         return data
 
 
-# ============================================================
 # 历史指标快照查询接口
-# ============================================================
 @router.get("/history")
 def get_dashboard_history(
     days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
@@ -131,9 +125,7 @@ def get_dashboard_history(
     ]
 
 
-# ============================================================
 # 手动保存当前大盘快照接口
-# ============================================================
 @router.post("/snapshot")
 def create_dashboard_snapshot(_a=Depends(admin_check)):
     """手动保存当前大盘指标到快照表（仅管理员）"""
@@ -145,9 +137,7 @@ def create_dashboard_snapshot(_a=Depends(admin_check)):
     return {"data": None}
 
 
-# ============================================================
 # 用户行为事件
-# ============================================================
 class PageVisitEvent(BaseModel):
     page_route: str
     page_title: Optional[str] = None
@@ -237,9 +227,7 @@ def post_behavior_batch(body: BehaviorBatchRequest, request: Request):
     return {"received": len(body.events)}
 
 
-# ============================================================
 # 清理长时间无操作的闲置会话接口（管理员）
-# ============================================================
 @router.post("/cleanup-sessions")
 def cleanup_stale_sessions(
     minutes: int = Query(30), _a=Depends(admin_check)
@@ -256,9 +244,7 @@ def cleanup_stale_sessions(
     return {"cleaned": n, "threshold_minutes": minutes}
 
 
-# ============================================================
 # 清理过期行为日志（保留180天）
-# ============================================================
 @router.post("/cleanup-behavior-logs")
 def trigger_cleanup_behavior_logs(
     days: int = Query(180, ge=30, le=365), _a=Depends(admin_check)
@@ -268,9 +254,7 @@ def trigger_cleanup_behavior_logs(
     return {"deleted": deleted, "retention_days": days}
 
 
-# ============================================================
 # 用户行为统计大盘接口（仅管理员访问）
-# ============================================================
 @router.get("/behavior-stats")
 def get_behavior_stats(days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)):
     """行为统计：活跃用户、会话数、页面访问排行、平均停留时长 + 7日趋势 + 时段热力图"""
@@ -284,9 +268,7 @@ def get_behavior_stats(days: int = Query(7, ge=1, le=90), _a=Depends(admin_check
     return result
 
 
-# ============================================================
 # 行为日志分页查询接口（管理员，默认只查最近10天）
-# ============================================================
 @router.get("/behavior-logs")
 def get_behavior_logs(
     user_id: Optional[str] = Query(None),
@@ -359,9 +341,7 @@ def get_behavior_logs(
     }
 
 
-# ============================================================
 # 用户画像接口（管理员）
-# ============================================================
 @router.get("/users/active")
 def get_active_users(_a=Depends(admin_check)):
     """获取所有活跃用户列表（用于画像选择器等下拉框）"""
@@ -568,15 +548,13 @@ def trigger_all_profiles_compute(_a=Depends(admin_check)):
     return {"total_users": len(users), "computed": done}
 
 
-# ============================================================
-# Token 使用统计接口（Task 1: 系统监控 | Task 2: 用户管理）
-# ============================================================
+# 系统监控与用户管理共用的模型用量统计。
 
 
 @router.get("/token/overview")
 def token_overview(_a=Depends(admin_check)):
     """Token 消耗全局汇总（今日/本月/总计 + 按来源分组，仅管理员）"""
-    data = get_token_overview(manager_department="", manager_company="")
+    data = get_token_overview()
     data["_ts"] = datetime.now().isoformat()
     data['token_scope'] = 'all_recorded_attempts_not_invoice'
     return data
@@ -587,11 +565,7 @@ def token_trend(
     days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
 ):
     """Token 消耗趋势（按天 + 按模型堆叠，仅管理员）"""
-    return {
-        "trend": get_token_trend(
-            days, manager_department="", manager_company=""
-        )
-    }
+    return {"trend": get_token_trend(days)}
 
 
 @router.get("/token/by-model")
@@ -599,11 +573,7 @@ def token_by_model(
     days: int = Query(7, ge=1, le=90), _a=Depends(admin_check)
 ):
     """各模型 Token 用量分布（仅管理员）"""
-    return {
-        "models": get_token_by_model(
-            days, manager_department="", manager_company=""
-        )
-    }
+    return {"models": get_token_by_model(days)}
 
 
 @router.get("/token/users")
@@ -622,15 +592,13 @@ def token_users(
         limit=limit,
         offset=offset,
         search=search,
-        manager_department="",
-        manager_company="",
     )
 
 
 @router.get("/usage/overview")
 def leader_overview(_a=Depends(admin_check)):
     """全局使用概览（仅管理员）"""
-    return get_leader_overview(manager_department="", manager_company="")
+    return get_leader_overview()
 
 
 @router.get("/usage/behavior")
@@ -641,9 +609,7 @@ def dept_behavior(
     raise HTTPException(400, "管理员请使用 /dashboard/behavior-stats 接口")
 
 
-# ============================================================
 # 个人使用数据接口（仅管理员；普通用户入口已移除）
-# ============================================================
 
 
 @router.get("/my-usage/overview")
@@ -658,41 +624,12 @@ def my_usage_overview(request: Request, _a=Depends(admin_check)):
             "total_calls": 0,
         }
 
-    today = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND DATE(created_at)=CURDATE()",
-        username,
-    )
-    month = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s AND YEAR(created_at)=YEAR(CURDATE()) AND MONTH(created_at)=MONTH(CURDATE())",
-        username,
-    )
-    total = safe_one(
-        "SELECT COALESCE(SUM(total_tokens),0) FROM llm_usage_log WHERE username=%s",
-        username,
-    )
-    calls = safe_one(
-        "SELECT COUNT(*) FROM llm_usage_log WHERE username=%s",
-        username,
-    )
-    today_calls = safe_one(
-        "SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND DATE(created_at)=CURDATE()",
-        username,
-    )
-    return {
-        "today_tokens": today,
-        "month_tokens": month,
-        "total_tokens": total,
-        "total_calls": calls,
-        "today_calls": today_calls,
-        "successful_calls": safe_one('SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND success=1', username),
-        "failed_calls": safe_one('SELECT COUNT(*) FROM llm_usage_log WHERE username=%s AND success=0', username),
-        "token_scope": "all_recorded_attempts_not_invoice",
-    }
+    return get_user_token_overview(username)
 
 
 @router.get('/usage/audit')
 def usage_audit(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), _a=Depends(admin_check)):
-    """Admin-only numeric usage/provenance. No prompts, response text or fabricated invoices."""
+    """仅向管理员返回数值用量和来源标识，排除提示词、响应正文和推算账单。"""
     from backend.common.usage_audit import audit_column_available
 
     present = audit_column_available()

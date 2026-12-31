@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import ast
-import os
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import jwt
 from fastapi import HTTPException
-from fastapi.responses import JSONResponse
 
 from backend.auth import dependencies as auth
-from backend.market_data.adapters import CustomerConfig
 from backend.market_data.contracts import MATRIX, DataReply, Observation, ValidationSnapshot
 from backend.portfolio.p6_contracts import PortfolioPositionsContract
 from backend.repositories.base import BaseRepository
@@ -26,13 +21,6 @@ from backend.repositories.market_snapshot_repository import MarketSnapshotReposi
 from backend.repositories.research_forecast_repository import ResearchForecastRepository
 from backend.research.forecast.service import ForecastEngineeringService
 from backend.research.market_service import MarketDataService
-from backend.research.platform_readiness import (
-    ASSET_FLAGS,
-    FEATURE_FLAGS,
-    feature_decision,
-    operational_rejection,
-    route_feature,
-)
 from backend.research.source_reader import UnifiedSourceReader
 from backend.routers import (
     forecast,
@@ -48,23 +36,6 @@ FIXTURE_CLOCK = "2026-12-21T08:00:00Z"
 AS_OF = "2026-12-20T23:00:00+08:00"
 START, END = "2026-12-17", "2026-12-18"
 SNAPSHOT_KEY = "b06-synthetic-only"
-ROOT = Path(__file__).resolve().parents[1]
-
-
-@contextmanager
-def temporary_flags(updates):
-    """只还原本轮开关，不clear整个进程环境（Windows会丢失空值变量）。"""
-    original = {key: os.environ.get(key) for key in updates}
-    try:
-        for key, value in updates.items():
-            os.environ[key] = value
-        yield
-    finally:
-        for key, value in original.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
 
 
 @dataclass
@@ -213,27 +184,6 @@ def legacy_service():
     )
 
 
-def install_runtime_middleware(app):
-    """挂载应用实际函数，避开全应用启动时的数据库/ML初始化。"""
-    path = ROOT / "backend/app.py"
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    function = next(
-        n
-        for n in tree.body
-        if isinstance(n, ast.AsyncFunctionDef) and n.name == "p8_operational_kill_switches"
-    )
-    function.decorator_list = []
-    namespace = {
-        "Request": object,
-        "JSONResponse": JSONResponse,
-        "route_feature": route_feature,
-        "feature_decision": feature_decision,
-        "operational_rejection": operational_rejection,
-    }
-    exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), "exec"), namespace)
-    app.middleware("http")(namespace[function.name])
-
-
 @contextmanager
 def isolated_sources(state):
     """所有patch仅在离线生成期间生效；未选来源或遗漏mock会立即失败。"""
@@ -246,10 +196,6 @@ def isolated_sources(state):
             return synthetic_snapshot(state.mode)
 
     class Customer:
-        config = CustomerConfig(
-            url="https://fixture.invalid/market", source="labelled-b06-synthetic", auth_mode="none"
-        )
-
         def read(self, *, cutoff, asset_scope=None, limit=64):
             state.customer_reads += 1
             if state.customer_state != "available":
@@ -296,7 +242,7 @@ def isolated_sources(state):
         raise ValueError("B06场景注入：无已发布且当前有效的P4凭证")
 
     def config_loader():
-        return None if state.customer_state == "not_configured" else Customer.config
+        return None if state.customer_state == "not_configured" else object()
 
     original_init = UnifiedSourceReader.__init__
 
@@ -320,11 +266,6 @@ def isolated_sources(state):
             if start.isoformat() <= day <= end.isoformat()
         ]
 
-    def current_customer():
-        if state.customer_state == "not_configured":
-            return None, DataReply(state="not_configured", message="合成未配置状态")
-        return Customer(), None
-
     def verify(token):
         if token != "b06-mock-identity-only":
             raise jwt.InvalidTokenError("synthetic invalid identity")
@@ -337,16 +278,8 @@ def isolated_sources(state):
             "role": "admin" if state.identity == "admin" else "user",
         }
 
-    flags = {name: "true" for name, _ in ASSET_FLAGS.values()}
-    flags.update(
-        {
-            name: "false" if key in {"external_llm", "dream_strategy_execution"} else "true"
-            for key, (name, _) in FEATURE_FLAGS.items()
-        }
-    )
     with ExitStack() as stack:
-        stack.enter_context(temporary_flags({"MARKET_VALIDATION_SNAPSHOT_KEY": SNAPSHOT_KEY}))
-        stack.enter_context(temporary_flags(flags))
+        stack.enter_context(patch.object(market_data, "VALIDATION_SNAPSHOT_KEY", SNAPSHOT_KEY))
         stack.enter_context(
             patch.object(
                 BaseRepository, "_connection", side_effect=AssertionError("B06禁止真实数据库连接")
@@ -360,7 +293,6 @@ def isolated_sources(state):
             patch.object(MarketSnapshotRepository, "get", lambda self, key: Snapshot().get(key))
         )
         stack.enter_context(patch.object(MarketHistoryRepository, "read_window", history_rows))
-        stack.enter_context(patch.object(market_data, "_customer", current_customer))
         stack.enter_context(patch.object(research_market, "_service", legacy_service))
         stack.enter_context(
             patch.object(

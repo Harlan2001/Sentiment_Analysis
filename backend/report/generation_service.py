@@ -24,6 +24,7 @@ def _run_report_generation(
     run_id: int | None = None,
     stage_callback: Callable[[str, str], None] | None = None,
 ) -> None:
+    """读取已选研报快照，生成综合报告并保存结果，按调用方式同步任务进度。"""
     repository = ReportGenerationRepository.from_environment()
     if owner_username is not None:
         task = repository.get_task(owner_username, task_id)

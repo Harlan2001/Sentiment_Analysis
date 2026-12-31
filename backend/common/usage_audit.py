@@ -1,13 +1,10 @@
-"""Request provenance and versioned estimates; never fabricate provider billing evidence."""
+"""核对模型请求标识和用量来源，区分已知用量与缺失信息。"""
 
 from __future__ import annotations
 
 import hashlib
-import json
-import os
 import uuid
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -21,6 +18,7 @@ def _identifier(value):
 
 
 def endpoint_fingerprint(endpoint: str | None) -> str | None:
+    """对去掉凭据和查询参数的服务端点求摘要，区分请求来源且不暴露原地址。"""
     if not isinstance(endpoint, str) or not endpoint:
         return None
     parsed = urlsplit(endpoint)
@@ -30,8 +28,13 @@ def endpoint_fingerprint(endpoint: str | None) -> str | None:
     return hashlib.sha256(safe.encode()).hexdigest()
 
 
+def valid_token_count(value: Any) -> bool:
+    """用量必须是非负整数，排除在 Python 中也属于整数的布尔值。"""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def observation(response=None, error=None) -> dict:
-    """Only extract whitelisted numeric usage and IDs, never request or response text."""
+    """仅提取允许记录的数值用量和请求标识，避免保存请求与响应正文。"""
     transport = getattr(error, "response", None) if error else None
     headers = getattr(transport, "headers", {}) or {}
     request_id = _identifier(_field(response, "_request_id"))
@@ -47,34 +50,37 @@ def observation(response=None, error=None) -> dict:
                 usage = body.get("usage") if isinstance(body, dict) else None
             except (ValueError, TypeError, RuntimeError):
                 pass
-    values = [_field(usage, key) for key in ("prompt_tokens", "completion_tokens", "total_tokens")]
-    known = all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in values[:2])
-    if known:
-        total = (
-            values[2]
-            if isinstance(values[2], int) and not isinstance(values[2], bool)
-            else sum(values[:2])
-        )
-        known = total == sum(values[:2])
+    prompt = _field(usage, "prompt_tokens")
+    completion = _field(usage, "completion_tokens")
+    total = _field(usage, "total_tokens")
+    known = valid_token_count(prompt) and valid_token_count(completion)
+    if known and isinstance(total, int) and not isinstance(total, bool):
+        known = total == prompt + completion
+    status = getattr(transport, "status_code", None)
     return {
         "provider_request_id": request_id,
         "provider_response_id": _identifier(_field(response, "id")),
         "usage_known": known,
-        "tokens": (values[0], values[1], sum(values[:2])) if known else None,
+        "tokens": (prompt, completion, prompt + completion) if known else None,
+        "provider_http_status": status if isinstance(status, int) else None,
     }
 
 
-def build_audit(*, provider_model, tokens, known, endpoint=None, response=None, error=None):
-    seen = observation(response, error)
-    fingerprint = endpoint_fingerprint(endpoint)
-    result = {
+def build_audit(seen: dict, *, known: bool, endpoint: str | None = None) -> dict:
+    """组合请求标识、端点摘要和用量可信状态，生成可随日志保存的审计信息。"""
+    from backend.common.request_trace import request_context
+
+    return {
         "version": "llm-usage-audit-v1",
         "local_call_id": str(uuid.uuid4()),
         "provider_request_id": seen["provider_request_id"],
         "provider_response_id": seen["provider_response_id"],
-        "endpoint_fingerprint": fingerprint,
+        "endpoint_fingerprint": endpoint_fingerprint(endpoint),
+        "provider_http_status": seen["provider_http_status"],
+        "operation_id": request_context.get(),
+        "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
         "usage_status": "known" if known else "unknown",
-        "estimate_status": "price_not_configured" if known else "usage_unknown",
+        "estimate_status": "not_estimated" if known else "usage_unknown",
         "price_snapshot": None,
         "estimated_amount": None,
         "billed_amount": None,
@@ -82,53 +88,10 @@ def build_audit(*, provider_model, tokens, known, endpoint=None, response=None, 
         if seen["provider_request_id"]
         else "missing_provider_request_id",
     }
-    from backend.common.request_trace import request_context
-
-    result["operation_id"] = request_context.get()
-    result["recorded_at_utc"] = datetime.now(timezone.utc).isoformat()
-    status = getattr(getattr(error, "response", None), "status_code", None)
-    result["provider_http_status"] = status if isinstance(status, int) else None
-    if known and not fingerprint:
-        result["estimate_status"] = "endpoint_unknown"
-    if not known or not fingerprint:
-        return result
-    try:
-        catalog = json.loads(os.getenv("LLM_USAGE_PRICES_JSON", "[]"))
-        prices = [
-            p
-            for p in catalog
-            if p["provider_model"] == provider_model and p["endpoint_fingerprint"] == fingerprint
-        ]
-        if len(prices) != 1:
-            return result
-        price = prices[0]
-        if not all(
-            isinstance(price.get(k), str) and price[k].strip()
-            for k in ("version", "currency", "source")
-        ):
-            raise ValueError("missing price provenance")
-        rates = [Decimal(str(price[k])) for k in ("input_per_million", "output_per_million")]
-        if not all(r.is_finite() and r >= 0 for r in rates):
-            raise ValueError("invalid price")
-        amount = (tokens[0] * rates[0] + tokens[1] * rates[1]) / Decimal(1000000)
-        snapshot = {
-            k: price[k]
-            for k in ("version", "currency", "source", "provider_model", "endpoint_fingerprint")
-        }
-        snapshot.update(
-            dict(zip(("input_per_million", "output_per_million"), map(str, rates), strict=True))
-        )
-        result.update(
-            estimate_status="estimated_not_billed",
-            price_snapshot=snapshot,
-            estimated_amount=str(amount),
-        )
-    except (ValueError, KeyError, TypeError, InvalidOperation):
-        result["estimate_status"] = "invalid_price_configuration"
-    return result
 
 
 def audit_column_available() -> bool:
+    """检查当前数据库是否已有审计列，决定本次日志可写入的字段。"""
     from backend.common.database import execute_query
 
     return bool(

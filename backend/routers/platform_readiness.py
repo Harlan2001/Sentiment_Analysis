@@ -1,4 +1,4 @@
-"""P8 read-only platform capability and readiness endpoints."""
+"""提供只读的平台能力矩阵、资产可用性与依赖服务状态。"""
 
 from fastapi import APIRouter
 from pydantic import BaseModel

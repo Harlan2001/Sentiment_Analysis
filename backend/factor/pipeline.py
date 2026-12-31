@@ -1,4 +1,4 @@
-"""Shared P3 event flow and a bounded validation adapter; starts no background executor."""
+"""共用事件级因子提取和复核流程，为指定样本提供独立的批量验证入口。"""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from backend.analysis.batch_policy import BatchPolicy
+from backend.common.datetime_util import as_utc, local_datetime
 from backend.common.llm_budget import BatchStopped, RequestBudget, request_budget
 from backend.common.llm_call import llm_chat
 from backend.config.config import get_analysis_model_info
-from backend.event_analysis.policy import NEWS_START, local_datetime
+from backend.event_analysis.policy import NEWS_START
 from backend.factor.pipeline_contracts import PIPELINE_VERSION, Extraction, Review, snapshot_hash
 from backend.factor.pipeline_prompts import extraction_messages, prompt_digest, reviewer_messages
 from backend.repositories.analysis_batch_repository import BatchBusy
@@ -35,6 +35,7 @@ class FactorPipelinePolicy(BatchPolicy):
     prompt_sha256: str = ""
 
     def __post_init__(self):
+        """核验指定样本、模型与时间范围，要求恢复操作沿用已保存的批次参数。"""
         object.__setattr__(self, "start_time", str(max(local_datetime(self.start_time), NEWS_START)))
         super().__post_init__()
         if (
@@ -60,9 +61,7 @@ class FactorPipelinePolicy(BatchPolicy):
         if not re.fullmatch("[0-9a-f]{64}", self.approved_plan_sha256):
             raise ValueError("缺少本次任务授权清单引用")
         cutoff = datetime.fromisoformat(self.validation_cutoff_at.replace("Z", "+00:00"))
-        if cutoff.tzinfo is None or cutoff.astimezone(ZoneInfo("Asia/Shanghai")).replace(
-            tzinfo=None
-        ) != datetime.fromisoformat(self.end_time):
+        if cutoff.tzinfo is None or local_datetime(cutoff) != datetime.fromisoformat(self.end_time):
             raise ValueError("P3 数据截止点与发布时间窗口不一致")
         if self.pipeline_version != PIPELINE_VERSION or (
             self.prompt_sha256 and self.prompt_sha256 != prompt_digest()
@@ -84,6 +83,7 @@ class FactorPipelinePolicy(BatchPolicy):
 
 
 def eligibility(context, policy):
+    """按新闻时间、证据可见性和资产影响筛查事件，返回首个无法进入分析的原因。"""
     if local_datetime(context["pub_time"]) < NEWS_START:
         return "news_before_analysis_start"
     if not context["evidence"] or any(
@@ -91,27 +91,13 @@ def eligibility(context, policy):
     ):
         return "missing_or_non_public_evidence"
     end = datetime.fromisoformat(policy.end_time)
-    utc = (
-        datetime.fromisoformat(policy.validation_cutoff_at.replace("Z", "+00:00"))
-        .astimezone(ZoneInfo("UTC"))
-        .replace(tzinfo=None)
-    )
-    for evidence in context["evidence"]:
-        available = datetime.fromisoformat(str(evidence["available_at"]))
-        if available.tzinfo:
-            available = available.astimezone(ZoneInfo("Asia/Shanghai")).replace(tzinfo=None)
-        if available > end:
-            return "evidence_after_cutoff"
+    # 新闻证据存为上海本地时间，资产影响数据按 UTC 存储。分别用对应口径比较截止点。
+    if any(local_datetime(str(e["available_at"])) > end for e in context["evidence"]):
+        return "evidence_after_cutoff"
+    cutoff = as_utc(datetime.fromisoformat(policy.validation_cutoff_at))
     if any(
-        (
-            datetime.fromisoformat(str(i["data_cutoff_at"]))
-            .astimezone(ZoneInfo("UTC"))
-            .replace(tzinfo=None)
-            if datetime.fromisoformat(str(i["data_cutoff_at"])).tzinfo
-            else datetime.fromisoformat(str(i["data_cutoff_at"]))
-        )
-        > utc
-        for i in context["impacts"]
+        as_utc(datetime.fromisoformat(str(impact["data_cutoff_at"]))) > cutoff
+        for impact in context["impacts"]
     ):
         return "impact_after_cutoff"
     if not any(
@@ -125,7 +111,7 @@ def eligibility(context, policy):
 
 
 def analyze_event_context(context, policy, *, call, publish, before_publish=lambda: None):
-    """The event business flow shared by queued tasks and sample validation batches."""
+    """对同一事件执行提取、独立复核和程序校验，队列任务与样本验证共用此流程。"""
     extraction = call(
         "factor_extract", extraction_messages(context), policy.model_name,
         policy.provider_model, Extraction,
@@ -157,6 +143,7 @@ class FactorPipelineRunner:
         stop_file=None,
         lease_seconds=600,
     ):
+        """为显式指定的事件样本建立或恢复因子批次，预览时仅报告可用输入。"""
         repo = self.repository
         repo.verify_target(policy.expected_server_uuid)
         contexts = repo.contexts(policy)
@@ -215,6 +202,7 @@ class FactorPipelineRunner:
             return {"status": "paused", "reason": "active_executor"}
 
     def _execute(self, session, policy, contexts, selected, stop_file, lease_seconds):
+        """按事件执行提取和复核，保存每阶段断点，并在发布前重新核对输入版本。"""
         repo = self.repository
         state = session.state
         state.setdefault("items", {})
@@ -246,6 +234,7 @@ class FactorPipelineRunner:
             save()
 
         def reserve(amount):
+            """核对批次余额和执行权，先保存预留费用再发出模型请求。"""
             stop()
             if state["requests"] >= policy.max_requests:
                 state["stop_reason"] = "request_limit"
@@ -266,6 +255,7 @@ class FactorPipelineRunner:
                 save()
 
         def record(usage):
+            """汇总提取与复核请求的实际用量，在计量异常时阻止后续调用。"""
             state["prompt_tokens"] += usage["prompt_tokens"]
             state["completion_tokens"] += usage["completion_tokens"]
             state["usage_cost_estimate_cny"] = str(
@@ -287,6 +277,7 @@ class FactorPipelineRunner:
             save()
 
         def call(name, messages, short_model, provider, schema):
+            """已通过结构校验的阶段可直接复用。新响应须先完成校验，再写入可恢复断点。"""
             nonlocal stage, guard
             stop()
             stage = name

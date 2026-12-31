@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import logging
 from datetime import date
 from typing import Literal
 
@@ -20,8 +19,6 @@ from backend.policy_document.service import (
     start_analysis_async,
 )
 from backend.repositories.policy_document_repository import PolicyDocumentRepository
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix=f"{API_PREFIX}/policy-documents", tags=["policy-documents"])
 

@@ -36,12 +36,6 @@ def batch_fixture(mysql_conn, test_db_name, monkeypatch):
             ids.append(cur.lastrowid)
         cur.execute("INSERT INTO analysis (news_id,model,reason) VALUES (%s,'glm','fixture'),(%s,'deepseek','fixture')", (ids[4], ids[3]))
 
-    class Processor:
-        def validate_analysis_result(self, result):
-            return True
-        def process_analysis_result(self, **kwargs):
-            return True
-
     async def analyze(news_id, **kwargs):
         calls.append(news_id)
         await asyncio.sleep(.02)
@@ -51,9 +45,7 @@ def batch_fixture(mysql_conn, test_db_name, monkeypatch):
     monkeypatch.setattr("backend.analysis.analyzer_runner.score_news_ids", lambda _: None)
 
     def runner():
-        instance = NewsAnalyzerRunner(model_name="deepseek")
-        instance.result_processor = Processor()
-        return instance
+        return NewsAnalyzerRunner(model_name="deepseek")
 
     def options(suffix="batch", **kwargs):
         return {"dry_run": False, "idempotency_key": prefix + suffix, "limit": 3,

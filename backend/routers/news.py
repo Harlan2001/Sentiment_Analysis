@@ -1,3 +1,5 @@
+"""查询和检索新闻，组合模型分析、资产影响、因子关联和收益率窗口。"""
+
 from __future__ import annotations
 
 import json
@@ -9,11 +11,15 @@ import pymysql
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
-from backend.common.database import build_in_placeholders, execute_query, get_db_connection
+from backend.common.database import (
+    build_in_placeholders,
+    execute_query,
+    get_db_connection,
+    is_missing_table_error,
+)
 from backend.common.db_analysis import AnalysisQueries
-from backend.common.db_operations import DBOperations
+from backend.common.db_yield import get_news_yield_window, get_yield_series_by_period
 from backend.common.vector_store import get_faiss_store
-from backend.common.yield_db import get_yield_window_by_news_id
 from backend.config.config import (
     ANALYSIS_MODEL_PRIORITY,
     API_PREFIX,
@@ -28,27 +34,22 @@ router = APIRouter(prefix=API_PREFIX, tags=["news"])
 logger = logging.getLogger(__name__)
 
 
-def _is_missing_table_error(exc: Exception) -> bool:
-    """MySQL 1146 表示增量研究表尚未部署，而不是接口自身故障。"""
-
-    return (
-        isinstance(exc, pymysql.err.ProgrammingError)
-        and bool(exc.args)
-        and exc.args[0] == 1146
-    )
+def _parse_optional_json(raw: Any) -> Any:
+    """解析历史新闻的表格和分析字段，缺失或损坏的 JSON 不影响正文展示。"""
+    if not raw:
+        return None
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        logger.warning("新闻附加字段无法解析，已跳过")
+        return None
 
 
 def _parse_analysis_process(raw: Any) -> Optional[Dict[str, Any]]:
-    """解析三阶段过程 JSON；历史 NULL 或损坏数据均降级为不展示。"""
-    if not raw:
-        return None
-    if isinstance(raw, dict):
-        return raw
-    try:
-        parsed = json.loads(raw)
-    except (TypeError, ValueError):
-        logger.warning("analysis.process_json 无法解析，已降级为 None")
-        return None
+    """仅返回对象形式的三阶段分析过程。"""
+    parsed = _parse_optional_json(raw)
     return parsed if isinstance(parsed, dict) else None
 
 
@@ -141,7 +142,7 @@ def _attach_asset_impacts(items: List[Dict[str, Any]], *, model=None) -> List[Di
             [int(item["id"]) for item in historical]
         )
     except Exception as exc:
-        if _is_missing_table_error(exc):
+        if is_missing_table_error(exc):
             logger.info("P2 事件影响表尚未部署，新闻接口降级为旧分析视图")
         else:
             logger.warning("P2 事件影响读取失败，新闻接口降级为旧分析视图", exc_info=True)
@@ -279,17 +280,7 @@ def _attach_best_analysis(
 
 @router.get("/yields")
 def get_yields(start: str, end: str, type: str = Query("10年")):
-    try:
-        return ok(DBOperations.get_yield_series_by_period(start, end, type))
-    except Exception as exc:
-        logger.exception("yield 序列查询失败")
-        raise HTTPException(
-            status_code=500,
-            detail=(
-                "数据库表不存在或数据未初始化: "
-                f"{exc}. 请运行 python init_yield_db.py 初始化数据库"
-            ),
-        ) from exc
+    return ok(get_yield_series_by_period(start, end, type))
 
 
 def query_news(
@@ -491,6 +482,7 @@ def query_news(
     return _attach_asset_impacts(result)
 
 
+# 将接口筛选条件传给共享查询函数，保持 HTTP 响应结构与内部调用分离。
 @router.get("/news")
 def get_news(
     date: Optional[str] = Query(None, description="单个日期查询，格式 YYYY-MM-DD"),
@@ -553,50 +545,29 @@ def get_news_sources():
 
 @router.get("/news/latest-trading-day")
 def get_latest_publish_day():
-    with get_db_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute("""
-                SELECT MAX(DATE(pub_time))
-                FROM news
-                WHERE pub_time IS NOT NULL
-                """)
-            result = cursor.fetchone()
-            latest_date = (
-                result[0]
-                if result and result[0]
-                else datetime.now().strftime("%Y-%m-%d")
-            )
+    row = execute_query("SELECT DATE(MAX(pub_time)) FROM news", one=True)
+    latest_date = row[0] if row and row[0] else datetime.now().date()
     return ok({"latest_date": latest_date})
 
 
 @router.get("/news/similar")
 def similar_news(news_id: int, top_k: int = 5):
-    with get_db_connection() as conn:
-        cur = conn.cursor()
-        cur.execute("SELECT content FROM news WHERE id=%s", (news_id,))
-        row = cur.fetchone()
-        if not row:
-            return ok([])
-        content = row[0]
-        store = get_faiss_store()
-        query_emb = store.model.encode(
-            [content], normalize_embeddings=True, convert_to_numpy=True
-        ).astype("float32")
-        results = store.search_by_vector(query_emb, top_k + 1)
-
-        out = []
-        for item in results:
-            nid = item["news_id"]
-            score = item["score"]
-            if nid == news_id:
-                continue
-            cur.execute("SELECT title FROM news WHERE id=%s", (nid,))
-            row = cur.fetchone()
-            if row:
-                out.append({"news_id": nid, "score": round(score, 3), "title": row[0]})
-            if len(out) >= top_k:
-                break
-    return ok(out)
+    # 先归还连接再编码正文。多取一条以排除新闻自身，标题一次查齐后按相似度排列。
+    row = execute_query("SELECT content FROM news WHERE id=%s", (news_id,), one=True)
+    if not row:
+        return ok([])
+    results = get_faiss_store().search(row[0], top_k + 1)
+    ids = [item["news_id"] for item in results if item["news_id"] != news_id]
+    if not ids:
+        return ok([])
+    titles = dict(execute_query(
+        f"SELECT id, title FROM news WHERE id IN ({build_in_placeholders(ids)})", tuple(ids)
+    ))
+    return ok([
+        {"news_id": item["news_id"], "score": round(item["score"], 3), "title": titles[item["news_id"]]}
+        for item in results
+        if item["news_id"] in titles
+    ][:top_k])
 
 
 @router.get("/news/search")
@@ -692,7 +663,7 @@ def search_news(
     content_map: Dict[int, str] = {}
     all_ids = list({r[0] for r in all_rows})
     content_rows = execute_query(
-        f"SELECT id, content FROM news WHERE id IN ({','.join(['%s'] * len(all_ids))})",
+        f"SELECT id, content FROM news WHERE id IN ({build_in_placeholders(all_ids)})",
         tuple(all_ids),
         one=False,
     )
@@ -762,6 +733,7 @@ def search_news(
     })
 
 
+# 合并新闻正文块和当前研究结果。历史新闻按模型读取结论和因子，避免串用不同模型。
 @router.get("/news/{news_id}")
 def get_news_detail(
     news_id: int,
@@ -807,20 +779,10 @@ def get_news_detail(
             "image_width": block_row[8],
             "table_caption": block_row[9],
             "table_unit": block_row[10],
-            "table_headers": None,
-            "table_rows": None,
+            "table_headers": _parse_optional_json(block_row[11]),
+            "table_rows": _parse_optional_json(block_row[12]),
             "created_at": block_row[13],
         }
-        if block_row[11]:
-            try:
-                block["table_headers"] = json.loads(block_row[11])
-            except (json.JSONDecodeError, ValueError):
-                pass
-        if block_row[12]:
-            try:
-                block["table_rows"] = json.loads(block_row[12])
-            except (json.JSONDecodeError, ValueError):
-                pass
         content_blocks.append(block)
 
     from backend.event_analysis.policy import news_eligible
@@ -854,6 +816,7 @@ def get_news_detail(
     )
 
     def _query_factors_for_model(model_name: str) -> List[Dict[str, Any]]:
+        """只查询当前选中模型的因子关系，使因子方向与展示的结论对应。"""
         factor_rows = execute_query(
             """
             SELECT f.code, f.name, f.category, nf.direction, nf.driver
@@ -922,6 +885,7 @@ def get_news_detail(
     return ok(payload)
 
 
+# 从因子关联定位新闻，应用日期范围并按分页大小返回结果。
 @router.get("/factor/{factor_code}/news")
 def get_news_by_factor(
     factor_code: str,
@@ -1016,6 +980,7 @@ def get_news_by_factor(
     })
 
 
+# 用新闻发布日期确定收益率窗口，一并返回期限、窗口边界和序列。
 @router.get("/news/{news_id}/yield")
 def get_news_yield_data(
     news_id: int,
@@ -1023,46 +988,7 @@ def get_news_yield_data(
     window_before: int = Query(10),
     window_after: int = Query(10),
 ):
-    data, window_start, window_end = get_yield_window_by_news_id(
-        news_id=news_id,
-        window_before=window_before,
-        window_after=window_after,
-        period=period,
-    )
-
-    if not data:
+    window = get_news_yield_window(news_id, period, window_before, window_after)
+    if window is None:
         raise HTTPException(status_code=404, detail="新闻不存在或无法获取收益率数据")
-
-    news_info = DBOperations.get_news_by_id(news_id)
-    publish_date_str = news_info.get("publish_date") if news_info else None
-
-    base_value = None
-    relative_changes = []
-    if publish_date_str:
-        for item in data:
-            if item["date"] == publish_date_str:
-                base_value = item["value"]
-                break
-    if base_value is None and data:
-        base_value = data[0]["value"]
-
-    if base_value is not None:
-        relative_changes = [
-            {
-                "date": item["date"],
-                "change": round((item["value"] - base_value) / base_value * 100, 4),
-            }
-            for item in data
-        ]
-
-    return ok({
-        "news_id": news_id,
-        "period": period,
-        "publish_date": publish_date_str,
-        "data": data,
-        "relative_changes": relative_changes,
-        "window_before": window_before,
-        "window_after": window_after,
-        "window_start": window_start,
-        "window_end": window_end,
-    })
+    return ok(window)

@@ -1,12 +1,12 @@
-"""Automatic event-level P3 on the existing dispatcher, without sample or budget limits."""
+"""在统一任务队列上提交和执行事件因子分析，按事件版本保存结果。"""
 
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from backend.common.datetime_util import SHANGHAI
 from backend.common.llm_call import llm_chat
 from backend.config.config import ANALYSIS_MODEL_REGISTRY
-from backend.event_analysis.policy import CHINA
 from backend.factor.pipeline import analyze_event_context, eligibility
 from backend.factor.pipeline_contracts import PIPELINE_VERSION, Extraction, Review
 from backend.factor.pipeline_prompts import prompt_digest
@@ -26,7 +26,7 @@ class FactorExecutionSettings:
 
     @property
     def end_time(self):
-        return self.as_of.astimezone(CHINA).replace(tzinfo=None).isoformat()
+        return self.as_of.astimezone(SHANGHAI).replace(tzinfo=None).isoformat()
 
     @property
     def validation_cutoff_at(self):
@@ -34,6 +34,7 @@ class FactorExecutionSettings:
 
 
 def execution_settings(model_name, reviewer_model=None):
+    """将登记模型解析为提取和复核所用的实际模型配置，拒绝未启用的模型。"""
     reviewer_model = reviewer_model or model_name
     for model in (model_name, reviewer_model):
         if not ANALYSIS_MODEL_REGISTRY.get(model, {}).get("enabled"):
@@ -45,6 +46,7 @@ def execution_settings(model_name, reviewer_model=None):
 
 
 def input_reason(context, settings):
+    """将事件资格检查返回的原因代码转换为面向任务调用方的说明。"""
     reason = eligibility(context, settings)
     return {
         "news_before_analysis_start": "新闻早于2026-11-22，不进行多资产因子分析",
@@ -59,6 +61,7 @@ def enqueue_event_factors(
     news_id=None, *, p2_task_id=None, p2_run_id=None, connection=None, dry_run=False,
     repository=None, tasks=None,
 ):
+    """按当前事件及证据版本确定任务身份，跳过不合格输入并复用重复提交。"""
     repo = repository or FactorPipelineRepository.from_environment()
     tasks = tasks or FactorAnalysisTaskRepository.from_environment()
     with nullcontext(connection) if connection is not None else repo._connection() as conn:
@@ -96,6 +99,7 @@ def enqueue_event_factors(
 
 
 def run_factor_analysis(handle, *, stage_callback=None, repository=None, tasks=None, llm_caller=None):
+    """执行因子提取和独立复核，向队列报告阶段，核对输入后再发布研究结果。"""
     repo = repository or FactorPipelineRepository.from_environment()
     tasks = tasks or FactorAnalysisTaskRepository.from_environment()
     caller = llm_caller or llm_chat

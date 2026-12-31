@@ -1,4 +1,4 @@
-"""三阶段新闻分析的结构化输出契约。"""
+"""校验三阶段新闻分析和多资产研判输出，统一方向、期限和因子文本。"""
 
 from __future__ import annotations
 
@@ -53,6 +53,7 @@ def _normalize_horizon(value: Any) -> Any:
 
 
 def _clean_string_list(value: Any, *, limit: int, item_limit: int) -> Any:
+    """兼容模型只返回一段文本的情况，同时限制条数和每条长度，其他类型交给字段校验。"""
     if value is None:
         return []
     if isinstance(value, str):
@@ -95,6 +96,7 @@ class EventExtraction(BaseModel):
     @field_validator("triggers", mode="before")
     @classmethod
     def _normalize_triggers(cls, value: Any) -> Any:
+        """将字符串触发事件转换为结构化条目，兼容旧字段名并限制最多二十项。"""
         if value is None:
             return []
         if not isinstance(value, list):
@@ -221,7 +223,7 @@ STAGE_SCHEMAS = {
 
 
 class SynthesisExplanation(BaseModel):
-    """The model explains a saved impact; financial identity and direction are server-owned."""
+    """模型只负责解释已保存的影响，资产标识和方向由服务端确定。"""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 

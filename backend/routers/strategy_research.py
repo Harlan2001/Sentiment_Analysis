@@ -1,4 +1,4 @@
-"""P7 deterministic strategy capability and formal-backtest gates."""
+"""查询策略研究能力与回测资格，管理策略版本、执行尝试和结果。"""
 
 from __future__ import annotations
 
@@ -158,6 +158,7 @@ def list_strategy_versions(request: Request, requirement_id: int):
     return ok({"items": repository.list_versions(owner, requirement_id)})
 
 
+# 根据持久化需求重建情报输入，核对目标标的和可见时点后保存。
 @router.post("/requirements/{requirement_id}/intelligence-packages")
 def save_intelligence_package(
     request: Request, requirement_id: int, body: IntelligencePackageRequest
@@ -184,6 +185,7 @@ def save_intelligence_package(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+# 从所属需求和保存的情报生成策略版本，重新检查能力和代码状态。
 @router.post("/requirements/{requirement_id}/versions")
 def create_strategy_version(request: Request, requirement_id: int, body: StrategyVersionRequest):
     owner = _owner(request)
@@ -226,6 +228,7 @@ def create_strategy_version(request: Request, requirement_id: int, body: Strateg
     return ok(result)
 
 
+# 绑定已保存的版本及执行环境，记录尝试与幂等键，后续结果需要独立执行证据。
 @router.post("/versions/{version_id}/attempts")
 def create_execution_attempt(request: Request, version_id: str, body: AttemptRequest):
     owner = _owner(request)
@@ -236,8 +239,7 @@ def create_execution_attempt(request: Request, version_id: str, body: AttemptReq
     if version["lifecycle_state"] != "confirmed":
         raise HTTPException(status_code=409, detail="策略业务版本尚未确认，不能执行")
     decision = preflight(version["instrument_code"], body.execution_class)
-    # Declared sandbox policies are not execution receipts. This legacy entry does
-    # not have an arbitrary-Python or external executor attached.
+    # 声明运行限制无法证明策略已执行，此入口未连接外部执行器。
     allowed = False
     decision["allowed"] = False
     decision["business_status"] = "blocked"
@@ -271,6 +273,7 @@ def list_execution_attempts(request: Request, version_id: str):
     return ok({"items": repository.list_attempts(owner, version_id)})
 
 
+# 此入口只核对任务归属，拒绝将客户端提交的结果当作执行器凭据。
 @router.post("/attempts/{attempt_id}/complete")
 def complete_execution_attempt(request: Request, attempt_id: str, evidence: BacktestEvidence):
     owner = _owner(request)
@@ -295,6 +298,7 @@ def get_execution_result(request: Request, attempt_id: str):
     return ok(result)
 
 
+# 绑定行情时同步核对来源版本，再检查回测的成交和结算依据。
 @router.post("/backtest-results/assess")
 def backtest_result_assessment(body: BacktestAssessmentRequest):
     if body.market_source is not None:
@@ -316,6 +320,7 @@ def backtest_result_assessment(body: BacktestAssessmentRequest):
     return ok(assessment.model_dump(mode="json"))
 
 
+# 明确返回当前可执行的受限信号语言、测试环境和禁止的操作。
 @router.get("/sandbox-policy")
 def sandbox_policy():
     return ok(
@@ -339,6 +344,7 @@ def sandbox_policy():
     )
 
 
+# 根据给定阈值生成受限信号表达式，校验通过后才返回可用代码。
 @router.post("/requirements/{requirement_id}/generate-local")
 def generate_local_strategy(request: Request, requirement_id: int, body: LocalGenerationRequest):
     try:
@@ -364,6 +370,7 @@ def get_strategy_version(request: Request, version_id: str):
     return ok(version)
 
 
+# 仅在测试数据范围内执行本地策略，保存可复查的输入与结果。
 @router.post("/versions/{version_id}/development-runs")
 def execute_development_strategy(request: Request, version_id: str, body: DevelopmentRunRequest):
     try:

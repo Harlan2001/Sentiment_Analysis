@@ -1,4 +1,4 @@
-"""Credential and explicit business-field redaction for diagnostics, not business storage."""
+"""过滤日志、任务记录和诊断信息中的凭据及指定业务字段。"""
 
 from __future__ import annotations
 
@@ -67,6 +67,7 @@ _ENV_SECRET = re.compile(r"(?:PASSWORD|SECRET|SECRET_KEY|API_KEY|ACCESS_KEY|TOKE
 
 
 def _redact_containers(value: str) -> str:
+    """识别文本中需要隐藏的复合字段，避免只遮住嵌套对象的开头。"""
     offset = 0
     while match := _STRUCTURED.search(value, offset):
         start = match.end()
@@ -96,12 +97,13 @@ def _redact_containers(value: str) -> str:
 
 
 def redact_text(value: str) -> str:
+    """遮蔽连接地址、认证头及业务文本中的敏感值，保留日志格式化占位符。"""
     value = _redact_containers(value)
     value = _USERINFO.sub(r"\1[REDACTED]@", value)
     value = _BEARER.sub("Bearer " + REDACTED, value)
     value = _BASIC.sub("Basic " + REDACTED, value)
     value = _HEADERS.sub(lambda match: match.group(1) + REDACTED, value)
-    # Unquoted multiline business text has no safe delimiter; retain structured metrics instead.
+    # 未加引号的多行业务文本没有可靠的结束标记，只保留结构化指标。
     value = _FREEFORM.sub(lambda match: match.group(1) + REDACTED, value)
     value = _ASSIGNMENT.sub(lambda match: match.group(1) + REDACTED, value)
     known = {v for k, v in os.environ.items() if _ENV_SECRET.search(k) and len(v) >= 4}
@@ -111,6 +113,7 @@ def redact_text(value: str) -> str:
 
 
 def redact_for_log(value: Any) -> Any:
+    """递归处理日志参数中的字典与序列，保留非敏感数值供统计使用。"""
     if isinstance(value, Mapping):
         return {
             key: REDACTED
@@ -130,7 +133,7 @@ def redact_for_log(value: Any) -> Any:
 class RedactingFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         safe = copy.copy(record)
-        # Preserve %-placeholders until logging has interpolated the arguments.
+        # 日志组件尚未填入参数时，保留百分号格式的占位符。
         safe.msg = record.msg if isinstance(record.msg, str) else redact_for_log(record.msg)
         safe.args = redact_for_log(record.args)
         safe.exc_text = None

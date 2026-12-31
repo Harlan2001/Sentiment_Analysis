@@ -1,3 +1,5 @@
+"""管理个人关注列表与监测规则，评估触发条件并查询站内提醒。"""
+
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request
@@ -8,7 +10,7 @@ from backend.monitoring.contracts import MonitoringObservation, MonitoringRuleSp
 from backend.monitoring.service import evaluate_rule
 from backend.repositories.monitoring_repository import MonitoringRepository
 from backend.repositories.watchlist_repository import WatchlistRepository
-from backend.routers.workbench_helpers import collapse_whitespace_required, raise_repository_error
+from backend.routers.workbench_helpers import collapse_whitespace_required, repository_errors
 
 router = APIRouter(prefix=f"{API_PREFIX}/watchlist", tags=["watchlist"])
 
@@ -55,7 +57,7 @@ def list_watchlist(
     object_type: Literal["news", "event", "factor", "asset", "instrument", "macro_signal"] | None = None,
     search: str | None = Query(default=None, min_length=1, max_length=191),
 ):
-    try:
+    with repository_errors():
         items = _repository().list_items(
             request.state.username,
             asset_type=asset_type,
@@ -63,31 +65,25 @@ def list_watchlist(
             search=search,
         )
         return {"data": {"items": items}}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("", status_code=201)
 def add_watchlist_item(request: Request, body: WatchlistItemCreateRequest):
-    try:
+    with repository_errors():
         item = _repository().add_item(request.state.username, **body.model_dump())
         return {"data": item}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.get("/monitoring-rules")
 def list_monitoring_rules(request: Request, enabled: bool | None = None):
-    try:
+    with repository_errors():
         rules = _monitoring_repository().list_rules(request.state.username, enabled=enabled)
         return {"data": {"items": rules}}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/monitoring-rules", status_code=201)
 def create_monitoring_rule(request: Request, body: MonitoringRuleCreateRequest):
-    try:
+    with repository_errors():
         payload = body.model_dump()
         watchlist_item_id = payload.pop("watchlist_item_id")
         rule = _monitoring_repository().create_rule(
@@ -96,29 +92,24 @@ def create_monitoring_rule(request: Request, body: MonitoringRuleCreateRequest):
             MonitoringRuleSpec(**payload),
         )
         return {"data": rule}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.put("/monitoring-rules/{rule_id}")
 def revise_monitoring_rule(request: Request, rule_id: str, body: MonitoringRuleSpec):
-    try:
+    with repository_errors():
         rule = _monitoring_repository().revise_rule(request.state.username, rule_id, body)
         return {"data": rule}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 根据监测规则的当前版本执行评价，重复触发由仓储统一处理。
 @router.post("/monitoring-rules/{rule_id}/evaluate")
 def evaluate_monitoring_rule(request: Request, rule_id: str, body: MonitoringObservation):
-    try:
+    with repository_errors():
         repository = _monitoring_repository()
         rule = repository.get_rule(request.state.username, rule_id)
         decision = evaluate_rule(rule_id, int(rule["current_version"]), _rule_spec(rule), body)
         result = repository.record_evaluation(request.state.username, rule, body, decision)
         return {"data": result}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.get("/alerts")
@@ -126,25 +117,19 @@ def list_research_alerts(
     request: Request,
     status: Literal["unread", "read"] | None = None,
 ):
-    try:
+    with repository_errors():
         alerts = _monitoring_repository().list_alerts(request.state.username, status=status)
         return {"data": {"items": alerts}}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.patch("/alerts/{alert_id}/read")
 def mark_research_alert_read(request: Request, alert_id: str):
-    try:
+    with repository_errors():
         result = _monitoring_repository().mark_alert_read(request.state.username, alert_id)
         return {"data": result}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/{item_id}")
 def remove_watchlist_item(request: Request, item_id: str):
-    try:
+    with repository_errors():
         return {"data": _repository().remove_item(request.state.username, item_id)}
-    except Exception as exc:
-        raise_repository_error(exc)

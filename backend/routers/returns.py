@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
 from backend.common.database import build_in_placeholders, get_db_connection
+from backend.common.datetime_util import safe_fmt_dt
 from backend.common.db_analysis import AnalysisQueries
 from backend.config.config import ANALYSIS_MODEL_PRIORITY, API_PREFIX, mask_news_source
 from backend.event_analysis.policy import NEWS_START
@@ -213,7 +214,7 @@ def returns_calendar(
         news_by_date[day_string].append({
             "id": news_id,
             "title": title or "",
-            "pub_time": pub_time.strftime("%Y-%m-%d %H:%M:%S") if hasattr(pub_time, "strftime") else str(pub_time),
+            "pub_time": safe_fmt_dt(pub_time, "%Y-%m-%d %H:%M:%S"),
             "source": mask_news_source(source),
             "direction": direction_label(raw_direction),
             "reason": reason or "",

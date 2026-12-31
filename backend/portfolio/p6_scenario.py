@@ -1,4 +1,4 @@
-"""Versioned deterministic P6 scenario runner."""
+"""按版本化的情景假设计算组合风险冲击，保留输入与结果的对应关系。"""
 
 from __future__ import annotations
 
@@ -30,12 +30,9 @@ def run_scenario(
     scenario: ScenarioDefinition,
     risk_results: list[ResearchRiskResult],
 ) -> ScenarioRunResponse:
-    """Apply confirmed shocks to deterministic sensitivities.
+    """按已确认的情景冲击和敏感度计算价值变化。
 
-    A sensitivity value already expresses the value change for a positive 1 bp
-    factor shock, so multiplying by the signed bp shock preserves the formal
-    DV01/CS01 sign convention. Missing sensitivities remain missing, never zero.
-    """
+    敏感度已包含因子上升一个基点时的方向，直接乘以带符号的基点数。缺失值继续保留为空。"""
     if scenario.scenario_type == ScenarioType.AI_CANDIDATE:
         raise ValueError("ai_candidate scenarios cannot produce formal estimated PnL")
     if scenario.validation_state not in {
