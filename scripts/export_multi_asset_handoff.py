@@ -13,7 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "docs/接口联调"
+DEFAULT_OUTPUT = ROOT / "docs/多资产投研/接口联调"
 
 
 def json_text(value):
@@ -714,7 +714,7 @@ async def artifacts():
         "api_prefix": API_PREFIX,
         "baseline_commit": head,
         "scope": "B01–B05实际路由的限定导出，不是全应用OpenAPI",
-        # 显式标注算法，避免源码摘要被当作未标识的接口密钥。
+        # 标识算法，避免源码摘要被密钥扫描识别为未标注的密钥。
         "input_hashes": {
             str(p.relative_to(ROOT)).replace("\\", "/"): "sha256:"
             + hashlib.sha256(p.read_text(encoding="utf-8").encode("utf-8")).hexdigest()

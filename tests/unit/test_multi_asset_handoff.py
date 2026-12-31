@@ -19,7 +19,7 @@ from scripts.export_multi_asset_handoff import (
     write_or_check,
 )
 
-PACKAGE = Path(__file__).resolve().parents[2] / "docs/接口联调"
+PACKAGE = Path(__file__).resolve().parents[2] / "docs/多资产投研/接口联调"
 
 
 def load(name):

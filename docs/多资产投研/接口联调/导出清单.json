@@ -1,6 +1,6 @@
 {
   "api_prefix": "/sapi",
-  "baseline_commit": "0f91cb844176cf92a723965c02a24c7aa888442e",
+  "baseline_commit": "e641b690c4659474a10e2f15c70e9dab7009dd54",
   "input_hashes": {
     "backend/app.py": "sha256:540b4e54ffec60978a85f4ba68c406bd91eeae49fc751f245a58b9d0d5a29fb3",
     "backend/auth/dependencies.py": "sha256:82cd7605dc6b436020cc673421dd630528a4adda4a6468834dfecd4725f5f27e",
@@ -73,7 +73,7 @@
     "frontend/src/api/researchMarket.ts": "sha256:4d14a82bd3c8706a3484b1c79471e727013e8f073a3c5ee19ea2cb9861bf4b97",
     "frontend/src/features/market/utils/researchContext.ts": "sha256:cb77d655cbb92ec1418cd0100b40536a6a77822a3c7419cf25e8aa7a9cdf2e12",
     "frontend/vite.config.ts": "sha256:cd8c22b62adc26ab51350132b8e3ca7a520a9712a895c887df1f2a0e64b98935",
-    "scripts/export_multi_asset_handoff.py": "sha256:986f8dffc90276e108a7bf742fbdd7919655a5f536bc8c32bdb6a029a4ddf00f",
+    "scripts/export_multi_asset_handoff.py": "sha256:d596d826eb41244b55bbcaf8b0402feea9e6e7adc49e42ee91bb418aeed27ced",
     "scripts/multi_asset_handoff_fixtures.py": "sha256:f76c45bff7fa358f6803638a1b5326af5c0913087735967403966631e4302aeb"
   },
   "middleware": "OpenAPI未声明认证及所有运行错误；真实中间件行为另见错误矩阵和联调说明",

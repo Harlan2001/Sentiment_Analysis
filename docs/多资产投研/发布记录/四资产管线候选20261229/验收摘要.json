@@ -1,0 +1,59 @@
+{
+  "baseline": "72cfa6b00a952abe8d53d993786a6f0aa276f5a5",
+  "uncommitted_worktree": true,
+  "mysql8_integration": {
+    "tests": 159,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "passed": 158,
+    "mysql_version": "8.0.13",
+    "target": "Sentiment_stage5_20261228_a71c_test",
+    "skips": [
+      {
+        "case": "tests.integration.test_market_commentary_db.test_concurrent_commentary_idempotency_and_source_binding",
+        "reason": "需要已导入的真实四资产验收快照；不在测试中伪造行情"
+      }
+    ]
+  },
+  "read_scale": {
+    "rows_1_queries": "6",
+    "rows_1_seconds": "0.22",
+    "rows_10_queries": "6",
+    "rows_10_seconds": "0.24",
+    "rows_501_queries": "11",
+    "rows_501_seconds": "0.478"
+  },
+  "frontend": {
+    "vitest_files": 82,
+    "vitest_passed": 406,
+    "e2e_passed": 26,
+    "typecheck": "passed",
+    "build": "passed"
+  },
+  "real_cli": {
+    "dry_run_owned_score_rows": 0,
+    "execute_owned_score_rows": 1,
+    "additional_model_calls": 0
+  },
+  "mysql57": "pending: configured test entry unavailable",
+  "real_model_calls": 0,
+  "production_database_access": false,
+  "deployed": false,
+  "fast_regression": {
+    "passed": 1854,
+    "deselected_integration": 159,
+    "faiss_included": true,
+    "extra_deselections": 0
+  },
+  "diff_coverage": {
+    "percent": 91.9,
+    "covered": 1333,
+    "executable": 1451,
+    "base": "HEAD",
+    "includes_prior_uncommitted_stages": true
+  },
+  "e2e_cold_start": "passed",
+  "embedding_search": "not accepted: disabled; peripheral similarity endpoint returns empty test result",
+  "local_test_services_stopped": true
+}
