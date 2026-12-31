@@ -33,7 +33,7 @@ uv run pytest tests/integration/test_event_batch_db.py tests/integration/test_fa
 uv run python -m scripts.export_multi_asset_handoff --check
 ```
 
-研究计划入口默认只读，显式加 `--execute` 才会写入测试库。两个子命令使用同一份计划，核验预测资格时需要已保存的事件研究结果。详见[研究计划验证](../docs/自动化回归与生产诊断.md#研究计划验证)、[事件研究](../docs/研究能力与门控.md#事件研究)和[预测资格](../docs/研究能力与门控.md#预测资格)。
+研究计划入口默认只读，显式加 `--execute` 才会写入测试库。两个子命令使用同一份计划，核验预测资格时需要已保存的事件研究结果。详见[研究计划验证](../docs/validation-tools.md#研究计划验证)、[事件研究](../docs/research-capabilities.md#事件研究)和[预测资格](../docs/research-capabilities.md#预测资格)。
 
 ## 2. `scripts/deploy/`：服务器部署包源目录
 
@@ -95,6 +95,6 @@ analysis_fallback_saas.sh         → analysis_fallback.sh（SaaS）
 `migrate_test_db.py`、`mock_llm_server.py`、`run_e2e_backend.py`、`news_pipeline_fixture.py`
 用于 CI/Playwright；`export_multi_asset_handoff.py` 与 `multi_asset_handoff_fixtures.py`
 用于自动化接口契约回归，按用户确认保留。它们不会进入服务器部署包。
-回归流程和生产诊断见[验证工具指南](../docs/自动化回归与生产诊断.md)。
+回归流程和生产诊断见[验证工具指南](../docs/validation-tools.md)。
 旧固定事件验证、候选保护及迁移重演工具已归档；不要从历史报告复制已移除的旧命令。
-归档原件及恢复边界见[历史索引](../docs/历史记录/归档说明.md)。
+归档原件及恢复边界见[历史索引](../docs/archive/README.md)。

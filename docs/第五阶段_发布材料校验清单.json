@@ -1,0 +1,27 @@
+{
+  "purpose": "critical release materials only; review-only, no credentials or deployment actions",
+  "baseline": "72cfa6b00a952abe8d53d993786a6f0aa276f5a5",
+  "uncommitted_worktree": true,
+  "files": {
+    ".env.example": "b521cd618d37294a1b015cc900b8b2bffdfe1ba81a0173f5c1651354bb993f4e",
+    "backend/analysis/synthesis.py": "dc451c0e87dd4bd779f1a2267e4acefdf69fb59f926de1d34e70980b5d5e62b0",
+    "backend/event_analysis/policy.py": "51152b060ca8671c69b4451670faf54bec1117944f6569936cc4dedc918ad989",
+    "backend/factor/service.py": "ae438e455211010ef59aa297c3ff2c9aeedbf71c05b821cfa6d46e265b7435bb",
+    "backend/recommend/scoring.py": "be2660ae27fbde03d5a1922f6abf2ea5787efe3c0c668e58e6f81ecfa7982a3d",
+    "backend/repositories/event_synthesis_repository.py": "98d1d1c8760cef778296f5ef0d0c6d7fa4477a00169a8d407539dc5e45b49e81",
+    "backend/repositories/factor_analysis_task_repository.py": "967b8e71355b57b8ea5dee8160c8462c5bbbae1d250bb127e3b0ca39abf9a172",
+    "backend/repositories/news_research_repository.py": "99c53751b24b63565123eae4aee67faa0881bede7c24edbc9c55cd78b55aa9cf",
+    "frontend/e2e/playwright.config.ts": "536e23a90e993fd43ba526c16c4553febcde6b6a81e41d0d1c26503370ec3af7",
+    "frontend/package-lock.json": "bae5e227cb31ddc390349b2072712d4761588a5ba44bd397189398dc60c000fd",
+    "scripts/deploy/recompute_importance_bigfrontend.sh": "42e24952c2c76edde37d9a9bbe94a7f2ff5a4366fa09a58e60a77981f796699c",
+    "scripts/deploy/recompute_importance_saas.sh": "99ccea49b2889eee71d4c53d0fd18650171e9115d5ec90dfa26b75d9872d4fcb",
+    "scripts/deploy/recompute_news_importance.py": "c51d723e968ab06fb21b9994c1735e061d64b34e0a1dfd5d6dbc8afd5b5457ea",
+    "scripts/mock_llm_server.py": "b7f2589e0fb705810fcc2ae857ec126bef9c24f6991b867d8c938ec567c24f74",
+    "scripts/news_pipeline_fixture.py": "e91c8227ea869db37bc0eabd68b10affd21daee64d5e10b32694bb14a9341be6",
+    "scripts/run_e2e_backend.py": "c364261c452b0e724560363d886f646ce2a7e38892275ea610ba1a26ae14ed2b",
+    "sql/043_p3_pipeline_tasks.sql": "e9e64f6ac1cf475a15f0eced408a135f5cd8437464638b96a6702ddc8c07474f",
+    "sql/044_event_synthesis_tasks.sql": "57b106a2c451b85c7b4cdc7cf7906c69c2b8c1cf72209f9fee798cfdf180f7cc",
+    "sql/schema_full.sql": "06fa3f506159e71ab2c29a762e32670db030a7cbfb33baad9dba89a67fd70ac7",
+    "uv.lock": "d1215492cf7bc531c66da9ce6dc8851f2b4619d2e7c41412e496bb38eba4a506"
+  }
+}

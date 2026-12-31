@@ -19,7 +19,7 @@ from scripts.export_multi_asset_handoff import (
     write_or_check,
 )
 
-PACKAGE = Path(__file__).resolve().parents[2] / "docs/接口联调"
+PACKAGE = Path(__file__).resolve().parents[2] / "docs/多资产投研/B06"
 
 
 def load(name):
@@ -27,7 +27,7 @@ def load(name):
 
 
 def cases():
-    return {case["id"]: case for case in load("响应样例.json")["cases"]}
+    return {case["id"]: case for case in load("mock-cases.json")["cases"]}
 
 
 async def test_handoff_regenerates_without_source_or_schema_drift():
@@ -47,15 +47,15 @@ async def test_handoff_regenerates_without_source_or_schema_drift():
     assert socket.socket.connect is connect
     assert market_data.VALIDATION_SNAPSHOT_KEY == snapshot_key
     assert write_or_check(generated, PACKAGE, check=True) == []
-    assert all(case["synthetic"] for case in json.loads(generated["响应样例.json"])["cases"])
+    assert all(case["synthetic"] for case in json.loads(generated["mock-cases.json"])["cases"])
 
 
 def test_schema_is_from_actual_routes_and_all_refs_resolve():
-    schema = load("接口定义.json")
+    schema = load("openapi.json")
     assert schema == exported_schema(build_contract_app())
     for ref in find_refs(schema):
         assert resolve_ref(schema, ref)
-    manifest = load("导出清单.json")
+    manifest = load("manifest.json")
     assert not manifest["operations_without_mocks"]
     assert manifest["response_schema_gaps"]
     for case in cases().values():
@@ -131,12 +131,12 @@ def test_public_examples_have_no_diagnostics_and_keep_auth_distinctions():
 
 
 def test_matrix_flags_runtime_schema_differences_and_no_page_claims():
-    matrix = {row["case_id"]: row for row in load("错误矩阵.json")["rows"]}
+    matrix = {row["case_id"]: row for row in load("error-matrix.json")["rows"]}
     assert matrix["panel-422"]["detail_shape"] == "string"
     assert matrix["chart-422"]["detail_shape"] == "array"
     assert matrix["gate-event-study"]["schema_caveat"]
     assert matrix["auth-401"]["schema_caveat"]
-    manifest = load("导出清单.json")
+    manifest = load("manifest.json")
     assert manifest["page_acceptance"] == {
         "status": "pending_frontend",
         "screenshots": [],
@@ -150,20 +150,20 @@ def test_check_uses_source_hashes_not_next_commit_hash(tmp_path):
         "baseline_commit": "previous-export-head",
         "input_hashes": {"source": "same-content"},
     }
-    files = {"导出清单.json": json_text(manifest), "接口定义.json": "{}\n"}
+    files = {"manifest.json": json_text(manifest), "openapi.json": "{}\n"}
     write_or_check(files, tmp_path)
-    files["导出清单.json"] = json_text({**manifest, "baseline_commit": "next-commit"})
+    files["manifest.json"] = json_text({**manifest, "baseline_commit": "next-commit"})
     assert write_or_check(files, tmp_path, check=True) == []
-    files["导出清单.json"] = json_text({**manifest, "input_hashes": {"source": "changed"}})
-    assert write_or_check(files, tmp_path, check=True) == ["导出清单.json"]
+    files["manifest.json"] = json_text({**manifest, "input_hashes": {"source": "changed"}})
+    assert write_or_check(files, tmp_path, check=True) == ["manifest.json"]
     assert (
-        json.loads((tmp_path / "导出清单.json").read_text())["baseline_commit"]
+        json.loads((tmp_path / "manifest.json").read_text())["baseline_commit"]
         == "previous-export-head"
     )
 
 
 def test_unknown_operation_and_external_ref_are_not_silently_accepted():
     with pytest.raises(AssertionError):
-        operation_for(load("接口定义.json"), "GET", "/not-a-contract")
+        operation_for(load("openapi.json"), "GET", "/not-a-contract")
     with pytest.raises(AssertionError):
         resolve_ref({}, "https://not-loaded.invalid/schema")

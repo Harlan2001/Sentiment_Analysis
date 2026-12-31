@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>M01 · 多资产平台界面样板</title>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script defer src="./prototype.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳转到内容</a>
+    <div class="review-bar">
+      <span
+        ><b>M01</b> 界面样板
+        <span class="review-divider">/</span>
+        仅演示交互，所有数字均为设计示意，未连接任何数据接口</span
+      >
+      <div class="review-controls">
+        <label
+          >状态
+          <select id="scenario" aria-label="样板状态">
+            <option value="normal">正常</option>
+            <option value="unconfigured">未配置</option>
+            <option value="missing">缺数据</option>
+            <option value="error">读取错误</option>
+          </select></label
+        ><label
+          >角色
+          <select id="role" aria-label="样板角色">
+            <option value="admin">管理员</option>
+            <option value="researcher">研究员</option>
+          </select></label
+        >
+      </div>
+    </div>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#overview"
+          ><span class="brand-mark">M</span
+          ><span>多资产研究<small>MULTI-ASSET RESEARCH</small></span></a
+        >
+        <div class="workspace-label">研究工作区</div>
+        <nav aria-label="样板主导航">
+          <a href="#overview" data-page="overview"
+            ><span class="nav-icon">◫</span>市场总览</a
+          ><a href="#asset" data-page="asset"
+            ><span class="nav-icon">⌁</span>单资产研究</a
+          ><button data-action="topic">
+            <span class="nav-icon">▤</span>因子与预测<span class="future"
+              >专题</span
+            ></button
+          ><button data-action="portfolio">
+            <span class="nav-icon">▥</span>组合与风险<span class="future"
+              >专题</span
+            ></button
+          ><button data-action="backtest">
+            <span class="nav-icon">◷</span>事件研究<span class="future"
+              >专题</span
+            >
+          </button>
+        </nav>
+        <div class="workspace-label secondary-label">管理</div>
+        <nav aria-label="样板管理导航">
+          <a href="#connection" data-page="connection"
+            ><span class="nav-icon">⇄</span>客户数据接入</a
+          >
+        </nav>
+        <div class="sidebar-foot">
+          <span class="avatar">研</span
+          ><span id="account-label">管理员<small>本地设计评审</small></span
+          ><span class="local-dot"></span>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb">
+            多资产平台 <span>/</span>
+            <strong id="breadcrumb-current">市场总览</strong>
+          </div>
+          <span class="readonly-tag"><i></i>设计示意 · 不执行业务操作</span>
+        </header>
+        <main id="main" tabindex="-1"></main>
+        <footer class="page-footer">
+          <span>研究参考 · 数据资格与预测、交易资格分别核验</span
+          ><span>M01 / 设计评审稿 · 2026.12.18</span>
+        </footer>
+      </div>
+    </div>
+    <dialog id="detail-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button id="close-dialog" class="icon-button" aria-label="关闭详情">
+          ×
+        </button>
+      </div>
+      <div id="dialog-content"></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
