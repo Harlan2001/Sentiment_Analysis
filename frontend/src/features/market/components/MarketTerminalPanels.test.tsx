@@ -593,6 +593,20 @@ describe('TerminalBacktestPane、TerminalStrategyDockPane 与策略报告抽屉'
     expect(onOpenFactor).toHaveBeenCalledWith(1)
   })
 
+  it('opens the strategy workbench and supports quick creation by default', async () => {
+    const user = userEvent.setup()
+    mockStrategyApi.getStrategyConversations.mockResolvedValue({ items: [] })
+    mockStrategyApi.createStrategyConversation.mockResolvedValue({ id: 102 })
+    renderWithProviders(<TerminalStrategyDockPane asset="cgb" onOpenStrategy={vi.fn()} />)
+
+    const submit = await screen.findByRole('button', { name: /一句话生成策略/ })
+    expect(submit).toBeDisabled()
+    expect(screen.getByRole('link', { name: /完整策略页/ })).toHaveAttribute('href', '/strategy')
+    await user.type(screen.getByLabelText('一句话输入策略想法'), '10Y 均线趋势')
+    await user.click(submit)
+    expect(mockStrategyApi.createStrategyConversation).toHaveBeenCalledWith('10Y 均线趋势')
+  })
+
   it('filters strategies by verdict and displays structured metrics & Python code in TerminalDocDrawer', async () => {
     const user = userEvent.setup()
     const onOpenStrategy = vi.fn()

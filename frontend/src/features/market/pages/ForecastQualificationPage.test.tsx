@@ -63,11 +63,14 @@ describe('P5 exact target and refusal versions', () => {
     expect(screen.queryByText('p5-result:labelled-fixture')).not.toBeInTheDocument()
   })
 
-  it('explains the unconfigured or not-yet-qualified customer feed', async () => {
+  it('links to market data when no qualification version exists', async () => {
     empty = true
     renderWithProviders(<ForecastPage />, { route, withAuth: false })
     expect(await screen.findByText('尚无该目标的资格版本')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '检查客户数据接口' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '查看资产行情' })).toHaveAttribute(
+      'href',
+      '/info?asset_scope=us_treasury&instrument=UST_5Y'
+    )
   })
 })
 

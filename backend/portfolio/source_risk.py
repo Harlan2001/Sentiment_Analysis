@@ -1,4 +1,4 @@
-"""P6显式行情绑定；不把价格读取当作风险参数核验凭证。"""
+"""将风险计算绑定到指定的行情版本，单独核对风险参数所需的证据。"""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ SCOPES = {
 
 
 def calculate_risk_from_sources(contract, parameters, bindings, *, valuation_as_of):
+    """将持仓估值时点与行情版本逐一对齐，核验参数来源后再计算组合风险。"""
     if (
         valuation_as_of.tzinfo is None
         or any(p.id is None for p in contract.positions)

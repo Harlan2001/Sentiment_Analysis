@@ -1,4 +1,4 @@
-"""B03 有界历史读取：保留观测时点证据，不推定全历史覆盖。"""
+"""按指定窗口读取历史行情，保留观测与可见时间，不推定窗口外的数据覆盖。"""
 
 from __future__ import annotations
 
@@ -51,6 +51,7 @@ class BoundedHistoryReader(UnifiedSourceReader):
         snapshot_key: str | None = None,
         **identity,
     ) -> HistoryReply:
+        """在最多 366 个自然日内读取指定行情来源，核对截止时点，保留可用范围和缺口。"""
         now = datetime.now(timezone.utc)
         if start > end or (end - start).days > 365:
             raise ValueError("日期区间须为1..366个自然日")
@@ -125,8 +126,7 @@ class BoundedHistoryReader(UnifiedSourceReader):
             else:
                 if source_mode == "customer":
                     try:
-                        config = self.config_loader()
-                        adapter = self.customer_factory(config) if config is not None else None
+                        adapter = self.customer_adapter()
                     except (ValueError, OSError):
                         result.state, result.message = "configuration_error", "客户数据配置校验失败"
                         return result

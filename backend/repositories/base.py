@@ -1,8 +1,4 @@
-"""业务仓储共享基础设施：连接上下文、行序列化、工厂方法。
-
-收敛各仓库重复的 ``_connection`` / ``from_environment`` / ``_serialize_row`` /
-``_json_default`` 样板（news_summary / report_generation / research_report 等）。
-"""
+"""管理仓储连接和回滚，统一处理行序列化、业务异常和回收站操作。"""
 
 from __future__ import annotations
 
@@ -42,23 +38,19 @@ def json_default(value: Any) -> str:
 
 
 class RepositoryError(Exception):
-    """仓储层领域异常基类：路由层据此统一映射 HTTP 状态码。
-
-    各域异常不应再各自手写「异常 → 4xx」映射；声明 ``status_code`` 后即可被
-    ``routers.workbench_helpers.raise_repository_error`` 统一处理。
-    """
+    """各仓储用状态码标明业务错误，路由层将其统一转换为 HTTP 响应。"""
 
     status_code: int = 400
 
 
 class ExecutionLeaseError(RepositoryError):
-    """执行租约已失效，禁止旧 worker 覆盖新执行结果。"""
+    """执行租约已失效，禁止旧执行器覆盖新结果。"""
 
     status_code = 409
 
 
 class BaseRepository:
-    """提供面向 repositories/ 的共享连接管理与工厂方法，避免各仓储重复样板。"""
+    """共享仓储连接，业务操作自行提交，异常退出时统一回滚。"""
 
     @classmethod
     def from_environment(cls) -> "BaseRepository":
@@ -75,22 +67,10 @@ class BaseRepository:
 
 
 class RecycleBinMixin:
-    """回收站通用 CRUD。
+    """按用户隔离回收站记录，统一执行软删除、恢复和永久删除。
 
-    收敛 `list_deleted_*` / `soft_delete_*` / `restore_*` / `permanently_delete_*` /
-    `permanently_delete_all_deleted_*` 这套在各任务仓储里重复的垂直切片
-    （news_summary / report_generation / ai_strategy_history）。
-    子类通过类级规格属性声明差异，方法名与失败语义保持不变：
-
-    - ``recycle_table``：回收站表名
-    - ``recycle_now``：写入 `deleted_at` 的时间戳表达式（如 ``"CURRENT_TIMESTAMP(6)"``）
-    - ``recycle_restore_suffix``：restore 时追加到 ``SET deleted_at = NULL`` 后的片段
-    - ``recycle_list_columns``：`list_deleted_*` 的 SELECT 列
-    - ``recycle_in_flight``：`soft_delete_*` 视为「进行中」而禁止删除的状态集合
-    - ``recycle_not_found`` / ``recycle_conflict``：未找到 / 状态冲突的错误类
-    - ``recycle_not_found_msg`` / ``recycle_in_flight_msg`` / ``recycle_not_in_trash_msg`` /
-      ``recycle_restore_miss_msg``：各失败场景的文案（用户可见，必须逐字保真）
-    - ``recycle_getter``：restore 成功后回查记录的方法名（如 ``"get_task"``）
+    子类指定表名、列表列名、时间表达式和错误类型，声明哪些任务状态禁止删除。
+    恢复记录时可通过 recycle_restore_suffix 同步更新业务字段，再按 recycle_getter 回查。
     """
 
     recycle_table: ClassVar[str]
@@ -120,6 +100,7 @@ class RecycleBinMixin:
         return [serialize_row(row) or {} for row in rows]
 
     def soft_delete_task(self, owner_username: str, task_id: Any) -> dict[str, bool]:
+        """加锁核对任务归属和运行状态，允许删除时仅写入回收站时间。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -142,6 +123,7 @@ class RecycleBinMixin:
         return {"deleted": True}
 
     def restore_task(self, owner_username: str, task_id: Any) -> dict[str, Any]:
+        """仅恢复当前用户已删除的任务，并回查恢复后的完整记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -160,6 +142,7 @@ class RecycleBinMixin:
         return record
 
     def permanently_delete_task(self, owner_username: str, task_id: Any) -> dict[str, bool]:
+        """仅永久删除已进入当前用户回收站的指定任务。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -174,6 +157,7 @@ class RecycleBinMixin:
         return {"deleted": True}
 
     def permanently_delete_all_deleted_tasks(self, owner_username: str) -> int:
+        """只清空当前账号已移入回收站的任务，返回实际删除条数。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 deleted = cursor.execute(

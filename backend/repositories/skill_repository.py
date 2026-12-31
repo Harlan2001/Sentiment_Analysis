@@ -1,4 +1,4 @@
-"""Persistent user-defined Skills for the custom workspace module."""
+"""按用户保存自定义技能的内容、状态和工作台可用范围。"""
 
 from __future__ import annotations
 
@@ -10,12 +10,13 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from backend.common.database import build_in_placeholders
+from backend.repositories.base import serialize_row
 from backend.repositories.workbench_repository import (
     WorkbenchConflictError,
     WorkbenchNotFoundError,
     WorkbenchPermissionError,
     WorkbenchRepository,
-    _serialize_row,
 )
 from backend.services.skill_attachment_parser import AttachmentParseError, parse_attachment
 
@@ -41,6 +42,7 @@ class SkillRepository(WorkbenchRepository):
         *,
         for_update: bool = False,
     ) -> dict[str, Any] | None:
+        """只读已发布的系统技能和用户自己的技能，修改前可锁定目标记录。"""
         cursor.execute(
             """SELECT * FROM workbench_skills
                WHERE id = %s
@@ -53,7 +55,7 @@ class SkillRepository(WorkbenchRepository):
     @staticmethod
     def _skill(row: dict[str, Any] | None) -> dict[str, Any]:
         """序列化技能行（``input_schema_json`` 已由 ``serialize_row`` 解析为结构）。"""
-        return _serialize_row(row) or {}
+        return serialize_row(row) or {}
 
     @staticmethod
     def _require_owner(skill: dict[str, Any], username: str) -> None:
@@ -61,6 +63,7 @@ class SkillRepository(WorkbenchRepository):
             raise WorkbenchPermissionError("Only the creator can modify this Skill")
 
     def list_skills(self, username: str, query: str = "", scope: str = "all", status: str | None = None) -> list[dict[str, Any]]:
+        """合并系统技能的用户设置与个人技能，按当前账号可见范围返回列表。"""
         clauses: list[str] = []
         params: list[Any] = []
         if scope == "mine":
@@ -97,7 +100,7 @@ class SkillRepository(WorkbenchRepository):
         return [self._skill(row) for row in rows]
 
     def list_chat_options(self, username: str) -> list[dict[str, Any]]:
-        """Return the caller's currently usable system and personal Skills."""
+        """列出当前用户可以在会话中使用的系统技能和个人技能。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -122,12 +125,12 @@ class SkillRepository(WorkbenchRepository):
         return [self._skill(row) for row in rows]
 
     def list_chat_skills(self, username: str, skill_ids: list[str]) -> list[dict[str, Any]]:
-        """Resolve and revalidate Skills selected for one message."""
+        """解析本条消息指定的技能，重新核对可用性和访问权限。"""
         if not skill_ids:
             return []
         if len(skill_ids) > MAX_SELECTED_SKILLS:
             raise WorkbenchConflictError(f"单条消息最多选择 {MAX_SELECTED_SKILLS} 个 Skill")
-        placeholders = ", ".join(["%s"] * len(skill_ids))
+        placeholders = build_in_placeholders(skill_ids)
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -160,6 +163,7 @@ class SkillRepository(WorkbenchRepository):
         return selected
 
     def enable_system_skill(self, username: str, skill_id: str) -> dict[str, Any]:
+        """为当前用户记录系统技能的启用状态，保留共享技能定义。"""
         skill = self.get_skill(username, skill_id)
         if skill.get("owner_type") != "system" or skill.get("status") != "published":
             raise WorkbenchNotFoundError("系统 Skill 不存在或未启用")
@@ -175,6 +179,7 @@ class SkillRepository(WorkbenchRepository):
         return {**skill, "is_enabled": True}
 
     def disable_system_skill(self, username: str, skill_id: str) -> dict[str, bool]:
+        """只移除当前用户与系统技能的关联，其他用户仍可继续使用。"""
         skill = self.get_skill(username, skill_id)
         if skill.get("owner_type") != "system":
             raise WorkbenchNotFoundError("系统 Skill 不存在")
@@ -188,6 +193,7 @@ class SkillRepository(WorkbenchRepository):
         return {"disabled": True}
 
     def get_skill(self, username: str, skill_id: str) -> dict[str, Any]:
+        """在当前账号可访问的技能范围内查找详情，附带用户侧可用状态。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 skill = self._get_accessible(cursor, username, skill_id)
@@ -206,6 +212,7 @@ class SkillRepository(WorkbenchRepository):
         return result
 
     def list_attachments(self, username: str, skill_id: str) -> list[dict[str, Any]]:
+        """列出指定技能的附件元数据和解析状态，避免直接加载附件正文。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 if not self._get_accessible(cursor, username, skill_id):
@@ -217,9 +224,10 @@ class SkillRepository(WorkbenchRepository):
                     (skill_id,),
                 )
                 rows = cursor.fetchall()
-        return [_serialize_row(row) or {} for row in rows]
+        return [serialize_row(row) or {} for row in rows]
 
     def create_attachment(self, username: str, skill_id: str, filename: str, content_type: str | None, content: bytes) -> dict[str, Any]:
+        """保存个人技能附件和原文件信息，随后解析可供会话引用的片段。"""
         attachment_id, suffix = str(uuid.uuid4()), Path(filename).suffix.lower()
         stored_name = f"{attachment_id}{suffix}"
         folder = ATTACHMENT_ROOT / skill_id
@@ -256,7 +264,7 @@ class SkillRepository(WorkbenchRepository):
         return next(item for item in self.list_attachments(username, skill_id) if item["id"] == attachment_id)
 
     def _parse_attachment(self, attachment_id: str, skill_id: str, path: Path, filename: str) -> None:
-        """Parse a saved attachment and persist chunks; upload remains successful on parse failure."""
+        """解析已保存的附件并写入片段。解析失败时仍保留成功上传的原文件。"""
         try:
             with self._connection() as conn:
                 with conn.cursor() as cursor:
@@ -320,11 +328,11 @@ class SkillRepository(WorkbenchRepository):
         query: str,
         char_budget: int = MAX_ATTACHMENT_CONTEXT_CHARS,
     ) -> str:
-        """Select a small, relevant set of parsed chunks for the chosen personal Skills."""
+        """从所选个人技能的附件中挑选少量与当前问题相关的文本片段。"""
         personal_ids = [skill["id"] for skill in selected_skills if skill.get("owner_type") == "user"]
         if not personal_ids or char_budget <= 0:
             return ""
-        placeholders = ", ".join(["%s"] * len(personal_ids))
+        placeholders = build_in_placeholders(personal_ids)
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -374,6 +382,7 @@ class SkillRepository(WorkbenchRepository):
         return "\n\n".join(selected)
 
     def delete_attachment(self, username: str, skill_id: str, attachment_id: str) -> dict[str, bool]:
+        """核对技能所有者及附件归属，协调删除数据库记录与磁盘文件。"""
         trashed_path: Path | None = None
         original_path: Path | None = None
         try:
@@ -411,6 +420,7 @@ class SkillRepository(WorkbenchRepository):
         return {"deleted": True}
 
     def create_skill(self, username: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """保存个人技能的名称、说明和指令，并绑定创建者。"""
         skill_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -435,6 +445,7 @@ class SkillRepository(WorkbenchRepository):
         )
 
     def update_skill(self, username: str, skill_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """限定编辑者为技能所有者，更新内容并重新读取最新记录。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 skill = self._get_accessible(cursor, username, skill_id)
@@ -458,11 +469,12 @@ class SkillRepository(WorkbenchRepository):
         return self.update_skill(username, skill_id, {**skill, "input_schema": skill.get("input_schema_json", []), "status": "archived"})
 
     def activate_skill(self, username: str, skill_id: str) -> dict[str, Any]:
-        """Restore an archived personal Skill as a published, usable version."""
+        """将已归档的个人技能恢复为已发布的可用版本。"""
         skill = self.get_skill(username, skill_id)
         return self.update_skill(username, skill_id, {**skill, "input_schema": skill.get("input_schema_json", []), "status": "published"})
 
     def delete_skill(self, username: str, skill_id: str) -> dict[str, bool]:
+        """仅允许永久删除已归档的个人技能，同时清理关联附件。"""
         folder = ATTACHMENT_ROOT / skill_id
         trashed_folder: Path | None = None
         try:

@@ -6,6 +6,7 @@ import asyncio
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from functools import partial
 from typing import Any
 
@@ -33,6 +34,7 @@ class AITaskDispatcher:
         lease_seconds: int = AI_TASK_LEASE_SECONDS,
         heartbeat_seconds: int = AI_TASK_HEARTBEAT_SECONDS,
     ) -> None:
+        """初始化轮询、并发和续租参数，为阻塞式任务准备独立的执行线程池。"""
         self.queue = queue or AITaskQueue.from_environment()
         self.max_workers = max(1, max_workers)
         self.domain_max_workers = max(1, domain_max_workers)
@@ -56,6 +58,7 @@ class AITaskDispatcher:
         return len(self._active)
 
     async def start(self) -> None:
+        """启动时先恢复被中断的任务，再开始轮询，重复调用不会启动第二个调度循环。"""
         if self._poll_task and not self._poll_task.done():
             return
         self._loop = asyncio.get_running_loop()
@@ -71,6 +74,7 @@ class AITaskDispatcher:
             self._loop.call_soon_threadsafe(self._wake.set)
 
     async def _poll_loop(self) -> None:
+        """定期检查过期租约，按剩余并发名额领取任务，队列有新任务时可提前唤醒。"""
         while not self._stopping:
             try:
                 if time.monotonic() >= self._next_recovery:
@@ -126,6 +130,7 @@ class AITaskDispatcher:
             request_context.reset(token)
 
     def _execute_sync_work(self, handle: TaskHandle) -> None:
+        """按业务类型分派同步任务，将同一运行编号和租约传给各领域处理器。"""
         callback = partial(self.queue.update_stage, handle)
         if handle.task_type == "event_analysis":
             from backend.event_analysis.service import run_event_analysis
@@ -181,6 +186,7 @@ class AITaskDispatcher:
             raise RuntimeError(f"不支持的同步任务类型: {handle.task_type}")
 
     async def _execute(self, handle: TaskHandle) -> None:
+        """任务执行期间并行续租，分别处理异步总结和阻塞任务，结束后释放并发名额。"""
         heartbeat = asyncio.create_task(self._heartbeat(handle))
         try:
             if handle.task_type == "daily_news":
@@ -220,6 +226,7 @@ class AITaskDispatcher:
             self._wake.set()
 
     async def stop(self) -> None:
+        """先停止领取任务，再等待取消中的协程退出，最后清理尚未开始的线程池任务。"""
         self._stopping = True
         if self._poll_task:
             self._poll_task.cancel()
@@ -233,22 +240,24 @@ class AITaskDispatcher:
         self._executor.shutdown(wait=False, cancel_futures=True)
 
 
-async def start_dispatcher(app: Any) -> AITaskDispatcher:
+@asynccontextmanager
+async def running_dispatcher():
+    """只有运行中的调度器能被唤醒。启动失败时立即释放线程池，其他接口继续提供服务。"""
     global _default_dispatcher
     dispatcher = AITaskDispatcher()
-    app.state.ai_task_dispatcher = dispatcher
-    _default_dispatcher = dispatcher
-    await dispatcher.start()
-    return dispatcher
-
-
-async def stop_dispatcher(app: Any) -> None:
-    global _default_dispatcher
-    dispatcher = getattr(app.state, "ai_task_dispatcher", None)
-    if dispatcher:
-        await dispatcher.stop()
-    if _default_dispatcher is dispatcher:
+    try:
+        try:
+            await dispatcher.start()
+        except Exception:
+            logger.exception("任务调度器启动失败，排队任务将在服务重启后继续")
+            await dispatcher.stop()
+            dispatcher = None
+        _default_dispatcher = dispatcher
+        yield
+    finally:
         _default_dispatcher = None
+        if dispatcher is not None:
+            await dispatcher.stop()
 
 
 def wake_dispatcher() -> None:

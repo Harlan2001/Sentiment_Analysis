@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 
+import pymupdf
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.policy_document import llm
+from backend.policy_document.parser import parse_policy_pdf
 from backend.routers import policy_documents
 
 
@@ -102,3 +105,27 @@ def test_duplicate_upload_does_not_restart_llm(monkeypatch):
     assert response.status_code == 200
     assert response.json()["data"]["status"] == "completed"
     assert "未自动重新分析" in response.json()["data"]["message"]
+
+
+def test_policy_pdf_preserves_page_count_and_warns_on_scans(tmp_path):
+    scan = tmp_path / "scan.pdf"
+    with pymupdf.open() as doc:
+        doc.new_page()
+        doc.save(scan)
+    data = parse_policy_pdf(scan, fallback_title="扫描件")
+    assert data.title == "扫描件" and data.page_count == 1
+    assert "文本过短" in data.warnings[0]
+
+    report = tmp_path / "policy.pdf"
+    with pymupdf.open() as doc:
+        first = doc.new_page()
+        first.insert_text((25, 40), "Policy Announcement\n2026-12-03")
+        second = doc.new_page()
+        second.insert_text((25, 40), "The second page includes the full details of the policy.")
+        doc.save(report)
+    data = parse_policy_pdf(report)
+    assert data.page_count == 2 and data.warnings == []
+    assert data.title == "Policy Announcement"
+    assert "second page" in data.full_text
+    with pytest.raises(RuntimeError, match="PDF 打开失败"):
+        parse_policy_pdf(tmp_path / "missing.pdf")

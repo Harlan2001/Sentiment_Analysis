@@ -61,9 +61,7 @@ def exported_schema(app):
         "/research/{asset_scope}/chart": {"get"},
         "/research/{asset_scope}/panel-summary": {"get"},
         "/research/market-data/contract": {"get"},
-        "/research/market-data/status": {"get"},
         "/research/market-data/observations": {"get"},
-        "/research/market-data/connection-test": {"post"},
         "/research/market-data/read": {"get"},
         "/research/market-data/coverage": {"get"},
         "/research/source-research/data-preview": {"post"},
@@ -156,14 +154,11 @@ async def generate_cases(app):
         SNAPSHOT_KEY,
         START,
         FixtureState,
-        install_runtime_middleware,
         isolated_sources,
         synthetic_portfolio,
         synthetic_snapshot,
-        temporary_flags,
     )
 
-    install_runtime_middleware(app)
     app.middleware("http")(auth_middleware)
     state = FixtureState()
     cases = []
@@ -206,26 +201,18 @@ async def generate_cases(app):
                 mode="normal",
                 customer_state="available",
                 identity="user",
-                feature_disabled=False,
-                asset_disabled=False,
                 note="真实路由及算法，来源为合成样本",
             ):
                 state.mode, state.customer_state, state.identity = mode, customer_state, identity
                 state.snapshot_reads = state.customer_reads = 0
-                flags = {}
-                if feature_disabled:
-                    flags["P8_FEATURE_MARKET_DATA_ENABLED"] = "false"
-                if asset_disabled:
-                    flags["P8_ASSET_CGB_ENABLED"] = "false"
                 headers = (
                     {}
                     if identity == "visitor"
                     else {"Authorization": "Bearer b06-mock-identity-only"}
                 )
-                with temporary_flags(flags):
-                    response = await client.request(
-                        method, path, params=params, json=body, headers=headers
-                    )
+                response = await client.request(
+                    method, path, params=params, json=body, headers=headers
+                )
                 if response.status_code != status:
                     raise AssertionError(
                         f"{case_id}: expected {status}, got {response.status_code}: {response.text}"
@@ -238,8 +225,6 @@ async def generate_cases(app):
                         "mode": mode,
                         "customer_state": customer_state,
                         "identity": identity,
-                        "market_disabled": feature_disabled,
-                        "asset_disabled": asset_disabled,
                         "note": note,
                     },
                     "request": {
@@ -276,20 +261,10 @@ async def generate_cases(app):
             )
             await capture("customer-contract", "实际客户观测契约", base + "/market-data/contract")
             await capture(
-                "customer-status", "配置完整不代表连通已测试", base + "/market-data/status"
-            )
-            await capture(
                 "customer-observations",
                 "固定观测清单读取",
                 base + "/market-data/observations",
                 params={"mode": "snapshot", "asset_scope": "cn_gov_bond", "limit": 2},
-            )
-            await capture(
-                "admin-probe",
-                "管理员仅做有界连接探测",
-                base + "/market-data/connection-test",
-                method="POST",
-                identity="admin",
             )
             for mode in ("legacy", "customer"):
                 await capture(
@@ -377,7 +352,6 @@ async def generate_cases(app):
             for outcome in (
                 "not_configured",
                 "timeout",
-                "unauthorized",
                 "missing_fields",
                 "invalid_data",
             ):
@@ -388,13 +362,6 @@ async def generate_cases(app):
                     params=customer_query,
                     customer_state=outcome,
                 )
-            await capture(
-                "panel-disabled",
-                "资产隔离保留中文状态",
-                base + "/cgb/panel-summary",
-                params=gov,
-                asset_disabled=True,
-            )
             await capture(
                 "panel-404",
                 "摘要目标不存在",
@@ -417,14 +384,6 @@ async def generate_cases(app):
                 "期货显式选择合约",
                 base + "/market-data/coverage",
                 params={**query, "contract": "T2703"},
-            )
-            await capture(
-                "coverage-disabled",
-                "全局隔离的中文错误",
-                base + "/market-data/coverage",
-                params=query,
-                status=503,
-                feature_disabled=True,
             )
             preview = await capture(
                 "source-preview",
@@ -581,13 +540,6 @@ async def generate_cases(app):
                 status=403,
             )
             await capture(
-                "admin-403",
-                "研究员不能探测客户连接",
-                base + "/market-data/connection-test",
-                method="POST",
-                status=403,
-            )
-            await capture(
                 "visitor-read",
                 "匿名GET仍走只读访客规则",
                 base + "/cgb/panel-summary",
@@ -719,6 +671,7 @@ async def artifacts():
         ROOT / "backend/app.py",
         ROOT / "backend/auth/dependencies.py",
         ROOT / "backend/common/api_response.py",
+        ROOT / "backend/config/__init__.py",
         ROOT / "backend/config/config.py",
         ROOT / "frontend/src/api/client.ts",
         ROOT / "frontend/src/api/researchMarket.ts",

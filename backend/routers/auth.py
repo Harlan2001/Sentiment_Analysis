@@ -1,4 +1,4 @@
-"""Authentication endpoints, reusing the existing ``users`` table."""
+"""处理账号及手机号登录、身份查询和用户协议确认，复用现有用户记录。"""
 
 import logging
 
@@ -129,6 +129,7 @@ def _response(
     db_role,
     accepted_agreement_version: str | None = None,
 ) -> LoginResponse:
+    """统一登录响应中的角色、显示名和协议状态，并按服务端身份签发令牌。"""
     role = ROLE_ADMIN if is_admin else normalize_role(db_role)
     return LoginResponse(
         success=True,
@@ -143,6 +144,7 @@ def _response(
     )
 
 
+# 验证协议版本和登录频率，成功后按需升级旧密码存储并记录协议确认。
 @router.post("/login", response_model=LoginResponse)
 def login(request: Request, body: LoginRequest):
     if not AUTH_ENABLED:
@@ -182,6 +184,7 @@ def login(request: Request, body: LoginRequest):
         return _response(row[0], row[1], row[3], row[5], row[6], accepted_version)
 
 
+# 按手机号单独限制尝试频率，统一未命中时的错误信息，避免泄露注册情况。
 @router.post("/login/phone", response_model=LoginResponse)
 def login_by_phone(request: Request, body: PhoneLoginRequest):
     if not AUTH_ENABLED:
@@ -220,6 +223,7 @@ def login_by_phone(request: Request, body: PhoneLoginRequest):
 
 
 def _current_identity(username: str) -> dict | None:
+    """从用户表复核账号状态和角色，读取该用户最近确认的协议版本。"""
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -253,6 +257,7 @@ def _compliance_meta() -> dict:
     }
 
 
+# 区分免登录、访客与有效会话，返回最新合规要求和当前用户的确认状态。
 @router.get("/status")
 def auth_status(request: Request):
     meta = _compliance_meta()
@@ -267,34 +272,23 @@ def auth_status(request: Request):
             "agreement_required": False,
             **meta,
         }
+    anonymous = {
+        "auth_enabled": True,
+        "authenticated": False,
+        "accepted_agreement_version": None,
+        "agreement_required": False,
+        **meta,
+    }
     token = extract_bearer_token(request)
     if not token:
-        return {
-            "auth_enabled": True,
-            "authenticated": False,
-            "accepted_agreement_version": None,
-            "agreement_required": False,
-            **meta,
-        }
+        return anonymous
     try:
         payload = verify_jwt_token(token)
     except jwt.InvalidTokenError:
-        return {
-            "auth_enabled": True,
-            "authenticated": False,
-            "accepted_agreement_version": None,
-            "agreement_required": False,
-            **meta,
-        }
+        return anonymous
     identity = _current_identity(payload.get("sub") or "")
     if not identity or not identity["is_active"]:
-        return {
-            "auth_enabled": True,
-            "authenticated": False,
-            "accepted_agreement_version": None,
-            "agreement_required": False,
-            **meta,
-        }
+        return anonymous
     accepted = identity["agreement_version"]
     agreement_required = False if accepted is _SCHEMA_UNAVAILABLE else accepted != AGREEMENT_VERSION
     return {

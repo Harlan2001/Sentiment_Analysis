@@ -36,7 +36,7 @@ export function UsageAuditPanel() {
     <section aria-label="用量与费用追溯" className="rounded border border-line p-4">
       <h3>用量与费用追溯</h3>
       <p className="text-xs text-ink-2">
-        Token 含失败调用已返回的用量。估算按记录时价格版本保留，不能当作供应商账单；历史缺失项保持未知。
+        Token 统计包含失败调用返回的用量。新记录不估算费用，历史估算仅供参考。
       </p>
       {error ? (
         <p role="alert">费用追溯暂不可用</p>
@@ -45,7 +45,7 @@ export function UsageAuditPanel() {
           <table className="w-full text-xs">
             <thead>
               <tr>
-                {['记录 / 模型', 'Token / 结果', '本地调用 / 供应商请求', '价格版本 / 估算', '账单'].map((label) => (
+                {['记录 / 模型', 'Token / 结果', '本地调用 / 供应商请求', '历史费用估算', '账单'].map((label) => (
                   <th key={label}>{label}</th>
                 ))}
               </tr>
@@ -65,10 +65,10 @@ export function UsageAuditPanel() {
                     <div>{item.audit.provider_request_id || '供应商未提供或历史未记录'}</div>
                   </td>
                   <td>
-                    {item.audit.price_snapshot?.version || '未配置价格'} /{' '}
                     {item.audit.estimated_amount == null
-                      ? '无法估算'
+                      ? '未估算'
                       : `${item.audit.estimated_amount} ${item.audit.price_snapshot?.currency || ''}`}
+                    {item.audit.price_snapshot?.version && <div>{item.audit.price_snapshot.version}</div>}
                   </td>
                   <td>{item.audit.billed_amount == null ? '未核账' : item.audit.billed_amount}</td>
                 </tr>

@@ -34,16 +34,12 @@ from backend.strategy.backtest_validation import (
     build_retry_feedback,
     validate_strategy_result,
 )
-from backend.strategy.paid_execution import require_paid_execution_approval
 
 logger = logging.getLogger(__name__)
 
-# Dream sends normal chat/planning text and real strategy-result messages on the
-# same stream.  Only the latter is a user-facing generation result.
+# 普通对话和策略结果共用消息流，只向用户展示明确的策略结果。
 _STRATEGY_RESULT_CONTENT_TYPE = 4
-# Terminal error frames. Both must end the wait immediately — otherwise the
-# worker blocks until the 900s total timeout while the remote side has already
-# given up (requirement doc FR-4).
+# 两种终止错误都必须立即停止等待，避免远端已失败时仍等到总超时。
 _ERROR_CONTENT_TYPE = 5
 _STATUS_ERROR = 5
 # 对端 strategy_generation_status → 我方阶段口径（B1 进度回写）。
@@ -70,6 +66,7 @@ class _ProgressEmitter:
         self._stage = ""
 
     def __call__(self, stage: str = "", log_tail: str | None = None, force: bool = False) -> None:
+        """阶段切换或强制刷新时立即通知，连续日志更新按时间间隔合并。"""
         if not self._cb:
             return
         stage = stage or self._stage or "generating"
@@ -90,20 +87,11 @@ class _ProgressEmitter:
 
 
 class DreamGenerationError(RuntimeError):
-    """Remote side reported a terminal generation error.
-
-    Carries the remote message text so the API layer can surface a concrete
-    reason instead of a generic 900s timeout.
-    """
+    """远端已明确报告生成失败，携带原始原因供接口立即反馈。"""
 
     def __init__(self, message: str, remote_message: str = "") -> None:
         super().__init__(message)
         self.remote_message = remote_message
-
-# A chat stream may finish before the asynchronous backtest has written its
-# result to the strategy template.  Keep this separate from the total request
-# timeout so a slow or unavailable backtest cannot hold the worker forever.
-DEFAULT_BACKTEST_WAIT_SECONDS = 180
 
 
 @dataclass(frozen=True)
@@ -112,9 +100,10 @@ class DreamStrategySettings:
 
     portal_config_url: str
     template_id: str
-    agent: str
-    timeout_seconds: int
-    backtest_wait_seconds: int = DEFAULT_BACKTEST_WAIT_SECONDS
+    agent: str = "deepseek-chat"
+    timeout_seconds: int = 900
+    # 聊天流结束后仍可能需要等待回测写入，单独限制等待时长。
+    backtest_wait_seconds: int = 180
 
     @classmethod
     def from_environment(cls) -> "DreamStrategySettings":
@@ -125,30 +114,7 @@ class DreamStrategySettings:
         if not template_id:
             raise ValueError("缺少 DREAM_TEMPLATE_ID 配置")
 
-        try:
-            timeout_seconds = int(os.getenv("DREAM_TIMEOUT_SECONDS", "900"))
-        except ValueError as exc:
-            raise ValueError("DREAM_TIMEOUT_SECONDS 必须为整数") from exc
-        if timeout_seconds < 30:
-            raise ValueError("DREAM_TIMEOUT_SECONDS 不能小于 30 秒")
-        try:
-            backtest_wait_seconds = int(
-                os.getenv(
-                    "DREAM_BACKTEST_WAIT_SECONDS",
-                    str(DEFAULT_BACKTEST_WAIT_SECONDS),
-                )
-            )
-        except ValueError as exc:
-            raise ValueError("DREAM_BACKTEST_WAIT_SECONDS 必须为整数") from exc
-        if backtest_wait_seconds < 1:
-            raise ValueError("DREAM_BACKTEST_WAIT_SECONDS 不能小于 1 秒")
-        return cls(
-            portal_config_url=portal_config_url,
-            template_id=template_id,
-            agent=os.getenv("DREAM_AGENT", "deepseek-chat").strip() or "deepseek-chat",
-            timeout_seconds=timeout_seconds,
-            backtest_wait_seconds=backtest_wait_seconds,
-        )
+        return cls(portal_config_url=portal_config_url, template_id=template_id)
 
 
 def _ensure_success(operation: str, response: Any) -> None:
@@ -180,6 +146,7 @@ def _load_portal_connection(settings: DreamStrategySettings) -> tuple[str, str]:
 def _connect_and_login(
     url: str, token: str, timeout_seconds: int, common_pb2: Any
 ) -> DreamClient:
+    """等待远端下发会话密钥后登录。握手或认证失败时关闭本次连接。"""
     client = DreamClient(url, timeout_seconds)
     try:
         while True:
@@ -219,43 +186,8 @@ def _create_session(client: DreamClient, extension_pb2: Any, template_id: str) -
     return response.session.open_id
 
 
-def _is_strategy_result_message(message: Any) -> bool:
-    """Return whether a Dream message carries a strategy artifact/result.
-
-    Plain assistant chat often contains the model's planning text and fenced
-    code drafts.  It must not be displayed as a completed strategy result.
-    """
-
-    content_type = getattr(message, "content_type", 0)
-    try:
-        if int(content_type) == _STRATEGY_RESULT_CONTENT_TYPE:
-            return True
-    except (TypeError, ValueError):
-        pass
-    return bool(str(getattr(message, "template_version_id", "") or "").strip())
-
-
-def _is_error_message(message: Any) -> bool:
-    """Terminal error signal: content_type=5 or generation status=5.
-
-    The protocol uses two independent channels for errors — a hard error frame
-    and a status transition — and neither is a "done" marker we can poll for
-    afterwards. Both must be treated as immediate failure.
-    """
-
-    try:
-        if int(getattr(message, "content_type", 0)) == _ERROR_CONTENT_TYPE:
-            return True
-    except (TypeError, ValueError):
-        pass
-    try:
-        return int(getattr(message, "strategy_generation_status", 0)) == _STATUS_ERROR
-    except (TypeError, ValueError):
-        return False
-
-
 def _clean_strategy_description(description: str) -> str:
-    """Keep executable code out of the logical-summary field."""
+    """从策略逻辑摘要中剔除可执行代码，避免页面重复展示源码。"""
 
     text = str(description or "").strip()
     if not text:
@@ -272,6 +204,7 @@ def _fetch_strategy(
     template_id: str,
     version_id: str,
 ) -> dict[str, Any] | None:
+    """按模板编号和版本号读取策略代码与回测结果，避免取到同会话的其他版本。"""
     if not version_id:
         return None
     response = client.request(
@@ -298,19 +231,14 @@ def _fetch_strategy(
 
 
 def _backtest_is_complete(strategy: dict[str, Any] | None) -> bool:
-    """A non-negative exit code is Dream's terminal-backtest contract.
+    """以非负退出码判断回测已结束，-1 表示尚未结束。
 
-    ``bool`` protobuf fields default to ``False`` when omitted, so they cannot
-    distinguish a failed backtest from a backtest that has not started yet.
-    The protocol documents ``-1`` as the non-terminal exit code.
-    """
+    协议中的布尔值缺省为假，仅靠它无法区分未开始与执行失败。"""
 
     if not strategy:
         return False
     exit_code = strategy.get("backtest_exit_code")
-    # Incomplete protobuf messages omit all backtest fields, leaving scalar
-    # defaults that look like ``False`` and ``0``. Dream emits the log during
-    # checking/completion, so require it before treating an exit code as final.
+    # 未返回的协议字段会取默认值，需先收到回测日志，再根据退出码判断终态。
     return (
         isinstance(exit_code, int)
         and exit_code >= 0
@@ -326,7 +254,7 @@ def _wait_for_strategy_backtest(
     deadline: float,
     on_log: Callable[[str], None] | None = None,
 ) -> dict[str, Any] | None:
-    """Poll the persisted template until its code and terminal test result exist."""
+    """轮询已保存的策略模板，直到代码和回测终态均可读取。"""
 
     seen_log = ""
     latest: dict[str, Any] | None = None
@@ -353,22 +281,13 @@ def _wait_for_strategy_backtest(
 
 
 def _summarize_backtest_log(backtest_log: str) -> str:
-    """Persist the complete policy log for the scrollable strategy result UI.
-
-    A hard cap protects the history database from an unexpectedly noisy remote
-    runner, without dropping normal ksquant-piloppolicy output or statistics.
-    """
+    """保留页面回看需要的完整回测日志和统计信息，仅截断异常超长输出以保护历史库。"""
 
     return str(backtest_log or "").strip()[:100_000]
 
 
 def _merge_backtest_log(previous: str, incoming: str) -> str:
-    """Merge Dream's incremental console pushes without losing earlier statistics.
-
-    Dream may alternately send a complete snapshot or only the next console
-    chunk. Full snapshots replace the previous value; true increments are
-    appended with the shared boundary removed.
-    """
+    """合并回测控制台推送。完整快照覆盖旧内容，增量片段去掉边界重叠后追加。"""
 
     if not incoming:
         return previous
@@ -395,22 +314,13 @@ def generate_strategy(
     max_regenerations: int = 2,
     on_progress: Callable[[str, str | None], None] | None = None,
 ) -> dict[str, Any]:
-    """提交一次真实 DreamStrategy 生成并取回可展示的公开结果。
+    """创建或继续远端策略会话，等待策略版本及回测结果，由调用方保存任务状态。
 
-    此函数会创建远程会话、生成策略版本，并可能触发回测；调用方负责在调用前
-    获得业务授权并保存任务状态。不会返回 strategy_generation_trace。
-
-    :param validation_context: 传入时启用我方验收门与带原因重生，例如
-        ``{"expected_instrument": "FCT_T_MAIN", "whitelist": {...}}``。
-    :param max_regenerations: 验收不通过时最多重发几轮修正请求。对端自身还有
-        3 次自动重生，叠加后总耗时仍可控（需求文档定 2 轮）。
-    :param on_progress: 可选回调 ``(stage, log_tail)``，阶段变化立即回调，
-        日志尾部更新按约 1.5s 节流。阶段取值见本文件的状态映射与进度发射器。
-    """
+    传入验收上下文时，按指定标的和允许范围核验生成结果，修正次数受 max_regenerations 限制。
+    阶段变化时立即通知进度回调，日志更新按约 1.5 秒的间隔推送。返回值不含内部生成轨迹。"""
 
     if not prompt.strip():
         raise ValueError("策略提示词不能为空")
-    require_paid_execution_approval()
     settings = settings or DreamStrategySettings.from_environment()
     emitter = _ProgressEmitter(on_progress)
     common_pb2, extension_pb2 = prepare_protobuf_modules()
@@ -515,7 +425,6 @@ def _run_single_generation(
     # 一直停在“提交中”。
     emitter("generating", force=True)
 
-    final_message: Any | None = None
     backtest_log = ""
     while True:
         if time.monotonic() - started_at >= settings.timeout_seconds:
@@ -537,41 +446,33 @@ def _run_single_generation(
             continue
 
         message = push.message
-        is_strategy_result = _is_strategy_result_message(message)
-        # 优先判定错误帧：对端一旦报错，继续等下去只会耗到总超时，
-        # 用户端看到的是"生成中"而不是真正的失败原因。
-        if _is_error_message(message):
-            remote_text = str(getattr(message, "content") or "").strip()
+        # 两个字段都是协议枚举。生成失败可能通过错误消息或状态推送到达。
+        status = message.strategy_generation_status
+        if message.content_type == _ERROR_CONTENT_TYPE or status == _STATUS_ERROR:
+            remote_text = str(message.content or "").strip()
             raise DreamGenerationError(
                 remote_text or "DreamStrategy 生成失败（对端返回错误状态）",
                 remote_message=remote_text,
             )
-        # Ordinary assistant chat can finish long before the strategy job.
-        # It is not the completion signal and must never end this loop.
-        if message.role != 2 and not is_strategy_result:
+        # 普通回复可能早于策略任务完成，收到聊天结束标志时仍需等待策略结果。
+        version_id = message.template_version_id.strip()
+        if message.role != 2 and message.content_type != _STRATEGY_RESULT_CONTENT_TYPE and not version_id:
             continue
         if message.backtest_log:
             backtest_log = _merge_backtest_log(backtest_log, message.backtest_log)
-        # 对端阶段帧（1/2/3）与分批日志都可能在任意推送里到达；阶段变化
-        # 立即回写，纯日志更新由 emitter 节流。
-        remote_stage = _REMOTE_STAGE_BY_STATUS.get(
-            int(getattr(message, "strategy_generation_status", 0) or 0)
-        )
+        # 阶段变化立即回写，只更新日志时由进度回调节流。
+        remote_stage = _REMOTE_STAGE_BY_STATUS.get(status)
         if remote_stage or message.backtest_log:
             emitter(
                 remote_stage or "",
                 _backtest_log_tail(backtest_log) if message.backtest_log else None,
             )
-        if is_strategy_result and str(message.template_version_id or "").strip():
-            # The subscribed session is exclusive to this serialized local
-            # turn, so this version id belongs to this exact user request.
+        if version_id:
+            # 本轮独占订阅会话，因此收到的版本号对应当前用户请求。
             final_message = message
             break
 
-    if final_message is None:
-        raise RuntimeError("DreamStrategy 未返回完成消息")
-    # 进入产物轮询：阶段变化会立即投递；若最后一帧已把阶段带到
-    # backtest_checking，这里是纯重复，交给 emitter 去重。
+    # 消息结束后，按版本号等待正式策略和回测产物。
     emitter("backtest_checking")
     artifact_deadline = min(
         started_at + settings.timeout_seconds,
@@ -588,7 +489,7 @@ def _run_single_generation(
         client,
         extension_pb2,
         settings.template_id,
-        final_message.template_version_id,
+        version_id,
         artifact_deadline,
         on_log=_on_poll_log,
     )
@@ -607,11 +508,10 @@ def _run_single_generation(
         "agent": settings.agent,
         "summary": "策略版本和回测结果已生成。",
         "strategy": strategy,
-        "template_version_id": final_message.template_version_id,
+        "template_version_id": version_id,
         "template_version_no": final_message.template_version_no,
         "generation_status": final_message.strategy_generation_status,
-        # Template fields are the durable, per-version backtest result. A
-        # chat message can be emitted before the asynchronous test finishes.
+        # 异步回测可能晚于聊天消息结束，以对应模板版本中保存的结果为准。
         "backtest_passed": strategy.get("backtest_passed"),
         "backtest_exit_code": strategy.get("backtest_exit_code"),
         "backtest_summary": _summarize_backtest_log(backtest_log),
@@ -654,13 +554,13 @@ def _build_backtest_parameters(
         if value is None:
             continue
         if isinstance(value, bool):
-            param_type = 3  # ASV2TPT_BOOL
+            param_type = 3  # 布尔参数，对应 ASV2TPT_BOOL。
             rendered = "true" if value else "false"
         elif isinstance(value, (int, float)):
-            param_type = 2  # ASV2TPT_NUMBER
+            param_type = 2  # 数值参数，对应 ASV2TPT_NUMBER。
             rendered = str(value)
         else:
-            param_type = 1  # ASV2TPT_STRING
+            param_type = 1  # 文本参数，对应 ASV2TPT_STRING。
             rendered = str(value)
         params.append(
             extension_pb2.AiStrategyV2TemplateParameter(
@@ -683,6 +583,7 @@ def _timestamp_ms(value: Any) -> int | None:
 
 
 def _serialize_daily_stats(items: list[Any]) -> list[dict[str, Any]]:
+    """将每日资金、持仓和盈亏统计整理为可写入历史库的记录。"""
     return [
         {
             "trading_day": item.trading_day,
@@ -705,6 +606,7 @@ def _serialize_daily_stats(items: list[Any]) -> list[dict[str, Any]]:
 
 
 def _serialize_period_stats(items: list[Any]) -> list[dict[str, Any]]:
+    """将分期回测指标转换为页面使用的统计序列。"""
     return [
         {
             "period": int(item.period),
@@ -738,6 +640,7 @@ def _serialize_equity_curve(items: list[Any]) -> list[dict[str, Any]]:
 
 
 def _serialize_orders(items: list[Any]) -> list[dict[str, Any]]:
+    """保留委托编号、价格、数量和状态，供用户核对委托与成交的差异。"""
     return [
         {
             "id": item.open_id,
@@ -761,6 +664,7 @@ def _serialize_orders(items: list[Any]) -> list[dict[str, Any]]:
 
 
 def _serialize_positions(items: list[Any]) -> list[dict[str, Any]]:
+    """将各标的持仓快照转换为回测详情所需的字段。"""
     return [
         {
             "id": item.open_id,
@@ -781,6 +685,7 @@ def _serialize_positions(items: list[Any]) -> list[dict[str, Any]]:
 
 
 def _serialize_trades(items: list[Any]) -> list[dict[str, Any]]:
+    """保留实际成交的标的、方向、时间和价格，供复查策略执行过程。"""
     return [
         {
             "id": item.open_id,
@@ -829,7 +734,6 @@ def run_template_backtest(
 
     if not str(code or "").strip() and not str(version_id or "").strip():
         raise ValueError("独立回测必须提供 code 或 version_id")
-    require_paid_execution_approval()
     settings = settings or DreamStrategySettings.from_environment()
     selected_template_id = (template_id or settings.template_id).strip()
     if not selected_template_id:

@@ -1,11 +1,11 @@
-"""research_report/parser：研报解析纯函数单测（不触 PDF/文件 IO）。
-
-覆盖: 文本规整/表格行判定/中文计数/展示文本清洗/标题提取与元数据解析/
-行业提取/标代码提取/图表类型推导。
-"""
+"""验证研报正文清洗、元数据识别、图表提取和原始页码对齐。"""
 
 from datetime import date
+from random import Random
 
+import pymupdf
+
+from backend.research_report import parser
 from backend.research_report.parser import (
     _cjk_count,
     _extract_industries,
@@ -119,6 +119,10 @@ class TestExtractSymbols:
     def test_bracket_format(self):
         assert _extract_symbols("（601318）") == ["601318"]
 
+    def test_formats_keep_priority_and_case_insensitive_uniqueness(self):
+        text = "（600000） sh601111 000001.sz 000001.SZ SH601111 （600000）"
+        assert _extract_symbols(text) == ["000001.SZ", "SH601111", "600000"]
+
     def test_dedup_and_limit(self):
         text = "601318.SH 601318.SH 000001.SZ"
         assert _extract_symbols(text) == ["601318.SH", "000001.SZ"]
@@ -176,3 +180,87 @@ class TestInferFigureType:
 
     def test_plain_image(self):
         assert _infer_figure_type(w=300, h=300, size_kb=25) == "image"
+
+def test_parse_pdf_reuses_text_and_preserves_blank_page_numbers(tmp_path, monkeypatch):
+    """同一图片在第三页重复出现时，第一条图注仍应分配给该页的新图。"""
+    pdf_path = tmp_path / "report.pdf"
+    rng = Random(17)
+    with pymupdf.open() as document:
+        document.new_page()
+        page = document.new_page()
+        page.insert_text((36, 50), "Figure 1: First")
+        image = pymupdf.Pixmap(pymupdf.csRGB, 80, 80, rng.randbytes(80 * 80 * 3), False)
+        rect = pymupdf.Rect(30, 80, 110, 160)
+        xref = page.insert_image(rect, pixmap=image)
+        page = document.new_page()
+        page.insert_text((36, 50), "Figure 2: Second")
+        page.insert_image(rect, xref=xref)
+        second = pymupdf.Pixmap(pymupdf.csRGB, 80, 80, rng.randbytes(80 * 80 * 3), False)
+        page.insert_image(pymupdf.Rect(30, 180, 110, 260), pixmap=second)
+        document.save(pdf_path)
+
+    pages_read = []
+    get_text = pymupdf.Page.get_text
+
+    def record_text(page, *args, **kwargs):
+        pages_read.append(page.number)
+        return get_text(page, *args, **kwargs)
+
+    monkeypatch.setattr(pymupdf.Page, "get_text", record_text)
+    result = parser.parse_pdf(pdf_path)
+    assert pages_read == [0, 1, 2]
+    assert result.page_count == 3
+    assert "Figure 1: First" in result.full_text
+    assert "Figure 2: Second" in result.full_text
+    assert [(f["page_number"], f["caption"], f["figure_order"]) for f in result.figures] == [
+        (2, "First", 1),
+        (3, "Second", 2),
+    ]
+    assert all(f["bytes"].startswith(b"\x89PNG") for f in result.figures)
+
+
+def test_extract_images_stops_at_limit_without_consuming_duplicate_caption(monkeypatch):
+    def images(page, text, seen):
+        yield b"first", 80, 80
+        yield b"first", 80, 80
+        yield b"second", 80, 80
+        raise AssertionError("已达到图片上限，不应再解析后续图片")
+
+    monkeypatch.setattr(parser, "_page_images", images)
+    monkeypatch.setattr(parser, "FIGURE_MAX_PER_REPORT", 2)
+    result = parser._extract_images([object()], ["Figure 1: A\nFigure 2: B\n"])
+    assert [figure["caption"] for figure in result] == ["A", "B"]
+
+
+def test_pdf_renders_image_region_and_full_vector_chart(tmp_path, monkeypatch):
+    pdf_path = tmp_path / "figures.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((20, 34), "Figure 1: Image")
+        image = pymupdf.Pixmap(pymupdf.csRGB, 200, 160, Random(2).randbytes(200 * 160 * 3), False)
+        page.insert_image(pymupdf.Rect(40, 60, 240, 220), pixmap=image)
+        page = doc.new_page()
+        page.insert_text((20, 34), "Figure 2: Chart")
+        for i in range(35):
+            page.draw_line((30 + 6 * i, 70), (45 + 8 * i, 300), width=2)
+        doc.save(pdf_path)
+
+    # 首张图只测试边界框裁剪，跳过原始内嵌图片。
+    monkeypatch.setattr(parser, "FIGURE_MIN_BYTES", 1_000_000)
+    monkeypatch.setattr(parser, "_PAGE_RENDER_MIN_BYTES", 1)
+    result = parser.parse_pdf(pdf_path)
+    assert [(f["page_number"], f["caption"]) for f in result.figures] == [(1, "Image"), (2, "Chart")]
+    clipped, full = result.figures
+    assert (clipped["width"], clipped["height"]) == (240, 220)
+    assert full["width"] > 1000 and full["height"] > 1500
+
+
+def test_page_images_skips_broken_image_and_avoids_drawing_scan_for_text(monkeypatch):
+    from unittest.mock import Mock
+
+    page = Mock(number=0, rect=pymupdf.Rect(0, 0, 595, 842))
+    page.get_images.return_value = [(1,)]
+    page.get_image_info.return_value = []
+    monkeypatch.setattr(pymupdf, "Pixmap", Mock(side_effect=RuntimeError("图片损坏")))
+    assert list(parser._page_images(page, "正文", set())) == []
+    page.get_drawings.assert_not_called()

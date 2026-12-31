@@ -23,7 +23,7 @@ from backend.research_report.deep_analysis import validate_deep_analysis
 
 logger = logging.getLogger(__name__)
 
-# 研报模块默认模型短名（provider model 映射统一收敛到 config.ANALYSIS_MODEL_REGISTRY）
+# 研报使用模型短名，供应商的模型标识由 config.ANALYSIS_MODEL_REGISTRY 统一映射。
 RESEARCH_MODEL_ENV = "RESEARCH_ANALYSIS_MODEL"
 
 # 单次请求超时（秒）与重试退避（秒）；批量分析受并发闸门保护，失败以瞬时错误为主
@@ -69,7 +69,7 @@ PROMPT_TEMPLATE = """你是资深卖方研究员。请对下面这篇研报做**
 
 【图表说明】附加图片为研报中的关键图表，请结合图表数据辅助拆解。"""
 
-# 图片扩展名 → data URL media type
+# 将图片扩展名映射到数据地址使用的媒体类型。
 _MEDIA_TYPES = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg"}
 
 
@@ -86,10 +86,9 @@ def resolve_provider_model(short_name: str | None = None) -> str:
 
 
 def strip_code_fence(text: str, lang: str = "") -> str:
-    """剥离首尾 fenced code block 标记（如 ```json ... ```）。"""
+    """去掉回复首尾的代码围栏及可选语言标记，保留正文。"""
     text = re.sub(rf"^```(?:{lang})?\s*", "", text)
-    text = re.sub(r"\s*```$", "", text)
-    return text
+    return re.sub(r"\s*```$", "", text)
 
 
 def build_usage(response, latency_ms: int = 0) -> dict:
@@ -119,6 +118,7 @@ _QUOTE_PROTECTOR = "␟"
 
 
 def _repair_unescaped_quotes(json_str: str) -> str | None:
+    """只修复正文值中未转义的引号，避免改写其他字段的 JSON 结构。"""
     def _fix(match: re.Match[str]) -> str:
         body = match.group(2).replace('\\"', _QUOTE_PROTECTOR)
         chars: list[str] = []

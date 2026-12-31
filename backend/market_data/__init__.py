@@ -1,1 +1,1 @@
-"""Customer market-data contracts and one-time validation snapshots."""
+"""校验外部行情观测值，生成可复查的固定快照和市场解读。"""

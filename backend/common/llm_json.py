@@ -1,9 +1,4 @@
-"""LLM JSON 输出解析工具。
-
-统一各分析模块对 LLM 返回文本的提取与清洗逻辑：
-1. 剥离 fenced code block（```json ... ```）与前后废话
-2. 清理尾随逗号等常见 JSON 不合规问题
-"""
+"""从模型回复中提取 JSON，清理代码围栏、说明文字和尾随逗号。"""
 
 import json
 import re

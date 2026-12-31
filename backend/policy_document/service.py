@@ -20,7 +20,7 @@ from backend.repositories.policy_document_repository import PolicyDocumentReposi
 logger = logging.getLogger(__name__)
 
 # 上传限制
-MAX_FILE_BYTES = 20 * 1024 * 1024  # 20MB
+MAX_FILE_BYTES = 20 * 1024 * 1024
 
 
 class PolicyDocumentError(RuntimeError):

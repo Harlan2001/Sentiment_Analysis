@@ -88,7 +88,7 @@ def test_customer_cutoff_is_passed_and_never_claims_full_coverage(setup_reader):
     repo.assert_not_called()
 
 
-@pytest.mark.parametrize("state", ["timeout", "unauthorized", "forbidden", "invalid_data"])
+@pytest.mark.parametrize("state", ["timeout", "connection_error", "invalid_data"])
 def test_customer_failure_does_not_retry_source(setup_reader, state):
     reader, history, _, customer, repo = setup_reader
     customer.return_value.read.return_value.state = state

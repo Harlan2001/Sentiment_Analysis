@@ -1,3 +1,5 @@
+"""按新闻编号查询最近的图谱增强任务，返回进度及结构化提取结果。"""
+
 from __future__ import annotations
 
 import json
@@ -11,6 +13,7 @@ from backend.config.config import API_PREFIX
 router = APIRouter(prefix=f"{API_PREFIX}/graph-augment", tags=["graph-augment"])
 
 
+# 只返回指定新闻最近一次图谱任务，尚无任务时保持查询结果为空。
 @router.get("/job-by-news/{news_id}")
 def get_graph_augment_by_news(news_id: int):
     with get_db_connection() as conn:

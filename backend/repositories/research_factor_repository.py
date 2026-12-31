@@ -1,4 +1,4 @@
-"""P3 多资产因子字典、应用、事件和治理记录仓储。"""
+"""管理多资产因子定义、适用范围和事件关联，记录复核与版本变更。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any
 
 import pymysql
 
+from backend.common.database import build_in_placeholders, is_missing_table_error
 from backend.factor.research_factor import (
     find_direct_conflicts,
     label_hash,
@@ -32,12 +33,9 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
-def _is_missing_table_error(exc: Exception) -> bool:
-    return isinstance(exc, pymysql.err.ProgrammingError) and bool(exc.args) and exc.args[0] == 1146
-
-
 class ResearchFactorRepository(BaseRepository):
     def _load_research_factor_rows(self) -> list[dict[str, Any]]:
+        """聚合每个研究因子的资产适用范围及状态，用于目录列表。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -59,6 +57,7 @@ class ResearchFactorRepository(BaseRepository):
                 return [serialize_row(row) or {} for row in cursor.fetchall()]
 
     def _load_legacy_factor_rows(self) -> list[dict[str, Any]]:
+        """将旧版因子目录映射为统一列表字段，保留其历史来源。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -92,7 +91,7 @@ class ResearchFactorRepository(BaseRepository):
                 if not definitions:
                     return []
                 factor_ids = [int(item["id"]) for item in definitions]
-                placeholders = ",".join(["%s"] * len(factor_ids))
+                placeholders = build_in_placeholders(factor_ids)
                 cursor.execute(
                     f"""SELECT factor_id,alias_text,fact_state_scope
                           FROM research_factor_alias
@@ -121,8 +120,8 @@ class ResearchFactorRepository(BaseRepository):
 
         try:
             research_rows = self._load_research_factor_rows()
-        except Exception as exc:
-            if not _is_missing_table_error(exc):
+        except pymysql.ProgrammingError as exc:
+            if not is_missing_table_error(exc):
                 raise
             logger.info("P3 因子研究表尚未部署，统一因子列表仅返回旧中国国债因子")
             research_rows = []
@@ -197,6 +196,7 @@ class ResearchFactorRepository(BaseRepository):
         ]
 
     def get_factor(self, factor_id: int) -> dict[str, Any] | None:
+        """按来源解析因子引用，读取定义、适用关系和复核情况。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT * FROM research_factor_definition WHERE id=%s", (factor_id,))
@@ -231,7 +231,7 @@ class ResearchFactorRepository(BaseRepository):
                 )
                 evidence_by_id: dict[int, dict[str, Any]] = {}
                 if evidence_ids:
-                    placeholders = ",".join(["%s"] * len(evidence_ids))
+                    placeholders = build_in_placeholders(evidence_ids)
                     cursor.execute(
                         f"SELECT * FROM research_evidence_item WHERE id IN ({placeholders})",
                         tuple(evidence_ids),
@@ -399,7 +399,7 @@ class ResearchFactorRepository(BaseRepository):
                     )
                 evidence_ids = [int(item) for item in payload.get("evidence_ids", [])]
                 if evidence_ids:
-                    placeholders = ",".join(["%s"] * len(evidence_ids))
+                    placeholders = build_in_placeholders(evidence_ids)
                     cursor.execute(
                         f"""SELECT COUNT(DISTINCT evidence_id) AS matched
                               FROM research_event_evidence_link
@@ -491,8 +491,8 @@ class ResearchFactorRepository(BaseRepository):
         reviewer_model: str,
         prompt_version: str,
     ) -> dict[str, Any]:
-        # This endpoint records submitted opinions. Publication is exclusively a
-        # server-run, independent model review + current-P2 validation transaction.
+        """核对复核意见对应的提取结果和因子，保存意见供后续独立校验。"""
+        # 此处仅记录提交的意见，发布由服务端独立复核并在事务中核对当前事件分析版本。
         from backend.factor.research_factor import validate_review_decision
 
         valid, errors = validate_review_decision(decision)
@@ -544,6 +544,7 @@ class ResearchFactorRepository(BaseRepository):
         actor: str,
         merged_into_factor_id: int | None = None,
     ) -> dict[str, Any]:
+        """锁定当前因子并验证允许的状态变更，同时保存变更依据。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -583,6 +584,7 @@ class ResearchFactorRepository(BaseRepository):
         return result
 
     def upsert_application(self, factor_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        """校验因子与资产的适用关系。研究登记阶段不授予预测、策略或正式验证资格。"""
         if any(
             payload.get(key)
             for key in ["validation_eligible", "forecast_eligible", "strategy_eligible"]
@@ -667,6 +669,7 @@ class ResearchFactorRepository(BaseRepository):
         return serialize_row(row) or {}
 
     def add_transmission(self, factor_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        """核对因子和跨资产传导规则，保存关系类型、推断方式及验证状态。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(

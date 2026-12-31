@@ -1,13 +1,6 @@
-"""
-Agent 循环模块
+"""编排对话推理、工具调用与流式回答。
 
-核心编排逻辑：LLM + 工具调用 + SSE 流式输出。
-异步生成器，产出 SSE 事件字符串供 StreamingResponse 消费。
-
-所有 LLM 调用（含工具调用轮与最终回复）均使用真流式（stream=True），内容逐 chunk
-产出 SSE `content` 事件；工具调用轮同时累积 tool_calls 增量并执行工具。流式调用默认
-携带 token 用量统计，兼容服务不支持 ``stream_options`` 时自动降级重试。
-"""
+逐段发送正文并按序号拼接工具参数。模型服务不支持流式用量统计时，移除该选项重试。"""
 
 from __future__ import annotations
 
@@ -19,8 +12,7 @@ from typing import AsyncGenerator
 
 from openai import AsyncOpenAI, BadRequestError
 
-from backend.agent.tool_executor import TOOL_EXECUTORS
-from backend.agent.tools import TOOL_DEFINITIONS
+from backend.agent.tools import TOOL_DEFINITIONS, TOOL_EXECUTORS
 from backend.agent.web_search import execute_web_tool
 from backend.common.llm_logger import log_llm_usage
 from backend.integrations.feishu.tools import execute_feishu_tool
@@ -33,7 +25,7 @@ AGENT_TEMPERATURE = 0.2
 
 
 async def _request_stream(client: AsyncOpenAI, *, _audit_owner=None, **kwargs) -> AsyncGenerator:
-    """Preserve headers and partial usage for each physical streaming attempt."""
+    """对每次实际发出的流式请求分别保留响应头和已收到的用量信息。"""
     import inspect
     from types import SimpleNamespace
 
@@ -43,6 +35,7 @@ async def _request_stream(client: AsyncOpenAI, *, _audit_owner=None, **kwargs) -
     completed = False
 
     def record(success, error=None):
+        """将本轮流式响应已收到的请求标识、用量和异常归到发起用户。"""
         if _audit_owner is not None:
             log_llm_usage(
                 **_audit_owner,
@@ -104,15 +97,11 @@ async def _request_stream(client: AsyncOpenAI, *, _audit_owner=None, **kwargs) -
                     record(False, exc)
                     raise
         if completed and usage is None:
-            record(True)  # successful transport without usage is unknown, not free
+            record(True)  # 请求成功但没有用量时记为未知，不能按零消耗统计。
 
 
 def _process_chunk(chunk, acc: dict) -> str | None:
-    """累积单个流式 chunk，返回需要产出的 content SSE 文本（无则返回 None）。
-
-    ``acc`` 形如
-    ``{"content_parts": list[str], "tool_calls": {index: {...}}, "finish_reason", "usage"}``。
-    """
+    """逐段累积正文、工具参数、结束原因和用量。遇到正文时返回可直接发送的事件文本。"""
     if chunk.usage:
         acc["usage"] = chunk.usage
 
@@ -195,11 +184,9 @@ def _sse(data: dict) -> str:
 
 
 def _assistant_tool_call_message(acc: dict, entries: list[dict]) -> dict:
-    """Build a provider-compatible assistant tool-call message.
+    """构造模型可接受的工具调用消息。
 
-    Some OpenAI-compatible providers reject an empty string as message content.
-    The protocol allows ``null`` when the assistant message contains tool calls.
-    """
+    部分兼容接口拒绝空字符串。助手只有工具调用时，按协议将正文设为 null。"""
     content = "".join(acc["content_parts"])
     return {
         "role": "assistant",
@@ -228,28 +215,10 @@ async def run_agent_loop(
     user_id: int = 0,
     username: str = "system",
 ) -> AsyncGenerator[str, None]:
-    """
-    运行 Agent 循环，异步产出 SSE 事件字符串。
+    """交替执行模型推理和工具调用，按顺序异步产出服务器推送事件。
 
-    Parameters
-    ----------
-    messages : list[dict]
-        对话历史，不含 system message。每项 {"role": "user"|"assistant", "content": "..."}
-    system_prompt : str
-        系统提示词
-    client : AsyncOpenAI
-        Kingstar (OpenAI 兼容) 异步客户端
-    model : str
-        模型标识符，如 glm-5.4
-    max_tool_rounds : int
-        最大工具调用轮数，防止死循环
-    model_name : str
-        模型短名（如 glm），用于 token 日志
-    user_id : int
-        调用用户ID
-    username : str
-        调用用户名
-    """
+    对话历史与系统提示词分开传入。模型标识用于请求，模型短名和用户身份用于记录用量。
+    达到工具轮次上限后停止追加工具调用，避免同一问题无限循环。"""
     # 构建完整消息列表
     full_messages: list[dict] = [
         {"role": "system", "content": system_prompt},

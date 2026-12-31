@@ -1,4 +1,4 @@
-"""P5绑定源的资格预检；保留已发布P4凭证、样本和时间切分门槛。"""
+"""按指定来源预检预测资格，核对事件研究凭据、样本数量与时间切分。"""
 
 from backend.repositories.forecast_admission_repository import ForecastAdmissionRepository
 from backend.research.forecast.registry import ForecastCapabilityRegistry

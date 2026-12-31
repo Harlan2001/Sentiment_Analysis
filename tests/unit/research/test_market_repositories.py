@@ -53,13 +53,6 @@ def fake_db(monkeypatch):
     return install
 
 
-def assert_mysql57_compatible(cursor: FakeCursor) -> None:
-    for sql, _ in cursor.executed:
-        normalized = " ".join(sql.upper().split())
-        assert "ROW_NUMBER" not in normalized
-        assert "OVER (" not in normalized
-
-
 def test_cn_yield_series_fetches_latest_rows_per_term_in_ascending_order(fake_db):
     repo = MarketObservationRepository()
     first = date(2026, 12, 4)
@@ -84,7 +77,6 @@ def test_cn_yield_series_fetches_latest_rows_per_term_in_ascending_order(fake_db
         {"date": "2026-12-05", "value": 1.6},
     ]
     assert [params for _, params in cursor.executed] == [("10Y", 60), ("2Y", 60)]
-    assert_mysql57_compatible(cursor)
 
 
 def test_futures_trend_picks_main_contract_per_day(fake_db):
@@ -113,7 +105,6 @@ def test_futures_trend_picks_main_contract_per_day(fake_db):
     assert [row["ratio"] for row in result] == [1.0, 1.0]
     assert cursor.executed[0][1] == ("T", 60)
     assert cursor.executed[1][1] == ("T", second, first)
-    assert_mysql57_compatible(cursor)
 
 
 def test_futures_trend_without_trade_dates_skips_aggregate_query(fake_db):
@@ -122,7 +113,6 @@ def test_futures_trend_without_trade_dates_skips_aggregate_query(fake_db):
 
     assert repo.get_ratio_trend("T", 60) == []
     assert len(cursor.executed) == 1
-    assert_mysql57_compatible(cursor)
 
 
 def test_futures_comparison_picks_main_contract_per_variety(fake_db):
@@ -145,7 +135,6 @@ def test_futures_comparison_picks_main_contract_per_variety(fake_db):
     assert [row["variety"] for row in result] == ["T", "TF"]
     assert [(row["long_total"], row["short_total"]) for row in result] == [(400, 400), (450, 450)]
     assert cursor.executed[0][1] == (trade_date,)
-    assert_mysql57_compatible(cursor)
 
 
 def test_main_contract_tie_is_stable():

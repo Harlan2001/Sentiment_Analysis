@@ -53,18 +53,18 @@ mysql -h internal-host.example.invalid -P 3306 -u <PROD_USER> -p Sentiment_analy
    ```bash
    uv sync --locked
    ```
-3. 按 `docs/t15_delivery/bigfrontend/env_delta.example` 核对并补充新增环境变量（不覆盖线上既有数据库连接与密钥；`P8_EXTERNAL_LLM_APPROVED=false`、`P8_DREAM_STRATEGY_APPROVED=false`）。
+3. 按 `docs/t15_delivery/bigfrontend/env_delta.example` 核对并补充新增环境变量（不覆盖线上既有数据库连接与密钥）。
 4. 构建前端（Node 24+/26 LTS，按当前站点根路径或子路径配置构建）：
    ```bash
    cd frontend && npm ci && npm run build
    ```
-5. 重启后端 FastAPI（推荐 `--timeout-keep-alive 10`），发布新前端静态资源并重启 Nginx。
+5. 重启后端 FastAPI，发布新前端静态资源并重启 Nginx。
 
 ## 4. 一次性上线验收（接入 T17）
 
 - `GET /health` 返回 `{"status":"ok"}`。
 - `GET /sapi/auth/status` 返回 `latest_agreement_version: "v1.0"`、`watermark_enabled: true`。
-- `GET /sapi/research/market-data/status` 返回 HTTP 200 且正确反映客户接口配置状态（未配置为 `not_configured`，配置后支持管理员 `POST /connection-test`）。
+- `GET /sapi/research/market-data/contract` 返回 HTTP 200 和四资产标的矩阵。
 - `GET /sapi/forecast/capabilities`、`GET /sapi/research/strategies/capabilities` 返回 HTTP 200 且门控状态与资格边界正常。
 - `GET /sapi/dashboard/usage/audit` 返回 HTTP 200（`audit_json` 可正常读取）。
 - 验证空白日期新闻总结异步任务正常收敛为 `empty`，不再触发 `'Query' object has no attribute 'split'`。

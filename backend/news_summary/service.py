@@ -1,4 +1,4 @@
-"""复用真实新闻查询与既有 AI completion 生成按日新闻总结。"""
+"""查询指定日期的新闻，分派模型总结任务并保存摘要和来源。"""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ def _news_line(item: dict[str, Any]) -> str:
 
 
 async def _complete(prompt: str, username: str, *, max_tokens: int) -> str:
+    """调用总结模型，记录请求耗时和用量，保留失败原因供任务处理。"""
     provider_model = get_analysis_model_info(MODEL_NAME)["provider_model"]
     try:
         content = await asyncio.wait_for(
@@ -88,6 +89,7 @@ async def generate_daily_news_summary(
     run_id: int | None = None,
     stage_callback: Callable[[str, str], None] | None = None,
 ) -> None:
+    """领取当日总结任务，查询新闻并分阶段生成摘要，写回前核对任务执行权。"""
     task = await asyncio.to_thread(repository.get_task, owner_username, task_id)
     if not task:
         raise RuntimeError("新闻总结任务不存在")

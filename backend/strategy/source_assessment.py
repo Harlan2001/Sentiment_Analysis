@@ -1,4 +1,4 @@
-"""P7只增加来源一致性检查，最终判定仍由原执行证据门控负责。"""
+"""核对策略使用的行情版本与研究来源，再根据执行证据判定回测资格。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from backend.strategy.p7_service import assess_backtest
 
 
 def assess_backtest_from_source(capability, execution_class, evidence, data):
+    """核对回测证据与绑定行情的标的、合约和快照版本，再交给执行证据检查。"""
     require_feature("strategy_research", data.context.asset_scope)
     data.require_ready()
     identity = data.context.contract or data.context.instrument_id

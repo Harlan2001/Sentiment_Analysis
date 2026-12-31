@@ -9,7 +9,6 @@
 #   ./scripts/deploy_backend_code.sh both          # 同时部署两个服务器
 # =============================================================================
 set -Eeuo pipefail
-
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/deploy_common.sh
 source "$SCRIPT_DIR/deploy_common.sh"

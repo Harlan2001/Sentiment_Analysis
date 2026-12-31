@@ -15,14 +15,14 @@ from pathlib import Path
 import pymysql
 import pytest
 
-# 在 backend.config（其 import 时会 load_dotenv(override=True) 用 .env 覆盖 MYSQL_HOST 等）
-# 被 import 之前，缓存命令行/CI 传入的 MySQL 连接地址 —— 避免本地 .env 把集成测试引向生产主机。
+from backend.config import DB_CHARSET
+
+# 在应用加载 .env 之前，缓存命令行/CI 传入的 MySQL 连接地址。
 # 集成测试一律连「显式指定的 MySQL」+ 「*_test 测试库」，不碰生产库。
 _APP_MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1").strip()
 _APP_MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
 _APP_MYSQL_USER = os.getenv("MYSQL_USER", "root").strip()
 _APP_MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
-_APP_MYSQL_CHARSET = os.getenv("MYSQL_CHARSET", "utf8mb4").strip() or "utf8mb4"
 
 
 def _test_db_name() -> str:
@@ -53,7 +53,7 @@ def mysql_conn(test_db_name: str):
         conn = pymysql.connect(
             host=_APP_MYSQL_HOST, port=_APP_MYSQL_PORT,
             user=_APP_MYSQL_USER, password=_APP_MYSQL_PASSWORD,
-            database=test_db_name, charset=_APP_MYSQL_CHARSET,
+            database=test_db_name, charset=DB_CHARSET,
             autocommit=True,  # 造数即时生效, 供连接池另一条会话(execute_query/pool)读到
         )
     except pymysql.MySQLError as exc:
@@ -81,7 +81,6 @@ def _init_db_pool(test_db_name):
             user=_APP_MYSQL_USER,
             password=_APP_MYSQL_PASSWORD,
             database=test_db_name,
-            charset=_APP_MYSQL_CHARSET,
         ),
         max_connections=5,
     )

@@ -1,4 +1,4 @@
-"""P5 无第三方机器学习依赖的可复现方向基准与分类评价。"""
+"""用可复现的方向基准评估预测效果，计算分类指标。"""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ def train_majority_direction(
     dataset_version: str,
     environment: str = "development_test",
 ) -> BaselineModelArtifact:
+    """仅使用合格训练样本的已知标签，选取出现次数最多的方向作为基准。"""
     labels = [sample.label_direction for sample in samples if sample.eligible and sample.label_direction]
     if not labels:
         raise ValueError("没有可训练的方向标签")
@@ -59,6 +60,7 @@ def predict_baseline(
     artifact: BaselineModelArtifact,
     samples: Iterable[ForecastSample],
 ) -> list[PredictionRecord]:
+    """将训练时确定的基准方向应用到可评价样本，保留目标与模型版本。"""
     return [
         PredictionRecord(
             sample_id=sample.sample_id,
@@ -79,6 +81,7 @@ def evaluate_predictions(
     model_version: str,
     dataset_version: str,
 ) -> ForecastEvaluation:
+    """区分有效预测、降级结果和拒绝记录，按实际可比较的样本计算分类表现与覆盖率。"""
     rows = list(records)
     accepted = [row for row in rows if row.result_state in {"normal", "degraded"}]
     directional = [

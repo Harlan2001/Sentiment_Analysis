@@ -1,4 +1,4 @@
-"""Synthesis task and result in one domain table, with the existing queue and execution log."""
+"""保存事件综合研判任务及其结果，将任务进度与统一队列同步。"""
 
 from contextlib import nullcontext
 from datetime import timezone
@@ -30,6 +30,7 @@ class EventSynthesisRepository(BaseRepository):
                 return serialize_row(cursor.fetchone())
 
     def ensure_task(self, conn, source, settings, key):
+        """按事件和输入版本复用研判任务，已变化的输入需要独立的任务记录。"""
         from backend.analysis.synthesis import input_digest
 
         context, p3 = source["context"], source["task"]
@@ -83,6 +84,7 @@ class EventSynthesisRepository(BaseRepository):
             conn.commit()
 
     def _finish(self, conn, handle, status, result=None, reason=None):
+        """先确认仍持有租约，再同步更新综合研判结果、任务运行状态与事件记录。"""
         self.require_lease(conn, handle)
         with conn.cursor() as cursor:
             cursor.execute(
@@ -102,6 +104,7 @@ class EventSynthesisRepository(BaseRepository):
             conn.commit()
 
     def complete_task(self, handle, source, settings, result):
+        """核对当前执行租约后保存研判结果，防止迟到的旧任务覆盖新结果。"""
         from backend.analysis.synthesis import input_digest, source_reason
 
         with self._connection() as conn:
@@ -120,6 +123,7 @@ class EventSynthesisRepository(BaseRepository):
             return result
 
     def news_result(self, news_id, *, model=None, source=None):
+        """将新闻对应的当前输入与已保存研判比对，区分未开始、已过期和可展示的结果。"""
         from backend.analysis.synthesis import execution_settings, source_reason, task_key
 
         empty = {"multi_asset_synthesis": None, "synthesis_analysis": {"status": "not_started"}}

@@ -1,1 +1,1 @@
-"""Feishu OAuth connection and read-only MCP tool adapter."""
+"""按用户管理飞书授权，为对话助手提供只读文档、表格和消息查询。"""

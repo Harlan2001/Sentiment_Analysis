@@ -163,17 +163,9 @@ def get_macro_signal(
     signal_type: str,
     decay_lambda: float = DEFAULT_DECAY_LAMBDA,
 ) -> list[dict]:
-    """
-    查询宏观信号，返回每个 factor_code 的信号结果列表。
+    """按请求的因子顺序计算指定时间段的出现信号或方向信号，缺失因子单独返回错误。
 
-    :param factor_codes: 因子代码列表
-    :param start_time: 时间范围起点
-    :param end_time: 时间范围终点
-    :param signal_type: "presence" 或 "directional"，其他值抛 ValueError
-    :param decay_lambda: 时间衰减系数（仅 directional 生效）
-    :return: List[dict]，顺序与 factor_codes 一致；不存在的因子返回
-             {"factor_code": ..., "error": "not found"}
-    """
+    只有方向信号应用时间衰减，未识别的信号类型会触发参数错误。"""
     if signal_type not in (SIGNAL_PRESENCE, SIGNAL_DIRECTIONAL):
         raise ValueError(f"未知 signal_type: {signal_type!r}")
     if not factor_codes:

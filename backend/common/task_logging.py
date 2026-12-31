@@ -1,4 +1,4 @@
-"""Shared task run and task event logging helpers."""
+"""写入后台任务的运行记录、进度事件和最终状态。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def start_task_run(
     idempotency_key: Optional[str] = None,
     payload: Optional[Any] = None,
 ) -> int:
-    """Insert a new running task record and return its id."""
+    """创建运行中的任务记录，返回供后续事件关联的任务编号。"""
     payload_json = (
         json.dumps(redact_for_log(payload), ensure_ascii=False) if payload is not None else None
     )
@@ -41,7 +41,7 @@ def finish_task_run(
     result: Optional[Any] = None,
     error_message: Optional[str] = None,
 ) -> None:
-    """Update a task run with completion status and summary."""
+    """记录任务的终态、处理数量和结果摘要。"""
     result_json = json.dumps(redact_for_log(result), ensure_ascii=False) if result is not None else None
     with conn.cursor() as cur:
         cur.execute(
@@ -76,7 +76,7 @@ def add_task_event(
     status: Optional[str] = None,
     payload: Optional[Any] = None,
 ) -> None:
-    """Insert a structured event record for a task run."""
+    """为指定任务追加一条带状态与上下文的结构化事件。"""
     payload_json = (
         json.dumps(redact_for_log(payload), ensure_ascii=False) if payload is not None else None
     )

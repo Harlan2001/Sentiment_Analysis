@@ -1,23 +1,13 @@
-"""Shared publication boundary for automatic and single-news P2 analysis."""
+"""规定四资产新闻分析的发布时间下限和入选条件。"""
 
 from datetime import datetime
-from zoneinfo import ZoneInfo
+
+from backend.common.datetime_util import local_datetime
 
 NEWS_START = datetime(2026, 11, 22)
-CHINA = ZoneInfo("Asia/Shanghai")
-
-
-def local_datetime(value: str | datetime) -> datetime:
-    parsed = datetime.fromisoformat(value) if isinstance(value, str) else value
-    if parsed.tzinfo is not None:
-        parsed = parsed.astimezone(CHINA).replace(tzinfo=None)
-    return parsed
 
 
 def news_eligible(news: dict) -> bool:
+    """发布时间缺失或早于四资产分析起点的新闻不进入队列。"""
     published = news.get("pub_time")
     return bool(published and local_datetime(published) >= NEWS_START)
-
-
-def local_now() -> datetime:
-    return datetime.now(CHINA).replace(tzinfo=None)

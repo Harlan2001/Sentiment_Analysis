@@ -1,4 +1,4 @@
-"""Independent multi-asset synthesis on the existing queue; no real calls at import time."""
+"""将多资产影响汇总为事件研判，按输入版本提交任务，保存结论和来源。"""
 
 import hashlib
 from contextlib import nullcontext
@@ -39,6 +39,7 @@ def execution_settings(model_name, *, as_of=None):
 
 
 def source_reason(source, settings):
+    """检查因子结果是否对应当前事件版本，返回阻止综合研判的具体原因。"""
     task = source.get("task")
     if not task or source["factor_analysis"]["status"] == "outdated":
         return "缺少当前有效的 P3 输入"
@@ -59,6 +60,7 @@ def source_reason(source, settings):
 
 
 def input_digest(source):
+    """用事件快照、分析轮次和因子发布内容生成摘要，任一输入更新均可识别。"""
     context, task = source["context"], source["task"]
     return hashlib.sha256(encoded({
         "p2_snapshot": snapshot_hash(context), "p2_run_id": context["p2_run_id"],
@@ -77,7 +79,7 @@ def task_key(source, settings):
 
 
 def load_synthesis_context(source, settings):
-    """Model input excludes unpublished proposals and earlier retained asset results."""
+    """只装入本轮已发布的研究依据，排除未发布提案及上次留存的资产结果。"""
     context = source["context"]
     return {"event": context["event"], "evidence": context["evidence"],
             "impacts": context["impacts"], "approved_applications": source["research_factors"],
@@ -92,7 +94,7 @@ def _unique_subset(values, allowed, message):
 
 
 def assemble_result(source, settings, decision=None):
-    """Copy financial fields from P2 and validate every model reference before publication."""
+    """沿用事件分析确认的金融字段，在发布前逐一核对模型引用。"""
     context = source["context"]
     impacts = context["impacts"]
     by_id = {i["id"]: i for i in impacts}
@@ -162,6 +164,7 @@ def assemble_result(source, settings, decision=None):
 
 
 def enqueue_event_synthesis(p3_task_id, *, connection=None, dry_run=False, repository=None):
+    """只为已有有效因子输入的事件提交研判，复用相同输入版本的任务。"""
     from backend.repositories.event_synthesis_repository import EventSynthesisRepository
 
     repo = repository or EventSynthesisRepository.from_environment()
@@ -188,6 +191,7 @@ def enqueue_event_synthesis(p3_task_id, *, connection=None, dry_run=False, repos
 
 
 def run_event_synthesis(handle, *, stage_callback=None, repository=None, llm_caller=None):
+    """读取当前证据，按方向信息决定是否生成解释，核对引用后发布并补算评分。"""
     from backend.repositories.event_synthesis_repository import EventSynthesisRepository
 
     repo = repository or EventSynthesisRepository.from_environment()

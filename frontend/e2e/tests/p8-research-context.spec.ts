@@ -13,8 +13,8 @@ async function mockWorkspace(page: Page) {
   await page.route('**/sapi/research/platform/readiness', route => json(route, {
     liveness: 'ok', readiness: 'ready', stage: 'P8', acceptance_state: 'conditional_engineering_only',
     deterministic_research: { status: 'available' },
-    external_llm: { allowed: false, business_status: 'operationally_disabled', reasons: ['LLM审批未完成'] },
-    dream_strategy_execution: { allowed: false, business_status: 'operationally_disabled', reasons: ['外部授权未完成'] },
+    external_llm: { allowed: true, business_status: 'available', reasons: [] },
+    dream_strategy_execution: { allowed: true, business_status: 'available', reasons: [] },
     formal_backtest_instruments: 0, blockers: [], external_probe_performed: false,
   }))
   await page.route('**/sapi/research-factors', route => json(route, { factors: [{

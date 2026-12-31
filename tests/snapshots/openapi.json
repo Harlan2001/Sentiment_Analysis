@@ -2013,13 +2013,13 @@
         }
       }
     },
-    "/sapi/news-auto/pause": {
+    "/sapi/news-auto/resume": {
       "post": {
         "tags": [
           "news-auto"
         ],
-        "summary": "Pause",
-        "operationId": "pause_sapi_news_auto_pause_post",
+        "summary": "Resume",
+        "operationId": "resume_sapi_news_auto_resume_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2032,13 +2032,13 @@
         }
       }
     },
-    "/sapi/news-auto/resume": {
+    "/sapi/news-auto/pause": {
       "post": {
         "tags": [
           "news-auto"
         ],
-        "summary": "Resume",
-        "operationId": "resume_sapi_news_auto_resume_post",
+        "summary": "Pause",
+        "operationId": "pause_sapi_news_auto_pause_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2110,32 +2110,13 @@
         }
       }
     },
-    "/sapi/research/market-data/status": {
-      "get": {
-        "tags": [
-          "customer-market-data"
-        ],
-        "summary": "Data Status",
-        "operationId": "data_status_sapi_research_market_data_status_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/sapi/research/market-data/commentary": {
       "get": {
         "tags": [
           "customer-market-data"
         ],
         "summary": "Market Commentary",
-        "description": "Read a previously generated, source-bound interpretation; never call an LLM on GET.",
+        "description": "读取与当前快照绑定的已有解读，查询时不触发模型调用。",
         "operationId": "market_commentary_sapi_research_market_data_commentary_get",
         "responses": {
           "200": {
@@ -2162,12 +2143,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                "customer",
-                "snapshot"
-              ],
+              "const": "snapshot",
               "type": "string",
-              "default": "customer",
+              "default": "snapshot",
               "title": "Mode"
             }
           },
@@ -2221,31 +2199,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/sapi/research/market-data/connection-test": {
-      "post": {
-        "tags": [
-          "customer-market-data"
-        ],
-        "summary": "Data Connection Test",
-        "operationId": "data_connection_test_sapi_research_market_data_connection_test_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "$ref": "#/components/schemas/DataReply"
-                  },
-                  "type": "object",
-                  "title": "Response Data Connection Test Sapi Research Market Data Connection Test Post"
                 }
               }
             }
@@ -8564,7 +8517,7 @@
           "dashboard"
         ],
         "summary": "Usage Audit",
-        "description": "Admin-only numeric usage/provenance. No prompts, response text or fabricated invoices.",
+        "description": "仅向管理员返回数值用量和来源标识，排除提示词、响应正文和推算账单。",
         "operationId": "usage_audit_sapi_dashboard_usage_audit_get",
         "parameters": [
           {
@@ -9042,7 +8995,7 @@
           "discover"
         ],
         "summary": "Discover News",
-        "description": "Validate current research before filtering, counting and paginating.",
+        "description": "先核对当前研究结果，再按条件筛选、计数和分页。",
         "operationId": "discover_news_sapi_discover_news_get",
         "parameters": [
           {
@@ -9848,7 +9801,7 @@
           "workbench-sidebar"
         ],
         "summary": "Empty Deleted Items",
-        "description": "Permanently empty the current user's recycle bin across all modules.",
+        "description": "永久清空当前账号在各业务模块中的回收站记录。",
         "operationId": "empty_deleted_items_sapi_workbench_deleted_items_delete",
         "responses": {
           "200": {
@@ -14441,17 +14394,6 @@
             "title": "Mode",
             "default": "model_missing"
           },
-          "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
-          },
           "model_name": {
             "anyOf": [
               {
@@ -14504,22 +14446,6 @@
             "title": "Run Vector Index",
             "default": false
           },
-          "vector_batch_size": {
-            "type": "integer",
-            "title": "Vector Batch Size",
-            "default": 200
-          },
-          "vector_limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vector Limit"
-          },
           "dry_run": {
             "type": "boolean",
             "title": "Dry Run",
@@ -14534,43 +14460,6 @@
             "type": "integer",
             "title": "Batch Size",
             "default": 20
-          },
-          "max_cost_cny": {
-            "type": "string",
-            "title": "Max Cost Cny",
-            "default": "0"
-          },
-          "input_cny_per_million": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Input Cny Per Million"
-          },
-          "output_cny_per_million": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Output Cny Per Million"
-          },
-          "max_failure_rate": {
-            "type": "number",
-            "title": "Max Failure Rate",
-            "default": 0.2
-          },
-          "min_attempts": {
-            "type": "integer",
-            "title": "Min Attempts",
-            "default": 1
           }
         },
         "type": "object",
@@ -15841,8 +15730,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",
@@ -16743,8 +16630,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",
@@ -20785,7 +20670,7 @@
           "valid_until"
         ],
         "title": "RiskProvenance",
-        "description": "Evidence identifiers, never credentials. Verification is server side."
+        "description": "记录风险参数的来源标识，验证由服务端执行，字段中不保存凭据。"
       },
       "ScenarioDefinition": {
         "properties": {
@@ -21264,8 +21149,6 @@
               "not_configured",
               "configuration_error",
               "timeout",
-              "unauthorized",
-              "forbidden",
               "missing_fields",
               "invalid_data",
               "connection_error",

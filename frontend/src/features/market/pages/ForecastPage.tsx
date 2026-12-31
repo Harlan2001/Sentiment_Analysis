@@ -344,7 +344,16 @@ function ForecastQualificationPanel({ target }: { target: ForecastCapabilityTarg
   if (query.isLoading) return <p role="status">正在读取目标资格版本…</p>
   if (query.isError) return <Empty text="目标资格版本加载失败" onRetry={() => void query.refetch()} />
   const version = query.data?.items[0]
-  if (!version) return <section className="forecast-capability-state"><h2>尚无该目标的资格版本</h2><p>客户数据接口暂未配置或尚未完成资格核验，请在市场数据接口中检查配置。</p><Link to={`/market?asset=${target.asset_scope}`}>检查客户数据接口</Link></section>
+  if (!version) {
+    const params = new URLSearchParams({ asset_scope: target.asset_scope, instrument: target.instrument_id })
+    return (
+      <section className="forecast-capability-state">
+        <h2>尚无该目标的资格版本</h2>
+        <p>该目标尚未完成资格核验。可以先查看对应资产的行情。</p>
+        <Link to={`/info?${params}`}>查看资产行情</Link>
+      </section>
+    )
+  }
   if (version.target_key !== target.target_key) return <Empty text="资格版本与所选目标不一致，已拒绝展示" />
   const evidence = version.evidence_json[0]
   if (!version.forecast_version.startsWith('p5-result:') || !evidence?.qualification || evidence.registry_version !== target.registry_version) return <Empty text="资格版本未通过当前登记核验，未显示旧结果" />

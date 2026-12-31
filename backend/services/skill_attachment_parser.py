@@ -1,4 +1,4 @@
-"""Basic, non-executing parsers for personal Skill attachments."""
+"""从个人技能附件读取可用文本，解析时不执行附件内容。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ TARGET_CHUNK_CHARS = 1600
 
 
 class AttachmentParseError(ValueError):
-    """The attachment cannot be converted into useful text."""
+    """附件无法转换为可供使用的文本。"""
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ def _clean_text(value: str) -> str:
 
 
 def _split_text(text: str, location: str, chunks: list[dict[str, str | int]]) -> None:
+    """优先沿换行或句号切分文本，分界过早时按目标长度切分并保留来源位置。"""
     remaining = _clean_text(text)
     while remaining:
         if len(remaining) <= TARGET_CHUNK_CHARS:
@@ -65,6 +66,7 @@ def _decode_text(content: bytes) -> str:
 
 
 def _parse_plain_text(path: Path) -> ParsedAttachment:
+    """逐行累积文本，切分后仍能按原始起止行号定位附件内容。"""
     lines = _decode_text(path.read_bytes()).splitlines()
     chunks: list[dict[str, str | int]] = []
     buffer: list[str] = []
@@ -110,6 +112,7 @@ def _row_text(values: tuple[object, ...], max_columns: int) -> str:
 
 
 def _parse_xlsx(path: Path) -> ParsedAttachment:
+    """只读打开工作簿，按表和行数限制提取单元格文本，控制进入技能上下文的内容量。"""
     chunks: list[dict[str, str | int]] = []
     workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
     try:
@@ -135,6 +138,7 @@ def _parse_xlsx(path: Path) -> ParsedAttachment:
 
 
 def _parse_csv(path: Path) -> ParsedAttachment:
+    """分批读取限定行列内的数据，保留每个文本块对应的原始行号范围。"""
     text = _decode_text(path.read_bytes())
     chunks: list[dict[str, str | int]] = []
     rows: list[str] = []
@@ -154,7 +158,7 @@ def _parse_csv(path: Path) -> ParsedAttachment:
 
 
 def parse_attachment(path: Path, original_filename: str) -> ParsedAttachment:
-    """Parse one supported file without executing embedded code or macros."""
+    """读取支持的附件格式，跳过嵌入代码和宏。"""
     suffix = Path(original_filename).suffix.lower()
     if suffix not in SUPPORTED_EXTENSIONS:
         raise AttachmentParseError("不支持解析该附件格式")

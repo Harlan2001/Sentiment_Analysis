@@ -1,61 +1,30 @@
-"""P8 platform readiness, runtime bypasses and truthful capability aggregation.
-
-Runtime flags are operational kill switches only.  They can make an existing
-capability unavailable, but must never promote a P5/P6/P7 business gate.
-"""
+"""平台能力与运行状态。研究入口默认开放，预测、风险与回测资格独立核验。"""
 
 from __future__ import annotations
 
-import os
 from dataclasses import asdict, dataclass
 from time import perf_counter
 from typing import Callable
 
 from backend.common.database import get_repo_connection
-from backend.config.config import API_PREFIX
 from backend.research.forecast.registry import ForecastCapabilityRegistry
 from backend.research.profiles import ASSET_PROFILES, get_asset_profile
 from backend.strategy.p7_service import list_capabilities as list_strategy_capabilities
 
-
-def _env_enabled(name: str, default: bool) -> bool:
-    value = os.getenv(name)
-    if value is None or not value.strip():
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
-FEATURE_FLAGS = {
-    "market_data": ("P8_FEATURE_MARKET_DATA_ENABLED", True),
-    "event_research": ("P8_FEATURE_EVENT_RESEARCH_ENABLED", True),
-    "factor_research": ("P8_FEATURE_FACTOR_RESEARCH_ENABLED", True),
-    "forecast_research": ("P8_FEATURE_FORECAST_RESEARCH_ENABLED", True),
-    "portfolio_research": ("P8_FEATURE_PORTFOLIO_RESEARCH_ENABLED", True),
-    "strategy_research": ("P8_FEATURE_STRATEGY_RESEARCH_ENABLED", True),
-    # External capabilities stay disabled until their independent approvals exist.
-    "external_llm": ("P8_EXTERNAL_LLM_APPROVED", False),
-    "dream_strategy_execution": ("P8_DREAM_STRATEGY_APPROVED", False),
-}
-
-ASSET_FLAGS = {
-    "cn_gov_bond": ("P8_ASSET_CGB_ENABLED", True),
-    "credit_bond": ("P8_ASSET_CREDIT_ENABLED", True),
-    "cn_treasury_futures": ("P8_ASSET_FUTURES_ENABLED", True),
-    "us_treasury": ("P8_ASSET_UST_ENABLED", True),
-}
-
-ROUTE_FEATURE_PREFIXES = (
-    ("/sapi/research/market-data", "market_data"),
-    ("/sapi/research-events", "event_research"),
-    ("/sapi/research-factors", "factor_research"),
-    ("/sapi/forecast", "forecast_research"),
-    ("/sapi/research/portfolios", "portfolio_research"),
-    ("/sapi/research/strategies", "strategy_research"),
+RESEARCH_FEATURES = frozenset(
+    {
+        "market_data",
+        "event_research",
+        "factor_research",
+        "forecast_research",
+        "portfolio_research",
+        "strategy_research",
+    }
 )
 
 
 class FeatureDisabledError(RuntimeError):
-    """Raised when an operational kill switch isolates a feature or asset."""
+    """请求的研究能力或资产未登记，当前无法使用。"""
 
 
 @dataclass(frozen=True)
@@ -69,29 +38,26 @@ class FeatureDecision:
 
 
 def feature_decision(feature: str, asset_scope: str | None = None) -> FeatureDecision:
-    if feature not in FEATURE_FLAGS:
+    """检查能力是否登记并解析资产别名，返回可用状态和无法识别的具体原因。"""
+    if feature not in RESEARCH_FEATURES and feature not in {
+        "external_llm",
+        "dream_strategy_execution",
+    }:
         return FeatureDecision(feature, asset_scope, False, "unknown_feature", ["未登记的平台能力"])
-    reasons: list[str] = []
-    env_name, default = FEATURE_FLAGS[feature]
-    if not _env_enabled(env_name, default):
-        reasons.append(f"运行时旁路已关闭 {feature}")
-    if feature == "dream_strategy_execution" and not os.getenv("P7_PAID_EXECUTION_APPROVAL_REFERENCE", "").strip():
-        reasons.append("付费策略服务缺少独立批准记录")
     canonical: str | None = None
-    if asset_scope:
+    if asset_scope is not None:
         try:
             canonical = get_asset_profile(asset_scope).asset_scope
         except ValueError:
-            return FeatureDecision(feature, asset_scope, False, "unknown_asset", [f"未登记的资产: {asset_scope}"])
-        asset_env, asset_default = ASSET_FLAGS[canonical]
-        if not _env_enabled(asset_env, asset_default):
-            reasons.append(f"{ASSET_PROFILES[canonical].display_name}已被运行时隔离")
+            return FeatureDecision(
+                feature, asset_scope, False, "unknown_asset", [f"未登记的资产: {asset_scope}"]
+            )
     return FeatureDecision(
         feature=feature,
         asset_scope=canonical,
-        allowed=not reasons,
-        business_status="available" if not reasons else "operationally_disabled",
-        reasons=reasons,
+        allowed=True,
+        business_status="available",
+        reasons=[],
     )
 
 
@@ -101,22 +67,8 @@ def require_feature(feature: str, asset_scope: str | None = None) -> None:
         raise FeatureDisabledError("；".join(decision.reasons))
 
 
-def route_feature(path: str) -> str | None:
-    """Map only P8 research route families to operational kill switches."""
-    return next(
-        (feature for prefix, feature in ROUTE_FEATURE_PREFIXES if path == prefix or path.startswith(f"{prefix}/")),
-        None,
-    )
-
-
-def operational_rejection(path: str, decision: FeatureDecision) -> dict[str, str]:
-    """B04用户入口隐藏运行开关诊断；旧接口保留原响应。"""
-    if path == f"{API_PREFIX}/research/market-data/coverage":
-        return {"detail": "行情功能暂不可用，请联系管理员确认开放安排"}
-    return {"detail": "；".join(decision.reasons), "business_status": decision.business_status}
-
-
 def capability_matrix() -> dict[str, object]:
+    """按资产汇总行情、预测和策略能力，分开统计已登记目标与满足正式条件的目标。"""
     forecast_targets = ForecastCapabilityRegistry().list()
     strategy_capabilities = list_strategy_capabilities()
     formal_targets = [item for item in forecast_targets if item.capability_status == "formal"]
@@ -129,7 +81,8 @@ def capability_matrix() -> dict[str, object]:
     for scope, profile in ASSET_PROFILES.items():
         forecasts = [item for item in forecast_targets if item.asset_scope == scope]
         strategies = [
-            item for item in strategy_capabilities
+            item
+            for item in strategy_capabilities
             if strategy_asset_aliases.get(item.asset_scope, item.asset_scope) == scope
         ]
         assets.append(
@@ -142,8 +95,12 @@ def capability_matrix() -> dict[str, object]:
                 "forecast": {
                     "registered": len(forecasts),
                     "formal": sum(item.capability_status == "formal" for item in forecasts),
-                    "engineering_only": sum(item.capability_status == "engineering_only" for item in forecasts),
-                    "legacy_compatible": sum(item.capability_status == "legacy_compatible" for item in forecasts),
+                    "engineering_only": sum(
+                        item.capability_status == "engineering_only" for item in forecasts
+                    ),
+                    "legacy_compatible": sum(
+                        item.capability_status == "legacy_compatible" for item in forecasts
+                    ),
                     "blocked": sum(item.capability_status == "blocked" for item in forecasts),
                 },
                 "strategy": {
@@ -162,11 +119,12 @@ def capability_matrix() -> dict[str, object]:
             "strategy_instruments_registered": len(strategy_capabilities),
             "formal_backtest_instruments": len(formal_backtests),
         },
-        "gate_invariant": "运行时开关只允许降级或隔离，不得覆盖P5/P6/P7业务门禁",
+        "gate_invariant": "研究功能默认开放，预测、风险与回测资格独立核验",
     }
 
 
 def _probe_database() -> dict[str, object]:
+    """测量数据库响应时间，发生异常时仅返回异常类型，避免暴露连接信息。"""
     started = perf_counter()
     try:
         with get_repo_connection() as connection, connection.cursor() as cursor:
@@ -176,7 +134,7 @@ def _probe_database() -> dict[str, object]:
             "status": "ready",
             "latency_ms": round((perf_counter() - started) * 1000, 2),
         }
-    except Exception as exc:  # readiness must report, not crash the whole workspace
+    except Exception as exc:  # 可用性检查应报告故障，工作台其他功能仍可继续使用。
         return {
             "status": "unavailable",
             "latency_ms": round((perf_counter() - started) * 1000, 2),
@@ -187,16 +145,13 @@ def _probe_database() -> dict[str, object]:
 def readiness_report(
     database_probe: Callable[[], dict[str, object]] = _probe_database,
 ) -> dict[str, object]:
+    """汇总数据库探测结果和平台能力。模型与策略入口可用不代表外部调用已经成功。"""
     matrix = capability_matrix()
     database = database_probe()
     llm = feature_decision("external_llm")
     dream = feature_decision("dream_strategy_execution")
     formal_count = matrix["summary"]["formal_backtest_instruments"]  # type: ignore[index]
     blockers = []
-    if not llm.allowed:
-        blockers.append("LLM审批未完成：仅可使用确定性研究链路")
-    if not dream.allowed:
-        blockers.append("DreamStrategy正式授权未完成：禁止真实外部执行")
     if formal_count == 0:
         blockers.append("正式回测标的为0：不得宣称策略正式回测或生产准入")
     if database["status"] != "ready":

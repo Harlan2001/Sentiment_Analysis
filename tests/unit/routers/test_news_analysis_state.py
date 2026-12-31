@@ -1,7 +1,7 @@
 import pymysql
 
+from backend.common.database import is_missing_table_error
 from backend.routers.news import (
-    _is_missing_table_error,
     _legacy_cgb_impact,
     _parse_analysis_process,
     _select_detail_analysis,
@@ -71,9 +71,9 @@ def test_analysis_process_is_parsed_and_corrupt_json_degrades_to_none():
 
 
 def test_only_mysql_missing_table_is_treated_as_expected_schema_gap():
-    assert _is_missing_table_error(
+    assert is_missing_table_error(
         pymysql.err.ProgrammingError(1146, "table does not exist")
     )
-    assert not _is_missing_table_error(
+    assert not is_missing_table_error(
         pymysql.err.ProgrammingError(1054, "unknown column")
     )

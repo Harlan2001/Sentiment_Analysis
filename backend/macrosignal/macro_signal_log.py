@@ -1,9 +1,4 @@
-"""
-宏观信号请求日志模块
-
-负责将每次 /api/macro/signal 调用结果写入 macro_signal_request_log 表。
-写入失败只打日志，不向业务层抛出异常，保证主链路不受影响。
-"""
+"""记录和查询宏观信号请求，供历史结果回看和故障排查。"""
 
 import json
 import logging

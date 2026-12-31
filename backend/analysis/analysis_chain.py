@@ -7,7 +7,7 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any, AsyncIterator, TypedDict
+from typing import Any, AsyncIterator
 
 from pydantic import ValidationError
 
@@ -24,11 +24,9 @@ from backend.analysis.analysis_prompts import (
     build_repair_prompt,
 )
 from backend.analysis.analysis_schemas import STAGE_SCHEMAS
-from backend.analysis.errors import AnalysisError
-from backend.common.database import get_connection
-from backend.common.llm_call import async_chat_completion
+from backend.common.database import get_db_connection
+from backend.common.llm_call import llm_completion_with_retry
 from backend.common.llm_json import extract_json_string
-from backend.common.llm_logger import log_llm_usage
 from backend.factor.factor_management import get_factor_prompt_text
 
 logger = logging.getLogger(__name__)
@@ -40,31 +38,18 @@ _STAGE_TEMPERATURES = {
 }
 
 
-class AnalysisState(TypedDict, total=False):
-    news_id: int
-    title: str
-    content: str
-    publish_date: str
-    model_name: str
-    provider_model: str
-    run_id: str
-    event_extraction: dict[str, Any]
-    factor_linking: dict[str, Any]
-    decision: dict[str, Any]
-    stage_meta: dict[str, Any]
-    final_result: dict[str, Any]
-    analysis_process: dict[str, Any]
+class AnalysisError(RuntimeError):
+    """模型调用或结构校验失败。新闻信息不足时仍可正常返回中性结果。"""
 
 
 def _get_attr(obj: Any, key: str, default: Any = 0) -> Any:
-    if obj is None:
-        return default
     if isinstance(obj, dict):
         return obj.get(key, default)
     return getattr(obj, key, default)
 
 
 def _usage_values(response: Any) -> tuple[int, int, int]:
+    """兼容字典和客户端对象，在接口缺少总量时累加输入和输出用量。"""
     usage = getattr(response, "usage", None)
     prompt = int(_get_attr(usage, "prompt_tokens", 0) or 0)
     completion = int(_get_attr(usage, "completion_tokens", 0) or 0)
@@ -73,11 +58,12 @@ def _usage_values(response: Any) -> tuple[int, int, int]:
 
 
 def _format_validation_error(exc: ValidationError) -> str:
+    """只取前十个错误的位置和原因，限制修复提示词的长度。"""
     details = []
-    for error in exc.errors(include_url=False):
+    for error in exc.errors(include_url=False)[:10]:
         location = ".".join(str(part) for part in error.get("loc", ())) or "<root>"
         details.append(f"{location}: {error.get('msg', 'invalid value')}")
-    return "\n".join(details[:10])[:3000]
+    return "\n".join(details)[:3000]
 
 
 async def _run_structured_stage(
@@ -88,7 +74,7 @@ async def _run_structured_stage(
     provider_model: str,
     run_id: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """调用一个阶段；结构校验失败时把 violations 回灌并最多重出一次。"""
+    """执行单个阶段。结构不合法时附上具体错误再请求一次，合计两次用量。"""
     schema = STAGE_SCHEMAS[stage]
     messages: list[dict[str, str]] = [{"role": "user", "content": prompt}]
     temperature = _STAGE_TEMPERATURES[stage]
@@ -97,13 +83,13 @@ async def _run_structured_stage(
     total_prompt_tokens = 0
     total_completion_tokens = 0
     total_tokens = 0
-    attempts = 0
 
-    for attempt in range(2):
-        attempts = attempt + 1
+    for attempts in (1, 2):
         started = datetime.now()
         try:
-            response = await async_chat_completion(
+            response = await llm_completion_with_retry(
+                call_source="analysis",
+                model_name=model_name,
                 model=provider_model,
                 messages=messages,
                 temperature=temperature,
@@ -128,21 +114,6 @@ async def _run_structured_stage(
         total_prompt_tokens += prompt_tokens
         total_completion_tokens += completion_tokens
         total_tokens += call_total
-
-        try:
-            log_llm_usage(
-                call_source="analysis",
-                model_name=model_name,
-                provider_model=provider_model,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=call_total,
-                response=response,
-                success=True,
-                latency_ms=elapsed_ms,
-            )
-        except Exception:
-            logger.exception("Token 日志记录失败（不影响分析）")
 
         try:
             content = response.choices[0].message.content
@@ -185,7 +156,7 @@ async def _run_structured_stage(
             attempts,
             violations[:500],
         )
-        if attempt == 0:
+        if attempts == 1:
             messages.append({"role": "assistant", "content": content or "(空响应)"})
             messages.append({"role": "user", "content": build_repair_prompt(stage, violations)})
             continue
@@ -196,140 +167,33 @@ async def _run_structured_stage(
             raise AnalysisError(f"{stage} LLM API调用失败: {violations[:300]}")
         raise AnalysisError(f"{stage} 结果校验失败: {violations[:500]}")
 
-    raise AnalysisError(f"{stage} 结果校验失败")
-
-
-async def _run_stages(initial_state: AnalysisState) -> AnalysisState:
-    async def extract_events(state: AnalysisState) -> dict[str, Any]:
-        result, meta = await _run_structured_stage(
-            stage=EVENT_STAGE,
-            prompt=build_event_extraction_prompt(
-                state["title"], state["content"], state["publish_date"]
-            ),
-            model_name=state["model_name"],
-            provider_model=state["provider_model"],
-            run_id=state["run_id"],
-        )
-        return {
-            EVENT_STAGE: result,
-            "stage_meta": {**state.get("stage_meta", {}), EVENT_STAGE: meta},
-        }
-
-    async def link_factors(state: AnalysisState) -> dict[str, Any]:
-        result, meta = await _run_structured_stage(
-            stage=FACTOR_STAGE,
-            prompt=build_factor_linking_prompt(
-                state["title"],
-                state["content"],
-                state["publish_date"],
-                state[EVENT_STAGE],
-                get_factor_prompt_text(),
-            ),
-            model_name=state["model_name"],
-            provider_model=state["provider_model"],
-            run_id=state["run_id"],
-        )
-        return {
-            FACTOR_STAGE: result,
-            "stage_meta": {**state.get("stage_meta", {}), FACTOR_STAGE: meta},
-        }
-
-    async def make_decision(state: AnalysisState) -> dict[str, Any]:
-        result, meta = await _run_structured_stage(
-            stage=DECISION_STAGE,
-            prompt=build_decision_prompt(
-                state["title"],
-                state["publish_date"],
-                state[EVENT_STAGE],
-                state[FACTOR_STAGE],
-            ),
-            model_name=state["model_name"],
-            provider_model=state["provider_model"],
-            run_id=state["run_id"],
-        )
-        return {
-            DECISION_STAGE: result,
-            "stage_meta": {**state.get("stage_meta", {}), DECISION_STAGE: meta},
-        }
-
-    def assemble_result(state: AnalysisState) -> dict[str, Any]:
-        decision = state[DECISION_STAGE]
-        seen_codes: set[str] = set()
-        factors: list[dict[str, Any]] = []
-        for factor in state[FACTOR_STAGE].get("factors", []):
-            code = str(factor.get("code", "")).strip()
-            if not code or code in seen_codes:
-                continue
-            seen_codes.add(code)
-            normalized = dict(factor)
-            normalized["code"] = code
-            factors.append(normalized)
-
-        final_result = {
-            "direction": decision["direction"],
-            "horizon": decision["horizon"],
-            "reason": decision["reason"],
-            "factors": factors,
-        }
-        stages = []
-        for stage in (EVENT_STAGE, FACTOR_STAGE, DECISION_STAGE):
-            stages.append(
-                {
-                    "key": stage,
-                    "title": STAGE_TITLES[stage],
-                    "status": "completed",
-                    **state.get("stage_meta", {}).get(stage, {}),
-                    "output": state[stage],
-                }
-            )
-        analysis_process = {
-            "version": ANALYSIS_PROCESS_VERSION,
-            "prompt_version": CHAIN_PROMPT_VERSION,
-            "stages": stages,
-        }
-        return {"final_result": final_result, "analysis_process": analysis_process}
-
-    # This pipeline has no conditional edges, parallel nodes or persistent checkpoint.
-    # Preserve its update/exception semantics without a graph serialization dependency.
-    state = initial_state.copy()
-    for stage in (extract_events, link_factors, make_decision):
-        state.update(await stage(state))
-    state.update(assemble_result(state))
-    return state
-
 
 def _lock_name(news_id: int, model_name: str) -> str:
     raw = f"news_analysis:{news_id}:{model_name}"
     if len(raw) <= 64:
         return raw
-    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-    return f"news_analysis:{news_id}:{digest}"
+    # 命名锁最多允许 64 个字符，长模型名直接使用完整摘要。
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 @asynccontextmanager
 async def news_analysis_lock(news_id: int, model_name: str) -> AsyncIterator[None]:
-    """保护同一新闻/模型的 LangGraph 线程；连接关闭时 MySQL 也会释放锁。"""
-    conn = get_connection()
-    acquired = False
-    try:
+    """在同一数据库会话申请和释放命名锁，串行处理同一条新闻的同一模型。"""
+    name = _lock_name(news_id, model_name)
+    with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT GET_LOCK(%s, 5)", (_lock_name(news_id, model_name),))
+            cur.execute("SELECT GET_LOCK(%s, 5)", (name,))
             row = cur.fetchone()
-            acquired = bool(row and row[0] == 1)
-        if not acquired:
+        if not row or row[0] != 1:
             raise AnalysisError("另一个新闻分析任务正在进行，请稍后重试")
-        yield
-    finally:
-        if acquired:
+        try:
+            yield
+        finally:
             try:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        "SELECT RELEASE_LOCK(%s)",
-                        (_lock_name(news_id, model_name),),
-                    )
+                    cur.execute("SELECT RELEASE_LOCK(%s)", (name,))
             except Exception:
-                logger.warning("释放新闻分析 MySQL lock 失败，连接关闭后会自动释放", exc_info=True)
-        conn.close()
+                logger.warning("释放新闻分析锁失败", exc_info=True)
 
 
 async def _execute_chain(
@@ -338,6 +202,7 @@ async def _execute_chain(
     model_name: str,
     provider_model: str,
 ) -> dict[str, Any]:
+    """依次抽取事件、匹配因子、生成结论。每个阶段只接收前面已校验的结果。"""
     title = str(news_info.get("title") or "")
     content = str(news_info.get("content") or "")
     publish_date = str(news_info.get("publish_date") or "")
@@ -345,25 +210,53 @@ async def _execute_chain(
     content_hash = hashlib.sha256(f"{title}\n{content}".encode("utf-8")).hexdigest()[:16]
     run_id = f"bond-news:{news_id}:{model_name}:{CHAIN_PROMPT_VERSION}:{content_hash}"
 
-    initial_state: AnalysisState = {
-        "news_id": news_id,
-        "title": title,
-        "content": content,
-        "publish_date": publish_date,
-        "model_name": model_name,
-        "provider_model": provider_model,
-        "run_id": run_id,
-        "stage_meta": {},
+    stages = []
+
+    async def run(stage: str, prompt: str) -> dict[str, Any]:
+        """执行当前阶段并保留原始输出与用量，后续阶段只接收已校验的业务结果。"""
+        output, meta = await _run_structured_stage(
+            stage=stage,
+            prompt=prompt,
+            model_name=model_name,
+            provider_model=provider_model,
+            run_id=run_id,
+        )
+        stages.append(
+            {
+                "key": stage,
+                "title": STAGE_TITLES[stage],
+                "status": "completed",
+                **meta,
+                "output": output,
+            }
+        )
+        return output
+
+    events = await run(EVENT_STAGE, build_event_extraction_prompt(title, content, publish_date))
+    linked = await run(
+        FACTOR_STAGE,
+        build_factor_linking_prompt(title, content, publish_date, events, get_factor_prompt_text()),
+    )
+    decision = await run(DECISION_STAGE, build_decision_prompt(title, publish_date, events, linked))
+
+    # 展示和落库按代码保留首次匹配，阶段记录仍保存模型返回的完整因子列表。
+    factors = {}
+    for factor in linked["factors"]:
+        code = factor["code"].strip()
+        if code and code not in factors:
+            factors[code] = {**factor, "code": code}
+
+    return {
+        "direction": decision["direction"],
+        "horizon": decision["horizon"],
+        "reason": decision["reason"],
+        "factors": list(factors.values()),
+        "analysis_process": {
+            "version": ANALYSIS_PROCESS_VERSION,
+            "prompt_version": CHAIN_PROMPT_VERSION,
+            "stages": stages,
+        },
     }
-
-    # 每次调用从事件抽取开始，仅在内存中传递状态；失败立即传播，不执行后续阶段。
-    result_state = await _run_stages(initial_state)
-    final_result = result_state.get("final_result")
-    analysis_process = result_state.get("analysis_process")
-    if not final_result or not analysis_process:
-        raise AnalysisError("分析链完成但未生成最终结果")
-
-    return {**final_result, "analysis_process": analysis_process}
 
 
 async def run_analysis_chain(
@@ -371,13 +264,8 @@ async def run_analysis_chain(
     news_info: dict[str, Any],
     model_name: str,
     provider_model: str,
-    force_restart: bool = False,
 ) -> dict[str, Any]:
-    """运行分析链。
-
-    force_restart 仅为兼容现有调用方保留；没有持久化 checkpoint 后，
-    每次执行本来就会从第一阶段重新开始。
-    """
+    """按新闻和模型加锁，每次都从事件抽取开始执行。"""
     news_id = int(news_info["news_id"])
     async with news_analysis_lock(news_id, model_name):
         return await _execute_chain(

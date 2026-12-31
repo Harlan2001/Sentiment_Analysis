@@ -41,7 +41,7 @@
 - Docker Compose v2+
 - 至少 8GB 内存，推荐 16GB
 - 至少 20GB 可用磁盘空间
-- 外部 MySQL 5.7+ 数据库
+- 外部 MySQL 8.0 数据库
 
 ## 4. 环境变量
 
@@ -50,8 +50,8 @@
 - **`release/{target}.env`**（构建机）— 各目标服务器的完整配置，三个部署入口都会在重启服务前将其复制到服务器并重命名为 `.env`
 - **服务器 `.env`** — `docker-compose.yml` 同级目录，Docker Compose 自动加载
 
-`release/bigfrontend.env` / `release/saas.env` 示例（完整列表见 `docker-compose.yml`）。
-SaaS 目标也兼容历史文件名 `release/Saas.env`，但新构建机应统一使用小写 `saas.env`：
+下方列出 `release/bigfrontend.env` 和 `release/saas.env` 的部分配置。完整模板见 `.env.example`，其中 `MYSQL_TEST_DATABASE` 仅用于本地测试，两个发布文件均应省略此项。
+SaaS 目标兼容历史文件名 `release/Saas.env`，新构建机统一使用小写 `saas.env`。
 
 ```env
 # Model connection
@@ -64,8 +64,6 @@ MYSQL_PORT=3306
 MYSQL_USER=root
 MYSQL_PASSWORD=[LOCAL_SECRET]
 MYSQL_DATABASE=Sentiment_analysis
-MYSQL_CHARSET=utf8mb4
-MYSQL_AUTOCOMMIT=true
 
 # ===== 分析模型 =====
 ANALYSIS_MODEL_NAME=glm
@@ -75,9 +73,6 @@ CHAT_MODEL_NAME=glm
 OUTBOUND_PROXY_ENABLED=true
 HTTP_PROXY=http://internal-host.example.invalid:8889
 HTTPS_PROXY=http://internal-host.example.invalid:8889
-
-# ===== 运行时 =====
-PYTHONUNBUFFERED=1
 ```
 
 > **注意**：`HTTP_PROXY` / `HTTPS_PROXY` 是操作系统级环境变量，httpx 和 requests 库会自动读取。如果 `OUTBOUND_PROXY_ENABLED=false` 但容器内仍设置了这两个变量，OpenAI SDK 仍会走代理。确保两边同步关闭或通过 `proxy={}` 在代码层防御（已修复）。

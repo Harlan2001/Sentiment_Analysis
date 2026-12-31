@@ -2,8 +2,7 @@
 
 > 历史归档：以下日期、命令、环境及批准仅属于原记录，不能作为当前执行依据。当前入口见[文档首页](../../../README.md)。
 
-
-本次交付平台、接口、字段映射、认证配置和一次性功能验收。未安装 Cron，未启用每日行情维护，未执行 T06，真实 LLM 请求、Token、费用均为 0。
+本次交付平台、接口、字段映射和一次性功能验收。未安装 Cron，未启用每日行情维护，未执行 T06，真实 LLM 请求、Token、费用均为 0。
 
 ## 固定验收数据
 
@@ -50,22 +49,11 @@
 
 请求查询参数：`validation_cutoff_at`、`limit`，可选 `asset_scope`。每次最多 200 条；无自动重试、翻页、调度或持久化。默认传输超时 10 秒（可配 1–30 秒），默认响应上限 1 MB（最大 2 MB），流式读取限制体积并检查总耗时，不跟随重定向，不使用环境代理，不关闭 TLS 验证。此超时是客户端传输及读取门控，不替代部署层的 DNS/反向代理超时。
 
-支持 Bearer、API Key header、Basic 和显式免认证方式；凭据只能从服务端环境变量读取。JSON 配置只引用凭据变量名，浏览器不接触凭据。无 URL 内用户名/密码或查询令牌；认证错误、上游响应体及异常字符串不会原样返回。仅管理员可执行连接测试。
-
-### 配置
-
-复制 `config/customer_market.example.json` 至客户自己的忽略配置路径，设置：
-
-```dotenv
-CUSTOMER_MARKET_CONFIG_FILE=/customer-owned/config/market.json
-CUSTOMER_MARKET_TOKEN=<在部署系统注入，不提交Git>
-# Basic 认证还需要 CUSTOMER_MARKET_USERNAME
-MARKET_VALIDATION_SNAPSHOT_KEY=t05-four-assets-20261215
-```
+程序内显式传入的只读适配器仅用于无认证数据源。应用不会从环境变量或文件读取外部行情连接配置。行情观测和解读固定读取 `t05-four-assets-20261215`，本地只读演示使用独立的演示快照。
 
 `field_map` 是“规范字段 → 客户对象的点号路径”；`records_path` 指向记录列表；`asset_map`、`instrument_map` 明确做资产/标的编码映射。`static_fields` 可声明经授权确认的来源、单位、评级、曲线类型等常量，不能填造数值、时间或质量状态。原始记录中的字段优先于常量。单位、时间格式和合约必须满足契约，不隐式猜测单位或日期时区。
 
-规范资产 ID 为 `cn_gov_bond`、`credit_bond`、`cn_treasury_futures`、`us_treasury`；标的为 `CN_GB_*`、`AAA_MTN_*`、`FUT_*`、`UST_*`。示例文件包含嵌套字段和客户编码的映射示范；可从契约接口检查具体枚举。
+规范资产 ID 为 `cn_gov_bond`、`credit_bond`、`cn_treasury_futures`、`us_treasury`；标的为 `CN_GB_*`、`AAA_MTN_*`、`FUT_*`、`UST_*`。可从契约接口检查具体枚举。
 
 `retrieved_at` 由本次适配读取实际记录，客户原始 `available_at` 不会被改成早期观测时间。固定样本重新读取仍保持 `validation_only`。正式数据授权、修订语义及实际历史可获得时间须由客户接口提供并验收。
 
@@ -76,14 +64,9 @@ MARKET_VALIDATION_SNAPSHOT_KEY=t05-four-assets-20261215
 | 方法与路径 | 用途 |
 | --- | --- |
 | GET `/sapi/research/market-data/contract` | 机器契约和 16 标的矩阵，无连接动作 |
-| GET `/sapi/research/market-data/status` | 配置完整性，无外部请求；`connection_tested=false` 不冒充连通 |
-| POST `/sapi/research/market-data/connection-test` | 管理员执行一次只读、最多一条记录的真实上游连接与字段/质量测试 |
-| GET `/sapi/research/market-data/observations?mode=customer` | 按配置读取、映射和校验客户数据，不写库 |
 | GET `/sapi/research/market-data/observations?mode=snapshot&limit=200` | 读取当前库中冻结的验收快照，不访问外部源 |
 
-业务状态包括 `not_configured`、`configuration_error`、`available`、`partial`、`timeout`、`unauthorized`、`forbidden`、`missing_fields`、`invalid_data`、`connection_error`、`not_found`。有效读取但明确缺值返回 partial；字段/质量错误整批不接纳，不返回伪造默认值。上游 401/403 与平台管理员权限不足分别保留业务状态/HTTP 403。
-
-`/info` 的四资产总览增加“客户数据接口与固定验收快照”面板。未配置时有明确配置提示；配置完整后可手工测试；固定快照显示截止时间、16 标的、具体合约、来源、质量及时间版本。页面不轮询客户端点。原历史市场卡片继续读取已有数据库历史；本次新增客户规范化读接口和固定验收面板，不将单日快照写成一套完整历史序列。
+观测接口仅支持固定快照，省略 `mode` 时默认读取快照。没有快照时返回 `not_found`，不会切换来源。四资产总览的“行情快照”面板展示截止时间、标的、合约、来源和质量。历史市场卡片继续读取数据库行情。
 
 美债 5Y 已加入来源解析、市场期限配置、仓储映射及页面/比较/快捷选择。正式 P2/P5 研究目标资格由后续任务处理，没有因本次展示支持而自动开放训练或策略。
 
@@ -109,6 +92,8 @@ uv run python scripts/import_market_validation.py --file .codex_tmp/t05_20261215
 写入需显式提供 `--execute`、`--expected-host`、`--expected-port`、`--expected-database`、`--expected-server-uuid`，并要求进程 `MYSQL_DATABASE`、`MYSQL_TEST_DATABASE` 一致且都为 `_test`。接入 SaaS 隧道时预期主机/端口应对应所用连接地址；远端固定为 24336。程序再次查询实际库名与 UUID，仓储在任何 INSERT 前再次检查 `_test`。本轮没有使用重建 SQL、没有清表、没有写生产。
 
 ## 一次性功能验收与受阻项
+
+以下为 T05 当时的验证记录。当前版本已移除外部行情凭据和连接测试，现行接口以上表为准。
 
 验收证据包括后端单元/非慢速回归、两个 `_test` 集成与并发幂等、前端 typecheck/Vitest/build，以及真实测试库浏览器验证。浏览器测试显式禁用应用启动生命周期、AI 队列和调度，并令 MySQL 会话只读；测试服务器结束后关闭。
 

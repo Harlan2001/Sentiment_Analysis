@@ -1,6 +1,4 @@
-"""
-看板工具函数
-"""
+"""管理看板的权限检查、路由归类和统计结果格式化。"""
 
 from __future__ import annotations
 
@@ -9,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import HTTPException, Request
 
 from backend.common.database import execute_query
+from backend.common.datetime_util import fmt_dt
 from backend.config.config import ALL_PAGE_ROUTES, PAGE_TITLES
 
 
@@ -17,33 +16,6 @@ def admin_check(request: Request) -> bool:
     if not getattr(request.state, "is_admin", False):
         raise HTTPException(403, detail="需要管理员权限")
     return True
-
-
-def fmt_dt(value: Any, fmt: str = "%Y-%m-%d") -> Optional[str]:
-    """日期格式化为字符串"""
-    return (
-        value.strftime(fmt)
-        if hasattr(value, "strftime")
-        else str(value) if value else None
-    )
-
-
-def fmt_dt2(value: Any) -> Optional[str]:
-    """日期时间格式化为字符串（精确到秒）"""
-    return (
-        value.strftime("%Y-%m-%d %H:%M:%S")
-        if hasattr(value, "strftime") and value
-        else None
-    )
-
-
-def to_iso(value: Any) -> Optional[str]:
-    """时间值转 ISO 字符串；None 保持 None（收敛各处 isoformat 三元表达式）"""
-    if value is None:
-        return None
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    return str(value)
 
 
 def pct(numerator: int, denominator: int) -> float:

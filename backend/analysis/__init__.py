@@ -1,1 +1,1 @@
-"""新闻分析模块（analyzer / analyzer_runner / result_processor / generate_report）。"""
+"""处理新闻分析、因子关联和面向四资产队列的批量提交。"""

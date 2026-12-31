@@ -1,6 +1,4 @@
-"""
-策略与标的变动对比 — API 路由层。
-"""
+"""生成、查询和比较不同时间的策略与标的快照。"""
 
 import logging
 from datetime import datetime
@@ -31,9 +29,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix=f"{API_PREFIX}/change", tags=["change"])
 
 
-# ============================================================
 # Pydantic 请求模型
-# ============================================================
 
 
 class TriggerRequest(BaseModel):
@@ -47,9 +43,7 @@ class CompareRequest(BaseModel):
     new_version_time: Optional[str] = None
 
 
-# ============================================================
 # API 端点
-# ============================================================
 
 
 @router.post("/trigger")

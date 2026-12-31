@@ -129,14 +129,16 @@ def test_repository_refuses_production_before_insert(snapshot, monkeypatch):
     assert executed == ["SELECT DATABASE() AS db"]
 
 
-
-
 @pytest.mark.parametrize("has_snapshot,has_commentary", [(False, False), (True, False), (True, True)])
 def test_read_endpoint_never_generates_or_writes(snapshot, monkeypatch, has_snapshot, has_commentary):
     from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
     from backend.routers.market_data import market_commentary
 
-    monkeypatch.setattr(MarketSnapshotRepository, "get", lambda self, key: snapshot if has_snapshot else None)
+    def get_snapshot(self, key):
+        assert key == "t05-four-assets-20261215"
+        return snapshot if has_snapshot else None
+
+    monkeypatch.setattr(MarketSnapshotRepository, "get", get_snapshot)
     monkeypatch.setattr(MarketCommentaryRepository, "get", lambda self, snap: package(snapshot, json.dumps(response(snapshot)), model="development_test", usage={}) if has_commentary else None)
 
     def forbidden(*args, **kwargs):

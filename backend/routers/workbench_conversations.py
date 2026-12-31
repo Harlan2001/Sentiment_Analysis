@@ -1,11 +1,20 @@
+"""管理工作台会话、消息和附件，为登录用户与访客提供流式对话。"""
+
 import asyncio
 import json
 import logging
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from backend.agent.chat_service import (
     AgentGenerationError,
@@ -23,8 +32,10 @@ from backend.repositories.file_library_repository import FileLibraryRepository
 from backend.repositories.message_repository import MessageRepository
 from backend.repositories.skill_repository import SkillRepository
 from backend.routers.workbench_helpers import (
+    UpdateRequest,
+    WorkbenchTitle,
     collapse_whitespace_required,
-    raise_repository_error,
+    repository_errors,
 )
 from backend.services.skill_attachment_parser import AttachmentParseError
 
@@ -34,13 +45,8 @@ router = APIRouter(prefix=f"{API_PREFIX}/workbench/conversations", tags=["workbe
 
 class ConversationCreateRequest(BaseModel):
     project_id: Optional[str] = None
-    title: Optional[str] = Field(default=None, max_length=120)
+    title: Annotated[str, Field(max_length=120), AfterValidator(collapse_whitespace_required)] | None = None
     source: Literal["home", "sidebar", "project"]
-
-    @field_validator("title")
-    @classmethod
-    def validate_title(cls, value: Optional[str]) -> Optional[str]:
-        return collapse_whitespace_required(value) if value is not None else None
 
     @model_validator(mode="after")
     def validate_project_source(self):
@@ -51,20 +57,9 @@ class ConversationCreateRequest(BaseModel):
         return self
 
 
-class ConversationUpdateRequest(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=1, max_length=120)
+class ConversationUpdateRequest(UpdateRequest):
+    title: WorkbenchTitle | None = None
     archived: Optional[bool] = None
-
-    @field_validator("title")
-    @classmethod
-    def validate_title(cls, value: Optional[str]) -> Optional[str]:
-        return collapse_whitespace_required(value) if value is not None else None
-
-    @model_validator(mode="after")
-    def require_change(self):
-        if not self.model_fields_set:
-            raise ValueError("至少提供一个要更新的字段")
-        return self
 
 
 class MessageCreateRequest(BaseModel):
@@ -89,19 +84,13 @@ class MessageCreateRequest(BaseModel):
     def validate_client_message_id(cls, value: str) -> str:
         return collapse_whitespace_required(value)
 
-    @field_validator("skill_ids")
+    @field_validator("skill_ids", "attachment_ids")
     @classmethod
-    def validate_skill_ids(cls, value: list[str]) -> list[str]:
-        cleaned = [collapse_whitespace_required(skill_id) for skill_id in value]
+    def validate_unique_ids(cls, value: list[str], info: ValidationInfo) -> list[str]:
+        cleaned = [collapse_whitespace_required(item) for item in value]
         if len(set(cleaned)) != len(cleaned):
-            raise ValueError("Skill 不能重复选择")
-        return cleaned
-
-    @field_validator("attachment_ids")
-    @classmethod
-    def validate_attachment_ids(cls, value: list[str]) -> list[str]:
-        cleaned = [collapse_whitespace_required(attachment_id) for attachment_id in value]
-        if len(set(cleaned)) != len(cleaned):
+            if info.field_name == "skill_ids":
+                raise ValueError("Skill 不能重复选择")
             raise ValueError("附件不能重复选择")
         return cleaned
 
@@ -137,6 +126,7 @@ async def visitor_chat(body: VisitorChatRequest):
     messages.append({"role": "user", "content": body.content})
 
     async def event_stream():
+        """访客会话失败时先返回统一错误事件，再通知前端结束本次数据流。"""
         try:
             async for delta in agent_chat_stream(messages, "anonymous"):
                 yield _sse("assistant.delta", {"delta": delta})
@@ -157,85 +147,76 @@ async def visitor_chat(body: VisitorChatRequest):
 @router.get("")
 def list_conversations(request: Request, scope: Literal["recent"] = "recent", limit: int = Query(default=20, ge=1, le=50), cursor: Optional[str] = None, archived: bool = False):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.list_conversations(request.state.username, None, limit, cursor, archived)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("", status_code=201)
 def create_conversation(request: Request, body: ConversationCreateRequest):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.create_conversation(request.state.username, body.project_id, body.title, body.source)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.get("/{conversation_id}")
 def get_conversation(request: Request, conversation_id: str, message_limit: int = Query(default=50, ge=1, le=100)):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.get_conversation_detail(request.state.username, conversation_id, message_limit)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.patch("/{conversation_id}")
 def update_conversation(request: Request, conversation_id: str, body: ConversationUpdateRequest):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.update_conversation(request.state.username, conversation_id, body.model_dump(exclude_unset=True))}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 解析会话附件前限制文件大小，保留上传记录供后续消息绑定。
 @router.post("/{conversation_id}/attachments", status_code=201)
 async def upload_chat_attachment(request: Request, conversation_id: str, file: UploadFile = File(...)):
     content = await file.read(MAX_CHAT_ATTACHMENT_BYTES + 1)
-    try:
-        result = ChatAttachmentRepository.from_environment().create_attachment(
-            request.state.username, conversation_id, file.filename or "", content
-        )
-        return {"data": result}
-    except (ValueError, AttachmentParseError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        raise_repository_error(exc)
+    with repository_errors():
+        try:
+            result = ChatAttachmentRepository.from_environment().create_attachment(
+                request.state.username, conversation_id, file.filename or "", content
+            )
+            return {"data": result}
+        except (ValueError, AttachmentParseError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# 先验证文件库记录的归属，再将文件复制到当前会话，避免共享原始文件路径。
 @router.post("/{conversation_id}/attachments/from-library", status_code=201)
 def attach_library_file(request: Request, conversation_id: str, body: LibraryAttachmentRequest):
-    try:
-        filename, content = FileLibraryRepository.from_environment().read_for_chat(
-            request.state.username, body.source_key, body.source_ref
-        )
-        result = ChatAttachmentRepository.from_environment().create_attachment(
-            request.state.username, conversation_id, filename, content
-        )
-        return {"data": result}
-    except (ValueError, AttachmentParseError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        raise_repository_error(exc)
+    with repository_errors():
+        try:
+            filename, content = FileLibraryRepository.from_environment().read_for_chat(
+                request.state.username, body.source_key, body.source_ref
+            )
+            result = ChatAttachmentRepository.from_environment().create_attachment(
+                request.state.username, conversation_id, filename, content
+            )
+            return {"data": result}
+        except (ValueError, AttachmentParseError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/{conversation_id}/attachments/{attachment_id}/preview")
 def preview_chat_attachment(request: Request, conversation_id: str, attachment_id: str):
-    try:
+    with repository_errors():
         result = ChatAttachmentRepository.from_environment().get_attachment_preview(
             request.state.username, conversation_id, attachment_id
         )
         return {"data": result}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 优先重放同一请求已受理的消息，新提交才解析技能、附件和记忆并启动流式回复。
 @router.post("/{conversation_id}/messages")
 async def create_message(request: Request, conversation_id: str, body: MessageCreateRequest):
     repository: MessageRepository = request.app.state.repository
     effective_content = body.content or "请分析附件内容"
-    try:
+    with repository_errors():
         prepared = repository.get_message_retry(
             request.state.username,
             conversation_id,
@@ -259,10 +240,9 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
                     request.state.username, conversation_id, effective_content,
                     body.client_message_id, selected_skills,
                 )
-    except Exception as exc:
-        raise_repository_error(exc)
 
     async def event_stream():
+        """先发送已保存的消息标识，合并回复、思考过程和引用，结束时持久化最终状态。"""
         user_message = prepared["user_message"]
         assistant_message = prepared["assistant_message"]
         yield _sse("message.accepted", {"message": user_message})
@@ -287,6 +267,7 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
             return text or None
 
         def _finish_kwargs() -> dict:
+            """仅保存本次回复实际产生的思考文本、图表和正文确实引用的来源。"""
             kwargs: dict = {}
             text = _thinking_text()
             if text:
@@ -322,6 +303,7 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
             token = set_trace_queue(trace_queue)
 
             async def _produce_stream() -> None:
+                """将模型增量和异常送入同一队列，结束时通知事件流消费者停止等待。"""
                 try:
                     async for delta in agent_chat_stream(
                         history,
@@ -400,25 +382,19 @@ async def create_message(request: Request, conversation_id: str, body: MessageCr
 @router.delete("/{conversation_id}")
 def delete_conversation(request: Request, conversation_id: str):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.soft_delete_conversation(request.state.username, conversation_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{conversation_id}/restore")
 def restore_conversation(request: Request, conversation_id: str):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.restore_conversation(request.state.username, conversation_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/{conversation_id}/permanently")
 def permanently_delete_conversation(request: Request, conversation_id: str):
     repository: MessageRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.permanently_delete_conversation(request.state.username, conversation_id)}
-    except Exception as exc:
-        raise_repository_error(exc)

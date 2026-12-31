@@ -1,3 +1,5 @@
+"""定义行情观测值、时间顺序、质量检查、资产覆盖率和验收快照格式。"""
+
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -15,7 +17,7 @@ MATRIX = {
     "us_treasury": ("UST_2Y", "UST_5Y", "UST_10Y", "UST_30Y"),
 }
 DataState = Literal["available", "partial", "not_configured", "configuration_error", "timeout",
-                    "unauthorized", "forbidden", "missing_fields", "invalid_data",
+                    "missing_fields", "invalid_data",
                     "connection_error", "not_found"]
 
 
@@ -64,6 +66,7 @@ class Observation(BaseModel):
 
     @model_validator(mode="after")
     def validate_semantics(self):
+        """校验资产、指标、单位与时间顺序，避免用错误口径的观测参与计算。"""
         if self.instrument_id not in MATRIX.get(self.asset_scope, ()):
             raise ValueError("标的与资产范围不符")
         if not self.observed_at <= self.available_at <= self.retrieved_at:
@@ -106,6 +109,7 @@ class Observation(BaseModel):
 
 
 def validate_batch_quality(records: list[Observation]):
+    """拒绝同一时点的重复观测，按合约核对开高低收之间的关系。"""
     seen, bars = set(), {}
     for row in records:
         key = (row.instrument_id, row.metric, row.observed_at, row.contract)
@@ -136,6 +140,7 @@ class ValidationSnapshot(BaseModel):
 
     @model_validator(mode="after")
     def bounded(self):
+        """先检查批次数据质量，再按观测身份和版本去重，遇到重复版本直接拒绝。"""
         validate_batch_quality(self.records)
         seen = set()
         for row in self.records:
@@ -161,6 +166,7 @@ class DataReply(BaseModel):
 
 
 def coverage(snapshot: ValidationSnapshot) -> list[dict]:
+    """按资产和标的统计快照中有效指标的覆盖情况，标记缺少的观测。"""
     result = []
     for asset, instruments in MATRIX.items():
         for instrument in instruments:

@@ -1,4 +1,4 @@
-"""Build DreamStrategy prompts from instrument-scoped Sentiment intelligence."""
+"""将标的相关的市场信息和研究结论组织为 DreamStrategy 生成提示词。"""
 
 from __future__ import annotations
 
@@ -35,9 +35,7 @@ INSTRUMENT_START = "[INSTRUMENT]"
 INSTRUMENT_END = "[/INSTRUMENT]"
 
 
-# ---------------------------------------------------------------------------
 # 交易标的白名单
-# ---------------------------------------------------------------------------
 # 只允许这些标的，理由见需求文档 §5.1：
 # - 全是利率债口径，我们的因子方向（positive = 收益率下行）可直接沿用；
 # - FCT_AU_MAIN（黄金）被显式排除——因子方向是债市口径，黄金需另行做方向映射。
@@ -91,8 +89,7 @@ def resolve_instrument(
     return DEFAULT_INSTRUMENT, WHITELISTED_INSTRUMENTS[DEFAULT_INSTRUMENT]
 
 
-# Defaults keep even a broad request runnable on its first attempt.
-# They remain in the user-editable section and are rendered as form fields.
+# 默认参数让宽泛的需求也能直接生成策略，用户仍可在表单中编辑。
 DEFAULT_TRADING_PARAMETERS = (
     ("开仓规则", "5日均线上穿20日均线，且收盘价站上20日均线"),
     ("平仓规则", "5日均线跌破20日均线，或触发止盈止损"),
@@ -108,10 +105,7 @@ def _default_trading_parameters() -> str:
     return "\n".join(f"- {name}：{value}" for name, value in DEFAULT_TRADING_PARAMETERS)
 
 
-# News retrieval only needs a market *category* (gold vs bond), never a specific
-# instrument. Hard-coding a three-instrument whitelist here produced prompts whose
-# declared instrument contradicted the user's own words; the actual tradeable
-# instrument is Dream AI's decision, guided by the user's verbatim requirement.
+# 新闻检索只区分黄金和债券市场，具体交易标的由策略服务根据用户原始需求决定。
 GOLD_SCOPE = MarketContextScope(
     label="黄金市场",
     news_keywords=("黄金", "金价", "贵金属", "现货金"),
@@ -124,18 +118,13 @@ BOND_SCOPE = MarketContextScope(
     directional_trade_guidance=True,
     include_yield_curve=True,
 )
-DEFAULT_SCOPE = BOND_SCOPE
 
-# Words that mark a gold mention as excluded ("除...黄金外") rather than requested.
+# 识别“除黄金外”等排除表达，避免误判为黄金策略。
 _NEGATION_MARKERS = ("除", "除了", "除外", "排除", "不要", "剔除")
 
 
 def _resolve_market_scope(requirement: str) -> MarketContextScope:
-    """Resolve only the news universe (gold vs bond), never a specific instrument.
-
-    The specific tradeable instrument is Dream AI's decision, guided by the
-    user's own requirement text which is passed through verbatim.
-    """
+    """只确定黄金或债券新闻的检索范围。用户原始需求交给策略服务决定具体交易标的。"""
 
     gold_keywords = GOLD_SCOPE.news_keywords
     text = "".join(requirement.split())
@@ -190,6 +179,7 @@ def _sentiment_guidance(
     scope: MarketContextScope,
     panel_items: list[dict[str, Any]] | None = None,
 ) -> tuple[str, str]:
+    """根据新闻方向和因子信号的一致性生成使用说明，背景新闻只提供市场环境。"""
     dominance = sentiment_dominance(counts, scope)
     if dominance == "background_only":
         return (
@@ -246,9 +236,7 @@ def _sentiment_guidance(
     )
 
 
-# Execution rules that apply to every strategy generation, including the first
-# one. The template owns the output contract: the actual strategy version, not
-# chat text, is the source for the four front-end result modules.
+# 首轮和续写都使用相同的执行要求。页面四个结果模块以实际策略版本为准。
 _COMMON_EXECUTION_RULES = """- Execute the formal-result workflow in the template: create or update the actual strategy version, write its code and concise summary, then run its backtest to a terminal result.
 - Do not use ordinary chat text as a result carrier. It must contain no planning, self-talk, deliberation, code draft, code block, strategy summary, backtest metric, or backtest log.
 - The current Sentiment news analysis above is a fresh snapshot for this version. Use its representative events as auditable news references for this strategy version.
@@ -256,14 +244,14 @@ _COMMON_EXECUTION_RULES = """- Execute the formal-result workflow in the templat
 - If the user has named an instrument and objective but omitted ordinary execution parameters, use conservative, explicit defaults (including signal window, position size, stop loss, take profit, and test period) so that a complete, runnable strategy can be generated and backtested now. List those defaults in the strategy summary.
 - Store the strategy code, concise logic summary, backtest metrics, and backtest log on the formal strategy version for separate front-end display. Do not duplicate them in a chat reply."""
 
-# Rules that only make sense when continuing an already-existing Dream session.
+# 仅续写已有策略会话时附加这些规则。
 _CONTINUATION_EXECUTION_RULES = """- Continue the existing DreamStrategy session.
 - Existing strategy versions are already complete. Do not reopen, regenerate, or ask about their parameters unless the latest request explicitly asks to modify them.
 - If the latest request asks for another strategy, generate only that newly requested strategy as the next version in this same session; do not combine it with prior strategies or generate two strategies."""
 
 
 def build_dream_strategy_continuation_prompt(market_prompt: str) -> str:
-    """Add continuation rules to a freshly-built market-aware strategy prompt."""
+    """将已有会话的续写规则合并到包含最新市场信息的策略提示词中。"""
 
     if not market_prompt.strip():
         raise ValueError("Market-aware strategy prompt must not be empty")
@@ -276,14 +264,7 @@ def build_dream_strategy_continuation_prompt(market_prompt: str) -> str:
 
 
 def build_dream_strategy_first_prompt(market_prompt: str) -> str:
-    """Add execution rules to the first strategy prompt of a new session.
-
-    The first generation used to send the bare template without these rules,
-    which let Dream return a planning-only or malformed reply (and the summary
-    field then carried the code). The common rules apply to the first turn too;
-    only the continuation-specific rules are omitted because there is no
-    existing session to continue.
-    """
+    """为新会话的首次生成添加通用执行和输出规则，确保回复包含策略结果并区分摘要和代码。"""
 
     if not market_prompt.strip():
         raise ValueError("Market-aware strategy prompt must not be empty")
@@ -295,12 +276,7 @@ def build_dream_strategy_first_prompt(market_prompt: str) -> str:
 
 
 def apply_user_edited_requirement(system_draft_prompt: str, edited_prompt: str) -> str:
-    """Accept edits only inside the explicitly editable requirement section.
-
-    The market/news/audit portion of a draft is reproducible context. The
-    browser may display the complete prompt, but it must not be able to alter
-    those protected sections before they are sent to DreamStrategy.
-    """
+    """仅接受用户对需求段落的修改，市场信息、新闻引用和审计依据沿用服务端草稿。"""
     draft_start = system_draft_prompt.find(EDITABLE_SECTION_START)
     draft_end = system_draft_prompt.find(EDITABLE_SECTION_END)
     edited_start = edited_prompt.find(EDITABLE_SECTION_START)
@@ -338,7 +314,7 @@ def build_dream_strategy_prompt(
     backtest_mode: str = DEFAULT_BACKTEST_MODE,
     candle_interval: str = DEFAULT_CANDLE_INTERVAL,
 ) -> dict[str, Any]:
-    """Build the real DreamStrategy prompt without calling the external service."""
+    """根据策略需求和市场上下文生成完整提示词，此步骤不发起远端调用。"""
 
     normalized_requirement = " ".join(requirement.split())
     if not normalized_requirement:

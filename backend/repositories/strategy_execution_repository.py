@@ -1,4 +1,4 @@
-"""Atomic, test-only execution of the bounded P7 signal interpreter."""
+"""在测试环境执行受限信号策略，将输入版本和运行结果一起保存。"""
 
 from __future__ import annotations
 
@@ -30,17 +30,16 @@ class StrategyExecutionRepository(StrategyResearchRepository):
         version_id: str,
         request: DevelopmentRunRequest,
     ) -> dict[str, Any]:
-        """No jobs or external side effects. Crash rolls the whole transaction back.
+        """在单个事务内执行本地测试策略，失败时整体回滚。
 
-        The version lock serializes concurrent attempts. The full frozen input is
-        persisted with the result, and its digest is also bound to sandbox_profile.
-        """
+        版本锁串行化同一策略的执行，结果同时保存固定输入，运行配置绑定输入摘要。"""
         try:
             return self._run_development(owner, version_id, request)
         except pymysql.IntegrityError as exc:
             raise ValueError("idempotency_key_conflict") from exc
 
     def _run_development(self, owner, version_id, request):
+        """在版本锁内固定行情输入和策略代码，执行受限信号实验并保存成交及账务证据。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 self._guard_usage(cursor, "development_test")

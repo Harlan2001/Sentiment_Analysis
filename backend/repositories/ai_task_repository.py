@@ -200,6 +200,7 @@ def _result_url(task_type: str, domain_id: str) -> str:
 
 
 def _normalize(row: dict[str, Any]) -> dict[str, Any]:
+    """把不同业务任务的状态、阶段、结果链接和待办提示转换为工作台统一字段。"""
     task_type = str(row["task_type"])
     domain_id = str(row["domain_id"])
     status = str(row["status"])
@@ -241,6 +242,7 @@ class AITaskRepository(BaseRepository):
         page: int = 1,
         page_size: int = 20,
     ) -> dict[str, Any]:
+        """先按用户、日期和类型限定任务范围，再按展示状态筛选并分页。"""
         base = f"FROM ({_UNION_SQL}) task_items"
         base_params: list[Any] = [owner_username] * len(TASK_TYPES)
         conditions: list[str] = []
@@ -288,6 +290,7 @@ class AITaskRepository(BaseRepository):
         return payload
 
     def get_task(self, owner_username: str, task_type: str, domain_id: str) -> dict[str, Any]:
+        """按任务类型和领域编号查询当前用户可见的单条任务。"""
         result = self.list_tasks(owner_username, task_type=task_type, page_size=100)
         for item in result["items"]:
             if item["domain_id"] == str(domain_id):
@@ -309,6 +312,7 @@ class AITaskRepository(BaseRepository):
     def get_execution_detail(
         self, owner_username: str, task_type: str, domain_id: str
     ) -> dict[str, Any]:
+        """关联任务运行记录和阶段事件，策略历史只提供已有的任务详情。"""
         task = self.get_task(owner_username, task_type, domain_id)
         if task_type == "strategy":
             return {"task": task, "execution": None, "items": []}

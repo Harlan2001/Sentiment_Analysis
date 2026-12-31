@@ -1,4 +1,4 @@
-"""P5 能力查询、真实市场数据预检和开发测试基准流水线。"""
+"""查询预测能力，预检实际行情覆盖情况，在开发测试环境运行基准模型。"""
 
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ class ForecastEngineeringService:
         asset_scope: str | None = None,
         instrument_id: str | None = None,
     ) -> dict[str, object]:
+        """按资产或标的筛选已登记的预测目标，将使用条件一并返回。"""
         targets = self.registry.list(asset_scope=asset_scope, instrument_id=instrument_id)
         return {
             "registry_version": REGISTRY_VERSION,
@@ -48,6 +49,7 @@ class ForecastEngineeringService:
         }
 
     def capability_view(self, target_key: str) -> dict[str, object]:
+        """将单个目标及其资格限制转换成接口可直接展示的能力说明。"""
         target = self.registry.resolve(target_key)
         state_by_status = {
             "legacy_compatible": "degraded",

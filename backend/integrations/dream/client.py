@@ -1,4 +1,4 @@
-﻿"""DreamServer WebSocket 协议与 Protobuf 模块加载。"""
+"""DreamServer WebSocket 协议与 Protobuf 模块加载。"""
 
 from __future__ import annotations
 
@@ -17,12 +17,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 CI_HEARTBEAT = 110001
 CI_LOGIN = 110003
 CI_PUSH_SESSION_KEY = 310001
-EI_LIST_TEMPLATE = 160053
 EI_GET_TEMPLATE = 160054
 EI_BACKTEST = 160055
 EI_ADD_SESSION = 160060
 EI_SEND_PROMPT = 160070
-EI_LIST_MESSAGES = 160073
 EI_SUBSCRIBE = 260060
 EI_PUSH_MESSAGE = 360060
 
@@ -76,15 +74,14 @@ class DreamClient:
     """封装 DreamServer 的二进制帧、心跳和请求响应匹配。"""
 
     def __init__(self, url: str, timeout: int):
+        """建立长连接并启动心跳，发送操作共享一把锁，未消费的数据帧留在队列中。"""
         try:
             import websocket
         except ImportError as exc:
             raise RuntimeError("缺少依赖 websocket-client") from exc
 
-        # Keep proxy handling local to Dream; changing NO_PROXY here would affect all backend clients.
-        # http_proxy_host=None alone does NOT disable the proxy — websocket-client falls back to the
-        # HTTP_PROXY/HTTPS_PROXY env vars, which hijack this connection to an unreachable proxy.
-        # no_proxy=["*"] forces a direct connection regardless of the destination host.
+        # 代理设置只作用于这次策略连接，避免影响后端其他客户端。
+        # 仅清空代理主机仍会读取环境代理，需用通配符指定所有目标直连。
         self.ws = websocket.create_connection(url, timeout=15, http_no_proxy=["*"])
         self.ws.settimeout(timeout)
         self.flow_no = 0
@@ -103,6 +100,7 @@ class DreamClient:
 
     @staticmethod
     def parse_frame(frame: bytes) -> tuple[int, int, bytes]:
+        """从二进制消息帧拆出序号、命令和协议正文，交给对应消息类型解析。"""
         if len(frame) < 18:
             raise RuntimeError("数据帧长度不足")
         tag0, tag1, flow_no, command_no, data_type, length = struct.unpack(
@@ -142,10 +140,11 @@ class DreamClient:
         return self._receive_socket()
 
     def set_receive_timeout(self, timeout: float) -> None:
-        """Bound how long a single blocked :meth:`receive` waits on the socket."""
+        """设置套接字单次阻塞接收的最长等待时间。"""
         self.ws.settimeout(timeout)
 
     def request(self, command_no: int, message, response_type):
+        """发送请求并等待匹配的响应，避免将并发推送误当作本次调用结果。"""
         self.flow_no += 1
         flow_no = self.flow_no
         self._send(self.build_frame(flow_no, command_no, message.SerializeToString()))

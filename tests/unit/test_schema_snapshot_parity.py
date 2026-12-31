@@ -19,7 +19,7 @@ def _table_ddl(schema: str, table: str) -> str:
     return match.group(0)
 
 
-def test_snapshot_uses_mysql57_compatible_collation():
+def test_snapshot_uses_utf8mb4_unicode_ci():
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
     assert "utf8mb4_0900_ai_ci" not in schema

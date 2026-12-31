@@ -1,23 +1,25 @@
-"""
-Agent 工具定义模块
+"""从同一份接口定义生成对话工具和执行器，补充飞书查询、网页检索等专用工具。"""
 
-所有工具由 backend/agent/spec.py 从 OpenAPI 规范动态生成。
-工具均为 GET 查询，无副作用。
-"""
+import os
 
+from backend.agent.client import Client
 from backend.agent.spec import (
     filter_agent_operations,
     generate_tool_definitions,
+    generate_tool_executors,
     load_spec,
 )
 
-_spec = load_spec()
-_agent_ops = filter_agent_operations(_spec)
+_client = Client(
+    base_url=os.environ.get("SENTIMENT_INTERNAL_API_URL", "http://127.0.0.1:8000"),
+    token=os.environ.get("SENTIMENT_INTERNAL_API_TOKEN"),
+    timeout=30.0,
+)
+AGENT_OPERATIONS = filter_agent_operations(load_spec())
+TOOL_EXECUTORS = generate_tool_executors(AGENT_OPERATIONS, _client)
+TOOL_DEFINITIONS = generate_tool_definitions(AGENT_OPERATIONS)
 
-TOOL_DEFINITIONS = generate_tool_definitions(_agent_ops)
-
-# Feishu is intentionally read-only in this first MCP release.  These tools are
-# executed with the current chat user's OAuth connection, never an app-wide token.
+# 飞书只读工具使用当前对话用户的授权，不能共享应用级令牌。
 TOOL_DEFINITIONS += [
     {"type": "function", "function": {"name": "feishu_search_docs", "description": "搜索当前用户已授权的飞书文档。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "搜索关键词"}, "page_size": {"type": "integer", "minimum": 1, "maximum": 100}}, "required": ["query"]}}},
     {"type": "function", "function": {"name": "feishu_get_doc_content", "description": "读取飞书文档正文。", "parameters": {"type": "object", "properties": {"document_id": {"type": "string", "description": "飞书 document_id"}}, "required": ["document_id"]}}},

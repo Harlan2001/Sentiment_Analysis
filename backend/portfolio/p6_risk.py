@@ -1,12 +1,13 @@
-"""Source-aware deterministic risk calculators for P6 research portfolios."""
+"""按持仓和参数来源计算研究组合风险，标明无法计算的原因与覆盖范围。"""
 
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from hashlib import sha256
 
+from backend.common.datetime_util import as_utc
 from backend.portfolio.p6_contracts import (
     AssetScope,
     CoverageResult,
@@ -30,17 +31,8 @@ ZERO = Decimal("0")
 
 
 def parameter_digest(parameter: RiskParameterSnapshot) -> str:
-    """Receipt binds every value and its evidence; a client version is not a receipt."""
+    """同时对参数值和来源证据计算摘要，供服务端核对回执。"""
     return sha256(parameter.model_dump_json().encode()).hexdigest()
-
-
-def _utc(value: datetime) -> datetime:
-    # MySQL DATETIME values in repository contracts use the UTC storage convention.
-    return (
-        value.replace(tzinfo=timezone.utc)
-        if value.tzinfo is None
-        else value.astimezone(timezone.utc)
-    )
 
 
 def _qualification(
@@ -51,6 +43,7 @@ def _qualification(
     allow_test_parameters: bool,
     portfolio_version: int,
 ) -> list[str]:
+    """检查持仓版本、参数可见时点、来源回执和估值条件，列出无法计算的原因。"""
     if parameter is None:
         return ["missing_parameter_snapshot"]
     reasons = []
@@ -69,14 +62,14 @@ def _qualification(
         ):
             reasons.append("parameter_instrument_or_currency_mismatch")
         if not (
-            _utc(provenance.observed_at)
-            <= _utc(provenance.available_at)
-            <= _utc(provenance.retrieved_at)
-            <= _utc(as_of)
-            <= _utc(provenance.valid_until)
+            as_utc(provenance.observed_at)
+            <= as_utc(provenance.available_at)
+            <= as_utc(provenance.retrieved_at)
+            <= as_utc(as_of)
+            <= as_utc(provenance.valid_until)
         ):
             reasons.append("unavailable_or_expired_parameter")
-        if _utc(provenance.observed_at) != _utc(parameter.valuation_as_of):
+        if as_utc(provenance.observed_at) != as_utc(parameter.valuation_as_of):
             reasons.append("valuation_timestamp_mismatch")
         if provenance.is_test_fixture:
             if not allow_test_parameters:
@@ -94,7 +87,7 @@ def _qualification(
     if not parameter.cashflows or not parameter.cashflows_complete:
         reasons.append("missing_complete_cashflows")
     if any(
-        _utc(flow.payment_at) <= _utc(as_of) or flow.currency != position.original_currency
+        as_utc(flow.payment_at) <= as_utc(as_of) or flow.currency != position.original_currency
         for flow in parameter.cashflows
     ):
         reasons.append("invalid_cashflow_time_or_currency")
@@ -146,6 +139,7 @@ def _factor(asset: AssetScope) -> RiskFactor:
 def _state(
     parameter: RiskParameterSnapshot | None, missing: str | None
 ) -> tuple[ResultState, DataQuality]:
+    """区分缺少参数与输入质量不足，测试样本、用户假设和过期数据只能产生降级结果。"""
     if missing or parameter is None:
         return ResultState.MISSING_DATA, DataQuality.INSUFFICIENT
     if parameter.provenance and parameter.provenance.is_test_fixture:
@@ -171,6 +165,7 @@ def _result(
     missing: str | None = None,
     assumptions: list[str] | None = None,
 ) -> ResearchRiskResult:
+    """为单项风险附上计算方法、单位和数据依据，区分缺失结果与真实零值。"""
     state, quality = _state(parameter, missing)
     return ResearchRiskResult(
         portfolio_id=contract.portfolio.id,
@@ -220,6 +215,7 @@ def _bond_results(
     position: ResearchPositionContract,
     parameter: RiskParameterSnapshot | None,
 ) -> list[ResearchRiskResult]:
+    """按债券类型和可用参数计算利率与利差敏感度，保留每项所用的估值口径。"""
     market_value = parameter.market_value if parameter else None
     duration = parameter.modified_duration if parameter else None
     missing = [
@@ -276,6 +272,7 @@ def _futures_results(
     position: ResearchPositionContract,
     parameter: RiskParameterSnapshot | None,
 ) -> list[ResearchRiskResult]:
+    """按合约数量和方向计算期货敞口，结合最便宜可交割券与转换因子估算敏感度。"""
     count = Decimal(position.contract_count or 0)
     price = parameter.contract_price if parameter else None
     multiplier = parameter.contract_multiplier if parameter else None
@@ -301,8 +298,7 @@ def _futures_results(
             missing=",".join(missing) or None,
         )
     ]
-    # CTD market value/cashflows are normalized to one contract's face value.
-    # Do not trust a caller-supplied per_contract_dv01 in place of CTD evidence.
+    # 最便宜可交割券的市值和现金流须折算为一张合约的面值，不能直接采信客户端提供的每张合约基点价值。
     per_contract = (
         parameter.ctd_market_value * parameter.modified_duration * BP / parameter.conversion_factor
         if parameter
@@ -351,6 +347,7 @@ def _basis(
     position: ResearchPositionContract,
     parameter: RiskParameterSnapshot | None,
 ) -> tuple[Decimal | None, str]:
+    """国债期货的利率风险按合约张数计算，其他风险用名义敞口，现货按风险市值计算。"""
     if position.asset_scope == AssetScope.CHINA_GOVERNMENT_BOND_FUTURES:
         if result.risk_type == RiskType.INTEREST_RATE:
             return Decimal(position.contract_count or 0), "contract_count"
@@ -371,6 +368,7 @@ def _summaries(
     positions: dict[str, ResearchPositionContract],
     parameters: dict[str, RiskParameterSnapshot],
 ) -> list[ResearchRiskResult]:
+    """将口径相容的持仓风险分组汇总，保留币种、单位和可计算持仓的覆盖情况。"""
     groups = defaultdict(list)
     for item in results:
         groups[
@@ -477,12 +475,9 @@ def calculate_portfolio_risk(
     verified_receipts: frozenset[str] = frozenset(),
     allow_test_parameters: bool = False,
 ) -> RiskCalculationResponse:
-    """Research calculations only. HTTP callers cannot grant verification or fixture mode.
+    """根据持仓与可信参数计算研究风险。
 
-    verified_receipts must come from a trusted server adapter after evidence verification.
-    No such live adapter is enabled by default. Fixture mode is for isolated tests only;
-    the repository additionally checks SELECT DATABASE() before persisting it.
-    """
+    校验回执由服务端核实证据后提供。测试样本仅用于隔离环境，写入前还需核对实际数据库。"""
     digest = sha256(
         (
             contract.model_dump_json()
@@ -526,7 +521,7 @@ def calculate_portfolio_risk(
     future_parameters = [
         str(item.position_id)
         for item in parameters
-        if _utc(item.valuation_as_of) > _utc(valuation_as_of)
+        if as_utc(item.valuation_as_of) > as_utc(valuation_as_of)
     ]
     if future_parameters:
         raise ValueError(f"risk parameters are later than valuation_as_of: {future_parameters}")

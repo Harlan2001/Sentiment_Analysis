@@ -1,4 +1,4 @@
-#./scripts/deploy_saas_frontend.sh saas
+# ./scripts/deploy_saas_frontend.sh
 
 #!/usr/bin/env bash
 set -euo pipefail

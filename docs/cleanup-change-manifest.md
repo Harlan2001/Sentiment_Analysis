@@ -1,6 +1,6 @@
 # 清理变更明细
 
-本文件按最终 Git 工作区生成，包含具体文件名和处理原因；PR 正文仅描述改动类型。
+本文件按合并主分支后的 PR 差异整理，包含具体文件名和处理原因；PR 正文仅描述改动类型。
 数据库备份、个人配置、验证日志、完整快照及未脱敏运维证据均不在本提交中。
 数据库维护是已完成的授权操作，PR 不携带自动执行删除的脚本。
 
@@ -8,19 +8,16 @@
 
 | 类别 | 数量 |
 | --- | --- |
-| 删除废弃代码、独立工具、专用测试及重复演示材料 | 48 |
+| 删除废弃代码、独立工具、专用测试及重复演示材料 | 23 |
 | 历史说明脱敏并迁移 | 37 |
 | 原始运维证据仅保留私有归档 | 83 |
-| 修改现有文件 | 22 |
+| 修改现有文件 | 19 |
 | 新增维护文档（含本文件） | 10 |
 
 ## 删除的文件
 
 | 文件名 | 作用与删除原因 |
 | --- | --- |
-| `backend/analysis/news_auto_policy.py` | 停用轮询器的独立窗口、费用和启动策略；当前自动队列不再调用。 |
-| `backend/common/datetime_util.py` | 未被调用的日期工具副本，现有业务格式化实现继续使用。 |
-| `backend/repositories/news_auto_repository.py` | 停用轮询器的独立任务和预算仓储；当前自动队列不再调用。 |
 | `config/factor_pipeline.example.json` | 已删除独立样本 CLI 的配置示例，不是生产配置。 |
 | `config/p2_batch.example.json` | 已删除独立样本 CLI 的配置示例，不是生产配置。 |
 | `docs/management_demo.md` | 已退出演示的说明或截图，原件只保存在私有归档。 |
@@ -36,34 +33,12 @@
 | `frontend/src/api/mcp.ts` | 没有调用方的飞书连接客户端；后端已接入能力保留。 |
 | `frontend/src/features/monitor/components/DeptOverviewPanel.tsx` | 未挂载的旧部门监控面板。 |
 | `frontend/src/features/monitor/components/MyUsagePanel.tsx` | 已撤下页签对应的旧个人使用面板。 |
-| `scripts/audit_test_db_readiness.py` | 旧测试库阶段核查工具；不再保留独立测试阶段核查入口。 |
-| `scripts/backup_row_codec.py` | 历史逻辑备份编解码辅助，随原备份恢复工具留在私有归档。 |
 | `scripts/demo_process_lifetime.py` | 已退出演示入口的 Windows 进程生命周期辅助。 |
 | `scripts/generate_market_commentary.py` | 测试行情快照的独立模型解读生成入口。 |
 | `scripts/import_market_validation.py` | 独立测试行情快照导入入口。 |
-| `scripts/migrate_llm_usage_audit.py` | 引用已缺失 SQL 的旧测试迁移入口；业务测试改为核验权威结构。 |
-| `scripts/mysql57_audit_rehearsal.py` | 绑定旧实例和版本的历史迁移重演。 |
-| `scripts/recover_test_ai_tasks.py` | 独立测试库任务恢复入口。 |
-| `scripts/release_audit_migration.py` | 绑定旧发布范围的单列迁移重演。 |
-| `scripts/run_event_study.py` | 独立 P4 小样本验证 CLI；事件研究领域服务保留。 |
-| `scripts/run_factor_pipeline.py` | 独立 P3 小样本验证 CLI；正式因子流水线保留。 |
-| `scripts/run_forecast_admission.py` | 独立 P5 资格验证 CLI；预测资格领域服务保留。 |
-| `scripts/run_p2_sample_batch.py` | 独立 P2 样本清单 CLI；正式自动队列保留。 |
 | `scripts/run_test_demo.py` | 固定测试环境的前后端演示启动器。 |
-| `scripts/t16_release_guard.py` | 硬编码旧候选及摘要的历史发布保护工具。 |
-| `scripts/verify_company_llm_connectivity.py` | 绑定旧供应商模型版本的独立连通性测试。 |
-| `scripts/verify_deepseek_legacy_flows.py` | 固定历史样本的旧链路真实调用验证。 |
-| `scripts/verify_p2_public_cases.py` | 固定历史公开案例的独立验证。 |
-| `scripts/verify_p2_real_event.py` | 固定历史事件的独立验证。 |
-| `scripts/verify_p8_runtime_browser.mjs` | 旧固定夹具浏览器验证；长期断言迁入现有自动化套件。 |
 | `start-demo.ps1` | 测试库演示的一键启动入口。 |
-| `tests/unit/research/test_event_study_cli.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
-| `tests/unit/research/test_forecast_admission_cli.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
-| `tests/unit/test_backup_row_codec.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
 | `tests/unit/test_demo_process_lifetime.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
-| `tests/unit/test_mysql57_audit_rehearsal.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
-| `tests/unit/test_release_audit_migration.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
-| `tests/unit/test_t16_release_guard.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
 | `tests/unit/test_test_demo_node.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
 | `tests/unit/test_test_demo_ports.py` | 仅服务已删除演示、独立 CLI 或历史恢复工具的专用测试；业务回归继续保留。 |
 
@@ -205,7 +180,7 @@
 
 | 文件名 | 变化 |
 | --- | --- |
-| `.env.example` | 移除失效轮询配置项，保留当前配置模板。 |
+| `.env.example` | 统一数据库密码示例占位符。 |
 | `.gitignore` | 补充个人配置和私有维护归档的忽略规则。 |
 | `AGENTS.md` | 整合开发规约，明确保留自动化测试/CI和两套原始共享测试库。 |
 | `DOCKER_DEPLOY.md` | 统一部署、静态前端和定时任务说明，移除明文凭据及运维实例细节。 |
@@ -222,11 +197,8 @@
 | `frontend/src/features/auth/CommercialProtection.test.tsx` | 等待原生对话框控件可访问后再交互，消除协议重签测试的异步时序不稳定；不改产品逻辑。 |
 | `scripts/README.md` | 列明继续保留的生产维护及 CI 工具，删除过时入口说明。 |
 | `scripts/audit_database_release_readiness.py` | 保留生产只读审计，扩展实际队列覆盖并支持结果类型序列化；不保留测试专用明细。 |
-| `tests/integration/test_usage_audit_db.py` | 直接断言审计列已存在，不在业务回归中执行旧结构迁移。 |
 | `tests/unit/test_database_release_readiness.py` | 验证显式进程环境优先于配置文件。 |
-| `tests/unit/test_event_batch.py` | 仅移除已删除 CLI 的断言，P2 门控与执行回归保留。 |
 | `tests/unit/test_market_commentary.py` | 仅移除演示启动与独立生成器的断言，行情解读业务回归保留。 |
-| `tests/unit/test_request_trace.py` | 移除旧迁移入口的断言，追踪上下文和失败恢复回归保留。 |
 
 ## 新增维护文档
 

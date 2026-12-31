@@ -1,3 +1,5 @@
+"""管理用户飞书授权、回调和解绑，提供可用工具列表及只读调用入口。"""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -67,6 +69,7 @@ def authorize(request: Request):
     return {"data": {"authorization_url": url}}
 
 
+# 消费一次性授权状态后交换令牌，将飞书连接绑定到发起授权的账号。
 @router.get("/callback")
 def oauth_callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
     if error or not code or not state:
@@ -92,6 +95,7 @@ def list_tools():
     return {"data": TOOLS}
 
 
+# 使用当前账号的有效令牌执行只读操作，记录调用结果，避免把凭据返回给客户端。
 @router.post("/tools/{tool_name}")
 def call_tool(request: Request, tool_name: Literal[
     "search_feishu_docs", "get_feishu_doc_content", "get_bitable_metadata",

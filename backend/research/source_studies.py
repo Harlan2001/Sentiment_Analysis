@@ -1,4 +1,4 @@
-"""绑定统一来源的事件/因子研究；复用服务端P3凭证及原P4门控。"""
+"""将事件和因子研究绑定到同一行情版本，复用已核验的因子证据与样本资格检查。"""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class SourceEventStudyRepository(EventStudyRepository):
         return self.data.market_marks(), self.data.data_version
 
     def inputs(self, conn, plan: StudyPlan, *, lock=False):
+        """沿用同一份行情输入核对事件研究资格，指定因子时进一步限定可用的因子证据。"""
         marks, cutoff = self.data.context, self.data.cutoff
         require_feature("event_research", marks.asset_scope)
         if self.factor_id is not None:

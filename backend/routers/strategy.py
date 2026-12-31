@@ -1,7 +1,4 @@
-"""组合策略分析路由（POST /sapi/strategy/portfolio-analysis）。
-
-按目标新闻日情绪生成债券组合配置约束建议；文档见 docs/组合策略API.md。
-"""
+"""接收组合分析请求，按持仓与策略参数生成研判结果。"""
 
 from __future__ import annotations
 

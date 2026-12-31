@@ -12,7 +12,6 @@ from backend.market_data.adapters import (
     CustomerConfig,
     CustomerHTTPAdapter,
     FixedSampleAdapter,
-    load_customer_config,
 )
 from backend.market_data.contracts import MATRIX, Observation, ValidationSnapshot
 from backend.routers.market_data import router
@@ -35,7 +34,7 @@ def snapshot(**overrides):
 
 
 def adapter(handler=None, **config):
-    cfg = CustomerConfig(url="https://customer.invalid/market", source="contract_fixture", auth_mode="none", **config)
+    cfg = CustomerConfig(url="https://customer.invalid/market", source="contract_fixture", **config)
     return CustomerHTTPAdapter(cfg, transport=httpx.MockTransport(handler or (lambda _: httpx.Response(200, json={"records": [observation()]}))))
 
 
@@ -54,9 +53,9 @@ def test_observation_rejects_invalid_units_times_and_semantics(overrides):
 
 @pytest.mark.parametrize("options", [
     {"url": "http://customer.invalid/market"}, {"url": "https://user:secret@customer.invalid/market"},
-    {"url": "https://customer.invalid/market?token=secret"}, {"api_key_header": "Host"},
+    {"url": "https://customer.invalid/market?token=secret"},
     {"timeout_seconds": 31}, {"static_fields": {"value": 9}},
-    {"field_map": {"value": "eval()"}}, {"credential_env": "secret literal"},
+    {"field_map": {"value": "eval()"}},
 ])
 def test_config_rejects_insecure_or_implicit_data_transforms(options):
     with pytest.raises(ValidationError):
@@ -93,7 +92,7 @@ def test_customer_success_mapping_version_and_retrieved_at_are_explicit():
     assert len(requests) == 1 and requests[0].url.params["limit"] == "1"
 
 
-@pytest.mark.parametrize("status,state", [(401, "unauthorized"), (403, "forbidden"), (500, "connection_error"), (302, "connection_error")])
+@pytest.mark.parametrize("status,state", [(401, "connection_error"), (403, "connection_error"), (500, "connection_error"), (302, "connection_error")])
 def test_http_error_states_do_not_echo_response_or_retry(status, state):
     calls = []
     def handler(request):
@@ -130,30 +129,14 @@ def test_response_size_and_explicit_field_mapping_fail_closed():
     assert reply.state == "missing_fields"
 
 
-@pytest.mark.parametrize("mode", ["bearer", "api_key", "basic"])
-def test_authentication_uses_environment_and_never_response(mode, monkeypatch):
-    monkeypatch.setenv("CUSTOMER_MARKET_TOKEN", "unit-secret")
-    monkeypatch.setenv("CUSTOMER_MARKET_USERNAME", "unit-user")
-    observed = []
-    cfg = CustomerConfig(url="https://customer.invalid/market", source="unit", auth_mode=mode)
+def test_market_request_only_reads_public_data():
     def handler(request):
-        observed.append(dict(request.headers))
+        assert "authorization" not in request.headers
+        assert "x-api-key" not in request.headers
+        assert "cookie" not in request.headers
         return httpx.Response(200, json={"records": [observation()]})
-    reply = CustomerHTTPAdapter(cfg, transport=httpx.MockTransport(handler)).read(cutoff=CUTOFF)
-    assert reply.state == "available" and "unit-secret" not in reply.model_dump_json()
-    assert observed[0].get("authorization") or observed[0].get("x-api-key")
 
-
-def test_missing_credentials_and_config_file_states(monkeypatch, tmp_path):
-    monkeypatch.delenv("CUSTOMER_MARKET_TOKEN", raising=False)
-    cfg = CustomerConfig(url="https://customer.invalid/market", source="unit")
-    assert CustomerHTTPAdapter(cfg).read(cutoff=CUTOFF).state == "configuration_error"
-    monkeypatch.delenv("CUSTOMER_MARKET_CONFIG_FILE", raising=False)
-    assert load_customer_config() is None
-    path = tmp_path / "config.json"
-    path.write_text(cfg.model_dump_json(), encoding="utf-8")
-    monkeypatch.setenv("CUSTOMER_MARKET_CONFIG_FILE", str(path))
-    assert load_customer_config().source == "unit"
+    assert adapter(handler).read(cutoff=CUTOFF).state == "available"
 
 
 def test_future_ohlc_cross_field_quality():
@@ -197,20 +180,20 @@ def test_snapshot_production_write_is_refused_before_insert():
 
 
 @pytest.mark.asyncio
-async def test_configured_routes_and_fixed_adapter_use_the_same_contract(monkeypatch):
+async def test_snapshot_routes_do_not_require_external_configuration(monkeypatch):
     import backend.routers.market_data as routes
 
-    configured = adapter()
-    monkeypatch.setattr(routes, "_customer", lambda: (configured, None))
-    monkeypatch.setattr(routes.MarketSnapshotRepository, "get", lambda self, key: snapshot())
+    def get_snapshot(self, key):
+        assert key == "t05-four-assets-20261215"
+        return snapshot()
+
+    monkeypatch.setattr(routes.MarketSnapshotRepository, "get", get_snapshot)
     app = FastAPI()
     app.include_router(router)
-    @app.middleware("http")
-    async def identity(request, call_next):
-        request.state.is_admin = True
-        return await call_next(request)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://unit") as client:
-        assert (await client.post("/sapi/research/market-data/connection-test")).json()["data"]["state"] == "available"
+        default = await client.get("/sapi/research/market-data/observations")
+        assert default.json()["data"]["records"][0]["instrument_id"] == "CN_GB_2Y"
+        assert (await client.get("/sapi/research/market-data/observations?mode=customer")).status_code == 422
         body = (await client.get("/sapi/research/market-data/observations?mode=snapshot&asset_scope=cn_gov_bond&limit=1")).json()["data"]
         assert body["records"][0]["instrument_id"] == "CN_GB_2Y"
         assert body["validation_cutoff_at"]
@@ -219,17 +202,10 @@ async def test_configured_routes_and_fixed_adapter_use_the_same_contract(monkeyp
 
 
 @pytest.mark.asyncio
-async def test_routes_unconfigured_contract_and_admin_boundary(monkeypatch):
-    monkeypatch.delenv("CUSTOMER_MARKET_CONFIG_FILE", raising=False)
+async def test_snapshot_contract_and_asset_validation():
     app = FastAPI()
     app.include_router(router)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://unit") as client:
-        status = (await client.get("/sapi/research/market-data/status")).json()["data"]
-        assert status["state"] == "not_configured" and not status["connection_tested"]
-        result = await client.post("/sapi/research/market-data/connection-test")
-        assert result.status_code == 403
-        body = (await client.get("/sapi/research/market-data/observations")).json()["data"]
-        assert body["state"] == "not_configured"
         assert (await client.get("/sapi/research/market-data/contract")).json()["data"]["max_records"] == 200
         assert (await client.get("/sapi/research/market-data/observations?asset_scope=wrong")).status_code == 422
 

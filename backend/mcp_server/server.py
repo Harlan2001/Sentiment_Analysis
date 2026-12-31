@@ -1,4 +1,4 @@
-"""Explicit MCP facade over selected Sentiment REST endpoints."""
+"""注册对外开放的 MCP 工具和资源，管理访问凭据及回答的展示格式。"""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ResourceLink, TextContent
 
+from backend.config import API_PREFIX as _API_PREFIX
 from backend.mcp_server.gateway import SentimentBackendGateway
 
 load_dotenv()
 
-_API_PREFIX = os.environ.get("API_PREFIX", "/sapi").rstrip("/")
 _NEWS_RESOURCE_TEMPLATE = "sentiment://news/{news_id}"
 _ANSWER_APP_URI = "ui://sentiment/answer"
 _ANSWER_APP_PATH = Path(__file__).with_name("apps") / "sentiment_answer.html"
@@ -53,6 +53,7 @@ def _safe_int(value: Any, default: int) -> int:
 
 
 def _format_content_blocks(blocks: Any) -> str:
+    """按内容块类型整理新闻正文、表格与图片，使资源阅读顺序与原文一致。"""
     if not isinstance(blocks, list):
         return ""
     rendered: list[str] = []
@@ -75,6 +76,7 @@ def _format_content_blocks(blocks: Any) -> str:
 
 
 def _format_news_resource(news: Any, news_id: int) -> str:
+    """将新闻详情、正文和分析结论组合为可单独打开的 MCP 资源。"""
     if not isinstance(news, dict):
         raise RuntimeError("Sentiment API returned an invalid news detail")
     title = _display_value(news.get("title"), f"新闻 {news_id}")
@@ -110,13 +112,14 @@ def _format_news_resource(news: Any, news_id: int) -> str:
 
 
 class StaticTokenVerifier:
-    """Verify the deployment-level bearer token configured for the MCP facade."""
+    """校验部署时配置的 MCP 服务访问令牌。"""
 
     def __init__(self, expected_token: str, resource: str) -> None:
         self._expected_token = expected_token
         self._resource = resource
 
     async def verify_token(self, token: str) -> AccessToken | None:
+        """验证通过后只授予当前资源的只读权限。"""
         if not hmac.compare_digest(token, self._expected_token):
             return None
         return AccessToken(
@@ -164,6 +167,7 @@ def _clean_optional(value: str | None) -> str | None:
 
 
 def _validate_month_range(start: str | None, end: str | None, *, max_months: int) -> None:
+    """校验年月格式和顺序，按包含首尾月份的范围限制查询跨度。"""
     if not start and not end:
         return
 
@@ -193,7 +197,7 @@ def create_server(
     resource_url: str | None = None,
     issuer_url: str | None = None,
 ) -> MCPServer:
-    """Build the server; dependency injection keeps tool calls testable in-process."""
+    """注册 MCP 工具和资源，支持注入后端网关以便在进程内测试。"""
     backend = gateway or SentimentBackendGateway()
     configured_token = access_token or os.environ.get("SENTIMENT_MCP_ACCESS_TOKEN")
     configured_resource = resource_url or os.environ.get(
@@ -267,7 +271,8 @@ def create_server(
         )
         return _format_news_resource(detail, normalized_id)
 
-    # Group A: existing, stable read-only endpoints.
+    # 已有的只读查询工具。
+    # 核对日期范围和返回条数后，将关键词及来源筛选条件传给新闻查询接口。
     @server.tool(name="search_news", description="Filter bond-market news by date, source and keyword.")
     def search_news(
         keyword: str | None = None,
@@ -277,6 +282,7 @@ def create_server(
         limit: int = 20,
         offset: int = 0,
     ) -> Any:
+        """按来源、关键词和日期查询新闻，限制单次查询跨度和返回数量。"""
         if start_date and end_date:
             _validate_date_range(start_date, end_date, max_days=366)
         return backend.get(
@@ -342,6 +348,7 @@ def create_server(
         encoded = quote(category.strip(), safe="")
         return backend.get(f"{_API_PREFIX}/factors/by-category/{encoded}")
 
+    # 核对时间跨度和因子列表，按信号类型转发衰减参数。
     @server.tool(name="get_macro_signal", description="Calculate presence or directional macro signals.")
     def get_macro_signal(
         factor_code: str,
@@ -350,6 +357,7 @@ def create_server(
         signal_type: str,
         decay_lambda: float = 0.1,
     ) -> Any:
+        """验证时间窗口、因子数量、信号类型及衰减参数，再向宏观信号接口发起查询。"""
         _validate_time_range(start_time, end_time, max_days=366)
         codes = [code.strip() for code in factor_code.split(",") if code.strip()]
         if not codes or len(codes) > 20:
@@ -387,7 +395,8 @@ def create_server(
             hours=_bounded(hours, minimum=1, maximum=168),
         )
 
-    # Group B: useful read-only endpoints not present in the legacy agent snapshot.
+    # 补充旧版助手接口快照中尚未收录的只读查询。
+    # 校验关键词和结果数量，调用后端语义检索接口。
     @server.tool(name="semantic_search_news", description="Search news using keyword matching and semantic recall.")
     def semantic_search_news(
         query: str,
@@ -420,6 +429,7 @@ def create_server(
     def list_macro_indicators() -> Any:
         return backend.get(f"{_API_PREFIX}/macro-data/indicators")
 
+    # 校验月份范围和指标参数，限制一次宏观序列查询的数据量。
     @server.tool(name="get_macro_data", description="Get monthly values for one or more macro indicators.")
     def get_macro_data(
         indicator_codes: str,
@@ -458,6 +468,7 @@ def create_server(
     def get_research_summary() -> Any:
         return backend.get(f"{_API_PREFIX}/research/summary")
 
+    # 检查日期与分页范围，将机构、行业等筛选条件交给研报接口处理。
     @server.tool(name="search_research_reports", description="Search and filter analyzed research reports.")
     def search_research_reports(
         keyword: str | None = None,
@@ -468,6 +479,7 @@ def create_server(
         page: int = 1,
         page_size: int = 20,
     ) -> Any:
+        """校验市场观点和分页范围，按机构、行业及分析状态筛选研报。"""
         if market_view and market_view not in {"bullish", "bearish", "neutral"}:
             raise ValueError("market_view must be bullish, bearish or neutral")
         return backend.get(
@@ -481,9 +493,7 @@ def create_server(
             page_size=_bounded(page_size, minimum=1, maximum=50),
         )
 
-    # Group C: business-level capabilities.  These compose the stable atomic
-    # tools above behind an explicit FastAPI contract; the original 23 tools
-    # remain unchanged for backwards compatibility.
+    # 组合业务工具通过独立的后端接口复用基础能力，保留原有工具名称。
     @server.tool(
         name="ask_sentiment",
         description=(
@@ -557,6 +567,7 @@ def create_server(
             {"news_id": news_id, "force_refresh": force_refresh},
         )
 
+    # 核对时间范围和样本数量后，请求后端汇总债市情绪。
     @server.tool(
         name="analyze_bond_market_sentiment",
         description=(
@@ -598,6 +609,7 @@ def create_server(
             {"trade_date": trade_date, "maturity": cleaned_maturity},
         )
 
+    # 以新闻编号和收益率期限为锚点，查询相似事件前后的市场变化。
     @server.tool(
         name="analyze_similar_event_impact",
         description=(
@@ -639,6 +651,7 @@ def create_server(
             {"report_date": report_date, "force_refresh": force_refresh},
         )
 
+    # 校验摘要时间窗口和数量，按给定关注点和来源生成新闻摘要。
     @server.tool(
         name="generate_news_digest",
         description=(
@@ -671,6 +684,7 @@ mcp = create_server()
 
 
 def main() -> None:
+    """读取部署参数，创建 MCP 服务并按配置的传输方式启动。"""
     access_token = os.environ.get("SENTIMENT_MCP_ACCESS_TOKEN")
     if not access_token:
         raise RuntimeError(
@@ -682,11 +696,10 @@ def main() -> None:
             "SENTIMENT_MCP_ACCESS_TOKEN must differ from SENTIMENT_INTERNAL_API_TOKEN"
         )
     host = os.environ.get("SENTIMENT_MCP_HOST", "127.0.0.1")
-    port = int(os.environ.get("SENTIMENT_MCP_PORT", "8002"))
     mcp.run(
         transport="streamable-http",
         host=host,
-        port=port,
+        port=8002,
         stateless_http=True,
         json_response=True,
     )

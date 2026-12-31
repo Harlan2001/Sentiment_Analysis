@@ -1,8 +1,6 @@
-"""Checkpoint ledger in existing task_runs, with connection-owned advisory locks.
+"""使用任务表保存债券新闻批次的断点和租约，在同一数据库连接上持有执行锁。
 
-No schema migration. Mutating entrypoints currently require an explicit *_test
-database; production rollout and legacy-task repair need a separate release.
-"""
+执行和恢复只允许明确指定的测试库，生产库只允许预览。"""
 
 from __future__ import annotations
 
@@ -19,7 +17,7 @@ from backend.repositories.base import BaseRepository, ExecutionLeaseError
 
 
 class BatchBusy(RuntimeError):
-    pass
+    """同一任务或新闻与模型组合仍由其他执行器持有。"""
 
 
 def decode(value: str | dict | None) -> dict:
@@ -55,6 +53,7 @@ class AnalysisBatchRepository(BaseRepository):
 
     @contextmanager
     def locked(self, resource: str):
+        """在同一数据库连接上获取和释放命名锁，已有执行器持锁时报告批次忙。"""
         with self._connection() as conn:
             database = self.require_test(conn)
             name = lock_name(database, resource)
@@ -81,6 +80,7 @@ class AnalysisBatchRepository(BaseRepository):
 
     def open(self, conn, name: str, key: str, policy: BatchPolicy, *, resume: bool,
              lease_seconds: int) -> BatchSession:
+        """核对幂等键和参数摘要。完成的批次直接重放，恢复时沿用原计数并换发租约。"""
         with conn.cursor() as cur:
             cur.execute("SELECT UNIX_TIMESTAMP() AS epoch")
             epoch = int(cur.fetchone()["epoch"])
@@ -124,6 +124,7 @@ class AnalysisBatchRepository(BaseRepository):
 
     def save(self, session: BatchSession, *, lease_seconds: int, status: str = "running",
              event: dict | None = None):
+        """写入断点前同时核对连接持锁状态和租约令牌，避免旧执行器覆盖新进度。"""
         conn = session.connection
         with conn.cursor() as cur:
             cur.execute("SELECT IS_USED_LOCK(%s)=CONNECTION_ID() AS owned", (session.lock,))
@@ -140,7 +141,7 @@ class AnalysisBatchRepository(BaseRepository):
                         (status, json.dumps(session.state), epoch + lease_seconds,
                          session.state["processed_news"], session.state["processed_news"], status,
                          session.run_id, session.token))
-            # MySQL may report 0 for an unchanged heartbeat in the same second.
+            # 同一秒内的心跳可能没有字段变化，MySQL 此时会返回零行。
             cur.execute("SELECT status,JSON_UNQUOTE(JSON_EXTRACT(payload_json,'$._batch_lease.token')) AS token FROM task_runs WHERE id=%s",
                         (session.run_id,))
             row = cur.fetchone()
@@ -162,7 +163,7 @@ class AnalysisBatchRepository(BaseRepository):
 
     def _recover(self, run_id: int, *, dry_run: bool = True, inactive_evidence: str | None = None,
                  recovery_owner_id: int | None = None) -> dict:
-        """Legacy age alone is never executor evidence. No deletion, no auto retry."""
+        """根据执行器已停止的证据恢复旧批次，仅凭记录时间不自动接管或重试。"""
         with self._connection() as conn:
             if not dry_run:
                 self.require_test(conn)
@@ -185,7 +186,7 @@ class AnalysisBatchRepository(BaseRepository):
                 outcome = {"run_id": run_id, "eligible": eligible, "reason": reason, "dry_run": dry_run}
                 if dry_run or not eligible:
                     return outcome
-                # Compare original heartbeat/payload/status; concurrent restart cannot be overwritten.
+                # 比对原心跳、参数和状态，避免覆盖并发重启后的记录。
                 cur.execute("""UPDATE task_runs SET status='failed',finished_at=NOW(),
                             error_message=%s WHERE id=%s AND status='running'
                             AND updated_at=%s AND payload_json <=> %s""",
@@ -200,9 +201,10 @@ class AnalysisBatchRepository(BaseRepository):
             return outcome
 
     def recover(self, run_id: int, *, dry_run: bool = True, inactive_evidence: str | None = None) -> dict:
+        """预览只读取恢复依据，实际接管前取得原批次锁并重新核对执行器状态。"""
         if dry_run:
             return self._recover(run_id, dry_run=True, inactive_evidence=inactive_evidence)
-        # Hold the same executor lock throughout the recovery decision and CAS.
+        # 判断是否可恢复和按原值更新的全过程持有同一把执行锁。
         with self._connection() as conn:
             self.require_test(conn)
             with conn.cursor() as cur:

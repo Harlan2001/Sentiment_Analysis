@@ -1,18 +1,11 @@
-"""
-研报PDF解析器
-===========
-- 提取元数据（标题、机构、日期、行业、分析师、标的）
-- 提取全文文字 + 前端展示清洗版
-- 提取内嵌图片（光栅图 + 矢量图区域渲染 + 整页渲染）
-- 纯解析函数，不执行文件系统 IO（图片写入由调用方处理）
-"""
+"""解析研报 PDF 的正文、展示文本和元数据，返回带页码的图表供调用方存储。"""
 
 from __future__ import annotations
 
 import hashlib
 import logging
 import re
-import traceback
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -31,9 +24,7 @@ from backend.research_report.constants import (
 
 logger = logging.getLogger(__name__)
 
-# ========================================================================
 # 预编译正则 — 消除循环内重复编译
-# ========================================================================
 
 _RE_DISPLAY_SKIP = re.compile(
     r"^(?:"
@@ -96,9 +87,7 @@ _RE_STOP = re.compile(
     r")"
 )
 
-_RE_SECTION_HEADER = re.compile(
-    r"^(?:[一二三四五六七八九十]+[、．.]|(?:\d+[\.\、])\s*\S|◼\s*)"
-)
+_RE_SECTION_HEADER = re.compile(r"^(?:[一二三四五六七八九十]+[、．.]|(?:\d+[\.\、])\s*\S|◼\s*)")
 
 _RE_TITLE_SKIP = re.compile(
     r"^(?:"
@@ -135,9 +124,7 @@ _RE_ANALYST2 = re.compile(r"分析师[：:]\s*([^\s（(]{2,4})")
 _RE_FIGURE_CAPTION = re.compile(r"(?:图|图表|Figure|Fig\.?)\s*\d+[：:]\s*(.+?)(?:\n|$)")
 _RE_CHART_CAPTION = re.compile(r"(?:图|图表|Figure)\s*\d+[：:]")
 
-_RE_TRUNCATED = re.compile(
-    r"(?:.{0,4}[如一二是]|[^》】）\)\]\s。！？…\.\,\;\:\!\?\-—‐-―])$"
-)
+_RE_TRUNCATED = re.compile(r"(?:.{0,4}[如一二是]|[^》】）\)\]\s。！？…\.\,\;\:\!\?\-—‐-―])$")
 _RE_HASH = re.compile(r"^[a-f0-9]{12,16}$")
 _RE_IDX_PREFIX = re.compile(r"^\d{1,3}-")
 _RE_PDF_EXT = re.compile(r"\.pdf$", re.IGNORECASE)
@@ -154,9 +141,7 @@ _DRAWING_THRESHOLD = 30
 _BRACKET_INST = re.compile(r"【(.+?)】")
 
 
-# ========================================================================
 # 工具函数
-# ========================================================================
 
 
 def compute_file_hash(pdf_path: Path) -> str:
@@ -185,9 +170,7 @@ def _cjk_count(s: str) -> int:
     return sum(1 for c in s if "一" <= c <= "鿿")
 
 
-# ========================================================================
 # 文本清洗
-# ========================================================================
 
 
 def clean_display_text(full_text: str, max_chars: int = _DISPLAY_MAX_CHARS) -> str:
@@ -230,9 +213,7 @@ def clean_display_text(full_text: str, max_chars: int = _DISPLAY_MAX_CHARS) -> s
     return text
 
 
-# ========================================================================
 # 标题/元数据解析
-# ========================================================================
 
 
 def _extract_title(raw_title: str, filename: str) -> str:
@@ -245,6 +226,7 @@ def _extract_title(raw_title: str, filename: str) -> str:
 
 
 def _extract_title_from_text(text: str) -> str | None:
+    """在开头三十行中筛选标题，主标题较短且下一行长度合适时拼接副标题。"""
     candidates = []
     for line in text.split("\n")[:30]:
         line = line.strip()
@@ -263,6 +245,7 @@ def _extract_title_from_text(text: str) -> str | None:
 
 
 def _parse_metadata_from_title(title: str) -> dict:
+    """从文件标题识别发布机构、行业和发布日期，优先匹配已知机构名称。"""
     result = {"institution": None, "industry": [], "publish_date": None}
     for inst in KNOWN_INSTITUTIONS:
         if inst in title:
@@ -304,6 +287,7 @@ def _parse_metadata_from_title(title: str) -> dict:
 
 
 def _extract_meta_from_text(text: str) -> dict:
+    """在研报正文片段内查找机构别名、分析师和发布日期，补充标题缺少的元数据。"""
     snippet = text[:1000]
     result = {"institution": None, "publish_date": None, "analyst": [], "industry": []}
 
@@ -319,15 +303,11 @@ def _extract_meta_from_text(text: str) -> dict:
     if not result["institution"]:
         m = re.search(r"([一-鿿]{2,6}证券(?:研究所|股份有限公司)?)", snippet)
         if m:
-            result["institution"] = (
-                m.group(1).replace("研究所", "").replace("股份有限公司", "")
-            )
+            result["institution"] = m.group(1).replace("研究所", "").replace("股份有限公司", "")
 
     if m := _RE_DATE_CN.search(snippet):
         try:
-            result["publish_date"] = date(
-                int(m.group(1)), int(m.group(2)), int(m.group(3))
-            )
+            result["publish_date"] = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         except ValueError:
             pass
 
@@ -351,31 +331,18 @@ def _extract_meta_from_text(text: str) -> dict:
 def _extract_industries(text: str, max_chars: int) -> list[str]:
     """按行业关键词从正文前 max_chars 字符中提取行业列表（去重保序）。"""
     snippet = text[:max_chars]
-    return list(
-        dict.fromkeys(ind for kw, ind in INDUSTRY_KEYWORDS.items() if kw in snippet)
-    )
+    return list(dict.fromkeys(ind for kw, ind in INDUSTRY_KEYWORDS.items() if kw in snippet))
 
 
 def _extract_symbols(text: str) -> list[str]:
-    symbols = []
-    seen = set()
-    for pattern in [_RE_SYMBOL_DOT, _RE_SYMBOL_SH]:
-        for m in pattern.finditer(text):
-            code = m.group(0).upper()
-            if code not in seen:
-                seen.add(code)
-                symbols.append(code)
-    for m in _RE_SYMBOL_BRACKET.finditer(text):
-        code = m.group(1)
-        if code not in seen:
-            seen.add(code)
-            symbols.append(code)
-    return symbols[:30]
-
-
-# ========================================================================
-# 图片提取
-# ========================================================================
+    """优先保留带交易所标识的代码，再补括号内的纯数字代码，每种格式按出现顺序去重。"""
+    symbols = {}
+    for pattern, group in ((_RE_SYMBOL_DOT, 0), (_RE_SYMBOL_SH, 0), (_RE_SYMBOL_BRACKET, 1)):
+        for match in pattern.finditer(text):
+            symbols[match.group(group).upper()] = None
+            if len(symbols) == 30:
+                return list(symbols)
+    return list(symbols)
 
 
 def _infer_figure_type(w: int, h: int, size_kb: int) -> str:
@@ -389,176 +356,95 @@ def _infer_figure_type(w: int, h: int, size_kb: int) -> str:
     return "image"
 
 
-def _collect_page_captions(doc, page_count: int) -> dict[int, list[str]]:
-    captions = {}
-    for pi in range(1, page_count + 1):
+def _page_images(
+    page: pymupdf.Page, text: str, seen_xrefs: set[int]
+) -> Iterator[tuple[bytes, int, int]]:
+    """依次提取内嵌图片、局部截图和纯矢量图表，单张损坏时继续处理本页。"""
+    for xref, *_ in page.get_images(full=True):
+        if xref in seen_xrefs:
+            continue
+        seen_xrefs.add(xref)
         try:
-            caps = _RE_FIGURE_CAPTION.findall(doc[pi - 1].get_text())
-            if caps:
-                captions[pi] = [c[:256] for c in caps]
+            pix = pymupdf.Pixmap(page.parent, xref)
+            if pix.n >= 5:
+                pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
+            data = pix.tobytes("png")
         except Exception:
-            logger.debug("caption 提取失败 page=%d", pi)
-    return captions
-
-
-def _extract_images(doc) -> list[dict]:
-    """
-    单次页面遍历，提取所有图片（光栅 + 矢量块渲染 + 整页渲染）。
-    返回 list[dict]，每个 dict 包含 raw_bytes / width / height / page_number / caption 等。
-    达到 FIGURE_MAX_PER_REPORT 上限后停止。
-    """
-    page_count = len(doc)
-    page_captions = _collect_page_captions(doc, page_count)
-    seen_md5: set[str] = set()
-    seen_xrefs: set[int] = set()
-    figures: list[dict] = []
-
-    def _add_figure(page_idx: int, img_bytes: bytes, w: int, h: int) -> bool:
-        if len(figures) >= FIGURE_MAX_PER_REPORT:
-            return False
-        md5 = hashlib.md5(img_bytes).hexdigest()
-        if md5 in seen_md5:
-            return True
-        seen_md5.add(md5)
-
-        sz = len(img_bytes) // 1024
-        # TODO(v3): bbox就近匹配提升图注准确率。当前按插入顺序匹配，
-        # 三类图片（光栅/矢量块/整页）混合插入，同页多图可能错位。
-        caps = page_captions.get(page_idx, [])
-        fig_idx_in_page = sum(1 for f in figures if f["page_number"] == page_idx)
-        caption = caps[fig_idx_in_page] if fig_idx_in_page < len(caps) else None
-        if caption and len(caps) > 1 and fig_idx_in_page < len(caps):
-            logger.debug(
-                "图注匹配 page=%d idx=%d/%d caption=%s",
-                page_idx,
-                fig_idx_in_page,
-                len(caps),
-                caption[:40],
+            logger.warning(
+                "内嵌图片提取失败，页码 %d，图片编号 %d", page.number + 1, xref, exc_info=True
             )
+            continue
+        if len(data) >= FIGURE_MIN_BYTES:
+            yield data, pix.width, pix.height
 
-        figures.append(
-            {
-                "page_number": page_idx,
-                "figure_order": len(figures) + 1,
-                "figure_type": _infer_figure_type(w, h, sz),
-                "caption": caption[:512] if caption else None,
-                "image_size_kb": sz,
-                "bytes": img_bytes,
-                "width": w,
-                "height": h,
-            }
+    # 裁剪只需要尺寸和边界框，避免再次读取每张图片的二进制内容。
+    blocks = page.get_image_info()
+    page_w, page_h = page.rect.width, page.rect.height
+    for block in blocks:
+        w, h = block["width"], block["height"]
+        if w < 150 or h < 150 or w / h > 6 or w > page_w * 0.95 or h > page_h * 0.95:
+            continue
+        margin = min(_MERGE_MARGIN, (page_w - w) / 2, (page_h - h) / 2)
+        x0, y0, x1, y1 = block["bbox"]
+        clip = pymupdf.Rect(
+            max(0, x0 - margin),
+            max(0, y0 - margin),
+            min(page_w, x1 + margin),
+            min(page_h, y1 + margin * 2),
         )
-        return True
-
-    for page_idx, page in enumerate(doc, start=1):
-        page_w, page_h = page.rect.width, page.rect.height
-        text = page.get_text()
-        blocks = page.get_text("dict")["blocks"]
-        img_blocks = [b for b in blocks if b["type"] == 1]
-        drawings = page.get_drawings()
-
-        # -- 光栅图 --
-        for img in page.get_images(full=True):
-            if len(figures) >= FIGURE_MAX_PER_REPORT:
-                break
-            xref = img[0]
-            if xref in seen_xrefs:
-                continue
-            seen_xrefs.add(xref)
-            pix = None
-            try:
-                pix = pymupdf.Pixmap(doc, xref)
-                try:
-                    if pix.n >= 5:
-                        pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
-                    w, h = pix.width, pix.height
-                    img_bytes = pix.tobytes("png")
-                    if len(img_bytes) >= FIGURE_MIN_BYTES:
-                        _add_figure(page_idx, img_bytes, w, h)
-                finally:
-                    pix = None
-            except Exception:
-                logger.warning(
-                    "光栅图提取失败 page=%d xref=%d\n%s",
-                    page_idx,
-                    xref,
-                    traceback.format_exc(),
-                )
-                pix = None
-
-        if len(figures) >= FIGURE_MAX_PER_REPORT:
-            break
-
-        # -- 矢量块渲染 --
-        for blk in img_blocks:
-            if len(figures) >= FIGURE_MAX_PER_REPORT:
-                break
-            w, h = blk.get("width", 0), blk.get("height", 0)
-            if w < 150 or h < 150 or w / max(h, 1) > 6:
-                continue
-            if w > page_w * 0.95 or h > page_h * 0.95:
-                continue
-            try:
-                margin = min(_MERGE_MARGIN, (page_w - w) / 2, (page_h - h) / 2)
-                bbox = blk["bbox"]
-                clip = pymupdf.Rect(
-                    max(0, bbox[0] - margin),
-                    max(0, bbox[1] - margin),
-                    min(page_w, bbox[2] + margin),
-                    min(page_h, bbox[3] + margin * 2),
-                )
-                pix = page.get_pixmap(clip=clip, dpi=_DPI_RENDER)
-                try:
-                    img_bytes = pix.tobytes("png")
-                    if len(img_bytes) >= _VECTOR_MIN_BYTES:
-                        _add_figure(
-                            page_idx, img_bytes, int(clip.width), int(clip.height)
-                        )
-                finally:
-                    pix = None
-            except Exception:
-                logger.debug(
-                    "矢量块渲染失败 page=%d\n%s", page_idx, traceback.format_exc()
-                )
-
-        if len(figures) >= FIGURE_MAX_PER_REPORT:
-            break
-
-        # -- 整页渲染（纯矢量图表） --
-        large_img_blocks = [
-            b
-            for b in img_blocks
-            if b.get("width", 0) > 150 and b.get("height", 0) > 150
-        ]
-        if len(drawings) < _DRAWING_THRESHOLD or large_img_blocks:
-            continue
-        if not _RE_CHART_CAPTION.search(text):
-            continue
-        if len(figures) >= FIGURE_MAX_PER_REPORT:
-            break
-
         try:
-            pix = page.get_pixmap(dpi=_DPI_RENDER)
-            try:
-                img_bytes = pix.tobytes("png")
-                if len(img_bytes) >= _PAGE_RENDER_MIN_BYTES:
-                    _add_figure(
-                        page_idx,
-                        img_bytes,
-                        int(page_w * _DPI_RENDER / 72),
-                        int(page_h * _DPI_RENDER / 72),
-                    )
-            finally:
-                pix = None
+            data = page.get_pixmap(clip=clip, dpi=_DPI_RENDER).tobytes("png")
         except Exception:
-            logger.debug("整页渲染失败 page=%d\n%s", page_idx, traceback.format_exc())
+            logger.debug("局部图表渲染失败，页码 %d", page.number + 1, exc_info=True)
+            continue
+        if len(data) >= _VECTOR_MIN_BYTES:
+            yield data, int(clip.width), int(clip.height)
 
+    # 仅在有图注且没有大幅位图时检查矢量路径，避免对普通文字页执行昂贵的绘图分析。
+    if not _RE_CHART_CAPTION.search(text) or any(
+        block["width"] > 150 and block["height"] > 150 for block in blocks
+    ):
+        return
+    if len(page.get_drawings()) < _DRAWING_THRESHOLD:
+        return
+    try:
+        data = page.get_pixmap(dpi=_DPI_RENDER).tobytes("png")
+    except Exception:
+        logger.debug("整页渲染失败，页码 %d", page.number + 1, exc_info=True)
+        return
+    if len(data) >= _PAGE_RENDER_MIN_BYTES:
+        yield data, int(page_w * _DPI_RENDER / 72), int(page_h * _DPI_RENDER / 72)
+
+
+def _extract_images(doc: pymupdf.Document, page_texts: list[str]) -> list[dict]:
+    """跨页按图片引用和内容去重，同页按提取顺序分配图注，重复图片不占用图注。"""
+    seen_xrefs: set[int] = set()
+    seen_md5: set[bytes] = set()
+    figures = []
+    for page_idx, (page, text) in enumerate(zip(doc, page_texts, strict=True), start=1):
+        captions = iter(_RE_FIGURE_CAPTION.findall(text))
+        for data, width, height in _page_images(page, text, seen_xrefs):
+            digest = hashlib.md5(data).digest()
+            if digest in seen_md5:
+                continue
+            seen_md5.add(digest)
+            caption = next(captions, None)
+            size_kb = len(data) // 1024
+            figures.append(
+                {
+                    "page_number": page_idx,
+                    "figure_order": len(figures) + 1,
+                    "figure_type": _infer_figure_type(width, height, size_kb),
+                    "caption": caption[:256] if caption else None,
+                    "image_size_kb": size_kb,
+                    "bytes": data,
+                    "width": width,
+                    "height": height,
+                }
+            )
+            if len(figures) >= FIGURE_MAX_PER_REPORT:
+                return figures
     return figures
-
-
-# ========================================================================
-# 主解析函数
-# ========================================================================
 
 
 @dataclass
@@ -577,6 +463,7 @@ class ParseResult:
     figures: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
+        """将正文、展示文本、文件摘要和提取的研报元数据整理为持久化字段。"""
         return {
             "title": self.title,
             "page_count": self.page_count,
@@ -594,82 +481,38 @@ class ParseResult:
 
 
 def parse_pdf(pdf_path: Path) -> ParseResult:
-    """
-    解析单个研报 PDF，返回 ParseResult。
-    纯解析函数，不写入磁盘文件。
-    """
-    doc = None
-    try:
-        doc = pymupdf.open(pdf_path)
-        page_count = len(doc)
-        meta = doc.metadata or {}
-
-        # -- 标题 --
-        raw_title = (meta.get("title") or "").strip()
+    """读取研报并合并标题与正文中的元数据，机构和日期优先取自标题。"""
+    with pymupdf.open(pdf_path) as doc:
+        raw_title = (doc.metadata.get("title") or "").strip()
         if not raw_title or raw_title == "Untitled":
             raw_title = pdf_path.stem
         title = _extract_title(raw_title, pdf_path.name)
 
-        # -- 全文 --
-        pages_text = [page.get_text() for page in doc if page.get_text().strip()]
-        full_text = normalize_text("\n".join(pages_text))
+        # 保留空白页的下标，保证图注、图片和原始页码对齐。
+        page_texts = [page.get_text() for page in doc]
+        figures = _extract_images(doc, page_texts)
 
-        # 标题兜底：元数据标题为hash、截断或不完整时，从正文提取
-        t = _extract_title_from_text(full_text)
-        if t:
-            if (
-                _RE_HASH.match(title)
-                or _RE_TRUNCATED.search(title)
-                or len(t) > len(title) + 5
-            ):
-                title = t
+    full_text = normalize_text("\n".join(text for text in page_texts if text.strip()))
+    text_title = _extract_title_from_text(full_text)
+    if text_title and (
+        _RE_HASH.match(title) or _RE_TRUNCATED.search(title) or len(text_title) > len(title) + 5
+    ):
+        title = text_title
 
-        # -- 元数据 --
-        meta_info = _parse_metadata_from_title(title)
-        text_meta = _extract_meta_from_text(full_text)
-        if not meta_info["institution"]:
-            meta_info["institution"] = text_meta["institution"]
-        if not meta_info["publish_date"]:
-            meta_info["publish_date"] = text_meta["publish_date"]
-        analyst_list = text_meta["analyst"]
-        if meta_info["industry"]:
-            for ind in text_meta.get("industry", []):
-                if ind not in meta_info["industry"]:
-                    meta_info["industry"].append(ind)
-        else:
-            meta_info["industry"] = text_meta.get("industry", [])
-            if not meta_info["industry"]:
-                meta_info["industry"] = _extract_industries(full_text, 5000)
-
-        symbols = _extract_symbols(full_text)
-
-        # -- 文件 --
-        file_hash = compute_file_hash(pdf_path)
-        file_size_kb = pdf_path.stat().st_size // 1024
-
-        # -- 图片 --
-        figures = _extract_images(doc)
-
-        return ParseResult(
-            title=title,
-            page_count=page_count,
-            full_text=full_text,
-            display_text=clean_display_text(full_text),
-            file_hash=file_hash,
-            file_size_kb=file_size_kb,
-            institution=meta_info["institution"],
-            analyst=analyst_list[:5] if analyst_list else [],
-            publish_date=meta_info["publish_date"],
-            industry=meta_info["industry"],
-            symbols=symbols,
-            figures=figures,
-        )
-    except Exception:
-        logger.exception("PDF解析异常: %s", pdf_path)
-        raise
-    finally:
-        if doc:
-            try:
-                doc.close()
-            except Exception:
-                pass
+    title_meta = _parse_metadata_from_title(title)
+    text_meta = _extract_meta_from_text(full_text)
+    industries = list(dict.fromkeys(title_meta["industry"] + text_meta["industry"]))
+    return ParseResult(
+        title=title,
+        page_count=len(page_texts),
+        full_text=full_text,
+        display_text=clean_display_text(full_text),
+        file_hash=compute_file_hash(pdf_path),
+        file_size_kb=pdf_path.stat().st_size // 1024,
+        institution=title_meta["institution"] or text_meta["institution"],
+        analyst=text_meta["analyst"][:5],
+        publish_date=title_meta["publish_date"] or text_meta["publish_date"],
+        industry=industries or _extract_industries(full_text, 5000),
+        symbols=_extract_symbols(full_text),
+        figures=figures,
+    )

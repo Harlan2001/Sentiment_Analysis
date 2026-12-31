@@ -10,9 +10,10 @@ from backend.research.instrument_catalog import ResolvedInstrument
 
 class MarketHistoryRepository(BaseRepository):
     def read_window(self, context: ResolvedInstrument, start: date, end: date) -> list[dict]:
+        """限制旧行情表的查询跨度，按资产选择数据表及对应的原始指标。"""
         if start > end or (end - start).days > 365 or context.source_mode != "legacy":
             raise ValueError("无效的旧行情历史区间")
-        # 201为截断探测哨兵；所有用户参数均绑定，MySQL 5.7兼容。
+        # 201为截断探测哨兵；所有用户参数均绑定。
         queries = {
             "cn_gov_bond": """SELECT date AS day, value FROM yield_data
                 WHERE period=%s AND date BETWEEN %s AND %s ORDER BY date ASC LIMIT 201""",

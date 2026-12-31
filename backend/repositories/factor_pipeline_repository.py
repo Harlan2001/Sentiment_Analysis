@@ -1,4 +1,4 @@
-"""Shared P3 context and atomic publication for queued tasks and validation batches."""
+"""为排队任务和批量验证读取同一份事件上下文，在一个事务中发布因子研究结果。"""
 
 from __future__ import annotations
 
@@ -6,8 +6,10 @@ import hashlib
 import json
 from contextlib import contextmanager
 
+from backend.common.database import build_in_placeholders
+from backend.common.datetime_util import local_datetime
 from backend.common.llm_budget import BatchStopped
-from backend.event_analysis.policy import NEWS_START, local_datetime
+from backend.event_analysis.policy import NEWS_START
 from backend.factor.pipeline_contracts import (
     PIPELINE_VERSION,
     REVIEW_VERSION,
@@ -38,12 +40,13 @@ class FactorPipelineRepository(AnalysisBatchRepository):
     require_original_paid_ledger = EventBatchRepository.require_original_paid_ledger
 
     def contexts(self, policy, *, conn=None, news_ids=None, lock=False):
+        """在同一连接中批量组装新闻所属事件的输入，发布前可对读取的记录加锁。"""
         if conn is None:
             with self._connection() as borrowed:
                 self.require_test(borrowed)
                 return self.contexts(policy, conn=borrowed, news_ids=news_ids, lock=lock)
         ids = news_ids or policy.news_ids
-        slots = ",".join(["%s"] * len(ids))
+        slots = build_in_placeholders(ids)
         suffix = " FOR UPDATE" if lock else ""
         with conn.cursor() as cur:
             cur.execute(
@@ -58,6 +61,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
         return [self._load_context(conn, source, lock=lock) for source in sources]
 
     def _load_context(self, conn, source, *, lock=False):
+        """读取当前公共事件、证据和对应轮次的资产影响，用于核对因子分析输入。"""
         suffix = " FOR UPDATE" if lock else ""
         with conn.cursor() as cur:
             cur.execute(
@@ -92,7 +96,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
 
     def load_event_context(self, news_id=None, *, p2_task_id=None, p2_run_id=None,
                            connection=None, lock=False):
-        """Read a completed P2 round; retained impacts from failed assets are display-only."""
+        """只读取已完成的事件分析轮次，失败资产保留的旧影响仅用于展示。"""
         from contextlib import nullcontext
 
         with nullcontext(connection) if connection is not None else self._connection() as conn:
@@ -125,7 +129,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
 
     @staticmethod
     def finish_context(context, source, run):
-        """Same round/evidence rules for single locked reads and batch projections."""
+        """按统一的轮次和证据要求组装事件上下文，兼顾加锁的单条读取和批量查询。"""
         if not any(i["task_run_id"] == run["id"] for i in context["impacts"]):
             return None
         failed = set(decode(run["result_json"]).get("failed_assets", []))
@@ -141,6 +145,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
 
     @staticmethod
     def marker(context, policy):
+        """将事件快照、流程、提示词和两个模型版本组合为因子发布的幂等标识。"""
         return (
             "p3-event:"
             + hashlib.sha256(
@@ -167,6 +172,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
 
     @staticmethod
     def catalog(conn):
+        """读取因子目录，供候选匹配和正式定义复用。"""
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id,stable_key,namespace,standard_name,category,status,version FROM research_factor_definition WHERE status='active' AND valid_to IS NULL ORDER BY id"
@@ -182,7 +188,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
 
     @contextmanager
     def catalog_transaction(self):
-        """Share the validation tool's catalog lock without its test-batch policy."""
+        """在更新因子目录时与验证工具共用目录锁，批次限制由调用方处理。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT DATABASE() AS db")
@@ -199,6 +205,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
                 conn.commit()
 
     def publish_event(self, context, extraction, review, policy, handle, tasks):
+        """在目录锁保护下重新核对事件输入，将单个事件的分析结果原子发布。"""
         with self.catalog_transaction() as conn:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT id FROM research_public_event WHERE id=%s FOR UPDATE",
@@ -219,7 +226,8 @@ class FactorPipelineRepository(AnalysisBatchRepository):
             return result
 
     def publish(self, context, extraction, review, policy, session):
-        # One catalog lock serializes definition matching and application creation, not model calls.
+        """发布批量结果前核对执行器仍持有批次锁，再检查来源版本并写入因子记录。"""
+        # 目录锁只保护定义匹配与应用创建，调用模型时不占锁。
         with self.locked("p3-catalog-publication") as (conn, _):
             with session.connection.cursor() as owner:
                 owner.execute("SELECT CONNECTION_ID() AS id")
@@ -254,7 +262,7 @@ class FactorPipelineRepository(AnalysisBatchRepository):
             return result
 
     def _write_publication(self, conn, context, extraction, review, policy, run_id):
-        """Write the existing P3 entities and proof inside the caller's transaction."""
+        """在调用方的事务内写入因子研究实体及发布依据。"""
         marker = self.marker(context, policy)
         with conn.cursor() as cur:
             cur.execute("SELECT result_json FROM task_runs WHERE idempotency_key=%s", (marker,))

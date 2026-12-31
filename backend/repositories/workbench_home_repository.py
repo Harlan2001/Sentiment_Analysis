@@ -21,6 +21,7 @@ class WorkbenchHomeRepository(BaseRepository):
 
     @staticmethod
     def _select(cursor: Any, owner_username: str) -> dict[str, Any] | None:
+        """读取账号自己的首页偏好和修订号，后续保存时用修订号检查并发更新。"""
         cursor.execute(
             """SELECT config_json, revision, updated_at
                FROM workbench_home_layouts WHERE owner_username = %s""",

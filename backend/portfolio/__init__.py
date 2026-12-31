@@ -1,4 +1,4 @@
-"""账号级研究组合的纯计算与 CSV 工具。"""
+"""处理个人研究组合的持仓导入、估值、风险计算和情景分析。"""
 
 from backend.portfolio.csv_io import (
     CSV_COLUMNS,

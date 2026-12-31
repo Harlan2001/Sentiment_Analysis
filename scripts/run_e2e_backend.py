@@ -26,7 +26,6 @@ for key, default in (
     ("MYSQL_PORT", "3306"),
     ("MYSQL_USER", "root"),
     ("MYSQL_PASSWORD", ""),
-    ("MYSQL_CHARSET", "utf8mb4"),
 ):
     value = os.getenv(key) or file_values.get(key) or default
     os.environ[key] = str(value)
@@ -38,8 +37,7 @@ os.environ["LLM_BASE_URL"] = "http://127.0.0.1:8080/v1"
 os.environ["OUTBOUND_PROXY_ENABLED"] = "false"
 os.environ["AUTH_ENABLED"] = "false"
 
-# backend.config.config calls load_dotenv(..., override=True) during import. The E2E
-# environment above is now complete, so that second load must not restore production.
+# Keep the E2E process isolated from any other settings in the local .env.
 dotenv.load_dotenv = lambda *args, **kwargs: False  # type: ignore[assignment]
 
 if __name__ == "__main__":
@@ -49,12 +47,9 @@ if __name__ == "__main__":
     import uvicorn
 
     from backend.common import vector_store
-    from backend.common.http_runtime import server_keepalive_seconds
-    from backend.common.request_trace import DiagnosticH11Protocol
 
     def no_embedding_model():
         raise RuntimeError("E2E uses the local mock provider; embedding model execution is disabled")
 
     vector_store.get_faiss_store = no_embedding_model
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False,
-                timeout_keep_alive=server_keepalive_seconds(), http=DiagnosticH11Protocol)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)

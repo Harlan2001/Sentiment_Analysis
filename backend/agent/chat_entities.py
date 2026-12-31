@@ -1,9 +1,4 @@
-"""Deterministic four-asset entity recognition for Agent chat answers.
-
-Only recognizes explicitly supported fixed-income asset/indicator targets
-(CN Gov Bond, Credit Bond overall spread, Treasury Futures positions, US Treasury)
-so the frontend never guesses or fabricates clickable links for unsupported entities.
-"""
+"""识别回答中可跳转的资产和指标，范围限于国债、信用利差、国债期货持仓和美债。"""
 
 from __future__ import annotations
 
@@ -11,7 +6,7 @@ import re
 from typing import Any
 
 _ENTITY_SPECS: list[tuple[re.Pattern[str], str, str, str | None, str | None]] = [
-    # (pattern, asset, label_template, term, variety)
+    # 依次为匹配规则、资产、展示名称模板、期限和品种。
     # 1. 美债 & 中美利差（优先于“国债”避免“美国国债”误匹配中国国债）
     (re.compile(r"30\s*(?:年期?|Y)美债"), "us_treasury", "30Y 美债", "30Y", None),
     (re.compile(r"10\s*(?:年期?|Y)美债"), "us_treasury", "10Y 美债", "10Y", None),
@@ -43,7 +38,7 @@ _ENTITY_SPECS: list[tuple[re.Pattern[str], str, str, str | None, str | None]] = 
 
 
 def extract_chat_entities(markdown: str) -> list[dict[str, Any]]:
-    """Return deduplicated, server-validated four-asset entities mentioned in text."""
+    """识别正文中由服务端支持的四类资产实体，并按标的去重。"""
     if not isinstance(markdown, str) or not markdown.strip():
         return []
 

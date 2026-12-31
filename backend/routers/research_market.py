@@ -1,4 +1,4 @@
-"""P0/P1 多资产配置和统一只读市场数据 API。"""
+"""查询资产目录、研究标的和指定来源的只读市场数据。"""
 
 from __future__ import annotations
 
@@ -184,6 +184,7 @@ def daily_chart(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+# 按资产支持的指标和研究窗口计算变化，保留不可用原因。
 @router.get("/{asset_scope}/performance")
 def asset_performance(
     asset_scope: str,

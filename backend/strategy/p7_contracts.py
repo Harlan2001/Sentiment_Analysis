@@ -1,9 +1,6 @@
-"""P7 strategy-research contracts.
+"""定义策略研究、历史策略兼容性与正式回测的独立资格条件。
 
-These contracts deliberately separate research availability, legacy DreamStrategy
-compatibility and formal research-backtest eligibility.  A selectable symbol is
-not evidence that it has trading-grade data or accounting support.
-"""
+可选标的只表示可以研究，交易级数据和账务支持需分别核验。"""
 
 from __future__ import annotations
 
@@ -102,6 +99,7 @@ class StrategyInstrumentCapability(BaseModel):
 
     @model_validator(mode="after")
     def validate_formal_state(self) -> "StrategyInstrumentCapability":
+        """正式回测必须具备完整的能力证据，研究指标和连续序列不能作为成交标的。"""
         if self.formal_backtest_enabled or self.state == CapabilityState.FORMAL_RESEARCH_BACKTEST:
             passed = {item.key for item in self.evidence if item.passed}
             missing = sorted(FORMAL_EVIDENCE_KEYS - passed)
@@ -294,6 +292,7 @@ class BacktestEvidence(BaseModel):
 
     @model_validator(mode="after")
     def validate_zero_trade(self) -> "BacktestEvidence":
+        """核对成交笔数与交易明细，零成交时要求记录可解释的原因。"""
         if self.trade_count == 0 and self.zero_trade_reason is None:
             raise ValueError("zero-trade results require an explicit reason")
         if self.trade_count > 0 and self.zero_trade_reason is not None:

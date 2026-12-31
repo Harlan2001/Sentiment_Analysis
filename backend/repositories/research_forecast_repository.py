@@ -1,4 +1,4 @@
-"""P5 版本化数据集、测试模型、预测结果和到期评价仓储。"""
+"""保存预测数据集、测试模型、预测结果和到期评价，按版本追溯输入。"""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Any
 
 import pymysql
 
+from backend.common.database import is_missing_table_error
 from backend.repositories.base import BaseRepository, RepositoryError, serialize_row
 
 
@@ -18,10 +19,6 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
-def _missing_table(exc: Exception) -> bool:
-    return isinstance(exc, pymysql.err.ProgrammingError) and bool(exc.args) and exc.args[0] == 1146
-
-
 class ResearchForecastRepository(BaseRepository):
     def list_runs(
         self,
@@ -30,6 +27,7 @@ class ResearchForecastRepository(BaseRepository):
         target_key: str | None = None,
         limit: int = 100,
     ) -> tuple[list[dict[str, Any]], bool]:
+        """分页查询预测运行记录，保留数据集、模型版本和目标信息。"""
         clauses: list[str] = []
         params: list[Any] = []
         if asset_scope:
@@ -48,13 +46,14 @@ class ResearchForecastRepository(BaseRepository):
                         (*params, limit),
                     )
                     rows = [serialize_row(row) or {} for row in cursor.fetchall()]
-        except Exception as exc:
-            if _missing_table(exc):
+        except pymysql.ProgrammingError as exc:
+            if is_missing_table_error(exc):
                 return [], False
             raise
         return rows, True
 
     def save_dataset(self, payload: dict[str, Any]) -> int:
+        """保存带版本的数据集，缺少历史可见时间时禁止登记为正式数据集。"""
         qualification = str(payload["qualification"])
         if qualification == "formal" and payload.get("contains_missing_available_at"):
             raise ForecastPersistenceError("缺少历史available_at的数据集不能登记为正式")
@@ -83,6 +82,7 @@ class ResearchForecastRepository(BaseRepository):
         return dataset_id
 
     def save_model(self, payload: dict[str, Any]) -> int:
+        """记录模型版本和来源数据集，开发测试模型只能以测试状态保存。"""
         environment = str(payload["environment"])
         status = str(payload["status"])
         if environment == "development_test" and status != "test_only":
@@ -112,6 +112,7 @@ class ResearchForecastRepository(BaseRepository):
         return model_id
 
     def save_run(self, payload: dict[str, Any]) -> int:
+        """校验预测资格与输出字段的对应关系，阻止未校准数值或被拒绝的预测进入结果表。"""
         if any(
             payload.get(k) is not None
             for k in ("probability", "expected_move", "prediction_interval")
@@ -177,6 +178,7 @@ class ResearchForecastRepository(BaseRepository):
         return run_id
 
     def save_evaluation(self, payload: dict[str, Any]) -> int:
+        """保存到期评价及其来源，避免将开发测试结果标为真实历史预测。"""
         if payload["environment"] == "development_test" and payload["provenance"] == "real_time":
             raise ForecastPersistenceError("开发测试评价不能伪装为真实历史时点预测")
         with self._connection() as conn:

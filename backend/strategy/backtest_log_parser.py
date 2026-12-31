@@ -1,14 +1,4 @@
-"""回测日志 STATISTICS 结构化（B2 / S2-4）。
-
-ksquant-piloppolicy 的回测日志里只有 ``STATISTICS:: <Label> <Value>`` 这一段
-是可机读的结构化结果（S0 已确认逐笔成交不回传，曲线/成交只能走 160055）。
-本模块负责：
-
-1. 把 STATISTICS 行解析成 ``{key,label,value,tier}`` 指标列表，未知指标保留；
-2. 按结果页口径分四层：核心 / 收益质量 / 风险 / 其他；
-3. 识别"除式爆炸"类计算异常（S0 真实样本：Sharpe -42182、波动率 0），
-   异常只标注、不洗绿，绝不伪造或修改数值。
-"""
+"""从回测日志的统计区段提取收益、回撤等结构化指标。"""
 
 from __future__ import annotations
 

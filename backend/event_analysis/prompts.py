@@ -1,4 +1,4 @@
-"""P2 公共事件规范化与四资产独立影响提示词。"""
+"""构造公共事件规范化及四类资产独立研判的提示词。"""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ COMMON_RULES = """
 
 
 def normalization_messages(news: dict[str, Any], evidence_id: int) -> list[dict[str, str]]:
+    """构造公共事件抽取消息，要求将可核查事实与推测分开并绑定原始新闻。"""
     content = (news.get("content") or "")[:16000]
     return [
         {"role": "system", "content": COMMON_RULES},
@@ -57,6 +58,7 @@ def asset_messages(
     *,
     data_cutoff: str,
 ) -> list[dict[str, str]]:
+    """仅向当前资产提供对应的研判规则、事件证据和数据截止时间。"""
     return [
         {"role": "system", "content": f"{COMMON_RULES}\n{_ASSET_RULES[asset_scope]}"},
         {

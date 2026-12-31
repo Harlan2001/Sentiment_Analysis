@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from mcp import Client
 from mcp.types import ResourceLink
 
+from backend.mcp_server import server as mcp_server
+from backend.mcp_server.gateway import SentimentBackendGateway
 from backend.mcp_server.server import StaticTokenVerifier, create_server
 
 # This is the public, read-only MCP surface.  Keep the contract explicit: a
@@ -56,6 +59,18 @@ class FakeGateway:
     def post(self, path: str, body: Any = None, **query: Any) -> dict[str, Any]:
         self.calls.append((path, {"body": body, **query}))
         return {"path": path, "body": body, "query": query}
+
+
+def test_mcp_uses_fixed_port_and_gateway_timeout(monkeypatch):
+    runner = Mock()
+    monkeypatch.setattr(mcp_server, "mcp", runner)
+    monkeypatch.setenv("SENTIMENT_MCP_HOST", "127.0.0.1")
+    monkeypatch.setenv("SENTIMENT_MCP_ACCESS_TOKEN", "test-external")
+    monkeypatch.setenv("SENTIMENT_INTERNAL_API_TOKEN", "test-internal")
+    mcp_server.main()
+    assert runner.run.call_args.kwargs["port"] == 8002
+    assert runner.run.call_args.kwargs["host"] == "127.0.0.1"
+    assert SentimentBackendGateway()._client.timeout == 650
 
 
 @pytest.mark.asyncio

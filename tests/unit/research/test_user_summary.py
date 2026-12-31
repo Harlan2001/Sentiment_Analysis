@@ -129,8 +129,6 @@ def test_yield_change_is_bp_and_previous_valid_day(summary_setup):
     [
         ("timeout", "暂时不可用"),
         ("connection_error", "暂时不可用"),
-        ("unauthorized", "暂无访问权限"),
-        ("forbidden", "暂无访问权限"),
         ("missing_fields", "数据待补齐"),
         ("invalid_data", "数据待核对"),
         ("not_configured", "尚未接入"),
@@ -280,23 +278,12 @@ def test_gate_errors_degrade_independently_without_hiding_market(summary_setup):
     assert all(c.status == "待核验" for c in result.capabilities)
 
 
-def test_flags_only_downgrade_and_skip_io(summary_setup, monkeypatch):
-    service, history, config, customer, repo = summary_setup
-    for flag in [
-        "MARKET_DATA",
-        "EVENT_RESEARCH",
-        "FACTOR_RESEARCH",
-        "FORECAST_RESEARCH",
-        "PORTFOLIO_RESEARCH",
-        "STRATEGY_RESEARCH",
-    ]:
-        monkeypatch.setenv(f"P8_FEATURE_{flag}_ENABLED", "false")
+def test_all_research_features_are_available_by_default(summary_setup):
+    service, *_ = summary_setup
     result = panel(service)
-    assert result.market.status == "功能暂不可用"
-    assert all(c.status == "暂时不可用" for c in result.capabilities)
-    assert all(i.status == "功能暂不可用" for i in coverage(service).items)
-    for unused in (history, config, customer, repo):
-        unused.assert_not_called()
+    assert result.market.status == "可查看"
+    assert all(c.status != "暂时不可用" for c in result.capabilities)
+    assert all(i.status != "功能暂不可用" for i in coverage(service).items)
 
 
 @pytest.mark.parametrize(

@@ -16,12 +16,13 @@ class MarketObservationRepository(BaseRepository):
         return row["latest"] if row else None
 
     def get_cn_yield_series(self, terms: list[str], limit: int = 60) -> dict[str, list[dict[str, Any]]]:
+        """按期限分别读取最近若干条国债收益率，再按日期升序返回各条曲线。"""
         if not terms:
             return {}
         result: dict[str, list[dict[str, Any]]] = {term: [] for term in terms}
         with self._connection() as conn:
             with conn.cursor() as cursor:
-                # 项目需兼容 MySQL 5.7，不能使用窗口函数；按期限分别取最近 N 条。
+                # 按期限分别取最近 N 条。
                 for term in terms:
                     cursor.execute(
                         """SELECT date, value

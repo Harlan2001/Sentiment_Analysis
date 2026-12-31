@@ -1,4 +1,4 @@
-"""新闻分析三阶段 Prompt 模板。"""
+"""构造新闻事件抽取、因子关联、债券方向判断和结构修复提示词。"""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ def _json(data: Any) -> str:
 
 
 def build_event_extraction_prompt(title: str, content: str, publish_date: Any) -> str:
+    """仅用新闻标题、正文和发布日期构造事件抽取请求，收集事实和不确定信息。"""
     return f"""【阶段1：事件抽取】
 你是中国宏观与债券市场分析专家。本阶段只做新闻事实与传导变量识别，不判断债券涨跌，不选择因子。
 
@@ -67,6 +68,7 @@ def build_factor_linking_prompt(
     event_result: dict,
     factor_prompt_text: str,
 ) -> str:
+    """将已抽取的事件与标准因子库一起提供给模型，要求说明每个因子的传导路径。"""
     return f"""【阶段2：因子匹配与传导】
 你是中国宏观与债券市场分析专家。请基于新闻原文和阶段1的事实抽取，选择最相关的因子并解释传导机制。
 
@@ -120,6 +122,7 @@ def build_decision_prompt(
     event_result: dict,
     factor_result: dict,
 ) -> str:
+    """根据事件和因子结果综合判断债券方向、影响期限和冲突依据。"""
     return f"""【阶段3：方向与冲突汇总】
 你是中国宏观与债券市场分析专家。请根据阶段1的事实和阶段2的因子传导，形成这条新闻对中国国债的最终判断。
 

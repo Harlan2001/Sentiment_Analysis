@@ -1,4 +1,4 @@
-"""P4 event studies on explicit local sessions and point-in-time market marks."""
+"""按本地交易日历和当时可见的行情计算事件窗口收益，统计样本覆盖情况。"""
 
 from __future__ import annotations
 
@@ -93,13 +93,14 @@ class StudySignal(BaseModel):
     approved: bool
     source_fingerprint: str
     available_at_verified: bool = False
-    # A horizon mapping is explicit; free-text P3 periods are never silently converted.
+    # 研究窗口必须显式映射，因子分析中的自由文本期限不能直接换算。
     direction_windows: list[Literal["T", "T+1", "T+5", "T+20"]] = Field(default_factory=list)
 
     _times = field_validator("available_at", "approval_at")(aware)
 
 
 def aligned_windows(signal: StudySignal, calendar: TradingCalendar, cutoff: datetime) -> dict:
+    """从事件首次可见后的首个交易时点起算各观察窗口，排除截止时尚未到期的窗口。"""
     aware(cutoff)
     event = signal.available_at.astimezone(ZoneInfo("UTC"))
     stamps = [m.astimezone(ZoneInfo("UTC")) for m in calendar.marks]
@@ -126,6 +127,7 @@ def aligned_windows(signal: StudySignal, calendar: TradingCalendar, cutoff: date
 
 
 def _select_mark(marks, signal, stamp, calendar, cutoff, *, baseline):
+    """在目标市场的当地交易日内选择可用观测，基准值还需满足事件发生前的可见性要求。"""
     if stamp is None:
         return None, ["missing_market_window"]
     day = stamp.astimezone(ZoneInfo(calendar.timezone)).date()
@@ -139,7 +141,7 @@ def _select_mark(marks, signal, stamp, calendar, cutoff, *, baseline):
     ]
     if not candidates:
         return None, ["missing_baseline_mark" if baseline else "missing_endpoint_mark"]
-    # Never choose a revised observation solely because it was retrieved last.
+    # 修订值需符合观测时点，不能仅凭最后抓取时间选取。
     versions = {(m.source, m.source_version, m.value, m.observed_at) for m in candidates}
     if len(versions) > 1:
         return None, ["ambiguous_market_versions"]
@@ -165,6 +167,7 @@ def _select_mark(marks, signal, stamp, calendar, cutoff, *, baseline):
 
 
 def metric_move(signal: StudySignal, start: MarketMark, end: MarketMark) -> tuple[float, str, str]:
+    """核对起止观测属于同一标的和指标，按资产对应的量纲计算变动与方向。"""
     if any(
         (p.asset_scope, p.instrument_id, p.metric)
         != (signal.asset_scope, signal.instrument_id, signal.target_metric)
@@ -203,7 +206,7 @@ def metric_move(signal: StudySignal, start: MarketMark, end: MarketMark) -> tupl
 
 
 def derive_spread(credit: MarketMark, government: MarketMark, *, benchmark_id: str) -> MarketMark:
-    """Explicit same-tenor, same-time component pairing; never call credit yield a spread."""
+    """按相同期限和时点配对信用债与基准收益率，计算两者的利差。"""
     if credit.asset_scope != "credit" or government.asset_scope != "cgb" or not benchmark_id:
         raise ValueError("spread_component_asset_mismatch")
     if (
@@ -264,6 +267,7 @@ def _wilson(hits, n):
 
 
 def summarize(samples: list[dict], diagnostics: list[dict]) -> dict:
+    """分开统计有效观测与可判定方向的样本，提供变动分布和方向命中情况。"""
     moves = [s["move"] for s in samples]
     n = len(moves)
     directional = [s for s in samples if s["direction_eligible"]]
@@ -319,6 +323,7 @@ def summarize(samples: list[dict], diagnostics: list[dict]) -> dict:
 def study_application(
     signals: list[StudySignal], marks: list[MarketMark], calendar: TradingCalendar, cutoff: datetime
 ) -> dict:
+    """以同一因子应用为单位对齐事件与市场窗口，对每个窗口分别保留有效样本和排除原因。"""
     if not signals:
         raise ValueError("应用必须至少有一个经过验证的事件来源")
     first = signals[0]

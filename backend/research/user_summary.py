@@ -1,4 +1,4 @@
-"""B04 用户白名单投影。原始行情、诊断与资格证据不直接进入响应。"""
+"""为用户页面汇总行情和研究能力，仅返回允许展示的字段及错误说明。"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from backend.research.instrument_catalog import (
     instrument_catalog,
     resolve_instrument,
 )
-from backend.research.platform_readiness import FeatureDisabledError, feature_decision
+from backend.research.platform_readiness import FeatureDisabledError
 from backend.research.profiles import get_asset_profile
 from backend.strategy.p7_contracts import ExecutionClass
 from backend.strategy.p7_service import preflight
@@ -85,8 +85,6 @@ STATES = {
     "configuration_error": ("接入待完善", ["行情接入设置尚未完成核验"], ["联系管理员核对数据接入"]),
     "timeout": ("暂时不可用", ["本次读取未完成"], ["稍后重试，持续失败时联系管理员"]),
     "connection_error": ("暂时不可用", ["本次读取未完成"], ["稍后重试，持续失败时联系管理员"]),
-    "unauthorized": ("暂无访问权限", ["当前数据访问尚未获准"], ["联系管理员核对数据访问权限"]),
-    "forbidden": ("暂无访问权限", ["当前数据访问尚未获准"], ["联系管理员核对数据访问权限"]),
     "missing_fields": ("数据待补齐", ["必需行情字段尚未齐全"], ["联系数据提供方补充所需字段"]),
     "invalid_data": ("数据待核对", ["行情数据尚未通过校验"], ["联系数据提供方核对后重试"]),
     "not_found": ("暂无数据", ["尚未找到所选数据"], ["核对选择项并联系管理员确认数据是否已接入"]),
@@ -129,6 +127,7 @@ class UserSummaryService:
 
     @staticmethod
     def _validate_window(scopes, source_mode, start, end, as_of, snapshot_key):
+        """按各资产本地日期核对研究窗口，确保截至时点不在未来且快照与来源对应。"""
         if source_mode not in SOURCES or start > end or (end - start).days > 365:
             raise ValueError("无效来源或日期范围")
         now = datetime.now(timezone.utc)
@@ -162,6 +161,7 @@ class UserSummaryService:
         state=None,
         contract_options=(),
     ):
+        """将行情读取结果转换为用户可见的摘要，将内部故障归类为可理解的状态。"""
         ctx = (
             resolve_instrument(
                 item.asset_scope,
@@ -194,10 +194,6 @@ class UserSummaryService:
             contract_options=list(contract_options),
         )
         if state is not None:
-            return output, ctx
-        if not feature_decision("market_data", item.asset_scope).allowed:
-            for key, value in _status("disabled").items():
-                setattr(output, key, value)
             return output, ctx
         try:
             chart = DailyChartService(reader if reader is not None else self.reader).chart(
@@ -268,6 +264,7 @@ class UserSummaryService:
         forecast_type="direction",
         **identity,
     ):
+        """对单个标的汇总指定时间窗口内的市场状况和各项研究能力。"""
         ctx = resolve_instrument(asset_scope, source_mode, **identity)
         self._validate_window([ctx.asset_scope], source_mode, start, end, as_of, snapshot_key)
         if horizon not in {"1D", "5D", "20D"} or forecast_type not in {
@@ -301,6 +298,7 @@ class UserSummaryService:
         return PanelSummary(market=market, capabilities=capabilities)
 
     def _capabilities(self, ctx, horizon, forecast_type):
+        """按目标指标、周期和来源分别检查预测与策略条件，生成用户可见的限制说明。"""
         risk_conditions = {
             "cn_gov_bond": "现金流、久期及凸性尚待核验",
             "credit_bond": "现金流、久期、凸性及信用利差久期尚待核验",
@@ -346,44 +344,41 @@ class UserSummaryService:
         result = []
         for name, feature, missing, step in definitions:
             status = "待核验"
-            if not feature_decision(feature, ctx.asset_scope).allowed:
-                status, missing, step = "暂时不可用", ["当前功能暂未开放"], "联系管理员确认开放安排"
-            else:
-                try:
-                    if feature == "forecast_research":
-                        # 不将AAA收益率映射为信用利差，也不将会员结构映射为价格。
-                        metric = "futures_price" if ctx.metric in {"ohlc", "close"} else ctx.metric
-                        targets = self.registry.list(
-                            asset_scope=ctx.asset_scope, instrument_id=ctx.instrument_id
+            try:
+                if feature == "forecast_research":
+                    # 不将AAA收益率映射为信用利差，也不将会员结构映射为价格。
+                    metric = "futures_price" if ctx.metric in {"ohlc", "close"} else ctx.metric
+                    targets = self.registry.list(
+                        asset_scope=ctx.asset_scope, instrument_id=ctx.instrument_id
+                    )
+                    target = next(
+                        (
+                            t
+                            for t in targets
+                            if t.target_metric == metric
+                            and t.horizon == horizon
+                            and t.forecast_type == forecast_type
+                        ),
+                        None,
+                    )
+                    if target is None:
+                        status, missing = (
+                            "口径不适用",
+                            ["所选指标与当前预测目标不一致或目标尚未登记"],
                         )
-                        target = next(
-                            (
-                                t
-                                for t in targets
-                                if t.target_metric == metric
-                                and t.horizon == horizon
-                                and t.forecast_type == forecast_type
-                            ),
-                            None,
-                        )
-                        if target is None:
-                            status, missing = (
-                                "口径不适用",
-                                ["所选指标与当前预测目标不一致或目标尚未登记"],
-                            )
-                        elif target.capability_status != "formal":
-                            status, missing = "尚未开放", ["所选目标的正式预测资格尚未通过"]
-                    elif feature == "strategy_research":
-                        # 原预检按具体身份执行，不借用连续研究序列或活跃券别名。
-                        decision = self.strategy_gate(
-                            ctx.contract or ctx.instrument_id, ExecutionClass.FORMAL
-                        )
-                        if not decision["allowed"]:
-                            status = "尚未开放"
-                except Exception:
-                    status = "待核验"
-                    missing = ["本次资格状态尚未确认"]
-                    step = "稍后重试或进入对应专题核验资格"
+                    elif target.capability_status != "formal":
+                        status, missing = "尚未开放", ["所选目标的正式预测资格尚未通过"]
+                elif feature == "strategy_research":
+                    # 原预检按具体身份执行，不借用连续研究序列或活跃券别名。
+                    decision = self.strategy_gate(
+                        ctx.contract or ctx.instrument_id, ExecutionClass.FORMAL
+                    )
+                    if not decision["allowed"]:
+                        status = "尚未开放"
+            except Exception:
+                status = "待核验"
+                missing = ["本次资格状态尚未确认"]
+                step = "稍后重试或进入对应专题核验资格"
             result.append(
                 CapabilitySummary(
                     name=name, status=status, missing_conditions=list(missing), next_steps=[step]
@@ -402,6 +397,7 @@ class UserSummaryService:
         snapshot_key: str | None = None,
         contract: str | None = None,
     ):
+        """遍历所选资产中支持该来源的标的，汇总数据覆盖和不可用原因。"""
         items = [
             i
             for i in instrument_catalog(asset_scope).items
@@ -416,9 +412,8 @@ class UserSummaryService:
             raise ValueError("非期货资产不接受合约选择")
         # 客户/快照在同一次读取中取样，循环仅在内存重用，不按标的重复远程读取。
         reader, records, failure = self.reader, [], None
-        if any(feature_decision("market_data", i.asset_scope).allowed for i in items):
-            if source_mode in {"customer", "snapshot"}:
-                reader, records, failure = self._coverage_sample(source_mode, cutoff, snapshot_key)
+        if items and source_mode in {"customer", "snapshot"}:
+            reader, records, failure = self._coverage_sample(source_mode, cutoff, snapshot_key)
         result = []
         for item in items:
             ds = next(
@@ -434,9 +429,7 @@ class UserSummaryService:
             metric = "ohlc" if ds.dataset_kind == "futures_price" else ds.default_metric
             chosen_contract, options = None, []
             state = failure
-            if not feature_decision("market_data", item.asset_scope).allowed:
-                state = "disabled"
-            elif ds.requires_contract:
+            if ds.requires_contract:
                 options = sorted(
                     {
                         r.contract
@@ -477,15 +470,15 @@ class UserSummaryService:
         return CoverageSummary(start=start, end=end, source_name=SOURCES[source_mode], items=result)
 
     def _coverage_sample(self, source_mode, cutoff, snapshot_key):
+        """一次覆盖检查复用同一份来源样本，防止逐标的读取时混用不同版本。"""
         records = []
         try:
             if source_mode == "customer":
                 try:
-                    config = self.reader.config_loader()
-                    adapter = self.reader.customer_factory(config) if config is not None else None
+                    adapter = self.reader.customer_adapter()
                 except (ValueError, OSError):
                     return self.reader, [], "configuration_error"
-                if config is None:
+                if adapter is None:
                     return self.reader, records, "not_configured"
                 reply = adapter.read(cutoff=cutoff, limit=200)
                 if reply.state not in {"available", "partial"}:

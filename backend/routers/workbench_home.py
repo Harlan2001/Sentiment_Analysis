@@ -1,4 +1,4 @@
-"""账号级首页布局 API。"""
+"""获取并更新当前用户的工作台首页布局。"""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, m
 from backend.common.api_response import ok
 from backend.config.config import API_PREFIX
 from backend.repositories.workbench_home_repository import WorkbenchHomeRepository
-from backend.routers.workbench_helpers import raise_repository_error
+from backend.routers.workbench_helpers import repository_errors
 from backend.workbench_home_service import HomeOverviewService
 
 router = APIRouter(prefix=f"{API_PREFIX}/workbench/home", tags=["workbench-home"])
@@ -77,6 +77,7 @@ def _overlaps(left: HomeLayoutItem, right: HomeLayoutItem) -> bool:
 
 
 def _validate_section(section: HomeLayoutSection, breakpoint: Literal["desktop", "mobile"]) -> set[str]:
+    """按桌面和移动端的列数及卡片尺寸约束检查布局，拒绝不合规的范围。"""
     columns = 12 if breakpoint == "desktop" else 4
     width_ranges = _DESKTOP_WIDTH_RANGES if breakpoint == "desktop" else _MOBILE_WIDTH_RANGES
     seen: set[str] = set()
@@ -149,10 +150,8 @@ def _owner_username(request: Request) -> str:
 
 @router.get("/layout")
 def get_home_layout(owner_username: Annotated[str, Depends(_owner_username)]):
-    try:
+    with repository_errors():
         layout = _repository().get(owner_username)
-    except Exception as exc:
-        raise_repository_error(exc)
     if layout is None:
         layout = {"config": None, "revision": 0, "updated_at": None}
     return ok(layout)
@@ -165,17 +164,16 @@ def get_home_overview():
     return ok(_overview_service().overview())
 
 
+# 只保存当前账号的有效布局，避免旧版本覆盖并发变更。
 @router.put("/layout")
 def put_home_layout(
     body: HomeLayoutUpdateRequest,
     owner_username: Annotated[str, Depends(_owner_username)],
 ):
-    try:
+    with repository_errors():
         layout = _repository().save(
             owner_username,
             expected_revision=body.expected_revision,
             config=body.config.model_dump(),
         )
-    except Exception as exc:
-        raise_repository_error(exc)
     return ok(layout)

@@ -310,7 +310,8 @@ async def test_sync_and_nonretry_async_requests_share_the_budget_guard(monkeypat
     client = MagicMock()
     client.with_options.return_value = client
     client.chat.completions.create = AsyncMock(return_value=response) if asynchronous else MagicMock(return_value=response)
-    monkeypatch.setattr(llm_call, "_log_success", lambda *args: None)
+    logged = []
+    monkeypatch.setattr(llm_call, "log_llm_usage", lambda **row: logged.append(row))
     reservations, usage = [], []
     guard = RequestBudget("p", "1", "1", reservations.append, usage.append)
     kwargs = dict(messages=[], model="unit", provider_model="p", call_source="unit", max_tokens=20, client=client)
@@ -319,6 +320,8 @@ async def test_sync_and_nonretry_async_requests_share_the_budget_guard(monkeypat
     assert value == "ok" and len(reservations) == len(usage) == 1
     assert usage[0]["prompt_tokens"] == usage[0]["completion_tokens"] == 1
     client.with_options.assert_called_once_with(max_retries=0)
+    assert len(logged) == 1 and logged[0]["response"] is response
+    assert logged[0]["success"] and logged[0]["model_name"] == "unit"
 
 
 def test_guard_rejects_missing_output_cap_and_unexpected_model():
@@ -414,3 +417,94 @@ async def test_pipeline_rejects_implicit_vector_work_and_invalid_mode(monkeypatc
     with pytest.raises(HTTPException) as error:
         await trigger_hourly_pipeline(AnalysisTriggerRequest(idempotency_key="p", mode="bad"), request)
     assert error.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_successful_retry_records_each_attempt_once(monkeypatch):
+    from backend.common import llm_call
+
+    logged = []
+    reservations, usage = [], []
+    guard = RequestBudget("provider", "1", "1", reservations.append, usage.append)
+    monkeypatch.setattr(llm_call.llm_completion_with_retry.retry, "wait", wait_none())
+    monkeypatch.setattr(llm_call, "log_llm_usage", lambda **row: logged.append(row))
+    response = SimpleNamespace(
+        usage=SimpleNamespace(prompt_tokens=5, completion_tokens=3),
+        choices=[SimpleNamespace(message=SimpleNamespace(content="结果"))],
+    )
+    error = openai.APIConnectionError(request=httpx.Request("POST", "https://unit.invalid"))
+    client = MagicMock()
+    client.with_options.return_value = client
+    client.chat.completions.create = AsyncMock(side_effect=[error, response])
+    with request_budget(guard):
+        text = await llm_call.llm_chat_async(
+            [],
+            model="unit",
+            provider_model="provider",
+            call_source="analysis",
+            client=client,
+            retry=True,
+            max_tokens=20,
+        )
+    assert text == "结果"
+    assert [row["success"] for row in logged] == [False, True]
+    assert logged[0]["error"] is error and logged[1]["response"] is response
+    assert logged[1]["call_source"] == "analysis"
+    assert len(reservations) == 2 and len(usage) == 1
+    assert client.chat.completions.create.await_count == 2
+    for call in client.chat.completions.create.await_args_list:
+        assert set(call.kwargs) == {"model", "messages", "temperature", "timeout", "max_tokens"}
+
+
+@pytest.mark.asyncio
+async def test_usage_check_failure_keeps_success_log_without_retry(monkeypatch):
+    from backend.common import llm_call
+
+    captured = []
+    monkeypatch.setattr(llm_call, "log_llm_usage", lambda **row: captured.append(row))
+    client = MagicMock()
+    client.with_options.return_value = client
+    client.chat.completions.create = AsyncMock(return_value=SimpleNamespace(usage=None))
+    guard = RequestBudget("p", "1", "1", lambda _: None, lambda _: None, strict_usage=True)
+    with request_budget(guard), pytest.raises(BatchStopped, match="用量未知"):
+        await llm_call.llm_completion_with_retry(client, model="p", messages=[], max_tokens=20)
+    client.chat.completions.create.assert_awaited_once()
+    assert [row["success"] for row in captured] == [True]
+
+
+@pytest.mark.asyncio
+async def test_scoring_error_does_not_discard_committed_analysis(monkeypatch):
+    from backend.analysis import analyzer_runner
+
+    runner = NewsAnalyzerRunner("unit")
+    runner.db_ops = MagicMock()
+    runner.db_ops.get_analysis_exists.return_value = False
+    runner.result_processor = MagicMock()
+    runner.result_processor.validate_analysis_result.return_value = True
+    save = MagicMock()
+    monkeypatch.setattr(analyzer_runner, "save_news_analysis", save)
+    monkeypatch.setattr(analyzer_runner, "analyze_bond_yield_async", AsyncMock(return_value={}))
+    monkeypatch.setattr(analyzer_runner, "score_news_ids", MagicMock(side_effect=ValueError("评分失败")))
+    result = await runner._process_single_news(15)
+    assert result["status"] == "success"
+    save.assert_called_once_with(15, "unit", {}, runner.result_processor)
+
+
+@pytest.mark.asyncio
+async def test_analyzer_runner_rejects_model_or_validation_errors_without_writing(monkeypatch):
+    from backend.analysis import analyzer_runner
+
+    runner = NewsAnalyzerRunner("unit")
+    runner.db_ops = MagicMock()
+    runner.db_ops.get_analysis_exists.return_value = False
+    runner.result_processor = MagicMock()
+    runner.result_processor.validate_analysis_result.return_value = False
+    save = MagicMock()
+    monkeypatch.setattr(analyzer_runner, "save_news_analysis", save)
+    analyze = AsyncMock(side_effect=[analyzer_runner.AnalysisError("调用失败"), {}])
+    monkeypatch.setattr(analyzer_runner, "analyze_bond_yield_async", analyze)
+    for news_id, kind in [(1, "AnalysisError"), (2, "ValueError")]:
+        result = await runner._process_single_news(news_id)
+        assert result["news_id"] == news_id and result["status"] == "failed"
+        assert result["error_type"] == kind
+    save.assert_not_called()

@@ -1,8 +1,10 @@
+from contextlib import contextmanager
 from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
 
+from backend.repositories.strategy_research_repository import StrategyResearchRepository
 from backend.strategy.p7_contracts import ExecutionClass
 from backend.strategy.p7_evidence import assess_execution, evidence_digest
 from backend.strategy.p7_sandbox import input_digest, review_signal_code, run_signal_experiment
@@ -159,3 +161,20 @@ def test_input_digest_binds_snapshot_code_resource_limits_but_not_client_label()
     changed.snapshot.fee_per_contract = Decimal("4")
     assert first != input_digest(code, changed)
     assert review_signal_code("self.Buy('T2703', 1)")[0] is None
+
+
+def test_development_fixture_rejected_by_actual_session_target_before_insert(monkeypatch):
+    repo, cursor, conn = StrategyResearchRepository(), MagicMock(), MagicMock()
+    cursor.fetchone.return_value = {"database_name": "Sentiment_analysis"}
+    conn.cursor.return_value.__enter__.return_value = cursor
+
+    @contextmanager
+    def connection():
+        yield conn
+
+    monkeypatch.setattr(repo, "_connection", connection)
+    with pytest.raises(ValueError, match="_test"):
+        repo.create_requirement("development_test", development_strategy_case()[0])
+    assert [call.args[0] for call in cursor.execute.call_args_list] == [
+        "SELECT DATABASE() AS database_name"
+    ]

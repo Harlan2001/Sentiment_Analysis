@@ -1,7 +1,4 @@
-"""Deterministically extract inline chart payloads from Agent tool results.
-
-All numeric series come strictly from backend tool responses, never from LLM text.
-"""
+"""从工具返回的结构化数据生成对话图表。数值序列只取自查询结果，避免把模型叙述当成数据。"""
 
 from __future__ import annotations
 
@@ -36,6 +33,7 @@ def _build_chart(
     x_labels: list[str],
     series: list[dict[str, Any]],
 ) -> ChatChart | None:
+    """校验横轴与各数值序列的长度和有效点数，略过无法绘制的序列。"""
     if len(x_labels) < 2 or not series:
         return None
     clean_series = []
@@ -70,14 +68,14 @@ def _build_chart(
 
 
 def extract_chat_charts(tool_name: str, result: Any) -> list[ChatChart]:
-    """Extract up to MAX_CHARTS_PER_MESSAGE deterministic charts from a tool result."""
+    """从单次工具返回值提取可绘制的图表，数量不超过每条消息的上限。"""
     payload = _unwrap_data(result)
     if not isinstance(payload, dict):
         return []
 
     charts: list[ChatChart] = []
 
-    # 1. News yield window: { period, yield_series / series: [{date, value}] }
+    # 新闻关联的收益率窗口，读取期限和日期序列。
     yield_series = payload.get("yield_series") or payload.get("series")
     if isinstance(yield_series, list) and len(yield_series) >= 2 and isinstance(yield_series[0], dict):
         first = yield_series[0]
@@ -130,7 +128,7 @@ def extract_chat_charts(tool_name: str, result: Any) -> list[ChatChart]:
             if chart:
                 charts.append(chart)
 
-    # 2. Discover market panel yields: { yields: { items: [{ period, label, sparkline: {dates, values} }] } }
+    # 发现页行情面板按期限返回趋势图，日期和值分别存放。
     yields_block = payload.get("yields")
     if isinstance(yields_block, dict) and isinstance(yields_block.get("items"), list):
         preferred = None
@@ -157,7 +155,7 @@ def extract_chat_charts(tool_name: str, result: Any) -> list[ChatChart]:
             if chart:
                 charts.append(chart)
 
-    # 3. Macro data series: { series: { code: [{date, value}] } } or { items: [{zbcode, name, data: [...]}] }
+    # 宏观序列兼容按指标代码分组和按指标逐项列出两种结构。
     macro_items = payload.get("items") or payload.get("indicators")
     if isinstance(macro_items, list) and "macro" in tool_name:
         for item in macro_items[:2]:
@@ -189,6 +187,7 @@ def merge_chat_charts(
     current: Iterable[ChatChart],
     incoming: Iterable[ChatChart],
 ) -> list[ChatChart]:
+    """按图表编号去重并保留首次出现的顺序，达到单条消息上限后停止追加。"""
     merged: list[ChatChart] = []
     seen: set[str] = set()
     for item in [*current, *incoming]:

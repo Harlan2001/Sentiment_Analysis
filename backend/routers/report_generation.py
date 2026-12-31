@@ -1,4 +1,4 @@
-"""Computer report-generation API."""
+"""管理研报生成任务，支持选择来源、重新生成、重试和回收站操作。"""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from backend.common.pagination import limit_param
 from backend.config.config import ANALYSIS_MODEL_REGISTRY, API_PREFIX
 from backend.report.generation_service import start_report_generation
 from backend.repositories.report_generation_repository import ReportGenerationRepository
-from backend.routers.workbench_helpers import raise_repository_error, strip_to_required
+from backend.routers.workbench_helpers import repository_errors, strip_to_required
 
 router = APIRouter(prefix=f"{API_PREFIX}/report-generation", tags=["report-generation"])
 ALLOWED_STATUSES = {"queued", "running", "completed", "failed"}
@@ -97,6 +97,7 @@ def _validate_date_range(date_start: Optional[date], date_end: Optional[date]) -
         raise HTTPException(status_code=400, detail="Start date cannot be after end date")
 
 
+# 校验日期范围后分页读取可以作为生成依据的来源研报。
 @router.get("/sources")
 def list_report_sources(
     keyword: Optional[str] = Query(default=None, max_length=100),
@@ -118,6 +119,7 @@ def list_report_sources(
     return {"data": data}
 
 
+# 先核对状态和日期区间，只返回当前用户可见的报告任务。
 @router.get("/tasks")
 def list_report_generation_tasks(
     request: Request,
@@ -139,13 +141,14 @@ def list_report_generation_tasks(
     return {"data": {"items": items}}
 
 
+# 提交前固定所选研报和模型，生成过程交给统一队列执行。
 @router.post("/tasks", status_code=201)
 def create_report_generation_task(
     request: Request, body: ReportGenerationCreateRequest
 ):
     _validate_model_short_name(body.model)
     repository = _repository()
-    try:
+    with repository_errors():
         sources = repository.load_sources(body.report_ids)
         task = repository.create_task(
             owner_username=request.state.username,
@@ -155,8 +158,6 @@ def create_report_generation_task(
             date_end=body.date_end,
             sources=sources,
         )
-    except Exception as exc:
-        raise_repository_error(exc)
     start_report_generation(task["id"], model=body.model)
     return {"data": task}
 
@@ -177,7 +178,7 @@ def regenerate_report_generation_task(
         if body.report_ids is not None
         else [int(item) for item in old_task["report_ids_json"]]
     )
-    try:
+    with repository_errors():
         sources = repository.load_sources(report_ids)
         task = repository.create_task(
             owner_username=request.state.username,
@@ -189,8 +190,6 @@ def regenerate_report_generation_task(
             version_no=int(old_task.get("version_no") or 1) + 1,
             parent_task_id=old_task["id"],
         )
-    except Exception as exc:
-        raise_repository_error(exc)
     start_report_generation(task["id"], model=body.model)
     return {"data": task}
 
@@ -205,33 +204,25 @@ def get_report_generation_task(request: Request, task_id: str):
 
 @router.post("/tasks/{task_id}/retry")
 def retry_report_generation_task(request: Request, task_id: str):
-    try:
+    with repository_errors():
         task = _repository().retry_task(request.state.username, task_id)
-    except Exception as exc:
-        raise_repository_error(exc)
     start_report_generation(task_id)
     return {"data": task}
 
 
 @router.delete("/tasks/{task_id}")
 def delete_report_generation_task(request: Request, task_id: str):
-    try:
+    with repository_errors():
         return {"data": _repository().soft_delete_task(request.state.username, task_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/tasks/{task_id}/restore")
 def restore_report_generation_task(request: Request, task_id: str):
-    try:
+    with repository_errors():
         return {"data": _repository().restore_task(request.state.username, task_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/tasks/{task_id}/permanently")
 def permanently_delete_report_generation_task(request: Request, task_id: str):
-    try:
+    with repository_errors():
         return {"data": _repository().permanently_delete_task(request.state.username, task_id)}
-    except Exception as exc:
-        raise_repository_error(exc)

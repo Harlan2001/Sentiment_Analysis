@@ -1,9 +1,6 @@
-"""Agent WebSearch & SSRF-safe web_fetch tools.
+"""为对话助手检索公开网页并读取来源正文。
 
-Provides auditable external web search (Tavily / Bocha / Serper) and safe
-source-page fetching with strict SSRF protection, size/timeout bounds, and
-prompt-injection isolation.
-"""
+逐次校验目标地址，限制响应大小和等待时间，将网页内容与模型指令分离。"""
 
 from __future__ import annotations
 
@@ -49,7 +46,7 @@ def _publisher_from_url(url: str) -> str:
 
 
 def is_safe_public_url(url: str) -> tuple[bool, str]:
-    """Verify URL is http(s) and does not resolve to private/loopback/metadata IPs."""
+    """检查网页协议和解析后的地址，拒绝内网、回环及云元数据地址。"""
     if not isinstance(url, str) or not url.strip():
         return False, "URL 不能为空"
     cleaned = url.strip()
@@ -64,10 +61,10 @@ def is_safe_public_url(url: str) -> tuple[bool, str]:
     hostname = (parsed.hostname or "").strip().lower()
     if not hostname:
         return False, "缺少有效主机名"
-    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".local") or hostname.endswith(".internal"):
+    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith((".local", ".internal")):
         return False, "禁止访问本地或内网地址"
 
-    # Direct IP literal check
+    # 优先检查直接写在地址中的 IP。
     try:
         ip_obj = ipaddress.ip_address(hostname)
         if not ip_obj.is_global:
@@ -76,11 +73,11 @@ def is_safe_public_url(url: str) -> tuple[bool, str]:
     except ValueError:
         pass
 
-    # DNS resolution check to prevent SSRF via private DNS records
+    # 检查域名解析出的所有地址，防止借助私有解析记录访问内网。
     try:
         infos = socket.getaddrinfo(hostname, parsed.port or (443 if parsed.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
     except OSError:
-        # Let caller handle network error gracefully if DNS temporarily fails
+        # 暂时无法解析时交给请求方处理网络错误。
         return True, ""
 
     for info in infos:
@@ -116,6 +113,7 @@ def _normalize_web_item(
     published_at: str | None = None,
     fetched_at: str,
 ) -> dict[str, Any] | None:
+    """清理网页标题与摘要，过滤无效地址，统一搜索结果和抓取结果的字段。"""
     url = (url or "").strip()
     if not url or not url.startswith(("http://", "https://")):
         return None
@@ -143,6 +141,7 @@ def _call_provider(
     domains: list[str] | None,
     timeout: float,
 ) -> list[dict[str, Any]]:
+    """按服务商协议提交检索并统一解析标题、来源和摘要，限制返回条数。"""
     fetched_at = _now_iso()
     items: list[dict[str, Any]] = []
 
@@ -231,7 +230,7 @@ def execute_web_search(
     time_range: str | None = None,
     domains: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Execute WebSearch with structured fallback when disabled or failing."""
+    """执行网页搜索，未启用或请求失败时返回结构化的不可用原因。"""
     cleaned_query = (query or "").strip()
     fetched_at = _now_iso()
     if not cleaned_query:
@@ -302,7 +301,7 @@ def _html_to_text(raw_html: str) -> tuple[str | None, str]:
 
 
 def execute_web_fetch(url: str) -> dict[str, Any]:
-    """Fetch a public web page safely for primary-source verification."""
+    """在地址、超时和响应大小限制内读取公开网页，用于核对原始来源。"""
     fetched_at = _now_iso()
     safe, reason = is_safe_public_url(url)
     if not safe:
@@ -370,6 +369,7 @@ def execute_web_fetch(url: str) -> dict[str, Any]:
 
 
 def execute_web_tool(tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """根据工具名分派搜索或网页读取，未支持的操作返回明确错误。"""
     if tool_name == "web_search":
         return execute_web_search(
             query=str(arguments.get("query") or ""),

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
-from backend.common.database import get_db_connection
+from backend.common.database import build_in_placeholders, get_db_connection
 from backend.config.config import PORTFOLIO_TZ, get_default_analysis_model_name
 
 DEFAULT_LOOKBACK_DAYS = 7
@@ -18,7 +18,7 @@ SHORT_HORIZON = "短期"
 
 @dataclass(frozen=True)
 class MarketContextScope:
-    """Defines the news universe and interpretation boundary for a strategy instrument."""
+    """规定策略标的可使用的新闻范围和解读边界。"""
 
     label: str
     news_keywords: tuple[str, ...] = ()
@@ -53,7 +53,7 @@ def _direction_label(direction: str, scope: MarketContextScope) -> str:
 def _reference_usage(
     direction: str, scope: MarketContextScope, in_sentiment_window: bool
 ) -> str:
-    """Explain whether a saved reference is directional evidence or background only."""
+    """标明引用能否用于判断交易方向，或仅作为背景信息。"""
     window_label = (
         "当前统计窗口" if in_sentiment_window else f"{MAX_LOOKBACK_DAYS}日补充背景"
     )
@@ -129,6 +129,7 @@ def _build_synthesis(
     positive_factors: list[dict[str, Any]] | None = None,
     negative_factors: list[dict[str, Any]] | None = None,
 ) -> str:
+    """对照新闻和因子的方向分布生成综合判断，保留冲突、缺失和仅供背景的情况。"""
     dominance = sentiment_dominance(news_counts, scope)
     if dominance == "background_only":
         return (
@@ -211,7 +212,7 @@ def _scope_filter(scope: MarketContextScope) -> tuple[str, tuple[str, ...]]:
     predicates: list[str] = []
     params: list[str] = []
     for keyword in scope.news_keywords:
-        # Title-only matching avoids treating an incidental mention in a long article as a relevant market event.
+        # 仅匹配标题，避免把长文中顺带提到的标的当成相关事件。
         predicates.append("COALESCE(n.title, '') LIKE %s")
         params.append(f"%{keyword}%")
     return f" AND ({' OR '.join(predicates)})", tuple(params)
@@ -230,6 +231,7 @@ def _build_prompt(
     yield_curve: list[dict[str, Any]],
     scope: MarketContextScope,
 ) -> str:
+    """将标的范围、事件依据和适用的行情信息整理为策略提示词中的市场上下文。"""
     event_text = (
         "\n".join(
             f"- {item['pub_time']:%m-%d %H:%M} | {item['title']} | "
@@ -265,7 +267,7 @@ def build_sentiment_strategy_context(
     model_name: Optional[str] = None,
     scope: MarketContextScope = DEFAULT_MARKET_SCOPE,
 ) -> dict[str, Any]:
-    """Build a read-only, instrument-scoped intelligence brief for strategy generation."""
+    """为策略生成汇总指定标的的只读情报和可追溯引用。"""
     if not 1 <= lookback_days <= MAX_LOOKBACK_DAYS:
         raise ValueError(f"lookback_days must be between 1 and {MAX_LOOKBACK_DAYS}")
 
@@ -278,8 +280,7 @@ def build_sentiment_strategy_context(
         )
         reference_time = cur.fetchone()[0]
         if reference_time is None:
-            # Keep the requested instrument scope empty instead of failing the
-            # draft when there are no title-matched news items in this window.
+            # 当前窗口没有命中标题时保留空结果，继续生成草稿。
             cur.execute("SELECT MAX(pub_time) FROM news")
             reference_time = cur.fetchone()[0]
             if reference_time is None:
@@ -304,8 +305,7 @@ def build_sentiment_strategy_context(
             (selected_model, window_start, reference_time, *scope_params),
         )
         horizon_counts = {horizon: count for horizon, count in cur.fetchall()}
-        # Saved references may include neutral or not-yet-analysed title matches. Directional
-        # counts remain strict, so background news never becomes a trading signal by accident.
+        # 引用可包含中性或尚未分析的新闻，方向统计仅采纳有明确判断的记录。
         reference_window_start = reference_time - timedelta(days=MAX_LOOKBACK_DAYS)
         cur.execute(
             f"""SELECT n.id, n.title, n.pub_time, a.direction, a.horizon, a.reason,
@@ -351,7 +351,7 @@ def build_sentiment_strategy_context(
                 }
             )
         cur.execute(
-            # Keep factor and news-analysis labels on the same model to avoid mixing model-specific directions.
+            # 因子和新闻采用同一模型的方向标签，防止跨模型混用。
             f"""SELECT f.code, f.name, f.category, f.factor_type, COUNT(*) AS event_count,
                       SUM(CASE LOWER(nf.direction) WHEN 'positive' THEN 1 WHEN 'negative' THEN -1 ELSE 0 END) AS net_direction,
                       MAX(nf.pub_time) AS latest_event_time
@@ -399,7 +399,7 @@ def build_sentiment_strategy_context(
             )
             latest_yield_date = cur.fetchone()[0]
             if latest_yield_date is not None:
-                placeholders = ",".join(["%s"] * len(YIELD_PERIODS))
+                placeholders = build_in_placeholders(YIELD_PERIODS)
                 cur.execute(
                     f"""SELECT period, date, value FROM yield_data
                         WHERE period IN ({placeholders}) AND date<=%s AND date>=%s

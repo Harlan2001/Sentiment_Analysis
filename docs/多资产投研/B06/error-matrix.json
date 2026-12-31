@@ -66,37 +66,11 @@
         "path": "data.state",
         "value": "available"
       },
-      "case_id": "customer-status",
-      "detail_shape": null,
-      "http_status": 200,
-      "method": "GET",
-      "path_template": "/sapi/research/market-data/status",
-      "schema_caveat": null,
-      "status_declared_in_openapi": true
-    },
-    {
-      "business_status": {
-        "path": "data.state",
-        "value": "available"
-      },
       "case_id": "customer-observations",
       "detail_shape": null,
       "http_status": 200,
       "method": "GET",
       "path_template": "/sapi/research/market-data/observations",
-      "schema_caveat": null,
-      "status_declared_in_openapi": true
-    },
-    {
-      "business_status": {
-        "path": "data.state",
-        "value": "available"
-      },
-      "case_id": "admin-probe",
-      "detail_shape": null,
-      "http_status": 200,
-      "method": "POST",
-      "path_template": "/sapi/research/market-data/connection-test",
       "schema_caveat": null,
       "status_declared_in_openapi": true
     },
@@ -322,19 +296,6 @@
     {
       "business_status": {
         "path": "data.market.status",
-        "value": "暂无访问权限"
-      },
-      "case_id": "panel-unauthorized",
-      "detail_shape": null,
-      "http_status": 200,
-      "method": "GET",
-      "path_template": "/sapi/research/{asset_scope}/panel-summary",
-      "schema_caveat": null,
-      "status_declared_in_openapi": true
-    },
-    {
-      "business_status": {
-        "path": "data.market.status",
         "value": "数据待补齐"
       },
       "case_id": "panel-missing_fields",
@@ -351,19 +312,6 @@
         "value": "数据待核对"
       },
       "case_id": "panel-invalid_data",
-      "detail_shape": null,
-      "http_status": 200,
-      "method": "GET",
-      "path_template": "/sapi/research/{asset_scope}/panel-summary",
-      "schema_caveat": null,
-      "status_declared_in_openapi": true
-    },
-    {
-      "business_status": {
-        "path": "data.market.status",
-        "value": "功能暂不可用"
-      },
-      "case_id": "panel-disabled",
       "detail_shape": null,
       "http_status": 200,
       "method": "GET",
@@ -406,16 +354,6 @@
       "case_id": "coverage-contract",
       "detail_shape": null,
       "http_status": 200,
-      "method": "GET",
-      "path_template": "/sapi/research/market-data/coverage",
-      "schema_caveat": null,
-      "status_declared_in_openapi": true
-    },
-    {
-      "business_status": null,
-      "case_id": "coverage-disabled",
-      "detail_shape": "string",
-      "http_status": 503,
       "method": "GET",
       "path_template": "/sapi/research/market-data/coverage",
       "schema_caveat": null,
@@ -563,16 +501,6 @@
       "http_status": 403,
       "method": "GET",
       "path_template": "/sapi/research/{asset_scope}/panel-summary",
-      "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
-      "status_declared_in_openapi": false
-    },
-    {
-      "business_status": null,
-      "case_id": "admin-403",
-      "detail_shape": "string",
-      "http_status": 403,
-      "method": "POST",
-      "path_template": "/sapi/research/market-data/connection-test",
       "schema_caveat": "该HTTP状态由运行校验或中间件产生，实际OpenAPI未声明",
       "status_declared_in_openapi": false
     },

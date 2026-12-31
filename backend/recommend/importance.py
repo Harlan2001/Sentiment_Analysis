@@ -1,13 +1,6 @@
-"""新闻重要性打分纯函数层（S3-2）。
+"""计算新闻重要性及时间衰减，统一各资产的方向、期限和信号分值。
 
-不碰数据库：信号采集在 repository / scoring 层完成，本模块只做方向归一化、
-信号归一化与加权合成，保证公式可单测、可复算、可解释。所有权重与词表来自
-``backend.config.config``，调参不改代码。
-
-两层结构：
-- 静态重要性分 ``compute_static_score`` → 0-100，预计算落 news_importance_score；
-- 时间衰减 ``apply_decay`` → 读时施加，final = I * EXP(-lambda * age_days)。
-"""
+保留旧版评分的计算口径供历史数据复查。多资产评分只选完整资产组，读取时再按新闻年龄衰减。"""
 
 from __future__ import annotations
 
@@ -188,7 +181,7 @@ class ImportanceInput:
     all_directions: list = field(default_factory=list)  # 全部模型行的原始方向词
     horizon: Optional[str] = None
     factor_categories: list = field(default_factory=list)   # DISTINCT 类别
-    factor_studies: list = field(default_factory=list)      # list[FactorStudy]
+    factor_studies: list = field(default_factory=list)
     factor_count: int = 0
     has_image: bool = False
     has_table: bool = False
@@ -335,7 +328,7 @@ def score_input_digest(data: MultiAssetImportanceInput) -> str:
 
 
 def compute_multi_asset_score(data: MultiAssetImportanceInput) -> ImportanceResult | None:
-    """Seven existing signals, one complete winning asset group; no model voting or priors."""
+    """使用得分最高的完整资产组计算七项信号，不混入其他资产的模型投票或历史先验。"""
     from backend.event_analysis.contracts import ASSET_SCOPES
 
     assets = {}
@@ -383,6 +376,7 @@ def compute_multi_asset_score(data: MultiAssetImportanceInput) -> ImportanceResu
 
 
 def asset_direction(impacts: list[dict], *, instrument_id=None, horizon=None) -> tuple[str | None, str]:
+    """在指定标的和期限内汇总方向，区分直接冲突、多空并存、中性与缺少分析。"""
     from backend.factor.research_factor import find_direct_conflicts
 
     rows = [i for i in impacts if (instrument_id is None or i["instrument_id"] == instrument_id)

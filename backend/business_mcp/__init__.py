@@ -1,2 +1,1 @@
-"""Business-level orchestration used by the public Sentiment MCP facade."""
-
+"""为 MCP 提供跨新闻、债市和预测业务的组合查询。"""

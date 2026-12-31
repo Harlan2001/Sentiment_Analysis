@@ -1,7 +1,11 @@
-"""集成测试：数据库层基本读写的 roundtrip（验证迁移出的 schema 可写可读）。"""
+"""验证测试库中用户、新闻和收益率记录的读写与关联。"""
 
+from datetime import date
+
+import pandas as pd
 import pytest
 
+from backend.common import db_yield
 from backend.common.database import execute_query, execute_update
 from tests.integration.helpers import insert_news, insert_user
 
@@ -9,6 +13,27 @@ pytestmark = pytest.mark.integration
 
 
 class TestDatabaseRoundtrip:
+    def test_yield_import_and_news_window(self, mysql_conn, clean_tables, tmp_path):
+        clean_tables("yield_data", "news")
+        news_id = insert_news(mysql_conn, pub_time="2026-09-03 14:55:00")
+        path = tmp_path / "国债.xlsx"
+        pd.DataFrame(
+            {
+                "日期": [f"2026-09-{day:02}" for day in range(1, 6)],
+                "10年": [1.6, 1.8, 2.0, 2.2, 2.4],
+                "5Y": [1.1, 1.2, 1.3, None, 1.4],
+            }
+        ).to_excel(path, index=False)
+        assert db_yield.import_yield_data_from_excel(path) == {"parsed": 9, "inserted": 9}
+        assert db_yield.import_yield_data_from_excel(path)["inserted"] == 0
+        window = db_yield.get_news_yield_window(news_id, "10年", 1, 1)
+        assert window["publish_date"] == date(2026, 9, 3)
+        assert (window["window_start"], window["window_end"]) == ("2026-09-02", "2026-09-04")
+        assert [item["change"] for item in window["relative_changes"]] == [-10, 0, 10]
+        summary = db_yield.get_yield_data_and_market_summary("2026-09-05")
+        assert summary["market_summary"]["10年"]["change"] == 0.8
+        assert len(summary["yield_data"]["5年"]) == 4
+
     def test_users_roundtrip(self, mysql_conn, clean_tables):
         clean_tables("users")
         username = "roundtrip_user_1"
@@ -22,9 +47,7 @@ class TestDatabaseRoundtrip:
         assert row and row[0] == username
 
         execute_update("DELETE FROM users WHERE username=%s", (username,))
-        gone = execute_query(
-            "SELECT id FROM users WHERE username=%s", (username,), one=True
-        )
+        gone = execute_query("SELECT id FROM users WHERE username=%s", (username,), one=True)
         assert not gone
 
     def test_news_roundtrip(self, mysql_conn, clean_tables):

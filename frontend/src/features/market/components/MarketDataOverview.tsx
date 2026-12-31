@@ -398,7 +398,7 @@ export function MarketDataOverview({
             aria-controls="market-data-connection-drawer"
             onClick={() => setConnectionOpen((open) => !open)}
           >
-            数据状态与接入 {connectionOpen ? '▴' : '▾'}
+            行情快照 {connectionOpen ? '▴' : '▾'}
           </button>
         </div>
       </header>
@@ -424,18 +424,18 @@ export function MarketDataOverview({
             className="market-data-conn-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="数据状态与接入"
+            aria-label="行情快照"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="market-data-conn-drawer-head">
               <div>
-                <strong>数据状态与接入</strong>
-                <span>客户 HTTP 数据接口配置、连接测试与一次性固定验收快照</span>
+                <strong>行情快照</strong>
+                <span>查看各资产的观测时间、来源和数据质量</span>
               </div>
               <button
                 type="button"
                 className="market-data-conn-drawer-close"
-                aria-label="关闭数据状态与接入抽屉"
+                aria-label="关闭行情快照抽屉"
                 onClick={() => setConnectionOpen(false)}
               >
                 ×

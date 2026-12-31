@@ -1,4 +1,4 @@
-"""统一 AI 任务持久化队列与有界执行。"""
+"""统一保存和调度模型任务，限制执行并发并管理租约和中断恢复。"""
 
 from backend.task_execution.queue import AITaskQueue, TaskHandle
 

@@ -1,4 +1,4 @@
-"""P1 市场数据适配服务：复用旧表，不复制或迁移原数据。"""
+"""将已有市场表中的行情转换为统一的只读观测值。"""
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ class MarketDataService:
         return [profile.to_dict() for profile in ASSET_PROFILES.values()]
 
     def snapshot(self, asset_scope: str, *, limit: int = 60, selector: str | None = None) -> MarketSnapshot:
+        """根据资产配置选择行情读取方式，保留请求的查询范围和标的选择。"""
         profile = get_asset_profile(asset_scope)
         require_feature("market_data", profile.asset_scope)
         adapters: dict[str, Callable[[AssetResearchProfile, int, str | None], MarketSnapshot]] = {
@@ -57,6 +58,7 @@ class MarketDataService:
         return adapters[profile.asset_scope](profile, limit, selector)
 
     def overview(self, *, limit: int = 60) -> MarketOverview:
+        """分别查询各资产快照，单个来源故障只影响对应资产的状态。"""
         assets: dict[str, MarketSnapshot] = {}
         for scope, profile in ASSET_PROFILES.items():
             try:
@@ -114,6 +116,7 @@ class MarketDataService:
         )
 
     def _cn_gov_bond(self, profile: AssetResearchProfile, limit: int, selector: str | None) -> MarketSnapshot:
+        """按所选期限读取国债收益率，未限定期限时返回该资产全部支持的期限。"""
         self._validate_selector(profile, selector)
         terms = [selector] if selector in profile.horizons else list(profile.horizons)
         series_by_term = self.market_repository.get_cn_yield_series(terms, limit)
@@ -135,6 +138,7 @@ class MarketDataService:
         return self._base_snapshot(profile, latest, instruments, spread_10y_2y_bp=spread)
 
     def _credit_bond(self, profile: AssetResearchProfile, limit: int, selector: str | None) -> MarketSnapshot:
+        """按期限组织信用债曲线和利差，保留可获取的市场观测。"""
         self._validate_selector(profile, selector)
         terms = [selector] if selector in profile.horizons else list(profile.horizons)
         instruments: list[MarketInstrument] = []
@@ -156,6 +160,7 @@ class MarketDataService:
         )
 
     def _cn_treasury_futures(self, profile: AssetResearchProfile, limit: int, selector: str | None) -> MarketSnapshot:
+        """按最新交易日确定可用合约，从会员持仓数据构造期货概览。"""
         self._validate_selector(profile, selector)
         overview_date = self.futures_repository.latest_trade_date()
         contracts = self.futures_repository.list_contracts(overview_date) if overview_date else []
@@ -176,6 +181,7 @@ class MarketDataService:
         )
 
     def _us_treasury(self, profile: AssetResearchProfile, limit: int, selector: str | None) -> MarketSnapshot:
+        """按美债期限装配收益率序列，保留最新观测时间和原始单位。"""
         self._validate_selector(profile, selector)
         terms = [selector] if selector in profile.horizons else list(profile.horizons)
         instruments: list[MarketInstrument] = []
@@ -203,6 +209,7 @@ class MarketDataService:
 
     @staticmethod
     def _instrument(instrument_id: str, selector: str, metric: str, unit: str, series: list[MarketObservation], *, change_scale: float, label: str | None = None) -> MarketInstrument:
+        """用末两次观测计算变化量，百分比指标的变化按基点展示。"""
         latest = series[-1] if series else None
         previous = series[-2] if len(series) > 1 else None
         change = None if not latest or not previous or latest.value is None or previous.value is None else round((latest.value - previous.value) * change_scale, 4)

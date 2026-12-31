@@ -32,7 +32,7 @@ from backend.repositories.portfolio_analysis_repository import (
 
 logger = logging.getLogger(__name__)
 
-# 输出契约数据版本：改动 prompt 或输出结构时递增，使旧的缓存键自然失效
+# 提示词或输出结构变化时递增版本号，使旧缓存失效。
 DATA_VERSION = "v3"
 # 送入 LLM 的目标日新闻上限
 MAX_NEWS_IN_PROMPT = 50
@@ -76,7 +76,7 @@ class PortfolioAnalysisError(RuntimeError):
     """组合策略分析失败（目标日无数据 / LLM 输出无效等），路由映射为 500。"""
 
 
-# ============== 输出契约（Pydantic 校验） ==============
+# 输出契约（Pydantic 校验）
 
 
 class RangeModel(BaseModel):
@@ -132,7 +132,7 @@ class PortfolioAnalysisResult(BaseModel):
         return self
 
 
-# ============== 数据获取 ==============
+# 数据获取
 
 
 def resolve_target_news_date(
@@ -161,11 +161,7 @@ def fetch_news_for_date(
     target_date: date,
     limit: int = MAX_NEWS_IN_PROMPT,
 ) -> list[dict[str, Any]]:
-    """读取目标日期、reason 非空的新闻分析（每条取最高优先级模型）。
-
-    返回按 pub_time 倒序的列表，每项含 news_id/title/direction/horizon/
-    reason/pub_time。
-    """
+    """按发布时间倒序读取当日有分析理由的新闻，同一新闻只取最高优先级模型的结论。"""
     join_sql = AnalysisQueries.best_analysis_join()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -254,7 +250,7 @@ def build_prompt(
 """
 
 
-# ============== 编排 ==============
+# 编排
 
 
 def _time_str(value: Any) -> Optional[str]:

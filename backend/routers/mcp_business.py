@@ -1,4 +1,4 @@
-"""Internal HTTP boundary for business-level MCP orchestration."""
+"""通过内部 HTTP 接口向 MCP 进程提供组合查询和分析能力。"""
 
 from __future__ import annotations
 
@@ -86,6 +86,7 @@ async def ask_sentiment(body: AskSentimentRequest):
         _raise_failure(exc)
 
 
+# 将发起用户传入新闻分析流程，结果缺失或强制刷新时由统一队列处理。
 @router.post("/analyze-bond-sentiment")
 async def analyze_bond_sentiment(body: SentimentRequest, request: Request):
     try:

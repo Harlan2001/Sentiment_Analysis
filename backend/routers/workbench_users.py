@@ -1,4 +1,4 @@
-"""Minimal user-management endpoints backed by the existing users table."""
+"""管理员查询、创建和更新工作台用户，复用现有用户表。"""
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -55,6 +55,7 @@ def list_users(request: Request):
     return {"data": {"items": [_as_user(row) for row in rows]}}
 
 
+# 仅管理员可创建本地账号，保存前核对用户名唯一性并处理密码。
 @router.post("", status_code=201)
 def create_user(request: Request, body: UserCreateRequest):
     _require_admin(request)
@@ -80,6 +81,7 @@ def create_user(request: Request, body: UserCreateRequest):
             raise
 
 
+# 按明确提交的字段修改账号资料，角色、密码和启用状态均需管理员权限。
 @router.patch("/{user_id}")
 def update_user(request: Request, user_id: int, body: UserUpdateRequest):
     _require_admin(request)

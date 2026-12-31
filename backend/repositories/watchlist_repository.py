@@ -1,4 +1,4 @@
-"""个人关注列表的持久化访问。"""
+"""按用户保存关注标的和排序，隔离不同账号的关注列表。"""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import json
 import uuid
 from typing import Any, Literal
 
+from backend.repositories.base import serialize_row
 from backend.repositories.workbench_repository import (
     WorkbenchNotFoundError,
     WorkbenchRepository,
-    _serialize_row,
 )
 
 WatchlistObjectType = Literal["news", "event", "factor", "asset", "instrument", "macro_signal"]
@@ -36,6 +36,7 @@ class WatchlistRepository(WorkbenchRepository):
         object_type: WatchlistObjectType | None = None,
         search: str | None = None,
     ) -> list[dict[str, Any]]:
+        """读取用户关注项及相关状态，按固定条件过滤并保持展示顺序。"""
         conditions = ["owner_username = %s", "deleted_at IS NULL"]
         params: list[Any] = [username]
         if asset_type:
@@ -53,13 +54,13 @@ class WatchlistRepository(WorkbenchRepository):
                 cursor.execute(
                     f"""SELECT * FROM workbench_watchlist_items
                         WHERE {' AND '.join(conditions)}
-                        ORDER BY updated_at DESC, id DESC""",  # noqa: S608 -- only fixed clauses are composed
+                        ORDER BY updated_at DESC, id DESC""",  # noqa: S608 -- 只拼接预定义的 SQL 条件
                     tuple(params),
                 )
                 rows = cursor.fetchall()
         for row in rows:
             row["metadata"] = _row_metadata(row)
-        return [_serialize_row(row) or {} for row in rows]
+        return [serialize_row(row) or {} for row in rows]
 
     def add_item(
         self,
@@ -75,6 +76,7 @@ class WatchlistRepository(WorkbenchRepository):
         reference_type: str | None = None,
         reference_id: str | None = None,
     ) -> dict[str, Any]:
+        """按用户和关注目标新增或复用关注项，返回数据库记录的最终状态。"""
         item_id = str(uuid.uuid4())
         metadata_json = json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))
         with self._connection() as conn:
@@ -104,9 +106,10 @@ class WatchlistRepository(WorkbenchRepository):
                 row = cursor.fetchone()
             conn.commit()
         row["metadata"] = _row_metadata(row)
-        return _serialize_row(row) or {}
+        return serialize_row(row) or {}
 
     def remove_item(self, username: str, item_id: str) -> dict[str, bool]:
+        """在用户范围内移除指定关注项，保留其他用户对同一目标的关注。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(

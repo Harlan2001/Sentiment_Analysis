@@ -7,8 +7,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from backend.repositories.base import BaseRepository
-from backend.repositories.workbench_repository import WorkbenchNotFoundError, _serialize_row
+from backend.repositories.base import BaseRepository, serialize_row
+from backend.repositories.workbench_repository import WorkbenchNotFoundError
 
 ASSET_LABELS: dict[str, str] = {
     "cn_gov_bond": "中国国债",
@@ -99,6 +99,7 @@ class ResearchCardRepository(BaseRepository):
         citations: list[dict[str, Any]] | None = None,
         charts: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
+        """保存对话研究卡并关联来源消息及文件库归档，保持记录归属一致。"""
         card_id = str(uuid.uuid4())
         resolved_asset_key = (asset_key or "all").strip()[:64]
         resolved_asset_label = (asset_label or ASSET_LABELS.get(resolved_asset_key) or "债市综合").strip()[:80]
@@ -190,7 +191,7 @@ class ResearchCardRepository(BaseRepository):
 
     @staticmethod
     def _format_card(row: dict[str, Any] | None) -> dict[str, Any]:
-        item = _serialize_row(row) or {}
+        item = serialize_row(row) or {}
         if "citations_json" in item:
             item["citations"] = item.pop("citations_json") or []
         else:

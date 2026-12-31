@@ -1,4 +1,4 @@
-"""P1 只读市场观测契约和数据状态计算。"""
+"""定义市场观测、来源和时间字段，根据可用性与质量计算展示状态。"""
 
 from __future__ import annotations
 
@@ -93,6 +93,7 @@ def display_quality(
     partial_warnings: list[str] | None = None,
     stale_after_days: int = 7,
 ) -> MarketQuality:
+    """根据最新观测、来源更新周期和局部缺口判断展示状态，保留质量告警。"""
     warnings = list(partial_warnings or [])
     if not latest_observation:
         return MarketQuality(status="missing", warnings=warnings or ["暂无可用市场观测"])

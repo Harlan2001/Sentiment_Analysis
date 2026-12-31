@@ -1,6 +1,4 @@
-"""
-系统配置中心
-"""
+"""读取应用配置，集中维护模型、数据源、数据库和各业务模块的固定参数。"""
 
 import os
 from pathlib import Path
@@ -9,6 +7,9 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from dotenv import load_dotenv
+
+from backend.config import API_PREFIX as API_PREFIX
+from backend.config import DB_CHARSET
 
 # 基础路径配置
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -52,19 +53,20 @@ def _is_truthy(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-# ====================== 日志配置 ======================
+# 日志配置
 LOG_LEVEL = _get_env_str("LOG_LEVEL") or "INFO"
 LOG_DIR = _get_env_str("LOG_DIR") or str(BASE_DIR / "logs")
 LOG_MAX_DAYS = _get_env_int("LOG_MAX_DAYS", 30)
 
 
-# ====================== 代理配置 ======================
+# 代理配置
 def is_outbound_proxy_enabled() -> bool:
     raw_value = _get_env_str("OUTBOUND_PROXY_ENABLED")
     return _is_truthy(raw_value) if raw_value else True
 
 
 def get_outbound_proxy_url() -> Optional[str]:
+    """代理启用时优先使用应用专用地址，其次依次读取 HTTPS 和 HTTP 代理。"""
     if not is_outbound_proxy_enabled():
         return None
     return (
@@ -105,18 +107,18 @@ def create_openai_async_http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=_HTTP_TIMEOUT_SECONDS, **_http_client_options())
 
 
-# ====================== LLM 服务配置 ======================
+# LLM 服务配置
 def get_llm_api_key() -> str:
-    """LLM API Key 环境变量值（LLM_API_KEY，可能为空字符串）。"""
+    """读取模型接口密钥，未配置时返回空字符串。"""
     return _get_env_str("LLM_API_KEY")
 
 
 def get_llm_base_url() -> str:
-    """LLM Base URL 环境变量值（LLM_BASE_URL，可能为空字符串）。"""
+    """读取模型接口地址，未配置时返回空字符串。"""
     return _get_env_str("LLM_BASE_URL")
 
 
-# ====================== 数据库配置 ======================
+# 数据库配置
 # 复用工具函数读取环境变量，消除重复逻辑
 MYSQL_CONFIG = {
     "host": _require_env_str("MYSQL_HOST"),
@@ -125,8 +127,7 @@ MYSQL_CONFIG = {
     "password": _require_env_str("MYSQL_PASSWORD"),
     # 生产/主库。集成测试通过独立连接参数连测试库，不在生产配置里做库切换
     "database": _require_env_str("MYSQL_DATABASE"),
-    "charset": _get_env_str("MYSQL_CHARSET") or "utf8mb4",
-    "autocommit": _is_truthy(_get_env_str("MYSQL_AUTOCOMMIT") or "true"),
+    "charset": DB_CHARSET,
 }
 
 # 期限映射（动态生成反向映射，消除冗余变量）
@@ -153,8 +154,8 @@ FACTOR_CATEGORY_MAP = {
     "INDUSTRY": "行业",
 }
 
-# ====================== 分析模型配置 ======================
-# 分析模型优先级（越小越优先，default 兜底；历史 qwen 结果仍可只读）
+# 分析模型配置
+# 数值越小，分析结果的展示优先级越高。历史 qwen 结果仍可读取。
 ANALYSIS_MODEL_PRIORITY = ["deepseek", "glm", "kimi", "qwen", "default"]
 
 # 简化注册表
@@ -186,11 +187,11 @@ def get_analysis_model_info(model_name: str) -> dict:
 
 
 def get_chat_model_name() -> str:
-    # Agent 聊天默认模型短名，与分析模型统一风格：
+    # 未单独配置对话模型时，沿用默认分析模型。
     return _get_env_str("CHAT_MODEL_NAME") or get_default_analysis_model_name()
 
 
-# ====================== 新闻源配置 ======================
+# 新闻源配置
 NEWS_SOURCES = {
     "wallstreetcn": "华尔街见闻",
     "yicai": "第一财经",
@@ -208,7 +209,7 @@ def mask_news_source(source_key: str) -> str:
     return NEWS_SOURCE_LABELS.get(source_key, "数据源")
 
 
-# ====================== 新闻推荐打分配置（S3-2） ======================
+# 新闻推荐打分配置（S3-2）
 # 设计说明：静态重要性分 I_news（0-100）预计算落 news_importance_score，
 # 读时再叠加时间衰减 final = I * EXP(-lambda * age_days)。调参只改本处。
 RECOMMEND_SCORE_VERSION = "v1"
@@ -274,26 +275,22 @@ NEWS_SOURCE_WEIGHTS = {
 }
 
 
-# ====================== 组合策略配置 ======================
+# 组合策略配置
 
 # 组合策略时区：统一使用北京时间进行日期计算和时间戳生成
 PORTFOLIO_TZ = ZoneInfo("Asia/Shanghai")
 
-# ====================== AI 任务统一执行 ======================
+# AI 任务统一执行
 AI_TASK_POLL_SECONDS = _get_env_int("AI_TASK_POLL_SECONDS", 2)
 AI_TASK_MAX_WORKERS = _get_env_int("AI_TASK_MAX_WORKERS", 4)
 AI_TASK_DOMAIN_MAX_WORKERS = _get_env_int("AI_TASK_DOMAIN_MAX_WORKERS", 2)
 AI_TASK_LEASE_SECONDS = _get_env_int("AI_TASK_LEASE_SECONDS", 180)
 AI_TASK_HEARTBEAT_SECONDS = _get_env_int("AI_TASK_HEARTBEAT_SECONDS", 45)
 
-# ====================== API 路由前缀 ======================
-# 可通过环境变量 API_PREFIX 覆盖（默认 /sapi）
-API_PREFIX = _get_env_str("API_PREFIX") or "/sapi"
-
-# 工作台会话历史长度上限（agent_chat_stream 传给 Agent 的最大历史消息数）
+# 工作台传给助手的历史消息条数上限。
 CONVERSATION_HISTORY_LIMIT = _get_env_int("WORKBENCH_CONVERSATION_HISTORY_LIMIT", 50)
 
-# ====================== 看板配置 ======================
+# 看板配置
 # 情感方向映射
 DIR_MAP = {"positive": "看涨", "negative": "看跌", "neutral": "中性"}
 
@@ -378,7 +375,7 @@ BEHAVIOR_LOG_RETENTION_DAYS = 180
 # 行为日志默认查询天数（前端默认只显示最近N天）
 BEHAVIOR_LOG_DEFAULT_DAYS = 10
 
-# ====================== 认证配置 ======================
+# 认证配置
 # 是否启用登录认证（true=需要登录，false=免登录）
 AUTH_ENABLED = _is_truthy(_get_env_str("AUTH_ENABLED") or "false")
 
@@ -405,10 +402,9 @@ AUTH_REQUIRE_LOGIN_ALL = _is_truthy(_get_env_str("AUTH_REQUIRE_LOGIN_ALL") or "f
 
 # 规范角色（全库唯一词汇表）：普通用户一律为 user，member 为历史遗留叫法
 ROLE_ADMIN = "admin"
-ROLE_MANAGER = "manager"
 ROLE_USER = "user"
 
-# ====================== Agent 联网检索（WebSearch）配置 ======================
+# 助手联网检索配置
 WEB_SEARCH_PROVIDER = (_get_env_str("WEB_SEARCH_PROVIDER") or "tavily").strip().lower()
 WEB_SEARCH_API_KEY = (_get_env_str("WEB_SEARCH_API_KEY") or "").strip()
 WEB_SEARCH_ENABLED = _is_truthy(

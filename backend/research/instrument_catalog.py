@@ -1,4 +1,4 @@
-"""B01 静态标的目录及兼容解析；不读取行情，不授予研究资格。"""
+"""登记标的及别名，统一解析资产和标的编号。研究资格由使用数据的服务另行检查。"""
 
 from __future__ import annotations
 
@@ -86,6 +86,7 @@ def _metric(metric: str, name: str, unit: str, chart: str = "line") -> MetricDef
 
 
 def _datasets(scope: str, instrument_id: str) -> list[DatasetDefinition]:
+    """根据标的所在目录列出可用来源、指标和计量单位，区分期货价格与持仓数据。"""
     profile = ASSET_PROFILES[scope]
     legacy = instrument_id in profile.instruments
     customer = instrument_id in MATRIX[scope]
@@ -137,6 +138,7 @@ def _datasets(scope: str, instrument_id: str) -> list[DatasetDefinition]:
 
 
 def instrument_catalog(asset_scope: str | None = None) -> InstrumentCatalog:
+    """合并已有行情目录和外部来源标的，提供统一标识与可选的数据集。"""
     try:
         scopes = (
             [get_asset_profile(asset_scope).asset_scope]
@@ -191,6 +193,7 @@ def resolve_instrument(
     metric: str | None = None,
     contract: str | None = None,
 ) -> ResolvedInstrument:
+    """在给定来源内解析标的编号或旧选择器，遇到缺失、歧义及不兼容的指标时拒绝推断。"""
     catalog = instrument_catalog(asset_scope)
     if not instrument_id and not selector:
         raise ValueError("必须提供 instrument_id 或 selector，不自动回退默认标的")

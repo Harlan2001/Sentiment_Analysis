@@ -1,9 +1,4 @@
-"""分页参数与页码载荷构造的统一工具。
-
-收敛 discover / macro / research / dashboard / factor 手写的
-``offset = (page - 1) * page_size``、``total_pages = ceil(total / page_size)``
-以及 `COUNT(*)` 配合 `LIMIT x OFFSET y` 的样板。
-"""
+"""统一分页参数的范围和分页响应字段。"""
 
 from __future__ import annotations
 
@@ -16,25 +11,22 @@ T = TypeVar("T")
 
 
 def page_param(default: int = 1) -> Any:
-    """offset 分页的 page 参数（ge=1）。"""
+    """构造从 1 开始的页码参数。"""
     return Query(default, ge=1)
 
 
 def page_size_param(default: int = 20, max_size: int = 100) -> Any:
-    """offset 分页的 page_size 参数（ge=1, le=max_size）。"""
+    """将每页条数限制在 1 到指定上限之间。"""
     return Query(default, ge=1, le=max_size)
 
 
 def limit_param(default: int = 50, max_size: int = 100) -> Any:
-    """keyset/列表查询的 limit 参数（ge=1, le=max_size）。
-
-    收敛各任务类路由重复声明的 ``limit: int = Query(default=50, ge=1, le=100)``。
-    """
+    """限制列表查询或游标分页单次可返回的最大条数。"""
     return Query(default, ge=1, le=max_size)
 
 
 def offset(page: int, page_size: int) -> int:
-    """SQL OFFSET 计算。"""
+    """根据页码与每页条数计算 SQL 查询偏移量。"""
     return (page - 1) * page_size
 
 
@@ -46,7 +38,7 @@ def total_pages(total: int, page_size: int) -> int:
 def paginated_payload(
     items: List[T], total: int, page: int, page_size: int
 ) -> Dict[str, Any]:
-    """统一的分页响应载荷：items / total / page / page_size / total_pages。"""
+    """按总数和每页条数计算总页数，连同当前页记录及页码一起返回。"""
     return {
         "items": items,
         "total": total,

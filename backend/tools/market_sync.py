@@ -12,17 +12,15 @@ import logging
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 
 from backend.common.database import DatabaseConfig, init_database
-from backend.common.yield_db import import_yield_data_from_excel
 from backend.config.config import BOND_XLSX, MYSQL_CONFIG
 from backend.repositories.credit_curve_repository import CreditCurveRepository
 from backend.repositories.futures_position_repository import FuturesPositionRepository
 from backend.repositories.market_observation_repository import MarketObservationRepository
 from backend.repositories.treasury_yield_repository import TreasuryYieldRepository
-from backend.tools.bond_downloader import download_history_excel
+from backend.tools.bond_downloader import update_yield_data
 from backend.tools.credit_curve_source import fetch_credit_curve
 from backend.tools.futures_source import FuturesSourceError, fetch_positions
 from backend.tools.treasury_source import TreasurySourceError, fetch_treasury_yields
@@ -56,25 +54,18 @@ def _iso(value: Any) -> str | None:
 
 
 def sync_cn_gov_bond(as_of: date, history_days: int, _: int) -> dict[str, Any]:
-    start = as_of - timedelta(days=history_days - 1)
-    path = download_history_excel(
-        start.strftime("%Y-%m-%d"),
-        as_of.strftime("%Y-%m-%d"),
-        gjqx="0",
-        output_path=BOND_XLSX,
-    )
-    if not path:
-        raise RuntimeError("中债国债曲线下载未生成文件")
-    stats = import_yield_data_from_excel(Path(path))
+    """下载并增量导入国债收益率，返回入库后的最新业务日期。"""
+    stats = update_yield_data(excel_path=BOND_XLSX, days=history_days, as_of=as_of)
     return {
         "observed_at": _iso(MarketObservationRepository.from_environment().latest_date()),
         "fetched": stats["parsed"],
         "inserted": stats["inserted"],
-        "details": {"downloaded_file": Path(path).name},
+        "details": {"downloaded_file": BOND_XLSX.name},
     }
 
 
 def sync_credit_bond(as_of: date, history_days: int, _: int) -> dict[str, Any]:
+    """下载并解析信用债曲线，确认存在有效记录后再写入。"""
     records = fetch_credit_curve(history_days, end_date=as_of)
     if not records:
         raise RuntimeError("中债信用曲线未解析出有效记录")
@@ -88,6 +79,7 @@ def sync_credit_bond(as_of: date, history_days: int, _: int) -> dict[str, Any]:
 
 
 def sync_cn_treasury_futures(as_of: date, _: int, lookback_days: int) -> dict[str, Any]:
+    """从指定日期向前寻找最近的持仓排名文件，跳过周末并保留来源错误。"""
     repository = FuturesPositionRepository.from_environment()
     attempts: list[str] = []
     for offset in range(lookback_days + 1):
@@ -111,6 +103,7 @@ def sync_cn_treasury_futures(as_of: date, _: int, lookback_days: int) -> dict[st
 
 
 def sync_us_treasury(as_of: date, _: int, __: int) -> dict[str, Any]:
+    """按年度获取美债收益率，年初同时检查上一年数据以覆盖跨年窗口。"""
     years = [as_of.year]
     if as_of.month == 1:
         years.append(as_of.year - 1)
@@ -143,6 +136,7 @@ SYNC_HANDLERS: dict[str, SyncHandler] = {
 
 
 def normalize_assets(values: Iterable[str]) -> list[str]:
+    """展开逗号分隔的资产参数，核对支持范围并按首次出现顺序去重。"""
     assets: list[str] = []
     for value in values:
         for item in value.split(","):
@@ -166,6 +160,7 @@ def run_market_sync(
     futures_lookback_days: int = 7,
     handlers: dict[str, SyncHandler] | None = None,
 ) -> list[AssetSyncResult]:
+    """分资产执行行情同步，独立记录每个来源的结果，单一来源失败不影响其他资产。"""
     selected = normalize_assets(assets)
     active_handlers = handlers or SYNC_HANDLERS
     results: list[AssetSyncResult] = []
@@ -199,6 +194,7 @@ def run_market_sync(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """定义可选资产、日期和回溯范围，在执行前拒绝超出支持区间的参数。"""
     def bounded_int(minimum: int, maximum: int) -> Callable[[str], int]:
         def parse(value: str) -> int:
             number = int(value)
@@ -221,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """汇总各资产的执行结果，按失败情况设置退出状态，供定时调度识别。"""
     from backend.common.logging_config import setup_logging
 
     setup_logging()

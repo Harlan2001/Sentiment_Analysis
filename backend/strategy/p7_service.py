@@ -1,12 +1,13 @@
-"""Deterministic P7 capability, intelligence and result gates."""
+"""核验策略标的能力、研究信息的可见时点及回测结果资格。"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Iterable
 
+from backend.common.datetime_util import as_utc
 from backend.strategy.p7_contracts import (
     BacktestAssessment,
     BacktestEvidence,
@@ -32,6 +33,7 @@ def _capability(
     alias_of: str | None = None,
     limitations: list[str] | None = None,
 ) -> StrategyInstrumentCapability:
+    """将标的支持状态转换为能力说明，列出无法执行正式研究回测的具体原因。"""
     reasons = list(limitations or [])
     if state != CapabilityState.FORMAL_RESEARCH_BACKTEST:
         reasons = reasons or ["尚未形成完整、可复核的交易级数据与外部运行证据"]
@@ -173,6 +175,7 @@ def list_capabilities() -> list[StrategyInstrumentCapability]:
 
 
 def get_capability(code: str) -> StrategyInstrumentCapability:
+    """规范化标的代码，返回独立的能力副本。未登记的标的保留不可用状态。"""
     normalized = code.strip().upper()
     if normalized not in _CAPABILITIES:
         return _capability(
@@ -189,6 +192,7 @@ def get_capability(code: str) -> StrategyInstrumentCapability:
 
 
 def preflight(code: str, execution_class: ExecutionClass) -> dict[str, object]:
+    """按请求的执行类别分别核对标的能力，返回允许范围和阻止执行的原因。"""
     capability = get_capability(code)
     allowed = capability.research_enabled
     reasons: list[str] = []
@@ -216,6 +220,7 @@ def preflight(code: str, execution_class: ExecutionClass) -> dict[str, object]:
 
 
 def validate_capability_transition(candidate: StrategyInstrumentCapability) -> list[str]:
+    """检查能力升级是否逐级进行，防止别名继承未经验证的正式回测资格。"""
     current = get_capability(candidate.instrument_code)
     order = list(CapabilityState)
     errors: list[str] = []
@@ -245,6 +250,7 @@ def build_intelligence_package(
     data_cutoff: datetime,
     token_budget: int = 6000,
 ) -> StrategyIntelligencePackage:
+    """去重并核对引用的可见时间，将同一截止时点的来源整理为可复现的策略情报包。"""
     included: dict[str, list[IntelligenceReference]] = {
         "facts": [],
         "research_judgments": [],
@@ -264,7 +270,7 @@ def build_intelligence_package(
         "user_assumption": "user_assumptions",
     }
     seen: set[tuple[str, str, str]] = set()
-    normalized_cutoff = _as_utc(data_cutoff)
+    normalized_cutoff = as_utc(data_cutoff)
     for reference in references:
         key = (reference.reference_type, reference.reference_id, reference.version)
         if key in seen:
@@ -274,7 +280,7 @@ def build_intelligence_package(
             not reference.eligible
             or (reference.usage == "development_test" and requirement.usage != "development_test")
             or reference.available_at is None
-            or _as_utc(reference.available_at) > normalized_cutoff
+            or as_utc(reference.available_at) > normalized_cutoff
         ):
             excluded.append(reference)
             continue
@@ -317,6 +323,7 @@ def build_intelligence_package(
 
 
 def content_hash(requirement: StrategyRequirement, package_version: str, code: str) -> str:
+    """对排序后的结构化输入计算内容摘要，消除字典字段顺序的影响。"""
     payload = {
         "requirement": requirement.model_dump(mode="json"),
         "package": package_version,
@@ -325,12 +332,6 @@ def content_hash(requirement: StrategyRequirement, package_version: str, code: s
     return hashlib.sha256(
         json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()
     ).hexdigest()
-
-
-def _as_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
 
 
 def assess_backtest(

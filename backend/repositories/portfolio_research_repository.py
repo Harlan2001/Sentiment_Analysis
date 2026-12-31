@@ -1,4 +1,4 @@
-"""Persistence for additive P6 portfolio profiles, positions, and versions."""
+"""持久化多资产研究组合的配置、持仓、版本和计算记录。"""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ POSITION_FIELDS = (
 class PortfolioResearchRepository(BaseRepository):
     @staticmethod
     def _require_test_database(cursor: Any) -> None:
-        """Inspect the actual session target, never an environment-variable claim."""
+        """直接查询数据库连接的实际目标，只有确认是测试库才能写入。"""
         cursor.execute("SELECT DATABASE() AS database_name")
         target = cursor.fetchone()
         if not target or not str(target["database_name"]).endswith("_test"):
@@ -53,6 +53,7 @@ class PortfolioResearchRepository(BaseRepository):
         *,
         require_active: bool = False,
     ) -> dict[str, Any]:
+        """锁定多资产持仓所属的主组合，检查所有者、归档状态和版本。"""
         cursor.execute(
             "SELECT * FROM research_portfolios WHERE id = %s AND owner_username = %s FOR UPDATE",
             (portfolio_id, username),
@@ -89,6 +90,7 @@ class PortfolioResearchRepository(BaseRepository):
 
     @staticmethod
     def _legacy_positions(cursor: Any, portfolio_id: str) -> list[dict[str, Any]]:
+        """将旧版债券代码和权重映射为研究持仓，保留来源标识，避免推定缺少的风险参数。"""
         cursor.execute(
             """SELECT id, bond_code, weight_pct, created_at, updated_at
                  FROM research_portfolio_holdings WHERE portfolio_id = %s
@@ -117,6 +119,7 @@ class PortfolioResearchRepository(BaseRepository):
         return value if isinstance(value, datetime) else datetime.combine(value, time.min)
 
     def _contract(self, cursor: Any, parent: dict[str, Any]) -> dict[str, Any]:
+        """在同一读取范围内合并组合信息、研究配置和持仓，规范化各项输入参数。"""
         profile = self._profile(cursor, parent["id"])
         positions = self._positions(cursor, parent["id"])
         serialized_positions = []
@@ -177,6 +180,7 @@ class PortfolioResearchRepository(BaseRepository):
     def save_profile(
         self, username: str, portfolio_id: str, *, expected_version: int, profile: dict[str, Any]
     ) -> dict[str, Any]:
+        """核对主组合版本后保存研究配置，返回更新后的完整组合。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 parent = self._lock_parent(
@@ -206,6 +210,7 @@ class PortfolioResearchRepository(BaseRepository):
     def add_position(
         self, username: str, portfolio_id: str, *, expected_version: int, position: dict[str, Any]
     ) -> dict[str, Any]:
+        """加锁读取组合并增加研究持仓，同步更新组合版本。"""
         position_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -241,6 +246,7 @@ class PortfolioResearchRepository(BaseRepository):
         expected_version: int,
         changes: dict[str, Any],
     ) -> dict[str, Any]:
+        """将允许修改的字段与现有持仓合并，按当前组合模式重新校验后保存。"""
         updates = {key: value for key, value in changes.items() if key in POSITION_FIELDS}
         if not updates:
             raise PortfolioValidationError("至少提供一个待修改字段")
@@ -285,6 +291,7 @@ class PortfolioResearchRepository(BaseRepository):
     def delete_position(
         self, username: str, portfolio_id: str, position_id: str, *, expected_version: int
     ) -> dict[str, Any]:
+        """在主组合锁内删除指定持仓，确保随后的计算看见新版本。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 parent = self._lock_parent(
@@ -323,6 +330,7 @@ class PortfolioResearchRepository(BaseRepository):
     def save_risk_run(
         self, username: str, portfolio_id: str, response: Any, parameter_snapshot_id: str
     ) -> str:
+        """写入风险计算前再次核对组合和参数版本，在同一事务保存运行记录与持仓明细。"""
         current = self.get_contract(username, portfolio_id)
         if int(current["portfolio"]["version"]) != response.portfolio_version:
             raise PortfolioVersionConflictError("组合版本已变化，请刷新后重新计算")
@@ -338,7 +346,7 @@ class PortfolioResearchRepository(BaseRepository):
                     )
                 ):
                     self._require_test_database(cursor)
-                # Serialize with position changes and other calculations before checking idempotency.
+                # 先与持仓修改和其他计算串行化，再核对幂等键。
                 self._lock_parent(cursor, username, portfolio_id, response.portfolio_version)
                 if response.parameter_digest:
                     parameter_snapshot_id = "sha256:" + response.parameter_digest
@@ -420,7 +428,7 @@ class PortfolioResearchRepository(BaseRepository):
         portfolio_id: str,
         run_id: str,
     ) -> tuple[dict[str, Any], list[ResearchRiskResult]]:
-        """Load immutable position-level sensitivities for deterministic scenarios."""
+        """读取已固化的持仓级敏感度，供情景计算复用。"""
         self.get_contract(username, portfolio_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -480,6 +488,7 @@ class PortfolioResearchRepository(BaseRepository):
     def save_scenario_run(
         self, username: str, portfolio_id: str, scenario: Any, response: Any, snapshot_id: str
     ) -> str:
+        """核对组合版本、情景定义和关联风险计算，按幂等标识保存冲击结果。"""
         current = self.get_contract(username, portfolio_id)
         if int(current["portfolio"]["version"]) != response.portfolio_version:
             raise PortfolioVersionConflictError("组合版本已变化，请刷新后重新计算")
@@ -571,6 +580,7 @@ class PortfolioResearchRepository(BaseRepository):
         return run_id
 
     def list_run_history(self, username: str, portfolio_id: str) -> dict[str, Any]:
+        """限定用户和组合范围，返回按时间排列的历史计算记录。"""
         self.get_contract(username, portfolio_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:

@@ -12,7 +12,7 @@ from backend.common.api_response import ok
 from backend.common.pagination import limit_param
 from backend.config.config import API_PREFIX, NEWS_SOURCES
 from backend.repositories.news_summary_repository import DailyNewsSummaryRepository
-from backend.routers.workbench_helpers import raise_repository_error
+from backend.routers.workbench_helpers import repository_errors
 
 router = APIRouter(
     prefix=f"{API_PREFIX}/daily-news-summaries", tags=["daily-news-summaries"]
@@ -27,6 +27,7 @@ class DailyNewsSummaryCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_range(self) -> "DailyNewsSummaryCreateRequest":
+        """检查日期区间后按首次出现顺序去重来源，并合并关注内容中的多余空白。"""
         if self.end_date < self.start_date:
             raise ValueError("结束日期不能早于开始日期")
         if (self.end_date - self.start_date).days > 30:
@@ -90,6 +91,7 @@ async def create_summary(request: Request, body: DailyNewsSummaryCreateRequest):
     return ok(task)
 
 
+# 先核对原任务归属和状态，再按原参数发起重试。
 @router.post("/{task_id}/retry", status_code=status.HTTP_202_ACCEPTED)
 async def retry_summary(request: Request, task_id: int):
     owner_username = _owner(request)
@@ -114,26 +116,20 @@ async def retry_summary(request: Request, task_id: int):
 
 @router.delete("/{task_id}")
 def delete_summary(request: Request, task_id: int):
-    try:
+    with repository_errors():
         data = _repository().soft_delete_task(_owner(request), task_id)
-    except Exception as exc:
-        raise_repository_error(exc)
     return ok(data)
 
 
 @router.post("/{task_id}/restore")
 def restore_summary(request: Request, task_id: int):
-    try:
+    with repository_errors():
         data = _repository().restore_task(_owner(request), task_id)
-    except Exception as exc:
-        raise_repository_error(exc)
     return ok(data)
 
 
 @router.delete("/{task_id}/permanently")
 def permanently_delete_summary(request: Request, task_id: int):
-    try:
+    with repository_errors():
         data = _repository().permanently_delete_task(_owner(request), task_id)
-    except Exception as exc:
-        raise_repository_error(exc)
     return ok(data)

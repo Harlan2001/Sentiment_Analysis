@@ -339,9 +339,6 @@ describe('InfoPage unified multi-asset terminal', () => {
             },
           },
         })
-      ),
-      http.get(`${API_PREFIX}/research/market-data/status`, () =>
-        HttpResponse.json({ data: { configured: false, message: '客户数据接口暂未配置' } })
       )
     )
 
@@ -366,14 +363,14 @@ describe('InfoPage unified multi-asset terminal', () => {
     const gridEl = container.querySelector('.market-data-overview-grid')
     expect(gridEl && commentaryDisclosure && (gridEl.compareDocumentPosition(commentaryDisclosure) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()
 
-    // 数据接入面板默认不占首屏，点击页头「数据状态与接入」打开抽屉
-    expect(screen.queryByRole('dialog', { name: '数据状态与接入' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /数据状态与接入/ }))
-    const drawer = await screen.findByRole('dialog', { name: '数据状态与接入' })
-    expect(within(drawer).getByText('客户 HTTP 数据接口（可选）')).toBeInTheDocument()
+    // 快照面板默认不占首屏，点击页头「行情快照」打开抽屉
+    expect(screen.queryByRole('dialog', { name: '行情快照' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /行情快照/ }))
+    const drawer = await screen.findByRole('dialog', { name: '行情快照' })
+    expect(within(drawer).getByText('固定验收快照')).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: '查看固定验收快照' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog', { name: '数据状态与接入' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: '行情快照' })).not.toBeInTheDocument()
 
     // 点击卡片底部「进入投研看板 →」进入对应资产看板
     await user.click(ctaButtons[0])

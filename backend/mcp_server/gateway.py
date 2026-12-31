@@ -1,9 +1,4 @@
-"""Small HTTP gateway used by the public MCP tools.
-
-The MCP process deliberately calls the existing FastAPI contract instead of
-duplicating router/database logic.  This keeps the facade isolated and makes
-the first release safe to remove or deploy separately.
-"""
+"""通过 HTTP 调用已有的 FastAPI 接口，隔离 MCP 进程与数据库访问。"""
 
 from __future__ import annotations
 
@@ -18,18 +13,13 @@ class SentimentBackendGateway:
         self,
         base_url: str | None = None,
         token: str | None = None,
-        timeout: float | None = None,
+        timeout: float = 650.0,
     ) -> None:
-        resolved_timeout = timeout
-        if resolved_timeout is None:
-            resolved_timeout = float(
-                os.environ.get("SENTIMENT_MCP_BACKEND_TIMEOUT_SECONDS", "650")
-            )
         self._client = Client(
             base_url=base_url
             or os.environ.get("SENTIMENT_INTERNAL_API_URL", "http://127.0.0.1:8000"),
             token=token or os.environ.get("SENTIMENT_INTERNAL_API_TOKEN"),
-            timeout=resolved_timeout,
+            timeout=timeout,
         )
 
     def _request(
@@ -40,7 +30,7 @@ class SentimentBackendGateway:
         query: dict[str, Any] | None = None,
         body: Any = None,
     ) -> Any:
-        """Call one explicitly selected JSON endpoint and unwrap its data shell."""
+        """请求指定的 JSON 接口，解包业务响应中的 data 字段。"""
         try:
             _status, payload = self._client.request(
                 method,
@@ -58,9 +48,9 @@ class SentimentBackendGateway:
         return payload
 
     def get(self, path: str, **query: Any) -> Any:
-        """Call one explicitly selected JSON GET endpoint."""
+        """用 GET 读取指定接口的 JSON 结果。"""
         return self._request("GET", path, query=query)
 
     def post(self, path: str, body: Any = None, **query: Any) -> Any:
-        """Call one explicitly selected JSON POST endpoint."""
+        """用 POST 提交参数并读取指定接口的 JSON 结果。"""
         return self._request("POST", path, query=query, body=body)

@@ -1,4 +1,4 @@
-"""Text evidence attached to an Agent conversation message."""
+"""保存对话消息的文本附件，选择可供模型引用的内容并清理已删除会话的文件。"""
 
 from __future__ import annotations
 
@@ -11,11 +11,12 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+from backend.common.database import build_in_placeholders
+from backend.repositories.base import serialize_row
 from backend.repositories.workbench_repository import (
     WorkbenchConflictError,
     WorkbenchNotFoundError,
     WorkbenchRepository,
-    _serialize_row,
 )
 from backend.services.skill_attachment_parser import parse_attachment
 
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 
 def purge_conversation_files(conversation_id: str) -> None:
-    """Remove attachment blobs after a conversation is permanently deleted."""
+    """永久删除会话后清理其附件文件。"""
     root = ATTACHMENT_ROOT.resolve()
     folder = (root / uuid.uuid5(uuid.NAMESPACE_URL, conversation_id).hex).resolve()
     if folder.parent == root:
@@ -43,7 +44,7 @@ def purge_conversation_files(conversation_id: str) -> None:
 def select_chat_attachment_context(
     rows: list[dict[str, Any]], query: str, char_budget: int = MAX_CONTEXT_CHARS
 ) -> str:
-    """Choose cited excerpts with both query relevance and broad file coverage."""
+    """结合查询相关度和文件覆盖范围挑选可引用的文本片段。"""
     if not rows or char_budget < 200:
         return ""
     terms = re.findall(r"[a-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", query.lower())
@@ -52,7 +53,7 @@ def select_chat_attachment_context(
         by_file.setdefault(str(row["attachment_id"]), []).append(index)
 
     priority: list[int] = []
-    # A whole-document question needs evidence from more than the opening paragraph.
+    # 全文类问题需要覆盖文档多个位置，避免只引用开头段落。
     for indices in by_file.values():
         for fraction in (0, 0.25, 0.5, 0.75, 1):
             priority.append(indices[round((len(indices) - 1) * fraction)])
@@ -85,11 +86,12 @@ def select_chat_attachment_context(
 
 
 class ChatAttachmentRepository(WorkbenchRepository):
-    """Owns conversation files, their parsed excerpts and message binding."""
+    """管理会话附件、解析片段以及附件与消息的绑定关系。"""
 
     def create_attachment(
         self, username: str, conversation_id: str, filename: str, content: bytes
     ) -> dict[str, Any]:
+        """校验附件名称、大小和会话访问权，保存原文件与解析片段，失败时清理临时内容。"""
         clean_name = filename.replace("\\", "/").split("/")[-1].strip()
         suffix = Path(clean_name).suffix.lower()
         if not clean_name or len(clean_name) > 255 or suffix not in CHAT_ATTACHMENT_EXTENSIONS:
@@ -173,6 +175,7 @@ class ChatAttachmentRepository(WorkbenchRepository):
         message_id: str,
         attachment_ids: list[str],
     ) -> None:
+        """锁定附件并核对用户、会话和已有绑定，防止同一附件重复绑定消息。"""
         for attachment_id in attachment_ids:
             cursor.execute(
                 """SELECT id, message_id FROM workbench_chat_attachments
@@ -191,6 +194,7 @@ class ChatAttachmentRepository(WorkbenchRepository):
             )
 
     def get_attachment_context(self, username: str, conversation_id: str, query: str) -> str:
+        """只从当前会话可见的附件中选取与问题相关的文本片段。"""
         self.get_conversation(username, conversation_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -210,7 +214,7 @@ class ChatAttachmentRepository(WorkbenchRepository):
     def get_attachment_preview(
         self, username: str, conversation_id: str, attachment_id: str
     ) -> dict[str, Any]:
-        """Return parsed chunks of a conversation attachment for right-pane preview."""
+        """读取已解析的附件片段，供会话侧栏预览。"""
         self.get_conversation(username, conversation_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -232,7 +236,7 @@ class ChatAttachmentRepository(WorkbenchRepository):
                     (attachment_id,),
                 )
                 chunks = cursor.fetchall()
-        data = _serialize_row(attachment) or {}
+        data = serialize_row(attachment) or {}
         data["chunks"] = [
             {
                 "chunk_index": int(row["chunk_index"]),
@@ -245,9 +249,10 @@ class ChatAttachmentRepository(WorkbenchRepository):
 
     @staticmethod
     def list_for_messages(cursor: Any, message_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+        """批量加载消息对应的附件摘要，按消息分组供会话详情使用。"""
         if not message_ids:
             return {}
-        placeholders = ", ".join(["%s"] * len(message_ids))
+        placeholders = build_in_placeholders(message_ids)
         cursor.execute(
             f"""SELECT id, message_id, original_filename, size_bytes, page_count
                  FROM workbench_chat_attachments WHERE message_id IN ({placeholders})
@@ -257,6 +262,6 @@ class ChatAttachmentRepository(WorkbenchRepository):
         result: dict[str, list[dict[str, Any]]] = {}
         for row in cursor.fetchall():
             result.setdefault(row["message_id"], []).append(
-                _serialize_row({key: value for key, value in row.items() if key != "message_id"}) or {}
+                serialize_row({key: value for key, value in row.items() if key != "message_id"}) or {}
             )
         return result

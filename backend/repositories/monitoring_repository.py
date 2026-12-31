@@ -12,15 +12,15 @@ from backend.monitoring.contracts import (
     MonitoringRuleSpec,
 )
 from backend.monitoring.service import alert_disposition
+from backend.repositories.base import serialize_row
 from backend.repositories.workbench_repository import (
     WorkbenchNotFoundError,
     WorkbenchRepository,
-    _serialize_row,
 )
 
 
 def _serialize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [_serialize_row(row) or {} for row in rows]
+    return [serialize_row(row) or {} for row in rows]
 
 
 class MonitoringRepository(WorkbenchRepository):
@@ -28,6 +28,7 @@ class MonitoringRepository(WorkbenchRepository):
 
     @staticmethod
     def _version_values(spec: MonitoringRuleSpec) -> tuple[Any, ...]:
+        """按监控规则版本表的列顺序展开条件、数据时效和通知冷却参数。"""
         return (
             spec.asset_type,
             spec.instrument_id,
@@ -46,6 +47,7 @@ class MonitoringRepository(WorkbenchRepository):
         )
 
     def list_rules(self, username: str, *, enabled: bool | None = None) -> list[dict[str, Any]]:
+        """按用户和可选筛选条件读取当前有效的监测规则。"""
         enabled_clause = "" if enabled is None else " AND v.enabled = %s"
         params: tuple[Any, ...] = (username,) if enabled is None else (username, enabled)
         with self._connection() as conn:
@@ -61,13 +63,14 @@ class MonitoringRepository(WorkbenchRepository):
                         INNER JOIN workbench_monitoring_rule_versions v
                           ON v.rule_id = r.id AND v.version = r.current_version
                         WHERE r.owner_username = %s AND r.deleted_at IS NULL{enabled_clause}
-                        ORDER BY r.updated_at DESC, r.id DESC""",  # noqa: S608 -- fixed optional clause
+                        ORDER BY r.updated_at DESC, r.id DESC""",  # noqa: S608 -- 可选条件来自固定 SQL 片段
                     params,
                 )
                 rows = cursor.fetchall()
         return _serialize_rows(rows)
 
     def get_rule(self, username: str, rule_id: str) -> dict[str, Any]:
+        """查询用户可见的指定监测规则，读取当前规则版本及参数。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -86,7 +89,7 @@ class MonitoringRepository(WorkbenchRepository):
                 row = cursor.fetchone()
         if not row:
             raise WorkbenchNotFoundError("监测规则不存在或无权操作")
-        return _serialize_row(row) or {}
+        return serialize_row(row) or {}
 
     def create_rule(
         self,
@@ -94,6 +97,7 @@ class MonitoringRepository(WorkbenchRepository):
         watchlist_item_id: str,
         spec: MonitoringRuleSpec,
     ) -> dict[str, Any]:
+        """先锁定并核对关注项归属，再保存规则和初始版本。"""
         rule_id = str(uuid.uuid4())
         version_id = str(uuid.uuid4())
         with self._connection() as conn:
@@ -124,6 +128,7 @@ class MonitoringRepository(WorkbenchRepository):
         return self.get_rule(username, rule_id)
 
     def revise_rule(self, username: str, rule_id: str, spec: MonitoringRuleSpec) -> dict[str, Any]:
+        """修改前锁定现行规则，保存新版本并保留已有评价对应的历史配置。"""
         version_id = str(uuid.uuid4())
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -161,6 +166,7 @@ class MonitoringRepository(WorkbenchRepository):
         observation: MonitoringObservation,
         decision: MonitoringDecision,
     ) -> dict[str, Any]:
+        """锁定规则并核对版本，在同一事务中记录评价、处理重复触发并生成提醒。"""
         evaluation_id = str(uuid.uuid4())
         alert_id: str | None = None
         disposition = decision.status
@@ -241,6 +247,7 @@ class MonitoringRepository(WorkbenchRepository):
         }
 
     def list_alerts(self, username: str, *, status: str | None = None) -> list[dict[str, Any]]:
+        """按用户和筛选条件列出提醒，按触发时间及编号倒序排列。"""
         status_clause = "" if status is None else " AND a.status = %s"
         params: tuple[Any, ...] = (username,) if status is None else (username, status)
         with self._connection() as conn:
@@ -252,13 +259,14 @@ class MonitoringRepository(WorkbenchRepository):
                         INNER JOIN workbench_monitoring_rule_versions v
                           ON v.rule_id = a.rule_id AND v.version = a.rule_version
                         WHERE a.owner_username = %s{status_clause}
-                        ORDER BY a.triggered_at DESC, a.id DESC""",  # noqa: S608 -- fixed optional clause
+                        ORDER BY a.triggered_at DESC, a.id DESC""",  # noqa: S608 -- 可选条件来自固定 SQL 片段
                     params,
                 )
                 rows = cursor.fetchall()
         return _serialize_rows(rows)
 
     def mark_alert_read(self, username: str, alert_id: str) -> dict[str, Any]:
+        """只更新当前用户对应提醒的已读状态。"""
         read_at = datetime.now(timezone.utc)
         with self._connection() as conn:
             with conn.cursor() as cursor:

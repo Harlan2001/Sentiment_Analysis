@@ -10,8 +10,9 @@ from unittest.mock import Mock
 import pytest
 from starlette.requests import Request
 
+from backend.common.datetime_util import local_datetime
 from backend.event_analysis import service
-from backend.event_analysis.policy import NEWS_START, local_datetime, news_eligible
+from backend.event_analysis.policy import NEWS_START, news_eligible
 from backend.repositories.base import ExecutionLeaseError
 from backend.repositories.event_analysis_repository import EventAnalysisRepository
 from backend.task_execution.dispatcher import AITaskDispatcher
@@ -454,21 +455,26 @@ def test_read_current_results_during_retry():
     assert "i.model_name=t.requested_model" in sql
 
 
-@pytest.mark.asyncio
-async def test_old_poller_and_its_controls_are_disabled(monkeypatch):
-    from backend.analysis.news_auto_service import start_news_auto
-    from backend.routers.news_auto import change
+def test_old_poller_and_its_controls_are_disabled():
+    """停用提示仍需管理员权限，暂停和恢复都不能操作新队列。"""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
 
-    app = SimpleNamespace(state=SimpleNamespace())
-    monkeypatch.setenv("NEWS_AUTO_ENABLED", "true")
-    await start_news_auto(app)
-    status = await app.state.news_auto_service.status()
-    assert status["enabled"] is False
-    assert "此处不控制" in status["next_step"]
-    from fastapi import HTTPException
-    with pytest.raises(HTTPException) as exc:
-        await change(Request({"type": "http", "headers": []}), False)
-    assert exc.value.status_code == 409
+    from backend.routers.news_auto import admin_check, router
+
+    app = FastAPI()
+    app.include_router(router)
+    with TestClient(app) as client:
+        assert client.get(f"{router.prefix}/status").status_code == 403
+        for action in ("pause", "resume"):
+            assert client.post(f"{router.prefix}/{action}").status_code == 403
+
+        app.dependency_overrides[admin_check] = lambda: True
+        status = client.get(f"{router.prefix}/status").json()
+        assert status["enabled"] is False
+        assert "此处不控制" in status["next_step"]
+        for action in ("pause", "resume"):
+            assert client.post(f"{router.prefix}/{action}").status_code == 409
 
 
 @pytest.mark.asyncio
@@ -492,6 +498,20 @@ async def test_mcp_new_news_uses_p2_queue(monkeypatch):
     current = await mcp.analyze_bond_sentiment(1)
     assert current["model"] == "p2-model" and current["direction"] == "利多"
     assert enqueue.call_count == 1
+
+
+def test_spider_ignores_legacy_options_without_exposing_them_in_schema():
+    from backend.routers.pipeline import AnalysisTriggerRequest
+
+    legacy = {
+        "limit": 1, "vector_batch_size": 1, "vector_limit": 1,
+        "max_cost_cny": 1, "input_cny_per_million": 1, "output_cny_per_million": 1,
+        "max_failure_rate": 0.01, "min_attempts": 1,
+    }
+    payload = AnalysisTriggerRequest(idempotency_key="legacy", **legacy)
+    assert not legacy.keys() & AnalysisTriggerRequest.model_json_schema()["properties"].keys()
+    assert payload == AnalysisTriggerRequest(idempotency_key="legacy")
+    assert payload.dry_run is False
 
 
 def test_spider_http_protocol_reuses_existing_auth(monkeypatch):
@@ -519,6 +539,11 @@ def test_spider_http_protocol_reuses_existing_auth(monkeypatch):
     assert response.status_code == 200 and response.json()["queued_count"] == 2
     assert submission.call_args.kwargs["owner_username"] == "internal-service"
     assert submission.call_args.kwargs["dry_run"] is False
+    blocked = client.post(
+        endpoint, json={**body, "run_vector_index": True},
+        headers={"Authorization": "Bearer unit-internal-token"},
+    )
+    assert blocked.status_code == 422
     assert submission.call_count == 1
     submission.side_effect = TaskConflictError("same key active")
     assert client.post(endpoint, json=body,
@@ -536,6 +561,8 @@ async def test_legacy_cli_submits_p2_without_limit_or_budget(monkeypatch, capsys
     submitter = Mock(return_value={"status": "submitted", "queued_count": 2})
     monkeypatch.setattr(service, "submit_news_analysis_pipeline", submitter)
     await batch_runner.main()
+    assert submitter.call_args.kwargs["dry_run"] is False
+    assert submitter.call_args.kwargs["idempotency_key"] == "cli"
     assert submitter.call_args.kwargs["news_ids"] == [1, 2]
     assert submitter.call_args.kwargs["start_time"] == "2026-11-22 00:00:00"
     assert "limit" not in submitter.call_args.kwargs
@@ -559,3 +586,26 @@ def test_manual_force_uses_same_p2_enqueue_and_skipped_tasks_are_terminal(monkey
     task = _normalize(row)
     assert task["stage_label"] == "已跳过" and task["result"] == "已跳过"
     assert task["result_url"] is None and not task["needs_action"]
+
+
+@pytest.mark.asyncio
+async def test_cli_submits_by_default_and_requires_original_key_to_resume(monkeypatch, capsys):
+    from backend.analysis import batch_runner
+
+    monkeypatch.setattr("backend.common.database.init_database", Mock())
+    submitter = Mock(return_value={})
+    monkeypatch.setattr(service, "submit_news_analysis_pipeline", submitter)
+    monkeypatch.setattr("sys.argv", ["analyzer"])
+    await batch_runner.main()
+    key = submitter.call_args.kwargs["idempotency_key"]
+    assert key.startswith("cli-") and key in capsys.readouterr().err
+    assert submitter.call_args.kwargs["dry_run"] is False
+
+    monkeypatch.setattr("sys.argv", ["analyzer", "--dry-run"])
+    await batch_runner.main()
+    assert submitter.call_args.kwargs["dry_run"] is True
+
+    monkeypatch.setattr("sys.argv", ["analyzer", "--resume"])
+    with pytest.raises(ValueError, match="--idempotency-key"):
+        await batch_runner.main()
+    assert submitter.call_count == 2

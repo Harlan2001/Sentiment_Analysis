@@ -1,33 +1,36 @@
-from typing import Literal, Optional
+"""管理工作台项目，创建时可同时设置初始记忆和成员。"""
+
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Query, Request
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from backend.config.config import API_PREFIX
 from backend.repositories.conversation_repository import ConversationRepository
 from backend.routers.workbench_helpers import (
+    ProjectMemoryCategory,
+    ProjectMemoryContent,
+    UpdateRequest,
+    WorkbenchTitle,
     collapse_whitespace_required,
-    raise_repository_error,
-    strip_to_required,
+    repository_errors,
 )
 
 router = APIRouter(prefix=f"{API_PREFIX}/workbench/projects", tags=["workbench-projects"])
 
 
+ProjectName = Annotated[
+    str, Field(min_length=1, max_length=80), AfterValidator(collapse_whitespace_required)
+]
+ProjectDescription = Annotated[
+    str, Field(max_length=1000), AfterValidator(lambda value: value.strip() or None)
+]
+
+
 class InitialMemoryRequest(BaseModel):
-    category: Literal["background", "goal", "constraint", "preference", "conclusion", "other"] = "other"
-    title: str = Field(min_length=1, max_length=120)
-    content: str = Field(min_length=1, max_length=10000)
-
-    @field_validator("title")
-    @classmethod
-    def validate_title(cls, value: str) -> str:
-        return collapse_whitespace_required(value)
-
-    @field_validator("content")
-    @classmethod
-    def validate_content(cls, value: str) -> str:
-        return strip_to_required(value)
+    category: ProjectMemoryCategory = "other"
+    title: WorkbenchTitle
+    content: ProjectMemoryContent
 
 
 class InitialMemberRequest(BaseModel):
@@ -41,22 +44,11 @@ class InitialMemberRequest(BaseModel):
 
 
 class ProjectCreateRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
-    description: Optional[str] = Field(default=None, max_length=1000)
+    name: ProjectName
+    description: ProjectDescription | None = None
     client_request_id: Optional[str] = Field(default=None, min_length=1, max_length=191)
     initial_memories: list[InitialMemoryRequest] = Field(default_factory=list, max_length=20)
     initial_members: list[InitialMemberRequest] = Field(default_factory=list, max_length=20)
-
-    @field_validator("name")
-    @classmethod
-    def validate_name(cls, value: str) -> str:
-        return collapse_whitespace_required(value)
-
-    @field_validator("description")
-    @classmethod
-    def validate_description(cls, value: Optional[str]) -> Optional[str]:
-        return value.strip() or None if value else None
-
 
     @model_validator(mode="after")
     def validate_initial_members(self):
@@ -66,40 +58,23 @@ class ProjectCreateRequest(BaseModel):
         return self
 
 
-class ProjectUpdateRequest(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=80)
-    description: Optional[str] = Field(default=None, max_length=1000)
-
-    @field_validator("name")
-    @classmethod
-    def validate_name(cls, value: Optional[str]) -> Optional[str]:
-        return collapse_whitespace_required(value) if value is not None else None
-
-    @field_validator("description")
-    @classmethod
-    def validate_description(cls, value: Optional[str]) -> Optional[str]:
-        return value.strip() or None if value else None
-
-    @model_validator(mode="after")
-    def require_change(self):
-        if not self.model_fields_set:
-            raise ValueError("至少提供一个要更新的字段")
-        return self
+class ProjectUpdateRequest(UpdateRequest):
+    name: ProjectName | None = None
+    description: ProjectDescription | None = None
 
 
 @router.get("")
 def list_projects(request: Request, limit: int = Query(default=20, ge=1, le=50), cursor: Optional[str] = None):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.list_projects(request.state.username, limit, cursor)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 将初始记忆、成员和客户端请求标识随项目一次提交，便于安全重试。
 @router.post("", status_code=201)
 def create_project(request: Request, body: ProjectCreateRequest):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {
             "data": repository.create_project(
                 request.state.username,
@@ -110,28 +85,23 @@ def create_project(request: Request, body: ProjectCreateRequest):
                 [item.model_dump() for item in body.initial_members],
             )
         }
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.get("/{project_id}")
 def get_project(request: Request, project_id: str):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.get_project(request.state.username, project_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.patch("/{project_id}")
 def update_project(request: Request, project_id: str, body: ProjectUpdateRequest):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.update_project(request.state.username, project_id, body.model_dump(exclude_unset=True))}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
+# 按项目权限决定可查询的会话范围，将分页游标与归档条件传给仓储。
 @router.get("/{project_id}/conversations")
 def list_project_conversations(
     request: Request,
@@ -143,7 +113,7 @@ def list_project_conversations(
     include_all_members: bool = False,
 ):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {
             "data": repository.list_conversations(
                 request.state.username,
@@ -155,32 +125,24 @@ def list_project_conversations(
                 include_all_members,
             )
         }
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/{project_id}")
 def delete_project(request: Request, project_id: str):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.soft_delete_project(request.state.username, project_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.post("/{project_id}/restore")
 def restore_project(request: Request, project_id: str):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.restore_project(request.state.username, project_id)}
-    except Exception as exc:
-        raise_repository_error(exc)
 
 
 @router.delete("/{project_id}/permanently")
 def permanently_delete_project(request: Request, project_id: str):
     repository: ConversationRepository = request.app.state.repository
-    try:
+    with repository_errors():
         return {"data": repository.permanently_delete_project(request.state.username, project_id)}
-    except Exception as exc:
-        raise_repository_error(exc)

@@ -1,13 +1,4 @@
-"""推荐排行榜编排（S3-3）。
-
-repository 只出 SQL 行，本模块负责：
-- 行 → API 载荷的塑形与类型收窄（Decimal/float、日期格式化）；
-- 数据源名称合规脱敏（NEWS_SOURCE_LABELS，不向前端暴露真实来源名）；
-- 方向词归一化（与打分共用 recommend.importance.normalize_direction）。
-
-四榜一次返回：新闻榜 / 热门因子 / 多空榜（利多利空各 Top5）/ 因子类别分布。
-路由层负责 TTL 缓存与参数校验，本模块保持无 HTTP 依赖、可单测。
-"""
+"""用同一批有效研究结果生成新闻、热门因子、多空方向和因子分类四张榜单。"""
 
 from __future__ import annotations
 
@@ -48,18 +39,8 @@ def _shape_news_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _shape_factor_row(row: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": int(row["id"]),
-        "name": row.get("name") or "",
-        "category": row.get("category") or "",
-        "news_count": int(row.get("news_count") or 0),
-        "hit_rate": _to_float(row.get("hit_rate")),
-    }
-
-
 def build_rankings(days, repository=None, *, asset_scope=None, instrument_id=None, horizon=None):
-    """Four boards share one current window; no final-payload cache hides invalidated research."""
+    """从同一个有效研究窗口生成四张榜单，保证研究失效时榜单及时更新。"""
     from backend.config.config import MULTI_ASSET_SCORE_VERSION
     from backend.event_analysis.contracts import ASSET_SCOPES
     from backend.repositories.news_research_repository import NewsResearchRepository

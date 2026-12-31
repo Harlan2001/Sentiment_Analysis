@@ -14,9 +14,15 @@ from backend.integrations.dream import service as svc
 from backend.integrations.dream.client import EI_BACKTEST
 
 
-@pytest.fixture(autouse=True)
-def mock_paid_approval(monkeypatch):
-    monkeypatch.setattr(svc, "require_paid_execution_approval", lambda: None)
+def test_dream_settings_use_portal_and_template_with_fixed_execution_defaults(monkeypatch):
+    monkeypatch.setenv("DREAM_PORTAL_CONFIG_URL", "https://portal.invalid/config")
+    monkeypatch.setenv("DREAM_TEMPLATE_ID", "unit-template")
+    settings = svc.DreamStrategySettings.from_environment()
+    assert settings.portal_config_url == "https://portal.invalid/config"
+    assert settings.template_id == "unit-template"
+    assert settings.agent == "deepseek-chat"
+    assert settings.timeout_seconds == 900
+    assert settings.backtest_wait_seconds == 180
 
 
 class _FakeParameter:

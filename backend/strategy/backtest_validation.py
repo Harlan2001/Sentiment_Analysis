@@ -1,16 +1,6 @@
-"""策略回测的验收门。
+"""根据策略代码、成交和盈亏记录核验回测是否有效。
 
-平台对"回测通过"的口径是"回测进程正常退出"，**0 成交也算通过**（源码注释原文
-``total_trade_count=0 is OK``）。实测 25 个历史模板里 21 个 0 成交但全部 passed，
-其中我们正在用的那个甚至只打印信号日志、一次下单接口都没调。
-
-2026-10-30 会话 #60 又暴露第二种假阳性：``Total Orders 29`` 但 Average Win/Loss
-均为 0%、换手率 0%、净利润 0.000%——订单提交了却没有任何真实成交盈亏（废单/未
-撮合）。所以"订单数"也不等于成交，必须再查成交的经济实质。
-
-所以必须由我们自己再判一道，且要区分三种失败——它们的处置完全不同：
-失败/异常默认不值得重试，只有"跑完了但没成交/成交无实质/演示稿"才带原因重生。
-"""
+正常退出或有委托记录仍可能没有实际成交。区分运行故障、无有效成交和演示代码，决定是否携带原因重新生成。"""
 
 from __future__ import annotations
 
@@ -237,12 +227,7 @@ def validate_strategy_result(
     expected_instrument: str | None = None,
     whitelist: set[str] | frozenset[str] | None = None,
 ) -> ValidationResult:
-    """对一次 DreamStrategy 生成结果执行我方验收。
-
-    :param result: ``generate_strategy`` 的返回字典。
-    :param expected_instrument: 任务卡里指定给模型的标的。
-    :param whitelist: 允许的标的集合；传入时会对代码做包含性检查。
-    """
+    """核验策略生成结果的代码、交易标的和成交证据。传入允许的标的集合时同时检查代码中的引用。"""
     strategy = result.get("strategy") or {}
     code = str(strategy.get("code") or "")
     backtest_log = str(result.get("backtest_summary") or "")

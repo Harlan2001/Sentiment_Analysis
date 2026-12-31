@@ -105,6 +105,7 @@ def label_hash(value: str) -> str:
 
 
 def validate_namespace(namespace: str, asset_scope: str | None = None) -> None:
+    """公有因子可跨资产使用，资产专属命名空间须与目标资产一致。"""
     if namespace not in ALL_NAMESPACES:
         raise FactorRuleError(f"未知因子命名空间: {namespace}")
     if asset_scope is not None and asset_scope not in ASSET_SCOPES:
@@ -119,6 +120,7 @@ def validate_namespace(namespace: str, asset_scope: str | None = None) -> None:
 def validate_transition(
     current: str, target: str, *, merged_into_factor_id: int | None = None
 ) -> None:
+    """根据当前因子状态检查目标状态是否属于允许的下一步。"""
     if current not in FACTOR_STATUSES or target not in FACTOR_STATUSES:
         raise FactorRuleError("未知因子生命周期状态")
     if target not in _TRANSITIONS[current]:
@@ -128,6 +130,7 @@ def validate_transition(
 
 
 def validate_transmission(payload: Mapping[str, Any]) -> None:
+    """校验跨资产传导的关系类型、推断方式和验证状态，防止混淆观测与推断。"""
     if payload.get("relation_type") not in TRANSMISSION_RELATION_TYPES:
         raise FactorRuleError("跨资产关系类型无效")
     if payload.get("inference_type") not in TRANSMISSION_INFERENCE_TYPES:
@@ -217,6 +220,7 @@ def build_review_input(extraction: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def validate_review_decision(decision: Mapping[str, Any]) -> tuple[bool, list[str]]:
+    """分别检查复核结论、理由及通过所需的证据，收集所有问题供调用方展示。"""
     errors: list[str] = []
     outcome = str(decision.get("outcome") or "")
     if outcome not in {"approved", "needs_evidence", "rejected"}:

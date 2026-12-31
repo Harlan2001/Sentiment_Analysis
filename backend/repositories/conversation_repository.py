@@ -8,6 +8,8 @@ from typing import Any
 import pymysql
 
 from backend.agent.chat_entities import extract_chat_entities
+from backend.common.database import build_in_placeholders
+from backend.repositories.base import serialize_row
 from backend.repositories.chat_attachment_repository import (
     ChatAttachmentRepository,
     purge_conversation_files,
@@ -19,7 +21,6 @@ from backend.repositories.workbench_repository import (
     WorkbenchRepository,
     _decode_cursor,
     _encode_cursor,
-    _serialize_row,
 )
 
 
@@ -37,6 +38,7 @@ class ConversationRepository(WorkbenchRepository):
             raise WorkbenchConflictError("相同 client_message_id 对应了不同附件")
 
     def get_conversation_detail(self, username: str, conversation_id: str, message_limit: int) -> dict[str, Any]:
+        """在访问权限范围内读取会话历史，批量补齐消息绑定的技能和附件。"""
         conversation = self.get_conversation(username, conversation_id)
         with self._connection() as conn:
             with conn.cursor() as cursor:
@@ -51,7 +53,7 @@ class ConversationRepository(WorkbenchRepository):
                 message_ids = [message["id"] for message in messages]
                 skill_names_by_message: dict[str, list[str]] = {}
                 if message_ids:
-                    placeholders = ", ".join(["%s"] * len(message_ids))
+                    placeholders = build_in_placeholders(message_ids)
                     cursor.execute(
                         f"""SELECT message_id, skill_name FROM workbench_message_skills
                             WHERE message_id IN ({placeholders}) ORDER BY created_at ASC""",
@@ -68,7 +70,7 @@ class ConversationRepository(WorkbenchRepository):
                         message["entities"] = extract_chat_entities(str(message.get("content") or ""))
         serialized_messages = []
         for message in messages:
-            item = _serialize_row(message) or {}
+            item = serialize_row(message) or {}
             if "charts_json" in item:
                 item["charts"] = item.pop("charts_json") or []
             if "citations_json" in item:
@@ -86,6 +88,7 @@ class ConversationRepository(WorkbenchRepository):
         conversation_owner: str | None = None,
         include_all_members: bool = False,
     ) -> dict[str, Any]:
+        """按时间和编号翻页。查看项目全体成员的会话前额外核对项目管理权限。"""
         decoded = _decode_cursor(cursor)
         status = "archived" if archived else "active"
         page_sql, page_params = "", []
@@ -118,11 +121,12 @@ class ConversationRepository(WorkbenchRepository):
         has_more = len(rows) > limit
         rows = rows[:limit]
         return {
-            "items": [_serialize_row(row) for row in rows],
+            "items": [serialize_row(row) for row in rows],
             "next_cursor": _encode_cursor(rows[-1]["last_message_at"] or rows[-1]["created_at"], rows[-1]["id"]) if has_more and rows else None,
         }
 
     def update_conversation(self, username: str, conversation_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """在同一用户的会话范围内应用显式提交的变更，回查最新会话。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 conversation = self._conversation_for_user(cursor, username, conversation_id)
@@ -144,6 +148,7 @@ class ConversationRepository(WorkbenchRepository):
         return self.get_conversation(username, conversation_id)
 
     def soft_delete_conversation(self, username: str, conversation_id: str) -> dict[str, Any]:
+        """将会话移入回收站，保留消息和附件以供恢复。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 conversation = self._conversation_for_user(cursor, username, conversation_id)
@@ -158,6 +163,7 @@ class ConversationRepository(WorkbenchRepository):
         return {"deleted": True}
 
     def restore_conversation(self, username: str, conversation_id: str) -> dict[str, Any]:
+        """恢复前检查原项目是否仍可用，避免将会话重新挂到已删除项目。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -192,6 +198,7 @@ class ConversationRepository(WorkbenchRepository):
         return self.get_conversation(username, conversation_id)
 
     def permanently_delete_conversation(self, username: str, conversation_id: str) -> dict[str, bool]:
+        """仅永久删除回收站中的会话，事务完成后清理对应附件。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -216,7 +223,7 @@ class ConversationRepository(WorkbenchRepository):
         return {"deleted": True}
 
     def permanently_delete_all_deleted_items(self, username: str) -> dict[str, int]:
-        """Empty the user's project and conversation recycle-bin entries."""
+        """永久删除当前用户回收站中的项目与会话。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -253,6 +260,7 @@ class ConversationRepository(WorkbenchRepository):
         return {"projects": project_count, "conversations": conversation_count}
 
     def list_deleted_items(self, username: str) -> dict[str, Any]:
+        """统一返回当前账号已删除的项目与会话，供回收站按时间展示。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -278,8 +286,8 @@ class ConversationRepository(WorkbenchRepository):
                 )
                 deleted_conversations = cursor.fetchall()
         return {
-            "deleted_projects": [_serialize_row(row) for row in deleted_projects],
-            "deleted_conversations": [_serialize_row(row) for row in deleted_conversations],
+            "deleted_projects": [serialize_row(row) for row in deleted_projects],
+            "deleted_conversations": [serialize_row(row) for row in deleted_conversations],
         }
 
     def get_sidebar(self, username: str, conversation_limit: int = 5) -> dict[str, Any]:
@@ -300,7 +308,7 @@ class ConversationRepository(WorkbenchRepository):
         client_message_id: str,
         attachment_ids: list[str] | None = None,
     ) -> dict[str, Any] | None:
-        """Return an already accepted idempotent message before revalidating Skills."""
+        """幂等重试先查找已受理的消息，避免技能状态变化影响原请求的重放。"""
         with self._connection() as conn:
             with conn.cursor() as cursor:
                 conversation = self._conversation_for_user(cursor, username, conversation_id)
@@ -328,8 +336,8 @@ class ConversationRepository(WorkbenchRepository):
                 ).get(user_message["id"], [])
         return {
             "created": False,
-            "user_message": _serialize_row(user_message),
-            "assistant_message": _serialize_row(assistant_message),
+            "user_message": serialize_row(user_message),
+            "assistant_message": serialize_row(assistant_message),
         }
 
     def prepare_message(self, username: str, conversation_id: str, content: str, client_message_id: str, selected_skills: list[dict[str, Any]] | None = None, attachment_ids: list[str] | None = None) -> dict[str, Any]:
@@ -358,7 +366,7 @@ class ConversationRepository(WorkbenchRepository):
                         user_message["attachments"] = ChatAttachmentRepository.list_for_messages(
                             cursor, [user_message["id"]]
                         ).get(user_message["id"], [])
-                        return {"created": False, "user_message": _serialize_row(user_message), "assistant_message": _serialize_row(assistant_message)}
+                        return {"created": False, "user_message": serialize_row(user_message), "assistant_message": serialize_row(assistant_message)}
 
                     user_message_id, assistant_message_id = str(uuid.uuid4()), str(uuid.uuid4())
                     cursor.execute(
@@ -419,5 +427,5 @@ class ConversationRepository(WorkbenchRepository):
                     user_message["attachments"] = ChatAttachmentRepository.list_for_messages(
                         cursor, [user_message["id"]]
                     ).get(user_message["id"], [])
-                    return {"created": False, "user_message": _serialize_row(user_message), "assistant_message": _serialize_row(assistant_message)}
-        return {"created": True, "user_message": _serialize_row(user_message), "assistant_message": _serialize_row(assistant_message)}
+                    return {"created": False, "user_message": serialize_row(user_message), "assistant_message": serialize_row(assistant_message)}
+        return {"created": True, "user_message": serialize_row(user_message), "assistant_message": serialize_row(assistant_message)}

@@ -1,6 +1,4 @@
-"""
-看板数据模块 — 服务健康、基础统计、各子模块数据组装、缓存、用户画像
-"""
+"""聚合服务健康、数据新鲜度、访问趋势和用户画像，供管理员查看全局运行情况。"""
 
 from __future__ import annotations
 
@@ -11,6 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from backend.common.database import execute_query, execute_update, get_db_connection
+from backend.common.datetime_util import fmt_dt, fmt_dt2, to_iso
 from backend.config.config import (
     BEHAVIOR_LOG_RETENTION_DAYS,
     CACHE_TTL_SEC,
@@ -22,41 +21,15 @@ from backend.config.config import (
 )
 from backend.dashboard.helpers import (
     assemble_trend,
-    fmt_dt,
-    fmt_dt2,
     normalize_route,
     pad_page_routes,
     page_title,
     pct,
     safe_one,
-    to_iso,
 )
 from backend.repositories.forecast_report_repository import ForecastReportRepository
 
 cache_lock = threading.Lock()
-
-
-def _dept_scope(
-    department: str, company: str, base_alias: str = "l"
-) -> tuple:
-    """构建「部门+公司」作用域：JOIN users + 条件 + 参数，供各统计函数复用。
-
-    base_alias 为当前查询的主表别名（默认 l=llm_usage_log）；
-    主表已是 users u 时传 "u"，此时跳过 join（由各 SQL 自行声明）。
-    返回 (join, conds, params)；无部门时返回 ("", [], [])。
-    """
-    conds: List[str] = []
-    params: List[Any] = []
-    join = ""
-    if department:
-        if base_alias != "u":
-            join = f"JOIN users u ON u.id={base_alias}.user_id"
-        conds.append("u.department = %s")
-        params.append(department)
-        if company:
-            conds.append("u.company = %s")
-            params.append(company)
-    return join, conds, params
 
 
 def _coverage_pct(counted: int, total: int, pending: int) -> float:
@@ -69,9 +42,7 @@ def _coverage_pct(counted: int, total: int, pending: int) -> float:
     return round(raw, 2)
 
 
-# ============================================================
 # 服务健康
-# ============================================================
 def check_service_health() -> Dict[str, Any]:
     """检测 MySQL 连通性和延迟"""
     try:
@@ -83,9 +54,7 @@ def check_service_health() -> Dict[str, Any]:
     return {"mysql": mysql}
 
 
-# ============================================================
 # 基础统计（一次查询收集所有 COUNT）
-# ============================================================
 def get_base_stats() -> Dict[str, int]:
     """一次 SQL 查询收集所有基础 COUNT 指标"""
     row = execute_query(
@@ -132,9 +101,7 @@ def get_base_stats() -> Dict[str, int]:
     )
 
 
-# ============================================================
 # 模块 A-F（接收 base+svc 复用）
-# ============================================================
 def build_news_module(total: int) -> Dict[str, Any]:
     """新闻模块：总量、7天趋势、来源分布、各来源最新采集时间"""
     t = execute_query(
@@ -336,7 +303,7 @@ def build_forecast_module(report_total: int) -> Dict[str, Any]:
     dates = [today - timedelta(days=29 - i) for i in range(30)]
     return {
         "total_reports": report_total,
-        "latest_date": fmt_dt(latest_date) if latest_date else None,
+        "latest_date": fmt_dt(latest_date),
         "coverage_30d": [
             {"date": d.isoformat(), "has_report": d.isoformat() in covered}
             for d in dates
@@ -355,40 +322,9 @@ def build_research_module(base: Dict[str, int]) -> Dict[str, Any]:
     }
 
 
-# ============================================================
-# 缓存（加锁防穿透）
-# ============================================================
-_cache_table_ready = False
-_cache_table_lock = threading.Lock()
-
-_CACHE_TABLE_DDL = """CREATE TABLE IF NOT EXISTS `dashboard_metric_cache` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `calc_time` datetime NOT NULL,
-  `cache_type` varchar(50) NOT NULL DEFAULT 'core',
-  `metrics_json` longtext,
-  `service_status` longtext,
-  PRIMARY KEY (`id`),
-  KEY `idx_cache_hit` (`cache_type`, `calc_time` DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"""
-
-
-def _ensure_cache_table() -> None:
-    global _cache_table_ready
-    if _cache_table_ready:
-        return
-    with _cache_table_lock:
-        if _cache_table_ready:
-            return
-        try:
-            execute_update(_CACHE_TABLE_DDL)
-        except Exception:
-            pass
-        _cache_table_ready = True
-
-
+# 缓存表由数据库迁移维护，读取和刷新都沿用部署时建立的索引。
 def read_cache(cache_type: str = "core") -> Optional[Dict[str, Any]]:
     """读取缓存：查询 CACHE_TTL_SEC 秒内生成的指标快照"""
-    _ensure_cache_table()
     row = execute_query(
         "SELECT metrics_json FROM dashboard_metric_cache "
         "WHERE cache_type=%s AND calc_time>=DATE_SUB(NOW(),INTERVAL %s SECOND) ORDER BY calc_time DESC LIMIT 1",
@@ -402,7 +338,6 @@ def read_cache(cache_type: str = "core") -> Optional[Dict[str, Any]]:
 
 def write_cache(data: Dict[str, Any], cache_type: str = "core") -> None:
     """写入缓存：将指标 JSON 存入缓存表"""
-    _ensure_cache_table()
     execute_update(
         "INSERT INTO dashboard_metric_cache (calc_time, cache_type, metrics_json, service_status) VALUES (NOW(),%s,%s,'{}')",
         (cache_type, json.dumps(data, default=str)),
@@ -416,9 +351,7 @@ def cleanup_cache() -> None:
     )
 
 
-# ============================================================
 # 行为日志清理（保留180天）
-# ============================================================
 def cleanup_old_behavior_logs(retention_days: Optional[int] = None) -> int:
     """清理超过保留期的行为日志，返回删除条数"""
     if retention_days is None:
@@ -435,9 +368,7 @@ def cleanup_old_behavior_logs(retention_days: Optional[int] = None) -> int:
     return deleted
 
 
-# ============================================================
 # 用户画像
-# ============================================================
 def compute_user_profile(user_id: int, username: str) -> Dict[str, Any]:
     """计算单个用户画像并 UPSERT 到 user_behavior_profile"""
     now = datetime.now()
@@ -553,7 +484,7 @@ def compute_user_profile(user_id: int, username: str) -> Dict[str, Any]:
     else:
         churn_risk = 1.0
 
-    # UPSERT
+    # 按唯一键新增或更新记录。
     execute_update(
         """INSERT INTO user_behavior_profile
         (user_id,username,total_sessions,total_page_views,total_active_sec,
@@ -610,7 +541,7 @@ def profile_row_to_dict(row: tuple) -> Dict[str, Any]:
         "total_sessions": row[3],
         "total_page_views": row[4],
         "total_active_sec": row[5],
-        "first_visit": fmt_dt(row[6]) if row[6] else None,
+        "first_visit": fmt_dt(row[6]),
         "last_visit": to_iso(row[7]),
         "active_days_30d": row[8],
         "avg_session_sec": row[9],
@@ -673,101 +604,87 @@ def peak_slot_label(h: Optional[int]) -> str:
     return "深夜"
 
 
-# ============================================================
 # Token 使用统计
-# ============================================================
 
 
-def get_token_overview(
-    manager_department: str = "", manager_company: str = ""
-) -> Dict[str, Any]:
-    """Token 消耗全局汇总（今日/本月/总计，按 call_source 维度）；manager 参数非空时仅本部门+本公司"""
-    dept_join, dept_c, cond_params = _dept_scope(
-        manager_department, manager_company, base_alias="l"
+def get_token_overview() -> Dict[str, Any]:
+    """汇总管理员可见的全部模型调用，失败请求也计入用量，按来源拆分今日数据。"""
+    today, month, total, calls, users, failed = execute_query(
+        """SELECT COALESCE(SUM(IF(DATE(created_at)=CURDATE(), total_tokens, 0)), 0),
+                  COALESCE(SUM(IF(EXTRACT(YEAR_MONTH FROM created_at)=EXTRACT(YEAR_MONTH FROM CURDATE()),
+                                  total_tokens, 0)), 0),
+                  COALESCE(SUM(total_tokens), 0),
+                  COUNT(IF(DATE(created_at)=CURDATE(), 1, NULL)),
+                  COUNT(DISTINCT IF(DATE(created_at)=CURDATE() AND user_id>0, user_id, NULL)),
+                  COUNT(IF(DATE(created_at)=CURDATE() AND success=0, 1, NULL))
+             FROM llm_usage_log""",
+        one=True,
     )
-    dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
-
-    today_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() {dept_cond}",
-        *cond_params,
+    by_source = execute_query(
+        """SELECT call_source, SUM(total_tokens) AS tokens, COUNT(*)
+             FROM llm_usage_log
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
+            GROUP BY call_source ORDER BY tokens DESC"""
     )
-    month_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE YEAR(l.created_at)=YEAR(CURDATE()) AND MONTH(l.created_at)=MONTH(CURDATE()) {dept_cond}",
-        *cond_params,
-    )
-    all_total = safe_one(
-        f"SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l {dept_join} WHERE 1=1 {dept_cond}",
-        *cond_params,
-    )
-    today_calls = safe_one(
-        f"SELECT COUNT(*) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() {dept_cond}",
-        *cond_params,
-    )
-    today_users = safe_one(
-        f"SELECT COUNT(DISTINCT l.user_id) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.user_id>0 {dept_cond}",
-        *cond_params,
-    )
-    today_failed = safe_one(
-        f"SELECT COUNT(*) FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() AND l.success=0 {dept_cond}",
-        *cond_params,
-    )
-
-    by_source_rows = execute_query(
-        f"""SELECT l.call_source, COALESCE(SUM(l.total_tokens),0) AS t, COUNT(*) AS c
-        FROM llm_usage_log l {dept_join} WHERE DATE(l.created_at)=CURDATE() {dept_cond}
-        GROUP BY l.call_source ORDER BY t DESC""",
-        *cond_params,
-    )
-    by_source = [
-        {"source": r[0], "tokens": int(r[1]), "calls": r[2]} for r in by_source_rows
-    ]
-
     return {
-        "today_tokens": today_total,
-        "month_tokens": month_total,
-        "all_tokens": all_total,
-        "today_calls": today_calls,
-        "today_users": today_users,
-        "today_failed": today_failed,
-        "by_source": by_source,
+        "today_tokens": int(today),
+        "month_tokens": int(month),
+        "all_tokens": int(total),
+        "today_calls": calls,
+        "today_users": users,
+        "today_failed": failed,
+        "by_source": [
+            {"source": source, "tokens": int(tokens), "calls": count}
+            for source, tokens, count in by_source
+        ],
     }
 
 
-def get_token_trend(
-    days: int = 7, manager_department: str = "", manager_company: str = ""
-) -> List[Dict[str, Any]]:
-    """Token 消耗趋势（按天 + 按模型堆叠）；manager 参数非空时仅本部门+本公司"""
-    dept_join, dept_c, dept_params = _dept_scope(
-        manager_department, manager_company, base_alias="l"
+def get_user_token_overview(username: str) -> Dict[str, Any]:
+    """一次读取指定用户的用量与成功、失败次数，使各项统计来自同一批记录。"""
+    today, month, total, calls, today_calls, successful, failed = execute_query(
+        """SELECT COALESCE(SUM(IF(DATE(created_at)=CURDATE(), total_tokens, 0)), 0),
+                  COALESCE(SUM(IF(EXTRACT(YEAR_MONTH FROM created_at)=EXTRACT(YEAR_MONTH FROM CURDATE()),
+                                  total_tokens, 0)), 0),
+                  COALESCE(SUM(total_tokens), 0),
+                  COUNT(*),
+                  COUNT(IF(DATE(created_at)=CURDATE(), 1, NULL)),
+                  COUNT(IF(success=1, 1, NULL)),
+                  COUNT(IF(success=0, 1, NULL))
+             FROM llm_usage_log WHERE username=%s""",
+        (username,),
+        one=True,
     )
-    dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
-    cond_params: List[Any] = [days, *dept_params]
+    return {
+        "today_tokens": int(today),
+        "month_tokens": int(month),
+        "total_tokens": int(total),
+        "total_calls": calls,
+        "today_calls": today_calls,
+        "successful_calls": successful,
+        "failed_calls": failed,
+        "token_scope": "all_recorded_attempts_not_invoice",
+    }
 
+
+def get_token_trend(days: int = 7) -> List[Dict[str, Any]]:
+    """按日期和模型汇总用量，为每天补充所有模型的合计。"""
     rows = execute_query(
-        f"""SELECT DATE(l.created_at)d, l.model_name, COALESCE(SUM(l.total_tokens),0)t
-        FROM llm_usage_log l {dept_join} WHERE l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
-        GROUP BY d, l.model_name ORDER BY d""",
-        tuple(cond_params),
+        """SELECT DATE(created_at) AS d, model_name, SUM(total_tokens)
+             FROM llm_usage_log WHERE created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY)
+            GROUP BY d, model_name ORDER BY d""",
+        (days,),
     )
-    # 组装为 [{date, 各 model: tokens, total: N}, ...]（模型名动态取自数据）
     return assemble_trend(rows, total=True)
 
 
-def get_token_by_model(
-    days: int = 7, manager_department: str = "", manager_company: str = ""
-) -> List[Dict[str, Any]]:
-    """各模型用量分布；manager 参数非空时仅本部门+本公司"""
-    dept_join, dept_c, dept_params = _dept_scope(
-        manager_department, manager_company, base_alias="l"
-    )
-    dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
-    cond_params: List[Any] = [days, *dept_params]
-
+def get_token_by_model(days: int = 7) -> List[Dict[str, Any]]:
+    """按模型计算区间内的用量、调用次数和用量占比。"""
     rows = execute_query(
-        f"""SELECT l.model_name, COALESCE(SUM(l.total_tokens),0)t, COUNT(*)c
-        FROM llm_usage_log l {dept_join} WHERE l.created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
-        GROUP BY l.model_name ORDER BY t DESC""",
-        tuple(cond_params),
+        """SELECT model_name, SUM(total_tokens) AS tokens, COUNT(*)
+             FROM llm_usage_log WHERE created_at>=DATE_SUB(CURDATE(),INTERVAL %s DAY)
+            GROUP BY model_name ORDER BY tokens DESC""",
+        (days,),
     )
     total = sum(int(r[1]) for r in rows) or 1
     return [
@@ -787,10 +704,8 @@ def get_user_token_list(
     limit: int = 50,
     offset: int = 0,
     search: str = "",
-    manager_department: str = "",
-    manager_company: str = "",
 ) -> Dict[str, Any]:
-    """全员 Token 消耗列表（分页、排序、搜索）；manager 参数不为空时仅该部门+公司"""
+    """分页展示在用账号的模型用量，支持按用户名搜索，排序字段仅允许预设的统计项。"""
     allowed_sort = {
         "month_tokens",
         "today_tokens",
@@ -803,19 +718,9 @@ def get_user_token_list(
         sort_by = "month_tokens"
     order_dir = "DESC" if order.lower() == "desc" else "ASC"
 
-    conds = []
-    search_params: List[Any] = []
-    if search:
-        conds.append("u.username LIKE %s")
-        search_params.append(f"%{search}%")
-    _, dept_c, dept_params = _dept_scope(
-        manager_department, manager_company, base_alias="u"
-    )
-    search_params.extend(dept_params)
-    search_cond = (" AND " + " AND ".join(conds + dept_c)) if (conds or dept_c) else ""
-
-    # 子查询：聚合每个用户的 Token 数据
-    count_sql = f"""SELECT COUNT(DISTINCT u.id) FROM users u
+    search_cond = "AND u.username LIKE %s" if search else ""
+    search_params = (f"%{search}%",) if search else ()
+    count_sql = f"""SELECT COUNT(*) FROM users u
         WHERE u.is_active=1 {search_cond}"""
     total = safe_one(count_sql, *search_params)
 
@@ -843,8 +748,7 @@ def get_user_token_list(
     ORDER BY {sort_by} {order_dir}
     LIMIT %s OFFSET %s"""
 
-    params = tuple(search_params) + (limit, offset)
-    rows = execute_query(query, params)
+    rows = execute_query(query, (*search_params, limit, offset))
 
     items = []
     for r in rows:
@@ -876,137 +780,64 @@ def get_user_token_list(
     }
 
 
-def get_leader_overview(
-    manager_department: str = "", manager_company: str = ""
-) -> Dict[str, Any]:
-    """领导看板全局汇总（总用户数/今日活跃/今日Token/本月Token/用户分层）；manager 参数非空时仅本部门+本公司"""
-    _, dept_c, cond_params = _dept_scope(
-        manager_department, manager_company, base_alias="u"
+def get_leader_overview() -> Dict[str, Any]:
+    """统计在用账号和可关联到用户的访问、模型用量及画像，排除系统调用。"""
+    total_users = safe_one("SELECT COUNT(*) FROM users WHERE is_active=1 AND id>0")
+    active_today, active_30d = execute_query(
+        """SELECT COUNT(DISTINCT IF(DATE(v.enter_time)=CURDATE(), v.user_id, NULL)),
+                  COUNT(DISTINCT v.user_id)
+             FROM user_page_view v JOIN users u ON u.id=v.user_id
+            WHERE v.enter_time>=DATE_SUB(CURDATE(),INTERVAL 30 DAY)""",
+        one=True,
     )
-    dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
-
-    total_users = safe_one(
-        f"SELECT COUNT(*) FROM users u WHERE u.is_active=1 AND u.id>0 {dept_cond}",
-        *cond_params,
+    today_tokens, month_tokens = execute_query(
+        """SELECT COALESCE(SUM(IF(DATE(l.created_at)=CURDATE(), l.total_tokens, 0)), 0),
+                  COALESCE(SUM(l.total_tokens), 0)
+             FROM llm_usage_log l JOIN users u ON u.id=l.user_id
+            WHERE l.user_id>0 AND EXTRACT(YEAR_MONTH FROM l.created_at)=EXTRACT(YEAR_MONTH FROM CURDATE())""",
+        one=True,
     )
-    active_today = safe_one(
-        f"""SELECT COUNT(DISTINCT v.user_id) FROM user_page_view v
-        JOIN users u ON u.id=v.user_id
-        WHERE DATE(v.enter_time)=CURDATE() {dept_cond}""",
-        *cond_params,
+    power_users, churn_users = execute_query(
+        """SELECT COUNT(IF(p.is_power_user=1, 1, NULL)), COUNT(IF(p.churn_risk_score>0.5, 1, NULL))
+             FROM user_behavior_profile p JOIN users u ON u.id=p.user_id""",
+        one=True,
     )
-    today_tokens = safe_one(
-        f"""SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l
-        JOIN users u ON u.id=l.user_id
-        WHERE DATE(l.created_at)=CURDATE() AND l.user_id>0 {dept_cond}""",
-        *cond_params,
-    )
-    month_tokens = safe_one(
-        f"""SELECT COALESCE(SUM(l.total_tokens),0) FROM llm_usage_log l
-        JOIN users u ON u.id=l.user_id
-        WHERE YEAR(l.created_at)=YEAR(CURDATE()) AND MONTH(l.created_at)=MONTH(CURDATE())
-        AND l.user_id>0 {dept_cond}""",
-        *cond_params,
-    )
-
-    # 用户分层：复用 user_behavior_profile 的 is_power_user 和 churn_risk_score
-    power_users = safe_one(
-        f"""SELECT COUNT(*) FROM user_behavior_profile p
-        JOIN users u ON u.id=p.user_id
-        WHERE p.is_power_user=1 {dept_cond}""",
-        *cond_params,
-    )
-    churn_users = safe_one(
-        f"""SELECT COUNT(*) FROM user_behavior_profile p
-        JOIN users u ON u.id=p.user_id
-        WHERE p.churn_risk_score>0.5 {dept_cond}""",
-        *cond_params,
-    )
-
-    # 活跃用户（30天内有活跃）
-    active_30d = safe_one(
-        f"""SELECT COUNT(DISTINCT v.user_id) FROM user_page_view v
-        JOIN users u ON u.id=v.user_id
-        WHERE v.enter_time>=DATE_SUB(CURDATE(),INTERVAL 30 DAY) {dept_cond}""",
-        *cond_params,
-    )
-
     return {
         "total_users": total_users,
         "active_today": active_today,
         "active_30d": active_30d,
-        "today_tokens": today_tokens,
-        "month_tokens": month_tokens,
+        "today_tokens": int(today_tokens),
+        "month_tokens": int(month_tokens),
         "power_users": power_users,
         "churn_risk_users": churn_users,
     }
 
 
-def build_behavior_stats(
-    department: str = "", company: str = "", days: int = 7
-) -> Dict[str, Any]:
-    """行为统计大盘（admin 全局与部门/经理视角复用同一套聚合）。
-
-    department 为空 → 全库（原 /dashboard/behavior-stats）；
-    非空 → 限定本部门+本公司（原 /dashboard/usage/behavior）。
-    页面路由统一经 normalize_route 归一化后聚合，取代 SQL 内 CASE 规范化。
-    """
-    _, dept_c, dept_p = _dept_scope(department, company, base_alias="u")
-    dept_cond = (" AND " + " AND ".join(dept_c)) if dept_c else ""
-
-    def djoin(alias: str) -> str:
-        """按部门过滤时，为各基础表补充 users join"""
-        return f"JOIN users u ON u.id={alias}.user_id" if department else ""
-
-    # 活跃用户 / 会话 / 平均停留
+def build_behavior_stats(days: int = 7) -> Dict[str, Any]:
+    """汇总全站访问情况，今日活跃按页面访问去重，趋势按登录会话统计。"""
     active_today = safe_one(
-        f"""SELECT COUNT(DISTINCT v.user_id) FROM user_page_view v {djoin('v')}
-        WHERE DATE(v.enter_time)=CURDATE() {dept_cond}""",
-        *dept_p,
+        """SELECT COUNT(DISTINCT user_id) FROM user_page_view
+            WHERE enter_time >= CURDATE() AND enter_time < CURDATE() + INTERVAL 1 DAY"""
     )
-    sessions_today = safe_one(
-        f"""SELECT COUNT(*) FROM user_session s {djoin('s')}
-        WHERE DATE(s.login_time)=CURDATE() {dept_cond}""",
-        *dept_p,
-    )
-    avg_duration = int(
-        safe_one(
-            f"""SELECT COALESCE(AVG(s.duration_sec),0) FROM user_session s {djoin('s')}
-            WHERE s.login_time>=DATE_SUB(NOW(),INTERVAL %s DAY) AND s.duration_sec>0 {dept_cond}""",
-            days,
-            *dept_p,
-        )
-    )
-
-    # 最热页面（归一化后展示）
-    top_row = execute_query(
-        f"""SELECT v.page_route FROM user_page_view v {djoin('v')}
-        WHERE v.enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY) {dept_cond}
-        GROUP BY v.page_route ORDER BY COUNT(*) DESC LIMIT 1""",
-        (days, *dept_p),
+    sessions_today, avg_duration = execute_query(
+        """SELECT COUNT(IF(DATE(login_time)=CURDATE(), 1, NULL)),
+                  COALESCE(AVG(IF(duration_sec>0, duration_sec, NULL)), 0)
+             FROM user_session WHERE login_time>=DATE_SUB(NOW(),INTERVAL %s DAY)""",
+        (days,),
         one=True,
     )
-    top_page = normalize_route(top_row[0]) if top_row and top_row[0] else None
-
-    # 重度用户 + 流失风险
-    power_users = safe_one(
-        f"""SELECT COUNT(*) FROM user_behavior_profile p {djoin('p')}
-        WHERE p.is_power_user=1 {dept_cond}""",
-        *dept_p,
-    )
-    churn_users = safe_one(
-        f"""SELECT COUNT(*) FROM user_behavior_profile p {djoin('p')}
-        WHERE p.churn_risk_score>0.5 {dept_cond}""",
-        *dept_p,
+    power_users, churn_users = execute_query(
+        """SELECT COUNT(IF(is_power_user=1, 1, NULL)), COUNT(IF(churn_risk_score>0.5, 1, NULL))
+             FROM user_behavior_profile""",
+        one=True,
     )
 
-    # 7日活跃趋势
     trend_rows = execute_query(
-        f"""SELECT DATE(s.login_time)d, COUNT(DISTINCT s.user_id) dau, COUNT(*) sessions
-        FROM user_session s {djoin('s')}
-        WHERE s.login_time>=DATE_SUB(CURDATE(),INTERVAL %s DAY) {dept_cond}
+        """SELECT DATE(s.login_time)d, COUNT(DISTINCT s.user_id) dau, COUNT(*) sessions
+        FROM user_session s
+        WHERE s.login_time>=DATE_SUB(CURDATE(),INTERVAL %s DAY)
         GROUP BY d ORDER BY d""",
-        (days, *dept_p),
+        (days,),
     )
     activity_trend = [
         {"date": fmt_dt(r[0]), "dau": r[1], "sessions": r[2]} for r in trend_rows
@@ -1014,71 +845,51 @@ def build_behavior_stats(
 
     # 时段热力
     heatmap_rows = execute_query(
-        f"""SELECT HOUR(v.enter_time)h, DAYOFWEEK(v.enter_time) dow, COUNT(*) c
-        FROM user_page_view v {djoin('v')}
-        WHERE v.enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY) {dept_cond}
+        """SELECT HOUR(v.enter_time)h, DAYOFWEEK(v.enter_time) dow, COUNT(*) c
+        FROM user_page_view v
+        WHERE v.enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY)
         GROUP BY h,dow ORDER BY dow,h""",
-        (days, *dept_p),
+        (days,),
     )
     heatmap = [{"hour": r[0], "day_of_week": r[1], "count": r[2]} for r in heatmap_rows]
 
-    # 页面访问分布：SQL 按原始路由聚合，Python 归一化后求和
-    dist_rows = execute_query(
-        f"""SELECT v.page_route, COUNT(*) c FROM user_page_view v {djoin('v')}
-        WHERE v.enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY) {dept_cond}
-        GROUP BY v.page_route""",
-        (days, *dept_p),
+    # 最热页面沿用原始路由，分布和停留时间按归一化后的页面合并。
+    page_rows = execute_query(
+        """SELECT page_route, COUNT(*) AS visits,
+                  SUM(IF(duration_sec>0, duration_sec, 0)), COUNT(IF(duration_sec>0, 1, NULL))
+             FROM user_page_view WHERE enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY)
+            GROUP BY page_route ORDER BY visits DESC""",
+        (days,),
     )
-    cnt_acc: Dict[str, int] = {}
-    for route, cnt in dist_rows:
-        norm = normalize_route(route)
-        cnt_acc[norm] = cnt_acc.get(norm, 0) + cnt
-    page_dist = pad_page_routes(
-        [
-            {"page_route": r, "page_title": page_title(r), "count": c}
-            for r, c in sorted(cnt_acc.items(), key=lambda x: -x[1])
-        ]
-    )
-
-    # 页面停留时长：按原始路由 AVG + COUNT，Python 归一化后做加权平均
-    avg_rows = execute_query(
-        f"""SELECT v.page_route, AVG(v.duration_sec), COUNT(*) c FROM user_page_view v {djoin('v')}
-        WHERE v.enter_time>=DATE_SUB(NOW(),INTERVAL %s DAY) AND v.duration_sec>0 {dept_cond}
-        GROUP BY v.page_route""",
-        (days, *dept_p),
-    )
-    wavg: Dict[str, List[float]] = {}
-    for route, avg_sec, cnt in avg_rows:
-        norm = normalize_route(route)
-        acc = wavg.setdefault(norm, [0.0, 0.0])
-        acc[0] += float(avg_sec) * cnt
-        acc[1] += cnt
-    page_avg = [
-        {"page_route": r, "avg_sec": round(acc[0] / acc[1], 0) if acc[1] else 0}
-        for r, acc in wavg.items()
+    top_page = normalize_route(page_rows[0][0]) if page_rows and page_rows[0][0] else None
+    counts: dict[str, int] = {}
+    durations: dict[str, int] = {}
+    timed_visits: dict[str, int] = {}
+    for route, visits, seconds, timed in page_rows:
+        key = normalize_route(route)
+        counts[key] = counts.get(key, 0) + visits
+        if timed:
+            durations[key] = durations.get(key, 0) + int(seconds)
+            timed_visits[key] = timed_visits.get(key, 0) + timed
+    page_dist = [
+        {"page_route": route, "page_title": page_title(route), "count": count}
+        for route, count in sorted(counts.items(), key=lambda item: -item[1])
     ]
-    page_avg.sort(key=lambda x: -x["avg_sec"])
-    page_avg = pad_page_routes(page_avg, count_key="avg_sec")
+    page_avg = [
+        {"page_route": route, "avg_sec": round(seconds / timed_visits[route], 0)}
+        for route, seconds in durations.items()
+    ]
+    page_avg.sort(key=lambda item: -item["avg_sec"])
 
-    result = {
+    return {
         "active_users_today": active_today,
         "sessions_today": sessions_today,
-        "avg_duration_7d": avg_duration,
+        "avg_duration_7d": int(avg_duration),
         "top_page": top_page,
         "power_users": power_users,
         "churn_risk_users": churn_users,
         "activity_trend": activity_trend,
         "hourly_heatmap": heatmap,
-        "page_distribution": page_dist,
-        "page_avg_duration": page_avg,
+        "page_distribution": pad_page_routes(page_dist),
+        "page_avg_duration": pad_page_routes(page_avg, count_key="avg_sec"),
     }
-    if department:
-        dept_size = safe_one(
-            "SELECT COUNT(*) FROM users WHERE is_active=1 AND department=%s AND id>0"
-            + (" AND company=%s" if company else ""),
-            department,
-            *([company] if company else []),
-        )
-        result["department"] = department
-        result["dept_size"] = dept_size
-    return result

@@ -1,11 +1,11 @@
-"""Independent ledger and provenance gates; client assertions cannot grant a pass."""
+"""根据成交、结算和净值记录独立核验回测证据，检查交易顺序和资金是否一致。"""
 
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timezone
 from decimal import Decimal
 
+from backend.common.datetime_util import as_utc
 from backend.strategy.p7_contracts import (
     BacktestAssessment,
     BacktestEvidence,
@@ -22,14 +22,6 @@ def evidence_digest(evidence: BacktestEvidence) -> str:
     return hashlib.sha256(evidence.model_dump_json().encode()).hexdigest()
 
 
-def _utc(value: datetime) -> datetime:
-    return (
-        value.replace(tzinfo=timezone.utc)
-        if value.tzinfo is None
-        else value.astimezone(timezone.utc)
-    )
-
-
 def _near(left, right) -> bool:
     return (
         left is not None
@@ -39,6 +31,7 @@ def _near(left, right) -> bool:
 
 
 def ledger_errors(evidence: BacktestEvidence) -> list[str]:
+    """对账订单、成交、持仓和每日结算，检查净值与交易时序，返回所有证据缺口。"""
     errors = []
     if not all(
         (
@@ -85,10 +78,10 @@ def ledger_errors(evidence: BacktestEvidence) -> list[str]:
             evidence.backtest_started_at
             and evidence.backtest_ended_at
             and not (
-                _utc(evidence.backtest_started_at)
-                <= _utc(trade.signal_at)
-                < _utc(trade.filled_at)
-                <= _utc(evidence.backtest_ended_at)
+                as_utc(evidence.backtest_started_at)
+                <= as_utc(trade.signal_at)
+                < as_utc(trade.filled_at)
+                <= as_utc(evidence.backtest_ended_at)
             )
         ):
             errors.append("fill_outside_window_or_same_signal_time")
@@ -101,19 +94,19 @@ def ledger_errors(evidence: BacktestEvidence) -> list[str]:
     for settlement in evidence.daily_settlements:
         if (
             previous_at
-            and _utc(settlement.settled_at) <= previous_at
+            and as_utc(settlement.settled_at) <= previous_at
             or settlement.currency != evidence.capital_currency
             or settlement.settlement_model_version != evidence.settlement_model_version
             or not _near(previous_cash, settlement.cash_before)
             or not _near(settlement.cash_after, settlement.cash_before + settlement.realized_pnl)
         ):
             errors.append("settlement_chain_mismatch")
-        previous_cash, previous_at = settlement.cash_after, _utc(settlement.settled_at)
+        previous_cash, previous_at = settlement.cash_after, as_utc(settlement.settled_at)
     previous_at = None
     for point in evidence.equity_curve:
         if (
             previous_at
-            and _utc(point.observed_at) <= previous_at
+            and as_utc(point.observed_at) <= previous_at
             or point.currency != evidence.capital_currency
             or not _near(point.equity, point.cash + point.market_value)
             or point.margin_used is None
@@ -121,7 +114,7 @@ def ledger_errors(evidence: BacktestEvidence) -> list[str]:
             or point.margin_used > point.equity
         ):
             errors.append("equity_or_margin_mismatch")
-        previous_at = _utc(point.observed_at)
+        previous_at = as_utc(point.observed_at)
     if evidence.equity_curve:
         if not _near(evidence.ending_equity, evidence.equity_curve[-1].equity):
             errors.append("ending_equity_mismatch")
@@ -146,6 +139,7 @@ def assess_execution(
     verified_formal_receipts: frozenset[str] = frozenset(),
     stages: StrategyStages | None = None,
 ) -> BacktestAssessment:
+    """结合标的能力、执行阶段、来源和账务核验结果，区分可复查的研究结果和正式回测。"""
     state = stages.model_copy(deep=True) if stages else StrategyStages()
     digest = evidence_digest(evidence)
     trusted_execution = digest in verified_receipts and state.sandbox == "succeeded"

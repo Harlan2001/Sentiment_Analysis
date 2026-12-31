@@ -25,7 +25,6 @@
 from __future__ import annotations
 
 import bisect
-import logging
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -34,8 +33,6 @@ from backend.repositories.forecast_evaluation_repository import (
     EVALUATION_PERIOD,
     ForecastEvaluationRepository,
 )
-
-logger = logging.getLogger(__name__)
 
 # 持有期（交易日）
 HOLDING_DAYS: tuple[int, ...] = (1, 5, 20)

@@ -8,15 +8,12 @@
 
 from __future__ import annotations
 
-import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 import pymupdf
-
-logger = logging.getLogger(__name__)
 
 # 全文过短时给出告警（可能是扫描件，未识别到文本）
 MIN_TEXT_LENGTH = 50
@@ -127,14 +124,9 @@ def parse_policy_pdf(pdf_path: Path, fallback_title: str = "") -> PolicyDocument
     except Exception as exc:
         raise RuntimeError(f"PDF 打开失败: {exc}") from exc
 
-    try:
+    with document:
         result.page_count = document.page_count
-        pages_text = []
-        for page in document:
-            pages_text.append(page.get_text())
-        raw_text = "\n".join(pages_text)
-    finally:
-        document.close()
+        raw_text = "\n".join(page.get_text() for page in document)
 
     result.full_text = _clean(raw_text)
 

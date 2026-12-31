@@ -1,4 +1,4 @@
-"""P5 预测目标、数据集、模型、结果与评价的统一契约。"""
+"""定义预测目标、样本、模型版本、预测结果和评价指标的数据格式。"""
 
 from __future__ import annotations
 
@@ -196,6 +196,7 @@ class ForecastResult(BaseModel):
 
     @model_validator(mode="after")
     def enforce_optional_outputs(self) -> "ForecastResult":
+        """按目标类型限制可返回的预测字段，拒绝或失败时不得附带方向或数值结论。"""
         refused = self.result_state in {
             "insufficient_evidence",
             "signal_conflict",

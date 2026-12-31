@@ -1,11 +1,13 @@
+"""查询因子目录、关联事件、历史表现和回测统计。"""
+
 from __future__ import annotations
 
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.common.api_response import ok
+from backend.common.datetime_util import local_datetime
 from backend.common.pagination import (
     page_param,
     page_size_param,
@@ -18,14 +20,6 @@ from backend.repositories.factor_event_repository import FactorEventRepository
 router = APIRouter(prefix=API_PREFIX, tags=["factors"])
 
 _VALID_CATEGORIES = {"POLICY", "MACRO", "LIQUIDITY", "RISK", "SENTIMENT", "INDUSTRY"}
-_SHANGHAI_TZ = ZoneInfo("Asia/Shanghai")
-
-
-def _normalize_shanghai_naive(value: datetime) -> datetime:
-    """按存储约定返回上海墙钟的 naive datetime。"""
-    if value.tzinfo is not None:
-        return value.astimezone(_SHANGHAI_TZ).replace(tzinfo=None)
-    return value
 
 
 @router.get("/factors")
@@ -67,8 +61,8 @@ def get_factor_events_api(
     if selected_direction not in {None, "positive", "negative"}:
         raise HTTPException(status_code=400, detail="direction 必须为 positive 或 negative")
 
-    start_dt = _normalize_shanghai_naive(start_time)
-    end_dt = _normalize_shanghai_naive(end_time)
+    start_dt = local_datetime(start_time)
+    end_dt = local_datetime(end_time)
     if start_dt > end_dt:
         raise HTTPException(status_code=400, detail="start_time 不能晚于 end_time")
 
@@ -91,6 +85,7 @@ def get_factor_events_api(
     return ok(paginated_payload(result["items"], result["total"], page, page_size))
 
 
+# 先校验并归一化类别代码，再从因子目录筛选匹配的条目。
 @router.get("/factors/by-category/{category}")
 def get_factors_by_category(category: str):
     category_upper = category.upper()

@@ -1,4 +1,4 @@
-"""B05显式来源的只读入口；不接收客户端审批或资格声明。"""
+"""按指定行情来源预览数据并开展研究，由服务端验证版本和资格证据。"""
 
 from __future__ import annotations
 
@@ -23,8 +23,10 @@ from backend.research.source_studies import SourceEventStudyRepository
 
 class SourceResearchRoute(APIRoute):
     def get_route_handler(self):
+        """在指定来源的研究接口中区分版本冲突、标的缺失、参数错误和数据不可用。"""
         handler = super().get_route_handler()
 
+        # 将业务异常映射到固定响应，避免向调用方暴露数据源和数据库的内部错误。
         async def source_handler(request):
             try:
                 return await handler(request)
@@ -57,6 +59,7 @@ def _loader():
     return SourceResearchLoader()
 
 
+# 返回本次读取的数据版本，供后续研究请求固定同一份输入。
 @router.post("/data-preview")
 def source_data_preview(source: ResearchSourceRequest):
     data = _loader().load(source)
@@ -118,6 +121,7 @@ def source_factor_study(body: SourceStudyRequest, factor_id: int = Query(..., gt
     return _preview_study(body, factor_id=factor_id)
 
 
+# 固定预览时的行情版本，将研究计划与预测目标交给准入检查。
 @router.post("/forecast-admission")
 def source_forecast_admission(
     body: SourceStudyRequest, target_key: str = Query(..., max_length=512)

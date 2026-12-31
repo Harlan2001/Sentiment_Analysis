@@ -89,6 +89,7 @@ class HomeOverviewService:
         }
 
     def overview(self) -> dict[str, Any]:
+        """逐块读取首页研究内容，个别数据源不可用时仍返回其余区块。"""
         return {
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "sections": {
