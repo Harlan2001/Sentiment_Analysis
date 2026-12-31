@@ -1,8 +1,0 @@
-{
-  "Directory": ".codex_tmp/mysql57_acceptance",
-  "Protected": true,
-  "AccessRuleCount": 2,
-  "CurrentUserAndSystemOnly": true,
-  "PlaintextTemporaryTokenAndEnvFilesRemoved": true,
-  "RawDatabaseAndBackupPublished": false
-}

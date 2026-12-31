@@ -247,6 +247,16 @@ Xiang
 # Codex / AI 工具临时工作区（PPT 处理等任务产物，含 node_modules、PNG、JSON 等中间产物）
 .codex_tmp/
 
+# Personal configuration and private maintenance archives must never be submitted.
+/.gitignore.local
+/start.local.ps1
+/frontend/vite.config.local.ts
+/*.local.code-workspace
+/Sentiment_Analysis_archive/
+/Sentiment_Analysis_cleanup_*/
+/database-backups/
+/private-backups/
+
 # docs 下的 PPT 产物（二进制 pptx、inspect ndjson、路演版目录的 slide-*.png）；md 文档保留跟踪
 docs/**/*.pptx
 docs/**/*.pptx.inspect.ndjson

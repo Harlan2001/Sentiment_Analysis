@@ -2,6 +2,9 @@
 
 本项目包含 **FastAPI 后端** + **Vite 前端**，用于事件舆情分析与情绪预测。
 
+维护文档从[文档首页](docs/README.md)进入；部署与定时任务统一见
+[部署指南](DOCKER_DEPLOY.md)，历史验证材料见[归档索引](docs/archive/README.md)。
+
 ---
 
 ## 项目结构
@@ -9,9 +12,9 @@
 ```text
 .
 ├── main.py                 # FastAPI 入口（main:app）
-├── requirements.txt        # Python 依赖
+├── pyproject.toml          # Python 依赖（uv.lock 锁定）
 ├── start.ps1               # Windows 本地开发启动脚本
-├── start.sh                # Linux 服务器启动脚本
+├── start.sh                # Linux / WSL 本地开发启动脚本
 ├── frontend/               # 前端（Vite）
 │   ├── package.json
 │   └── ...
@@ -69,12 +72,8 @@ cd ..
 - 后端：[http://127.0.0.1:8000](http://127.0.0.1:8000)
 
 
-## mysql
-db_config = {
-    'url': 'jdbc:mysql://10.253.50.134:3306/quotation?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai',
-    'username': 'root',
-    'password': '123456',
-    'driver-class-name': 'com.mysql.cj.jdbc.Driver'
-}
+## 数据库配置
 
-数据库名称：Sentiment_analysis
+按 [.env.example](.env.example) 配置本地 `.env`，显式进程环境变量优先。
+测试必须另外指定以 `_test` 结尾的 `MYSQL_TEST_DATABASE` 并核验实际目标，
+不要把生产配置直接用于测试库重建。结构与迁移流程见 [sql/README.md](sql/README.md)。

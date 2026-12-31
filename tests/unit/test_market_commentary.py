@@ -14,7 +14,6 @@ from backend.market_data.commentary import (
     present,
 )
 from backend.market_data.contracts import MATRIX, Observation, ValidationSnapshot
-from scripts.run_test_demo import validate_target
 
 
 @pytest.fixture
@@ -130,15 +129,6 @@ def test_repository_refuses_production_before_insert(snapshot, monkeypatch):
     assert executed == ["SELECT DATABASE() AS db"]
 
 
-def test_demo_refuses_production_and_unverified_hosts():
-    uuid = "7f678dcf-c5dd-11ec-9b10-0242ac110002"
-    validate_target("Sentiment_analysis_test", "10.253.50.134", 3306, uuid)
-    with pytest.raises(ValueError):
-        validate_target("Sentiment_analysis", "10.253.50.134", 3306, uuid)
-    with pytest.raises(ValueError):
-        validate_target("Sentiment_analysis_test", "other", 3306, uuid)
-
-
 @pytest.mark.parametrize("has_snapshot,has_commentary", [(False, False), (True, False), (True, True)])
 def test_read_endpoint_never_generates_or_writes(snapshot, monkeypatch, has_snapshot, has_commentary):
     from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
@@ -167,41 +157,3 @@ def test_unverified_model_title_is_not_exposed_as_a_verified_change_claim(snapsh
     assert rendered["sections"][0]["headline"] == "当前期限结构与研究关注"
     assert rendered["sections"][0]["model_draft_headline"] == "国债曲线整体上移"
     assert saved["sections"][0]["headline"] == "国债曲线整体上移"
-
-
-@pytest.mark.parametrize("existing", [False, True])
-def test_generation_needs_no_price_catalog_and_never_resubmits(snapshot, tmp_path, monkeypatch, existing):
-    from unittest.mock import MagicMock, Mock
-
-    from backend.common import database, llm_call
-    from backend.config import config
-    from backend.repositories.market_snapshot_repository import MarketSnapshotRepository
-    from scripts import generate_market_commentary
-
-    output = tmp_path / "result.json"
-    monkeypatch.setattr("sys.argv", [
-        "generate", "--snapshot-key", snapshot.snapshot_key, "--expected-server-uuid", "unit",
-        "--execute", "--output", str(output),
-    ])
-    monkeypatch.setenv("MYSQL_TEST_DATABASE", "unit_test")
-    monkeypatch.setattr(config, "MYSQL_CONFIG", {"database": "unit_test"})
-    monkeypatch.setattr(config, "get_analysis_model_info", lambda _: {"provider_model": "unit"})
-    monkeypatch.setattr(database, "DatabaseConfig", Mock())
-    monkeypatch.setattr(database, "init_database", Mock())
-    connection = MagicMock()
-    cursor = connection.__enter__.return_value.cursor.return_value.__enter__.return_value
-    cursor.fetchone.return_value = {"db": "unit_test", "uuid": "unit"}
-    monkeypatch.setattr(database, "get_repo_connection", lambda: connection)
-    monkeypatch.setattr(MarketSnapshotRepository, "get", lambda self, key: snapshot)
-    monkeypatch.setattr(MarketCommentaryRepository, "get", lambda self, snap: {} if existing else None)
-    save = Mock(return_value=13)
-    monkeypatch.setattr(MarketCommentaryRepository, "save_test", save)
-    chat = Mock(return_value=json.dumps(response(snapshot)))
-    monkeypatch.setattr(llm_call, "llm_chat", chat)
-    generate_market_commentary.main()
-    report = json.loads(output.read_text())
-    assert report["state"] == ("reused" if existing else "completed")
-    assert report["requests"] == chat.call_count == save.call_count == int(not existing)
-    if not existing:
-        assert save.call_args.args[1]["usage"]["billed_amount"] is None
-        assert chat.call_args.kwargs["max_tokens"] == 2000

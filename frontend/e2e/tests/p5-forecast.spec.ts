@@ -48,7 +48,9 @@ test('保留中国国债报告，并对美债和期货展示真实能力门槛',
   await expect(page).toHaveURL(/asset=us_treasury/)
   await expect(page.getByRole('heading', { name: '当前证据不足，尚不能生成正式预测' })).toBeVisible()
   await expect(page.getByText('历史available_at缺失')).toBeVisible()
-  await expect(page.getByText(/不会用测试模型、默认概率或虚构幅度/)).toBeVisible()
+  await expect(page.locator('.forecast-capability-state[role="status"]')).toContainText('拒绝预测不代表市场中性')
+  await expect(page.getByText('保留的中国国债预测报告')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '历史报告' })).toHaveCount(0)
 
   await page.getByLabel('预测资产').selectOption('cn_treasury_futures')
   await page.getByLabel('预测标的').selectOption('FUT_T')
@@ -56,4 +58,41 @@ test('保留中国国债报告，并对美债和期货展示真实能力门槛',
   await expect(page.getByRole('heading', { name: '当前目标不具备预测资格' })).toBeVisible()
   await expect(page.getByText('缺少合格OHLC/结算价历史')).toBeVisible()
   await expect(page.getByRole('button', { name: '历史报告' })).toHaveCount(0)
+})
+
+test('四资产多期限预测深链刷新后保留目标且不提交生成请求', async ({ page }) => {
+  const instruments = [
+    ['cn_gov_bond', 'CN_GB_10Y', 'yield'],
+    ['credit_bond', 'AAA_MTN_5Y', 'credit_spread'],
+    ['cn_treasury_futures', 'FUT_T', 'futures_price'],
+    ['us_treasury', 'UST_5Y', 'yield'],
+  ]
+  const targets = instruments.flatMap(([asset, instrument, metric]) => horizons.map(horizon =>
+    target(asset, instrument, metric, horizon, 'blocked', '测试证据不足', ['缺少合格历史样本'])))
+  await page.route('**/sapi/auth/status', route => route.fulfill({ json: {
+    auth_enabled: false, user_id: 1, is_admin: true, role: 'admin',
+  } }))
+  await page.route('**/sapi/forecast/capabilities', route => route.fulfill({ json: { data: {
+    registry_version: 'p5-capability-v1', stage_status: 'conditional_admission_engineering',
+    targets, limitations: [],
+  } } }))
+  await page.route('**/sapi/forecast/research-history**', route => route.fulfill({ json: { data: {
+    items: [], schema_available: true,
+  } } }))
+  const writes: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/sapi/forecast') && request.method() !== 'GET') writes.push(path)
+  })
+  for (const [asset, instrument, metric] of instruments) {
+    for (const horizon of horizons) {
+      const query = new URLSearchParams({ asset, instrument, target_metric: metric, horizon, type: 'direction' })
+      await page.goto('/forecast?' + query)
+      await page.reload()
+      await expect(page.getByLabel('预测标的', { exact: true })).toHaveValue(instrument)
+      await expect(page.getByLabel('预测周期选择', { exact: true })).toHaveValue(horizon)
+      await expect(page.getByRole('heading', { name: '当前目标不具备预测资格' })).toBeVisible()
+    }
+  }
+  expect(writes).toEqual([])
 })

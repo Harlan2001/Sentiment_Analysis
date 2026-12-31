@@ -7,6 +7,7 @@
 | [openapi.json](openapi.json) | 从当前真实路由及Pydantic模型生成的限定OpenAPI，35个操作；不是手写协议或全站schema |
 | [mock-cases.json](mock-cases.json) | 61个真实ASGI路由响应样例，每例有request、response、synthetic、setup及来源读取次数 |
 | [error-matrix.json](error-matrix.json) | 每个样例的HTTP状态、业务状态字段、detail形态和schema差异 |
+| [错误与状态恢复动作](INTEGRATION.md#错误与状态恢复动作) | 按用户恢复动作整理的错误矩阵，已并入联调说明 |
 | [INTEGRATION.md](INTEGRATION.md) | 接口选用、版本链、前端现有客户端、mock及真实环境联调步骤 |
 | [UI_ACCEPTANCE.md](UI_ACCEPTANCE.md) | 前端完成后独立执行的页面验收表；本轮全部待验收 |
 | [VERIFICATION.md](VERIFICATION.md) | 本轮校验结果、复验命令及边界 |
