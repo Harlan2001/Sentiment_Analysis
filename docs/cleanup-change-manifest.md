@@ -237,3 +237,87 @@
 - 此前隔离数据库与关键浏览器回归的范围和限制见 `docs/cleanup-20261230.md`。
 - 实际暂存文件清单检查、私有凭据精确匹配和通用敏感模式检查通过；Gitleaks 8.24.3 扫描未发现泄露。本地配置、备份与机器专属路径不提交。
 - 文档链接只指向仓库内文件或公开资源；不依赖维护者电脑上的私有目录。
+
+## 后续开发过程文档收敛
+
+本节记录清理 PR 合并后的后续收敛。上文迁移表保留首次整理时的路径记录，不再表示这些阶段文档仍存在。当前替代入口为[开发与验收历史总结](archive/development-summary.md)、[研究能力](research-capabilities.md)和[研究计划验证](validation-tools.md#研究计划验证)。
+
+删除 23 份 T 编号文档、3 份旧交付说明、2 份执行证据目录说明，以及包含 24 张截图在内的 27 份离线验收材料，共 55 份、4,318,393 字节。原件全部先归档，再逐文件核验大小与 SHA-256；仓库不保留重复备份。现有冻结候选、自动化测试和 CI 未改动。
+
+本轮新增和修改的文档：
+
+| 文件名 | 处理内容 |
+| --- | --- |
+| `docs/archive/development-summary.md` | 唯一新增的历史总结，合并阶段结论、真实失败、未完成复验及账单限制。 |
+| `docs/README.md` | 文档首页直接链接历史总结。 |
+| `docs/archive/README.md` | 归档索引改用总结入口，说明原件的私有保留边界。 |
+| `docs/cleanup-20261230.md` | 补充后续文档收敛结果。 |
+| `docs/cleanup-change-manifest.md` | 本文件，记录完整删除和修改文件名。 |
+| `docs/market-data.md` | 数据接入维护入口替代旧阶段报告和 Cron 模板引用。 |
+| `docs/release-checklist.md` | 发布检查不再引用旧交付目录。 |
+| `docs/research-capabilities.md` | 承接事件研究、预测资格规则，并按当前代码纠正已退出的策略入口开关说明。 |
+| `docs/validation-tools.md` | 承接仍在使用的研究计划命令、输入要求与测试入口。 |
+| `scripts/README.md` | 两个研究计划子命令改指当前维护说明。 |
+| `docs/多资产投研/多资产平台交付补齐审查与后续逐项提示词.md` | 数据接入证据引用改为当前说明和历史总结。 |
+| `docs/archive/2026-12/docs/部署与定时任务指南.md` | 修正引用检查发现的旧标题锚点。 |
+| `docs/服务器环境与数据库操作规范.md` | 修正测试库清理记录的旧标题锚点。 |
+
+本地验证：158 个 Markdown 本地链接（含标题锚点）全部有效；55 份归档原件逐文件核验通过；54 项相关研究单元测试、Ruff 和接口交接一致性检查通过。差异仅涉及文档和离线展示材料，没有修改业务代码、测试、CI、SQL 或依赖；前端和数据库全套回归交由 PR 的原有 CI 执行。
+
+| 删除文件名 | 作用与处理原因 |
+| --- | --- |
+| `docs/archive/2026-12/docs/T04_batch_runner.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T05_customer_market_data.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T07_p2_sample_batch.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T08_factor_pipeline.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T09_event_study.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T10_forecast_admission.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T11_portfolio_risk_qualification.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T12_strategy_execution_gates.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T13_remaining_fixes.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T13_runtime_validation.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/T14_acceptance.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/t15_delivery/bigfrontend/deploy_runbook.md` | 旧交付手册或 Cron 模板；当前部署与发布指南已承接，不再保留过期执行命令。 |
+| `docs/archive/2026-12/docs/t15_delivery/optional_cron_template.md` | 旧交付手册或 Cron 模板；当前部署与发布指南已承接，不再保留过期执行命令。 |
+| `docs/archive/2026-12/docs/t15_delivery/saas/deploy_runbook.md` | 旧交付手册或 Cron 模板；当前部署与发布指南已承接，不再保留过期执行命令。 |
+| `docs/archive/2026-12/docs/多资产投研/T01_四个MySQL应用库只读审计报告_2026-12-14.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T02_两个测试库重建与验证报告_2026-12-14.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T03_P7回归修复补充报告_2026-12-15.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T03_两个测试库回归与真实样本报告_2026-12-14.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T06_DeepSeek代表性样本计划与费用评估_2026-12-15.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T07_P2四资产代表性样本验证报告_2026-12-15.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T08_P3真因子流水线验证报告_2026-12-15.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T09_P4真实事件研究验证报告_2026-12-15.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T10_P5四资产多期限预测资格验证报告_2026-12-17.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T11_P6组合和风险资格验证报告_2026-12-17.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T12_P7策略沙箱和回测门控验证报告_2026-12-17.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/T15_双环境平台交付包与DryRun报告_2026-12-18.md` | 逐阶段开发、样本验证或验收报告；长期规则并入当前维护文档，历史结论并入单份总结。 |
+| `docs/archive/2026-12/docs/多资产投研/t16_jdcloud_final_20261222/README.md` | 历史执行准备或同版本隔离证据目录说明；不能证明生产发布，结果边界并入历史总结。 |
+| `docs/archive/2026-12/docs/多资产投研/t16_mysql57_same_version_20261222/README.md` | 历史执行准备或同版本隔离证据目录说明；不能证明生产发布，结果边界并入历史总结。 |
+| `docs/t14_acceptance/api-summary.json` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/index.html` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/01-market-snapshot.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/02-news-list.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/03-impact-cgb.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/03-impact-credit.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/03-impact-futures.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/03-impact-ust.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/04-news-evidence.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/05-factor-applications.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/06-market-performance.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/07-forecast-cgb.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/07-forecast-credit.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/07-forecast-futures.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/07-forecast-ust.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/08-event-research.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/09-empty-research-portfolio.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/10-strategy-gate.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/11-strategy-empty-evidence.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/12-task-queued.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/13-permission-anonymous.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/13-permission-user.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/14-error-not-found.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/15-task-failed.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/16-token-audit.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/screenshots/16a-monitor-readonly-error.png` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
+| `docs/t14_acceptance/verification.json` | 历史网站展示图册、截图或响应证明；原件已校验归档，关键失败与限制并入历史总结。 |
