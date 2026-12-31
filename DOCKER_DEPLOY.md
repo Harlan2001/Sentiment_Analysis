@@ -27,13 +27,13 @@
 
 | 名称 | 地址 | 用户 | 密码 | 路径 | 连接方式 |
 |------|------|------|------|------|----------|
-| **大前台** | `10.253.50.112` | `admin` | `Kingstar2022!` | `/opt/sentiment` | 直连 SSH |
-| **Saas** | `172.18.0.23` | `root` | `<SAAS_WINDOWS_JUMP_PASSWORD>` | `/data/sentiment` | 跳板机 → 见下文 |
+| **大前台** | `internal-host.example.invalid` | `admin` | `[LOCAL_SECRET]` | `/opt/sentiment` | 直连 SSH |
+| **Saas** | `internal-host.example.invalid` | `root` | `<SAAS_WINDOWS_JUMP_PASSWORD>` | `/data/sentiment` | 跳板机 → 见下文 |
 
 **Saas 跳板机**：
-- 地址：`114.67.114.200`，端口 `2222`
+- 地址：`ssh-gateway.example.invalid`，端口 `2222`
 - 用户：`root`，密码：`<SAAS_WINDOWS_JUMP_PASSWORD>`
-- SSH 命令示例：`ssh -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p" root@172.18.0.23`
+- SSH 命令示例：`ssh -o "ProxyCommand=ssh -p 2222 root@ssh-gateway.example.invalid -W %h:%p" root@internal-host.example.invalid`
 
 ## 3. 运行要求
 
@@ -54,15 +54,15 @@
 SaaS 目标兼容历史文件名 `release/Saas.env`，新构建机统一使用小写 `saas.env`。
 
 ```env
-# ===== Kingstar LLM API =====
-LLM_API_KEY=sk-xxx
+# Model connection
+LLM_API_KEY=<LLM_API_KEY>
 LLM_BASE_URL=http://api-inner.kingstarinfotech.cn/dmx/openai/v1
 
 # ===== MySQL 数据库 =====
-MYSQL_HOST=10.253.50.134
+MYSQL_HOST=internal-host.example.invalid
 MYSQL_PORT=3306
 MYSQL_USER=root
-MYSQL_PASSWORD=123456
+MYSQL_PASSWORD=[LOCAL_SECRET]
 MYSQL_DATABASE=Sentiment_analysis
 
 # ===== 分析模型 =====
@@ -71,8 +71,8 @@ CHAT_MODEL_NAME=glm
 
 # ===== 网络代理 =====
 OUTBOUND_PROXY_ENABLED=true
-HTTP_PROXY=http://172.18.0.11:8889
-HTTPS_PROXY=http://172.18.0.11:8889
+HTTP_PROXY=http://internal-host.example.invalid:8889
+HTTPS_PROXY=http://internal-host.example.invalid:8889
 ```
 
 > **注意**：`HTTP_PROXY` / `HTTPS_PROXY` 是操作系统级环境变量，httpx 和 requests 库会自动读取。如果 `OUTBOUND_PROXY_ENABLED=false` 但容器内仍设置了这两个变量，OpenAI SDK 仍会走代理。确保两边同步关闭或通过 `proxy={}` 在代码层防御（已修复）。
@@ -178,14 +178,14 @@ docker save sentiment-frontend:latest | gzip > sentiment-frontend.tar.gz
 
 ```bash
 # 大前台
-ssh admin@10.253.50.112
+ssh admin@internal-host.example.invalid
 cd /opt/sentiment
 gunzip -c sentiment-backend.tar.gz | docker load
 gunzip -c sentiment-frontend.tar.gz | docker load
 docker compose up -d --force-recreate
 
 # Saas（经跳板机）
-ssh -o "ProxyCommand=ssh -p 2222 root@114.67.114.200 -W %h:%p" root@172.18.0.23
+ssh -o "ProxyCommand=ssh -p 2222 root@ssh-gateway.example.invalid -W %h:%p" root@internal-host.example.invalid
 cd /data/sentiment
 gunzip -c sentiment-backend.tar.gz | docker load
 gunzip -c sentiment-frontend.tar.gz | docker load
@@ -277,3 +277,31 @@ docker compose exec backend bash
 docker image prune -f     # 清理无标签镜像
 docker system prune -f    # 全面清理
 ```
+
+
+## 10. SaaS 静态目录部署
+
+现有 SaaS 跳板机 Nginx 静态部署仍使用 `scripts/deploy_saas_frontend.sh`，与前文 Docker 前端部署为两个入口，按目标运行方式选择。该脚本构建 base `/ui/sentiment/`、上传静态文件并重启目标 Nginx；它会改变远端运行状态，执行前核验目标。
+
+仅生成静态文件时，在 `frontend/` 运行：
+
+```powershell
+npx vite build --base=/ui/sentiment/
+```
+
+旧手动指南中的静态目录为 `/data/ksfc/app/nginx/html/ui/sentiment`，Nginx 根目录为 `/data/ksfc/midware/nginx`；使用前核验现网配置。不要把 Docker base `/` 的构建包覆盖到该路径。
+
+## 11. 定时任务与脚本故障检查
+
+先用 `crontab -l` 核对目标脚本和时间，结合系统 Cron 日志及 `logs/` 业务日志定位失败。仓库模板中的环境后缀会在部署时展开；容器内必须能读取服务器 `scripts/` 挂载，不能从宿主机文件存在推断容器可见。
+
+```bash
+docker compose ps
+docker compose logs --tail 100 backend
+docker compose exec -T backend test -r /app/scripts/recompute_news_importance.py
+docker compose exec -T backend /app/.venv/bin/python -c "import scripts.recompute_news_importance; print('import ok')"
+```
+
+如宿主机文件缺失，在构建机使用现有部署入口重新同步 `scripts/deploy/`；如只有容器不可见，核对 Compose 挂载及容器配置。手工补跑分析、报告或重要性回算前，核对目标与参数，避免重复业务执行。
+
+旧文档中的 `yield_update.sh` 只保留为既有人工维护工具；四资产统一市场同步的默认 Cron 以第 8 节为准。旧 T15 小样本分析模板已归档，失效参数不再作为定时配置示例。

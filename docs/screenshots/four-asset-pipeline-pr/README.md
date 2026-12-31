@@ -6,8 +6,8 @@
 
 | 图像 | 内容 |
 | --- | --- |
-| [synthesis.png](./synthesis.png) | P2 方向与 P3 因子输入形成的多资产综合研判。 |
-| [p3-factors.png](./p3-factors.png) | 按资产、标的和期限展示的研究因子关联。 |
-| [importance.png](./importance.png) | 复用原评分表计算的 v2 重要性。 |
+| [synthesis.png](synthesis.png) | P2 方向与 P3 因子输入形成的多资产综合研判。 |
+| [p3-factors.png](p3-factors.png) | 按资产、标的和期限展示的研究因子关联。 |
+| [importance.png](importance.png) | 复用原评分表计算的 v2 重要性。 |
 
 本次核心浏览器整链通过，不替代完整 MySQL 5.7/8 集成、全套浏览器回归或生产发布验收。RC1 tag 和制品保持原样，这些截图不属于 RC1 的冻结源码包。

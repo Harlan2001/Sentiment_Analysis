@@ -98,6 +98,10 @@ def compare_schema(expected: dict, columns: list[dict], indexes: list[dict]) -> 
     }
 
 
+
+
+
+
 def audit(connection, database: str, expected_uuid: str, expected: dict) -> dict:
     validate_target(database, expected_uuid, production_readonly=True)
     try:
@@ -141,7 +145,8 @@ def audit(connection, database: str, expected_uuid: str, expected: dict) -> dict
             queues = {}
             for table in (
                 "research_event_analysis_task", "daily_news_summary_tasks",
-                "report_generation_tasks", "task_runs",
+                "report_generation_tasks", "task_runs", "research_report", "policy_document",
+                "research_factor_analysis_task", "research_event_synthesis_task",
             ):
                 if any(r["table_name"] == table and r["column_name"] == "status" for r in columns):
                     cursor.execute(
@@ -149,7 +154,7 @@ def audit(connection, database: str, expected_uuid: str, expected: dict) -> dict
                         f"FROM `{database}`.`{table}` GROUP BY status"
                     )
                     queues[table] = {str(row["status"]): row["count"] for row in cursor.fetchall()}
-            return {
+            result = {
                 "checked_at_utc": datetime.now(UTC).isoformat(),
                 "identity": identity,
                 "mode": "read_only_transaction_rollback",
@@ -161,6 +166,7 @@ def audit(connection, database: str, expected_uuid: str, expected: dict) -> dict
                 "queue_status_counts": queues,
                 "readiness": "evidence_only_not_release_approval",
             }
+            return result
     finally:
         connection.rollback()
 
@@ -193,9 +199,10 @@ def main() -> None:
         raise SystemExit(json.dumps(result)) from None
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+        json.dumps(result, ensure_ascii=False, indent=2, default=str) + "\n",
+        encoding="utf-8", newline="\n"
     )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
 
 
 if __name__ == "__main__":

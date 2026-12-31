@@ -13,10 +13,7 @@
 | `mock_llm_server.py` | 本地及 CI 的 mock LLM |
 | `run_e2e_backend.py` | Playwright 后端启动与测试环境防护 |
 | `news_pipeline_fixture.py` | Playwright 新闻管线用例的测试数据准备和清理 |
-| `run_test_demo.py`、`demo_process_lifetime.py` | `start-demo.ps1` 使用的只读演示服务和子进程管理 |
 | `run_research_plan.py` | 用同一份研究计划在测试库做事件研究或预测资格核验 |
-| `import_market_validation.py` | 校验行情快照文件，按需导入已核实的测试库 |
-| `generate_market_commentary.py` | 根据测试库的固定快照生成行情解读，复用已有结果 |
 | `export_multi_asset_handoff.py`、`multi_asset_handoff_fixtures.py` | 从实际路由生成和校验多资产接口文档、离线样例与错误响应 |
 | `audit_database_release_readiness.py` | 对照完整库表结构，只读检查目标库、服务器身份与队列状态 |
 | `export_prod_schema.py` | 在可信内网只读导出大前台/SaaS 生产库和 `Sentiment_analysis_test`，生成三组两两比较报告；SaaS 支持经 SSH 跳板机连接，属于开发维护工具 |
@@ -93,3 +90,11 @@ analysis_fallback_saas.sh         → analysis_fallback.sh（SaaS）
 3. 只在构建机执行部署：放 `scripts/` 根目录，不要放入服务器载荷目录。
 4. 删除前先检查 CI、Playwright、前端提示、文档和业务恢复流程；无调用方不代表无价值。
 5. 不提交或部署 `__pycache__/`、`.pyc` 等生成文件。
+
+演示启动器、独立 P2/P3/P4/P5 样本 CLI、快照导入/生成、测试任务恢复及独立模型连通性测试脚本已删除。
+`migrate_test_db.py`、`mock_llm_server.py`、`run_e2e_backend.py`、`news_pipeline_fixture.py`
+用于 CI/Playwright；`export_multi_asset_handoff.py` 与 `multi_asset_handoff_fixtures.py`
+用于自动化接口契约回归，按用户确认保留。它们不会进入服务器部署包。
+回归流程和生产诊断见[验证工具指南](../docs/validation-tools.md)。
+旧固定事件验证、T16 候选保护及迁移重演工具已归档；不要从历史报告复制已移除的旧命令。
+归档原件及恢复边界见[历史索引](../docs/archive/README.md)。
