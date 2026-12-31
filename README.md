@@ -2,8 +2,8 @@
 
 本项目包含 **FastAPI 后端** + **Vite 前端**，用于事件舆情分析与情绪预测。
 
-维护文档从[文档首页](docs/README.md)进入；部署与定时任务统一见
-[部署指南](DOCKER_DEPLOY.md)，历史验证材料见[归档索引](docs/archive/README.md)。
+维护文档从[文档首页](docs/文档导航.md)进入；部署与定时任务统一见
+[部署指南](DOCKER_DEPLOY.md)，历史验证材料见[归档索引](docs/历史记录/归档说明.md)。
 
 ---
 
