@@ -1,4 +1,5 @@
 import { computeMovingAverage, computePercentiles, selectVisibleEventMarkers, type IndicatorKey } from '../utils/chartAnalysis'
+import { formatNewsSummaryText } from '../utils/newsDisplay'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -1875,7 +1876,7 @@ export function MarketAssetResearchView({
                                 <time>{(item.pub_time || '').slice(11, 16) || (item.pub_time || '').slice(5, 16)}</time>
                               </div>
                               <strong>{item.title}</strong>
-                              {item.reason && <p>{item.reason}</p>}
+                              {formatNewsSummaryText(item.reason) && <p>{formatNewsSummaryText(item.reason)}</p>}
                             </button>
                           </li>
                         ))}

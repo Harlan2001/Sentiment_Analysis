@@ -89,9 +89,74 @@ describe('NewsFeedCard', () => {
     expect(screen.queryByText('87')).not.toBeInTheDocument()
   })
 
-  it('分析理由为空时回退到新闻摘要', () => {
-    render(<NewsFeedCard item={makeItem({ reason: '', summary: '新闻正文摘要' })} onClick={vi.fn()} />)
+  it('分析理由为空或为流水线无影响占位句时隐藏或回退到新闻摘要', () => {
+    const { rerender } = render(
+      <NewsFeedCard item={makeItem({ reason: '', summary: '新闻正文摘要' })} onClick={vi.fn()} />,
+    )
     expect(screen.getByText('新闻正文摘要')).toBeInTheDocument()
+
+    rerender(
+      <NewsFeedCard
+        item={makeItem({
+          reason: '本轮没有可用于因子提取的方向影响，各资产状态及信息缺口如下。',
+          summary: '',
+        })}
+        onClick={vi.fn()}
+      />,
+    )
+    expect(screen.queryByText(/本轮没有可用于因子提取的方向影响/)).not.toBeInTheDocument()
+
+    rerender(
+      <NewsFeedCard
+        item={makeItem({
+          reason: '本轮没有可用于因子提取的方向影响，各资产状态及信息缺口如下。',
+          summary: '真实正文摘要',
+        })}
+        onClick={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('真实正文摘要')).toBeInTheDocument()
+  })
+
+  it('未形成方向与无显著影响胶囊不显示，已形成方向的资产胶囊全部显示', () => {
+    const { rerender } = render(
+      <NewsFeedCard
+        item={makeItem({
+          asset_impacts: [
+            { asset_scope: 'cgb', asset_label: '中国国债', instrument_id: 'ALL', analysis_state: 'insufficient_evidence', market_effect: null, direction_label: '未形成方向' },
+            { asset_scope: 'credit', asset_label: '信用债', instrument_id: 'ALL', analysis_state: 'no_significant_impact', market_effect: 'neutral', direction_label: '中性' },
+            { asset_scope: 'ust', asset_label: '美债', instrument_id: '10Y', analysis_state: 'insufficient_evidence', market_effect: null, direction_label: '未形成方向' },
+          ],
+        })}
+        onClick={vi.fn()}
+      />,
+    )
+    expect(screen.queryByLabelText('关联资产影响')).not.toBeInTheDocument()
+    expect(screen.queryByText(/未形成方向/)).not.toBeInTheDocument()
+
+    rerender(
+      <NewsFeedCard
+        item={makeItem({
+          asset_impacts: [
+            { asset_scope: 'cgb', asset_label: '中国国债', instrument_id: 'ALL', analysis_state: 'impact_identified', market_effect: 'bullish', direction_label: '利多' },
+            { asset_scope: 'credit', asset_label: '信用债', instrument_id: 'ALL', analysis_state: 'insufficient_evidence', market_effect: null, direction_label: '未形成方向' },
+            { asset_scope: 'futures', asset_label: '国债期货', instrument_id: 'ALL', analysis_state: 'impact_identified', market_effect: 'bullish', direction_label: '利多' },
+            { asset_scope: 'ust', asset_label: '美债', instrument_id: '2Y', analysis_state: 'insufficient_evidence', market_effect: null, direction_label: '未形成方向' },
+            { asset_scope: 'ust', asset_label: '美债', instrument_id: '5Y', analysis_state: 'insufficient_evidence', market_effect: null, direction_label: '未形成方向' },
+            { asset_scope: 'ust', asset_label: '美债', instrument_id: '10Y', analysis_state: 'impact_identified', market_effect: 'bearish', direction_label: '利空' },
+            { asset_scope: 'ust', asset_label: '美债', instrument_id: '30Y', analysis_state: 'impact_identified', market_effect: 'neutral', direction_label: '中性' },
+          ],
+        })}
+        onClick={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /中国国债\s*利多/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /国债期货\s*利多/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /美债 10Y\s*利空/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /美债 30Y\s*中性/ })).toBeInTheDocument()
+    expect(screen.queryByText(/信用债/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/美债 2Y/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/未形成方向/)).not.toBeInTheDocument()
   })
 
   it('点击卡片或按 Enter 触发 onClick', async () => {

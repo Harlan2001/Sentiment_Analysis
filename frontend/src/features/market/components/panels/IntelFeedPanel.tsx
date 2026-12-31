@@ -210,7 +210,6 @@ export function IntelFeedPanel({
               </div>
             )}
           </div>
-          <p className="tv-scope-hint">方向按当前资产展示，重要性仍为新闻综合分。</p>
           {newsQ.isLoading ? (
             <Skeleton height="220px" variant="rectangular" />
           ) : newsQ.isError ? (
@@ -225,15 +224,23 @@ export function IntelFeedPanel({
           ) : (
             <>
               <ul className="tv-event-list">
-                {filteredNews.slice(0, newsVisibleCount).map((item) => (
+                {filteredNews.slice(0, newsVisibleCount).map((item) => {
+                  const directionTag = item.direction === 'positive'
+                    ? '利多'
+                    : item.direction === 'negative'
+                      ? '利空'
+                      : item.direction === 'neutral'
+                        ? '中性'
+                        : item.direction_state === 'mixed'
+                          ? '期限方向不同'
+                          : item.direction_state === 'conflicted'
+                            ? '方向有冲突'
+                            : null
+                  return (
                   <li key={item.id} className="tv-event-item">
                     <button type="button" className="tv-event-main-btn" onClick={() => onOpenNews(item.id)}>
                       <div className="tv-event-row-top">
-                        <span className="tv-event-tag">
-                          {item.direction === 'positive' ? '利多' : item.direction === 'negative' ? '利空'
-                            : item.direction === 'neutral' ? '中性' : item.direction_state === 'mixed'
-                              ? '期限方向不同' : item.direction_state === 'conflicted' ? '方向有冲突' : '未形成方向'}
-                        </span>
+                        {directionTag && <span className="tv-event-tag">{directionTag}</span>}
                         <time>{(item.pub_time || '').slice(5, 16)}</time>
                       </div>
                       <strong>{item.title}</strong>
@@ -254,7 +261,8 @@ export function IntelFeedPanel({
                       </button>
                     )}
                   </li>
-                ))}
+                  )
+                })}
               </ul>
               {filteredNews.length > newsVisibleCount && (
                 <button type="button" className="tv-load-more-btn" onClick={() => setNewsVisibleCount((c) => c + 10)}>

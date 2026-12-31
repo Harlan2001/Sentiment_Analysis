@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { AssetScope, NewsResearchFactor, NewsSynthesis, NewsSynthesisAnalysis } from '@/types'
 
 const ASSETS: Record<AssetScope, string> = {
@@ -17,6 +18,19 @@ const IMPACT_STATUS: Record<string, string> = {
 }
 const METRICS: Record<string, string> = { yield: '收益率', credit_spread: '信用利差', futures_price: '期货价格' }
 const DIRECTIONS = { up: '上行', down: '下行', flat: '无显著影响' }
+
+function stateTone(state: string): 'ok' | 'warn' | 'err' | 'muted' {
+  if (state === 'impact_identified') return 'ok'
+  if (state === 'analysis_failed' || state === 'conflicted') return 'err'
+  if (state === 'insufficient_evidence') return 'warn'
+  return 'muted'
+}
+
+function effectTone(effect?: string | null): 'pos' | 'neg' | 'neu' {
+  if (effect === 'bullish') return 'pos'
+  if (effect === 'bearish') return 'neg'
+  return 'neu'
+}
 
 export function usesMultiAssetPipeline(publishedAt?: string) {
   if (!publishedAt) return false
@@ -40,50 +54,148 @@ export default function NewsSynthesisPanel({ result, analysis, factors = [], onS
   onSelectFactor: (factorRef: string) => void
 }) {
   const current = analysis?.status === 'completed' ? result : null
+  const assessments = current?.assessments ?? []
+  const identifiedCount = assessments.filter((item) => item.synthesis_state === 'impact_identified').length
+
+  const [listExpanded, setListExpanded] = useState(false)
+  const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({})
+
+  useEffect(() => {
+    setListExpanded(false)
+    setExpandedIds({})
+  }, [current?.event_id, current?.context_sha256])
+
+  const allExpanded = assessments.length > 0 && assessments.every((item) => Boolean(expandedIds[item.impact_id]))
+
+  const toggleItem = (impactId: number) => {
+    setExpandedIds((prev) => ({ ...prev, [impactId]: !prev[impactId] }))
+  }
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setExpandedIds({})
+    } else {
+      const next: Record<number, boolean> = {}
+      for (const item of assessments) next[item.impact_id] = true
+      setExpandedIds(next)
+    }
+  }
+
+  const coverageIssues = current ? current.coverage.filter((row) => row.status !== 'available') : []
+
   return (
     <section className="news-rail-block" aria-label="多资产综合研判">
-      <div className="news-rail-head flex-wrap">
+      <div className="news-rail-head">
         <h2>多资产综合研判</h2>
-        <span role="status" className="news-rail-hint">{STATUS[analysis?.status ?? 'not_started']}</span>
+        <span role="status" className="news-rail-tag">{STATUS[analysis?.status ?? 'not_started']}</span>
       </div>
-      {analysis?.reason && <p className="mt-3 text-sm text-[color:var(--text-muted)]">{analysis.reason}</p>}
-      {current && <>
-        <p className="mt-4 text-sm leading-relaxed text-[color:var(--text-primary)]">{current.overall_summary}</p>
-        {current.approved_factor_count === 0 && (
-          <p className="mt-2 news-rail-hint">本轮没有已通过的因子，说明依据已保存的资产影响。</p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-3 news-rail-hint">
-          {current.coverage.filter(row => row.status !== 'available').map(row => (
-            <span key={row.asset_scope}>{ASSETS[row.asset_scope]}：{IMPACT_STATUS[row.status]}</span>
+      {analysis?.reason && <p className="news-synth-note">{analysis.reason}</p>}
+      {current && (
+        <>
+          <div className="news-conclusion-box">
+            <p>{current.overall_summary}</p>
+          </div>
+          {current.cross_asset_notes.map((note, index) => (
+            <p key={index} className="news-synth-cross-note">{note.note}</p>
           ))}
-        </div>
-        <div className="mt-4 grid gap-3">
-          {current.assessments.map(item => (
-            <article key={item.impact_id} className="news-factor-card">
-              <h3 className="text-sm text-[color:var(--text-primary)]">
-                {ASSETS[item.asset_scope]} · {item.instrument_id} · {item.horizon ?? '期限未明确'}
-                <span className="ml-2 news-rail-hint">{IMPACT_STATUS[item.synthesis_state]}</span>
-              </h3>
-              <p className="mt-2 text-xs text-[color:var(--accent-link)]">
-                {METRICS[item.target_metric] ?? item.target_metric}：{item.target_direction ? DIRECTIONS[item.target_direction] : '未形成方向'}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[color:var(--text-secondary)]">{item.reason}</p>
-              <p className="mt-2 news-rail-hint">主导逻辑：{item.dominant_logic}</p>
-              {item.information_gaps.map((gap, index) => <p key={index} className="mt-2 news-rail-hint">信息缺口：{gap}</p>)}
-              {item.invalidations.map((condition, index) => <p key={index} className="mt-2 news-rail-hint">失效条件：{condition}</p>)}
-              <div className="mt-3 flex flex-wrap gap-3 text-xs text-[color:var(--accent-link)]">
-                <button type="button" onClick={() => onSelectAsset(item.asset_scope)}>查看资产影响及证据</button>
-                {factors.filter(f => item.application_ids.includes(f.application_id)).map(f => (
-                  <button type="button" key={f.application_id} onClick={() => onSelectFactor(f.factor_ref)}>{f.name}</button>
-                ))}
-              </div>
-            </article>
-          ))}
-        </div>
-        {current.cross_asset_notes.map((note, index) => (
-          <p key={index} className="mt-3 text-sm leading-relaxed text-[color:var(--text-secondary)]">{note.note}</p>
-        ))}
-      </>}
+          {coverageIssues.length > 0 && (
+            <div className="news-synth-coverage">
+              {coverageIssues.map((row) => (
+                <span key={row.asset_scope} className="news-synth-cov-chip">
+                  {ASSETS[row.asset_scope]}：{IMPACT_STATUS[row.status]}
+                </span>
+              ))}
+            </div>
+          )}
+          {assessments.length > 0 && (
+            <div className="news-synth-group">
+              <button
+                type="button"
+                className={`news-synth-group-toggle${listExpanded ? ' is-open' : ''}`}
+                aria-expanded={listExpanded}
+                onClick={() => setListExpanded((prev) => !prev)}
+              >
+                <span className="news-synth-group-label">分资产研判 ({assessments.length})</span>
+                {identifiedCount > 0 && (
+                  <span className="news-synth-state is-ok">{identifiedCount} 项有影响</span>
+                )}
+                <span className="news-process-step-caret" aria-hidden="true">▸</span>
+              </button>
+
+              {listExpanded && (
+                <div className="news-synth-group-body">
+                  <div className="news-synth-subhead">
+                    <span>点击单项查看明细</span>
+                    <button type="button" className="news-inline-expand-btn" onClick={toggleAll}>
+                      {allExpanded ? '全部收起 ▴' : '全部展开 ▾'}
+                    </button>
+                  </div>
+                  <div className="news-synth-list">
+                    {assessments.map((item) => {
+                      const isOpen = Boolean(expandedIds[item.impact_id])
+                      const linkedFactors = factors.filter((f) => item.application_ids.includes(f.application_id))
+                      return (
+                        <article key={item.impact_id} className={`news-synth-card${isOpen ? ' is-open' : ''}`}>
+                          <details className="news-synth-details" open={isOpen}>
+                            <summary
+                              className="news-synth-summary"
+                              onClick={(event) => {
+                                event.preventDefault()
+                                toggleItem(item.impact_id)
+                              }}
+                            >
+                              <h3 className="news-synth-title">
+                                {ASSETS[item.asset_scope]} · {item.instrument_id} · {item.horizon ?? '期限未明确'}
+                              </h3>
+                              <span className={`news-synth-state is-${stateTone(item.synthesis_state)}`}>
+                                {IMPACT_STATUS[item.synthesis_state] ?? item.synthesis_state}
+                              </span>
+                              <span className="news-process-step-caret" aria-hidden="true">▸</span>
+                            </summary>
+                            <div className="news-synth-body">
+                              <p className={`news-synth-metric is-${effectTone(item.market_effect)}`}>
+                                {METRICS[item.target_metric] ?? item.target_metric}：
+                                {item.target_direction ? DIRECTIONS[item.target_direction] : '未形成方向'}
+                              </p>
+                              <p className="news-synth-reason">{item.reason}</p>
+                              <p className="news-synth-meta">主导逻辑：{item.dominant_logic}</p>
+                              {item.information_gaps.map((gap, index) => (
+                                <p key={index} className="news-synth-meta">信息缺口：{gap}</p>
+                              ))}
+                              {item.invalidations.map((condition, index) => (
+                                <p key={index} className="news-synth-meta is-warn">失效条件：{condition}</p>
+                              ))}
+                              <div className="news-synth-actions">
+                                <button
+                                  type="button"
+                                  className="news-synth-action-link"
+                                  onClick={() => onSelectAsset(item.asset_scope)}
+                                >
+                                  查看资产影响及证据
+                                </button>
+                                {linkedFactors.map((f) => (
+                                  <button
+                                    type="button"
+                                    key={f.application_id}
+                                    className="news-synth-factor-btn"
+                                    onClick={() => onSelectFactor(f.factor_ref)}
+                                  >
+                                    {f.name}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </details>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </section>
   )
 }

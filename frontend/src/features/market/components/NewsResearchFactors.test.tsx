@@ -23,11 +23,11 @@ describe('news research factors', () => {
 
   it('keeps no qualified factors separate from analysis failure', () => {
     const { rerender } = render(<NewsResearchFactors analysis={{ status: 'completed' }} onSelect={vi.fn()} />)
-    expect(screen.getByText('本轮没有通过审核的因子关联。')).toBeInTheDocument()
+    expect(screen.getByText('暂无关联因子')).toBeInTheDocument()
     rerender(<NewsResearchFactors analysis={{ status: 'failed', reason: '审核响应无效' }} onSelect={vi.fn()} />)
     expect(screen.getByRole('status')).toHaveTextContent('因子处理失败')
     expect(screen.getByText('审核响应无效')).toBeInTheDocument()
-    expect(screen.queryByText('本轮没有通过审核的因子关联。')).not.toBeInTheDocument()
+    expect(screen.queryByText('暂无关联因子')).not.toBeInTheDocument()
   })
 
   it('explains queued and superseded inputs without showing old relations', () => {

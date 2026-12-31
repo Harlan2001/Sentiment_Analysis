@@ -115,6 +115,17 @@ describe('NewsDetailPanel fixed three-column layout', () => {
     await user.click(screen.getByRole('button', { name: '← 返回总览' }))
     expect(screen.queryByText('流动性偏松利多国债')).not.toBeInTheDocument()
 
+    // 默认展示三栏正文，点击「收起正文」可收缩为按钮并扩展左右两栏，再次点击「展开正文」恢复
+    const collapseBtn = screen.getByRole('button', { name: '收起正文' })
+    expect(collapseBtn).toHaveAttribute('aria-expanded', 'true')
+    await user.click(collapseBtn)
+    expect(screen.queryByRole('article', { name: '新闻正文' })).not.toBeInTheDocument()
+    const expandBtn = screen.getByRole('button', { name: '展开正文' })
+    expect(expandBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('heading', { name: '央行开展大规模逆回购操作呵护跨年流动性' })).toBeInTheDocument()
+    await user.click(expandBtn)
+    expect(screen.getByRole('article', { name: '新闻正文' })).toBeInTheDocument()
+
     // 点击相似新闻跳转
     await user.click(screen.getByRole('button', { name: /历史上跨年逆回购投放后的债市走势复盘/ }))
     expect(onNewsClick).toHaveBeenCalledWith(99)
